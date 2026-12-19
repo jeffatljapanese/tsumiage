@@ -1,11 +1,20 @@
-# Makes the word recordings in audio/v with the VOICEVOX engine (VOICEVOX:四国めたん), in batches that are
-# committed as they finish. Run it by hand (Actions > Word audio > Run workflow); it skips files that already exist.
+# Makes the word recordings with the VOICEVOX engine, in batches that are saved as they finish.
+# Run it by hand (Actions > Word audio > Run workflow), once per voice; it skips readings that already have a file.
+#   metan: VOICEVOX:四国めたん, files committed to audio/v.
+#   nemo-f1, nemo-m1, nemo-m2: VOICEVOX Nemo voices, files uploaded to the voices bucket (Cloudflare R2);
+#     only the list audio/<voice>.txt is committed. Needs the repository secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and
+#     R2_SECRET_ACCESS_KEY, and the variable R2_BUCKET (Settings > Secrets and variables > Actions).
 name: Word audio
 on:
   workflow_dispatch:
     inputs:
+      voice:
+        description: Voice
+        type: choice
+        options: [metan, nemo-f1, nemo-m1, nemo-m2]
+        default: metan
       batch:
-        description: Files per commit
+        description: Files per batch
         default: '3000'
 permissions:
   contents: write
@@ -15,22 +24,42 @@ jobs:
   make:
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    env:
+      VOICE: ${{ github.event.inputs.voice }}
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      # R2 doesn't take the newer default checksums of the aws command.
+      AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+      AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
     steps:
       - uses: actions/checkout@v4
+      - name: Check the bucket settings
+        if: env.VOICE != 'metan'
+        run: |
+          for v in R2_BUCKET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            [ -n "${!v}" ] || { echo "::error::Missing $v. Add the R2 secrets and the R2_BUCKET variable first."; exit 1; }
+          done
+          aws s3 ls "s3://$R2_BUCKET/" --endpoint-url "$R2_ENDPOINT" > /dev/null
       - name: Start VOICEVOX engine
         run: |
-          docker run -d --name vv -p 50021:50021 voicevox/voicevox_engine:cpu-latest
+          # The Nemo engine listens on 50121 inside its container.
+          if [ "$VOICE" = metan ]; then docker run -d --name vv -p 50021:50021 voicevox/voicevox_engine:cpu-latest
+          else docker run -d --name vv -p 50021:50121 voicevox/voicevox_nemo_engine:cpu-latest; fi
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Make files in batches
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$VOICE" = metan ]; then list=audio/v.txt; else list=audio/$VOICE.txt; fi
           start=$(date +%s)
           while [ $(( $(date +%s) - start )) -lt 18000 ]; do
-            python3 tools/voicevox_make.py "${{ github.event.inputs.batch }}" | tee run.log
+            python3 tools/voicevox_make.py "${{ github.event.inputs.batch }}" "$VOICE" | tee run.log
             git add audio
             if ! git diff --cached --quiet; then
-              git commit -q -m "Word audio: VOICEVOX recordings ($(grep -c '' audio/v.txt) files)"
+              git commit -q -m "Word audio: $VOICE recordings ($(grep -c '' $list) files)"
               for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 10; done
             fi
             grep -q ', 0 left' run.log && break

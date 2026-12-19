@@ -1,0 +1,32 @@
+// Serves Tsumiage's word recordings from the voices bucket at /<voice>/<reading>.mp3, for example /nemo-f1/たべる.mp3.
+// Set up in Cloudflare: Workers > Create > "Hello World", paste this file, then Settings > Bindings > add an R2 bucket
+// binding named VOICES pointing at the bucket. The app reads the Worker's address from audio/voices.json ("base").
+// Only reads are possible here; files are uploaded by the Word audio workflow (tools/voicevox_make.py).
+export default {
+  async fetch(req, env) {
+    const cors = { 'Access-Control-Allow-Origin': '*' };
+    if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Not allowed', { status: 405, headers: cors });
+    const key = decodeURIComponent(new URL(req.url).pathname.slice(1));
+    if (!/^[a-z0-9-]+\/[^/]+\.mp3$/.test(key)) return new Response('Not found', { status: 404, headers: cors });
+    // Phones ask for audio in byte ranges (Safari needs this), and browsers revalidate with If-None-Match.
+    const obj = await env.VOICES.get(key, { range: req.headers, onlyIf: req.headers });
+    if (!obj) return new Response('Not found', { status: 404, headers: cors });
+    const h = new Headers(cors);
+    obj.writeHttpMetadata(h);
+    h.set('Content-Type', 'audio/mpeg');
+    h.set('Cache-Control', 'public, max-age=31536000, immutable');
+    h.set('ETag', obj.httpEtag);
+    h.set('Accept-Ranges', 'bytes');
+    if (!('body' in obj)) return new Response(null, { status: 304, headers: h });
+    let status = 200;
+    if (req.headers.has('range') && obj.range) {
+      const r = obj.range, size = obj.size;
+      const start = 'suffix' in r ? size - r.suffix : (r.offset || 0);
+      const end = 'suffix' in r ? size - 1 : (r.length != null ? start + r.length - 1 : size - 1);
+      h.set('Content-Range', `bytes ${start}-${end}/${size}`);
+      h.set('Content-Length', String(end - start + 1));
+      status = 206;
+    } else h.set('Content-Length', String(obj.size));
+    return new Response(req.method === 'HEAD' ? null : obj.body, { status, headers: h });
+  },
+};

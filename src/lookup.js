@@ -170,19 +170,38 @@ function dClose(){if(dPop){dPop.remove();dPop=null}try{CSS.highlights&&CSS.highl
 // A kana-only word with one of those is spoken in katakana, which voices read sound by sound. Set phrases ending in particle は (こんにちは, では) keep "wa".
 function dSpeak(t){t=String(t||'').trim();if(!/^[ぁ-ゖァ-ヺー]+$/.test(t)||!/[はへを]/.test(t))return t;
   const wa=/(にち|ばん|で|と|に|て)は$/.test(t),k=t.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));return wa?k.slice(0,-1)+'ワ':k}
-// VOICEVOX recordings (VOICEVOX:四国めたん): one mp3 per kana reading in audio/v, made by tools/voicevox_make.py.
-// audio/v.txt lists the readings that have one. A word with no recording uses the device's Japanese voice.
-let vvSet=null,vvP=null,vvA=null;
-function vvLoad(){return vvP||(vvP=fetch('audio/v.txt').then(r=>r.ok?r.text():'').then(t=>vvSet=new Set(t.split('\n').filter(Boolean))).catch(()=>{vvP=null;return null}))}
-const vvKey=t=>dHira(String(t||'').trim()),vvUrl=k=>'audio/v/'+encodeURIComponent(k)+'.mp3';
+// VOICEVOX recordings, one mp3 per kana reading. 四国めたん (VOICEVOX:四国めたん) is in audio/v, and audio/v.txt lists its readings.
+// Other voices (VOICEVOX Nemo) are too big for this site, so they live in the voices bucket at <base><voice>/<reading>.mp3.
+// audio/voices.json gives the bucket's address and the voices; audio/<voice>.txt lists each one's readings (tools/voicevox_make.py).
+// Settings > Word audio picks a voice or Mix (a Nemo voice at random each time). A reading the picked voice lacks plays in
+// 四国めたん, then in any voice that has it; a word with no recording at all uses the device's Japanese voice.
+let vvSet=null,vvP=null,vvA=null,wvX=[],wvXP=null;
+const WV_K='-wvoice',wvPref=()=>{try{return localStorage.getItem(STORE+WV_K)||'mix'}catch(e){return 'mix'}};
+function wvLoad(){return wvXP||(wvXP=fetch('audio/voices.json').then(r=>r.ok?r.json():null).then(c=>{const b=c&&c.base;if(!b)return [];
+  return Promise.all((c.voices||[]).map(v=>fetch('audio/'+encodeURIComponent(v.id)+'.txt').then(r=>r.ok?r.text():'').catch(()=>'')
+    .then(t=>({id:v.id,name:v.name,base:b+encodeURIComponent(v.id)+'/',set:new Set(t.split('\n').filter(Boolean))}))))})
+  .then(a=>{wvX=a.filter(v=>v.set.size);wvFill();return wvX}).catch(()=>{wvXP=null;return []}))}
+function vvLoad(){wvLoad();return vvP||(vvP=fetch('audio/v.txt').then(r=>r.ok?r.text():'').then(t=>vvSet=new Set(t.split('\n').filter(Boolean))).catch(()=>{vvP=null;return null}))}
+const vvKey=t=>dHira(String(t||'').trim());
+// The address of the recording to play for reading k, or '' when no voice has it.
+function wvPick(k){const p=wvPref(),f=k=>'audio/v/'+encodeURIComponent(k)+'.mp3',x=v=>v.base+encodeURIComponent(k)+'.mp3',has=wvX.filter(v=>v.set.has(k));
+  if(p==='mix'&&has.length)return x(has[Math.floor(Math.random()*has.length)]);
+  const me=has.find(v=>v.id===p);if(me)return x(me);
+  if(vvSet&&vvSet.has(k))return f(k);return has.length?x(has[0]):''}
+const vvUrl=k=>wvPick(k)||'audio/v/'+encodeURIComponent(k)+'.mp3';
 // Is there a recording for this reading? (Kana only, hiragana or katakana.)
-const vvHas=t=>{const k=vvKey(t);return !!(vvSet&&/^[ぁ-ゖゔー]+$/.test(k)&&vvSet.has(k))};
+const vvHas=t=>{const k=vvKey(t);return !!(vvSet&&/^[ぁ-ゖゔー]+$/.test(k)&&wvPick(k))};
 // Plays the recording, or calls fall() when there is none or it can't play. Returns the Audio element when it plays.
 function vvPlay(t,fall){if(!vvHas(t)){fall&&fall();return null}try{if(vvA)vvA.pause();try{speechSynthesis.cancel()}catch(e){}
   const a=vvA=new Audio(vvUrl(vvKey(t)));const p=a.play();if(p&&p.catch)p.catch(()=>{if(vvA===a)fall&&fall()});return a}catch(e){fall&&fall();return null}}
 function dDevSay(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(dSpeak(t));u.lang='ja-JP';u.rate=.9;const v=typeof kBestVoice==='function'&&kBestVoice();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 // Waits for the list of recordings when it hasn't loaded yet, so an early tap still gets the VOICEVOX recording.
 const dSay=t=>{const go=()=>vvPlay(t,()=>dDevSay(t));if(vvSet)go();else{const p=vvLoad();p?p.then(go):dDevSay(t)}};
+// Settings > Word audio. The row shows once a second voice has recordings; until then every word plays in 四国めたん.
+function wvFill(){const s=$('wvSet'),row=$('wvRow');if(!s||!row)return;row.hidden=!wvX.length;if(!wvX.length)return;const p=wvPref();
+  s.innerHTML=[['mix','Mix'],['metan','四国めたん'],...wvX.map(v=>[v.id,v.name])].map(([v,n])=>`<option value="${esc(v)}"${v===p?' selected':''}>${esc(n)}</option>`).join('')}
+(()=>{const s=$('wvSet'),b=$('wvTry');if(s)s.onchange=()=>{try{localStorage.setItem(STORE+WV_K,s.value)}catch(e){}uiPut();dSay('ありがとう')};
+  if(b)b.onclick=()=>dSay('ありがとう')})();
 setTimeout(vvLoad,1500);
 function dSrc(){try{if(rd)return rd.meta.title||rd.meta.name;if(mg)return mg.meta.title||mg.meta.name;if(yt)return yt.title||'YouTube';if(sc)return sc.title;if(gm)return gm.title}catch(e){}return ''}
 // The popup itself, dShow, is in words.js.
