@@ -565,7 +565,7 @@ details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{displ
 .srv{position:fixed;inset:0;z-index:55;background:var(--bg);display:flex;flex-direction:column}
 .srvbar{display:flex;align-items:center;gap:10px;padding:10px max(4vw,12px);border-bottom:1px solid var(--line)}.srvbar button{min-height:38px;font-size:14px}
 .srvx{width:40px;padding:0;font-size:22px}.srvn{flex:1;font-size:14px;color:var(--mute)}.srvn .b{color:var(--pur)}.srvn .r{color:var(--red)}.srvn .g{color:var(--grn)}.srvt{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
-.srvc{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px max(5vw,16px);text-align:center;gap:14px}
+.srvc{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:clamp(24px,12vh,110px) max(5vw,16px) 20px;text-align:center;gap:14px}
 .srvtag{font-size:12px;border-radius:999px;padding:1px 10px;border:1px solid}.srvtag.b{color:var(--pur);border-color:var(--pur)}.srvtag.r{color:var(--red);border-color:var(--red)}
 .srvw{font-size:clamp(40px,9vw,64px);font-weight:700;line-height:1.2}.srvs{font-size:clamp(18px,3.6vw,22px);max-width:720px;line-height:1.7}.srvs b{color:var(--pur)}
 .srvback{border-top:1px solid var(--line);padding-top:14px;width:min(720px,100%);display:flex;flex-direction:column;gap:8px;align-items:center}
@@ -1201,6 +1201,7 @@ body.ycbulking #p-words{padding-bottom:140px}
       <button type="button" class="prim srsgo" id="srsGo">Review</button>
       <p class="mute small" id="srsToday"></p>
       <button type="button" class="linkbtn srsmorebtn" id="srsMoreGo">Study more</button>
+      <button type="button" class="linkbtn srsmorebtn" id="srsSetGo">Review settings</button>
       <p class="mute small" id="srsHelp">Tap a word in a book, manga or subtitle line to look it up, then press + Add. The card keeps the sentence you found it in. Review time counts toward SRS and Grammar.</p>
     </section>
     <section class="card" id="mnCard">
@@ -4073,11 +4074,13 @@ let sv=null;
 function sHl(s,f,w){const e=esc(s);for(const x of [f,w])if(x&&s.includes(x)){const i=s.indexOf(x);return esc(s.slice(0,i))+'<b>'+esc(x)+'</b>'+esc(s.slice(i+x.length))}return e}
 function srsCommit(final){if(!sv)return;const left=sv.ms-sv.done*SMIN,m=Math.floor(left/SMIN)+(final&&left%SMIN>=30e3?1:0);if(m<1)return;sv.done+=m;
   ssLog(0,m,{src:'Word reviews'});refresh()}
-function srsClose(){if(!sv)return;srsCommit(true);clearInterval(sv.tick);document.removeEventListener('keydown',sv.kd,true);sv.el.remove();sv=null;dClose();srsChanged()}
+function srsClose(){if(!sv)return;srsCommit(true);clearInterval(sv.tick);const sm=sv.done,sd=sv.d0;
+  // Like the other timers: on close, say how much time went to SRS and Grammar this session. Undo only while it's still the same day.
+  savedNote({m:sm,cat:0,undo:sd===key(today())?()=>ssBack(sd,0,sm,''):null});document.removeEventListener('keydown',sv.kd,true);sv.el.remove();sv=null;dClose();srsChanged()}
 function srsReview(pq){if(sv)return;const el=document.createElement('div');el.id='srv';el.className='srv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Review');
   el.innerHTML=`<div class="srvbar"><button type="button" class="srvx" aria-label="Close reviews">×</button><span class="srvn" id="srvN"></span><span class="srvt" id="srvT"></span><button type="button" id="srvU" disabled>Undo</button></div>
     <div class="srvp" aria-hidden="true"><i id="srvP"></i></div><p class="srvmsg" id="srvM" role="status" hidden></p><div class="srvc" id="srvC"></div><div class="srvf" id="srvF"></div>`;document.body.append(el);
-  sv={el,card:null,show:false,ms:0,done:0,last:Date.now(),seen:Date.now(),undo:null,n:0,kn:0,pq:Array.isArray(pq)?pq.slice():null};
+  sv={el,card:null,show:false,ms:0,done:0,d0:key(today()),last:Date.now(),seen:Date.now(),undo:null,n:0,kn:0,pq:Array.isArray(pq)?pq.slice():null};
   sv.tick=setInterval(()=>{if(!sv)return;const now=Date.now();if(document.visibilityState==='visible'&&now-sv.last<90e3){sv.ms+=1000;if(sv.ms-sv.done*SMIN>=SMIN*2)srsCommit(false)}
     const s=Math.floor(sv.ms/1000);$('srvT').textContent=Math.floor(s/60)+':'+pad(s%60)},1000);
   const act=()=>{if(sv)sv.last=Date.now()};el.addEventListener('pointerdown',act);
@@ -4131,8 +4134,12 @@ function sSwipe(el){let x0=0,y0=0,dx=0,on=false,drag=false,pid=null;const W=()=>
     dx=ddx;el.style.transform=`translateX(${dx}px) rotate(${dx/40}deg)`;el.classList.toggle('to1',dx<-W());el.classList.toggle('to3',dx>W())});
   const end=e=>{if(!on||e.pointerId!==pid)return;on=false;const was=drag;drag=false;el.classList.remove('drag','to1','to3');el.style.transform='';
     if(was){if(sv&&sv.show&&Math.abs(dx)>W())sGrade(dx<0?1:3);return}
-    if(e.type==='pointerup'&&sv&&sv.card&&!sv.show&&!dPop&&!skip(e.target)&&!(window.getSelection&&String(getSelection()).length))sShow()};
+    if(e.type==='pointerup'&&sv&&sv.card&&!sv.show&&!dPop&&!skip(e.target)&&!(window.getSelection&&String(getSelection()).length)){sShow();sEatClick()}};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
+// The tap that turns a card over also sends a click once the finger lifts, and by then the back of the card is under it.
+// That click would land on the example sentence and open the dictionary, so the one click right after a flip is dropped.
+function sEatClick(){const t0=Date.now(),f=e=>{document.removeEventListener('click',f,true);if(Date.now()-t0<600){e.stopPropagation();e.preventDefault()}};
+  document.addEventListener('click',f,true);setTimeout(()=>document.removeEventListener('click',f,true),700)}
 async function sGrade(g){if(!sv||!sv.card||!sv.show)return;if(sv.pq){if(g===1)sv.pq.push(sv.card);sv.n++;$('srvF').onclick=null;sNext();return}const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));
   const r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:Math.min(120,Math.round((now-sv.seen)/1000)),sent:0};
   c.q=fNext(c.q,g,now,sv.fz);c.u=now;SR.revs.set(r.id,r);sv.undo={before,r};sv.n++;$('srvU').disabled=false;$('srvF').onclick=null;
@@ -8640,7 +8647,9 @@ $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('inpu
 function openSettings(){acct();$('settings').hidden=false;$('setClose').focus();pshDraw(true)}
 function closeSettings(){$('settings').hidden=true}
 $('sync').onclick=()=>{if(!everSigned())openSettings();else if(!tokenOk())connect(false);else{setSync('busy','Saving…');sync()}};
-$('gear').onclick=openSettings;$('setClose').onclick=closeSettings;
+$('gear').onclick=openSettings;
+// The SRS tab's Review settings link opens Settings at the Reviews section, so review settings are one tap from where you review.
+$('srsSetGo').onclick=()=>{openSettings();const r=$('cardSet');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'start'}))};$('setClose').onclick=closeSettings;
 $('settings').onclick=e=>{if(bgTap(e,$('settings')))closeSettings()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden){e.stopImmediatePropagation();closeSettings()}});
 $('wSign').onclick=()=>connect(true);
