@@ -1,6 +1,6 @@
 // Serves Tsumiage's word recordings from the voices bucket at /<voice>/<reading>.mp3, for example /nemo-f1/たべる.mp3.
-// Set up in Cloudflare: Workers > Create > "Hello World", paste this file, then Settings > Bindings > add an R2 bucket
-// binding named VOICES pointing at the bucket. The app reads the Worker's address from audio/voices.json ("base").
+// Deployed with its R2 bucket binding VOICES by .github/workflows/workers.yml (or by hand: paste this file into a Worker, then
+// Settings > Bindings > R2 bucket VOICES). The app reads the Worker's address from audio/voices.json ("base").
 // Only reads are possible here; files are uploaded by the Word audio workflow (tools/voicevox_make.py).
 export default {
   async fetch(req, env) {
