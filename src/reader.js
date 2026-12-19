@@ -117,7 +117,8 @@ function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.clas
 function rNowLink(m,y){if(m.link&&st.bc.some(b=>b.t===m.link&&!b.st))return false;if(m.nolink||!m.title||/^wp:/.test(m.id||''))return false;
   const t=tagless(m.title),k=lnowKey(t);if(!k)return false;
   let b=st.bc.find(b=>!b.st&&(b.t===m.title||b.t.includes(m.title)||m.title.includes(b.t)||lnowKey(b.t)===k))||st.bc.find(b=>b.st&&lnowKey(b.t)===k);
-  if(!b){b={t,y,v:0,r:0};st.bc.unshift(b)}else if(b.st)delete b.st;m.link=b.t;refresh();return true}
+  // One manga volume counts pages (the reader fills them in), not volumes.
+  if(!b){b={t,y,v:0,r:0};if(y==='Manga'&&isVolT(t)){b.u='pages';if(m.pages)b.v=m.pages}st.bc.unshift(b)}else if(b.st)delete b.st;m.link=b.t;refresh();return true}
 function rLinkOpts(m,none){const now=st.bc.filter(b=>!b.st);const has=now.some(b=>b.t===m.link);
   return `<option value="">${none||"Don't count toward a title"}</option>`+now.map(b=>`<option value="${esc(b.t)}"${b.t===m.link?' selected':''}>${esc(b.t)}</option>`).join('')+(m.title&&!now.some(b=>b.t===m.title)?`<option value="+add">Add “${esc(m.title)}” to Library</option>`:'')+(m.link&&!has?`<option value="${esc(m.link)}" selected>${esc(m.link)}</option>`:'')}
 async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.id===id),f=await rFileGet(id);if(!m||!f){banner('That book is no longer saved in this browser. Open the file again.');return}

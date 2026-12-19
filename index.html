@@ -1511,7 +1511,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 228</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 229</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1823,7 +1823,11 @@ const GB_KEY='AIzaSyCCXt6Xjm0HlYOPYdyxxlqJsWhN9GiFn2Y';// same restricted key as
 const meta=f=>f[3]||{};
 // Levels (Natively's) are hidden: they only came from repeated imports, so most titles would never have one. Stored levels are kept; set LV=true to show them again.
 const LV=false;
-const serOf=(t,m)=>(m&&m.s)||String(t).replace(/[\s　]*[「【［\[][^」】］\]]*[」】］\]]\s*$/,'').replace(/[\s　]*[(（]?\s*\d+\s*[)）]?\s*(巻|<完>|＜完＞)?\s*$/,'').trim()||t;
+// A title that names one volume, like ベルセルク 04 or うずまき 第01巻 (a file's name usually does). A series name that only has digits inside, like 20世紀少年, doesn't count.
+function isVolT(t){const s=tagless(String(t||'')).replace(/\.(cbz|zip|epub)$/i,'').trim(),b=rdSeries(s);return /\d\s*巻?$/.test(s)&&!!b&&b!==s}
+// Series art (AniList's picture is the first volume's cover), which is wrong for a later volume.
+const serArt=c=>/anilist\.co\//i.test(String(c||''));
+const serOf=(t,m)=>(m&&m.s)||String(t).replace(/[\s　]*[「【［\[][^」】］\]]*[」】］\]]\s*$/,'').replace(/[\s　]*[(（]?\s*(?:第\s*)?\d+\s*[)）]?\s*(巻|<完>|＜完＞)?\s*$/,'').trim()||t;
 // Edition words dropped when looking up a series cover: DRAGON BALL 完全版 is still DRAGON BALL.
 const edBase=s=>String(s).replace(/[\s　]*(完全版|新装版|愛蔵版|文庫版|ワイド版|カラー版|デラックス版|豪華版)[\s　]*/g,' ').trim();
 let libMode='now',libFilt='all',libGroup=true,libYear=String(today().getFullYear());
@@ -1915,10 +1919,13 @@ $('obRetB').onclick=()=>closeSettings();
 // Rough hours from before Tsumiage (Settings → Import). Counts toward all-time hours and Hours badges only.
 $('preH').onchange=()=>{st.pre=Math.max(0,parseInt($('preH').value.replace(/,/g,''),10)||0);$('preH').value=st.pre||'';refresh()};
 $('fT').onchange=()=>{$('fTr').value='';ttlShow()};['f0','f1','f2','date'].forEach(id=>$(id).addEventListener('input',ttlPrev));
-function bookclub(){ttlFill();const now=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st),paused=st.bc.map((b,i)=>[b,i]).filter(([b])=>b.st);
+function bookclub(){ttlFill();
+  // Manga volumes added from a file used to count volumes, which showed "+1 volume" on a single volume. They count pages now, like a volume added from search.
+  {let ch=0;st.bc.forEach(x=>{if(x.y==='Manga'&&!x.u&&!x.v&&!x.r&&isVolT(x.t)){x.u='pages';ch=1}});if(ch)save()}
+  const now=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st),paused=st.bc.map((b,i)=>[b,i]).filter(([b])=>b.st);
   $('lnow').innerHTML=(now.length?now.map(([x,i])=>{const u=uOf(x);return `<div class="lni" data-li="${i}">${coverHTML(x.t,x.c,x.lv)}<div class="lnb"><div class="lnh"><b>${esc(tagless(x.t))}</b><button class="x" data-m="${i}" aria-label="More options for ${esc(x.t)}">⋯</button></div>
     <div class="mute small">${esc(tyl(x.y))}${u==='none'?(x.min?` · ${hm(x.min)} logged`:' · log time to it on the Today tab'):`${x.v?` · ${x.r} of ${x.v} ${W[u]}`:x.r?` · ${x.r} ${x.r===1?W1[u]:W[u]} so far`:''}${x.min?` · ${hm(x.min)} logged`:''}`}</div>${u!=='none'&&x.v?`<div class="lbar"><i style="width:${Math.min(100,x.r/x.v*100)}%"></i></div>`:'<div style="height:12px"></div>'}
-    <div class="lstep">${u==='none'||u==='pages'?'':`<button class="lplus" data-a="1" data-i="${i}" aria-label="One more ${W1[u]} of ${esc(x.t)}">+1 ${W1[u]}</button>`}</div></div></div>`}).join(''):'<div class="pempty lempty"><b>What are you reading or watching?</b><span>Add a show, book, manga or game to track it here.</span><button type="button" class="prim" data-libadd>+ Add a title</button></div>')
+    <div class="lstep">${u==='pages'&&x.v&&x.r>=x.v?`<button class="lplus" data-d="${i}" aria-label="Mark ${esc(x.t)} finished">Mark finished</button>`:u==='none'||u==='pages'?'':`<button class="lplus" data-a="1" data-i="${i}" aria-label="One more ${W1[u]} of ${esc(x.t)}">+1 ${W1[u]}</button>`}</div></div></div>`}).join(''):'<div class="pempty lempty"><b>What are you reading or watching?</b><span>Add a show, book, manga or game to track it here.</span><button type="button" class="prim" data-libadd>+ Add a title</button></div>')
   +(paused.length?`<details class="lpaused"><summary class="small mute">On hold and dropped (${paused.length})</summary>${paused.map(([x,i])=>`<div class="lprow"><span>${esc(tagless(x.t))} <span class="small mute">· ${x.st==='hold'?'on hold':'dropped'}${uOf(x)==='none'?'':` at ${x.r} of ${x.v} ${W[uOf(x)]}`}</span></span><button data-res="${i}">Pick back up</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.t)}">×</button></div>`).join('')}</details>`:'');
   {const ea=$('lnow').querySelector('[data-libadd]');if(ea)ea.onclick=()=>$('libAdd').onclick()}
   libDraw();lnowRead();readDraw()}
@@ -1928,22 +1935,35 @@ function bookclub(){ttlFill();const now=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b
 const lnowKey=t=>tagless(t).toLowerCase().replace(/\.(cbz|zip|epub)$/,'').replace(/(?:volume|vol\.?|第|v|#)?\s*0*(\d+)\s*巻?/g,'v$1').replace(/[^0-9a-z\u3040-\u30ff\u3400-\u9fff]/g,'');
 async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{mn=await mMetaAll()}catch(e){}try{await cvReady()}catch(e){}
   const all=bk.map(m=>({m,k:'b'})).concat(mn.map(m=>({m,k:'m'}))).sort((p,q)=>(q.m.opened||0)-(p.m.opened||0));
-  const used=new Set();$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{const x=st.bc[+el.dataset.li];if(!x)return;const had=el.querySelector('[data-rd]');if(had){used.add(had.dataset.rd);return}
-    const kt=lnowKey(x.t),hit=all.find(({m})=>m.link===x.t)||all.find(({m})=>{if(m.link)return false;const km=lnowKey(m.title||m.name||'');return km.length>2&&kt.length>2&&(km===kt||km.includes(kt)||kt.includes(km))});if(!hit)return;
+  const used=new Set();let redo=false;$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{const x=st.bc[+el.dataset.li];if(!x)return;const had=el.querySelector('[data-rd]');if(had){used.add(had.dataset.rd);return}
+    // One volume only matches its own file (ベルセルク 04 isn't ベルセルク 41).
+    const kt=lnowKey(x.t),vt=isVolT(x.t),hit=all.find(({m})=>m.link===x.t)||all.find(({m})=>{if(m.link)return false;const km=lnowKey(m.title||m.name||'');return km.length>2&&kt.length>2&&(km===kt||!vt&&(km.includes(kt)||kt.includes(km)))});if(!hit)return;
     const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd=hit.k+':'+hit.m.id;b.textContent='Read';b.title='Open '+(hit.m.title||hit.m.name)+' in the reader';
     const s=el.querySelector('.lstep');if(s)s.prepend(b);used.add(hit.k+':'+hit.m.id);
-    // No cover saved for the title: show the file's own cover (its first page, or the EPUB's cover) from this browser.
-    // It isn't saved to the title, so the synced sheet stays small; other devices show it once the file is there too.
-    {const cv=el.querySelector('.lcv');if(!x.c&&hit.m.cov&&cv&&!cv.querySelector('img'))cv.insertAdjacentHTML('beforeend',`<img src="${esc(hit.m.cov)}" alt="">`)}
+    // No cover saved for the title: use the file's own cover (its first page, or the EPUB's cover). A title that names one volume
+    // also swaps series art for it, since that shows volume 1. It's saved to the title (a small picture, about 15 KB),
+    // so the title shows it on every device, and on the shelf once it's finished. A cover picked by hand from elsewhere stays.
+    {const cv=el.querySelector('.lcv'),fc=hit.m.cov;if(fc&&/^data:image\//.test(fc)&&fc.length<45000&&cv&&(!x.c||isVolT(x.t)&&serArt(x.c))){x.c=fc;save();const im=cv.querySelector('img');if(im)im.src=fc;else cv.insertAdjacentHTML('beforeend',`<img src="${esc(fc)}" alt="">`)}}
     // How many of its words the student knows, under the title.
     // The counter is still at 0 but the reader knows how far they are: show that instead of "0 pages so far".
+    // A manga volume counted in pages takes its page from the reader (its bar moves, and Mark finished shows on the last page).
+    {const m=hit.m,p=(m.page||0)+1;if(hit.k==='m'&&uOf(x)==='pages'&&m.pages&&(m.page||m.sec)&&(p>(x.r||0)||!x.v)){if(!x.v)x.v=m.pages;x.r=Math.min(x.v,Math.max(x.r||0,p));redo=true}}
     {const mt=el.querySelector('.lnb > .mute.small'),u=uOf(x),m=hit.m;if(mt&&!x.r&&u!=='none'){const pr=hit.k==='b'?(m.total?Math.min(100,Math.floor((m.pos||0)/m.total*100))+'% read in the reader':''):(m.pages?`Page ${(m.page||0)+1} of ${m.pages} in the reader`:'');
       if(pr&&(m.pos||m.page))mt.textContent=`${tyl(x.y)} · ${pr}${x.min?` · ${hm(x.min)} logged`:''}`}}
     const cv=cvFor(hit.k,hit.m),mt=el.querySelector('.lnb > .mute.small');if(cv&&mt&&!el.querySelector('.cvp'))mt.insertAdjacentHTML('afterend',`<div>${cv}</div>`)});
   // Titles with no file on this device can still match a volume in the Drive list; Read downloads it first.
   const dl=(typeof drvList==='function'?drvList():[]);$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd]'))return;const x=st.bc[+el.dataset.li];if(!x)return;
     const kt=lnowKey(x.t),e=dl.find(e=>{const kd=lnowKey(e.n);return kd.length>2&&kt.length>2&&(kd===kt||kd.includes(kt)||kt.includes(kd))});if(!e)return;
-    const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd='d:'+e.i;b.textContent='Read';b.title='Open '+e.n;const s=el.querySelector('.lstep');if(s)s.prepend(b)});try{qsDraw()}catch(e){}}
+    const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd='d:'+e.i;b.textContent='Read';b.title='Open '+e.n;const s=el.querySelector('.lstep');if(s)s.prepend(b)});try{qsDraw()}catch(e){}
+  if(redo){refresh();return}
+  if(!nowCovRun)setTimeout(nowCovers,2000)}
+// Titles in Now with no cover and no file on this device: look one up once per session. A title that names one volume only
+// takes that volume's cover (Google Books, shown through Amazon), never series art; if none is found it keeps its colored box
+// until its file is opened on a device.
+let nowCovRun=false;const nowTried=new Set();
+async function nowCovers(){if(nowCovRun||$('p-library').hidden)return;const todo=st.bc.filter(x=>!x.st&&!x.c&&!nowTried.has(x.t)&&(KIND(x.y)==='manga'||KIND(x.y)==='book'));if(!todo.length)return;nowCovRun=true;let any=false;
+  try{for(const x of todo){nowTried.add(x.t);const c=await coverFor([null,x.y,x.t,x.s?{s:x.s}:{}],{vol:isVolT(x.t)});if(c&&!x.c&&st.bc.includes(x)){x.c=c;any=true}}}finally{nowCovRun=false}
+  if(any){save();refresh()}}
 function libFinish(i,d,pre){const snap=pre||libSnap(),x=st.bc.splice(i,1)[0],m={};if(x.c)m.c=x.c;if(x.min)m.min=x.min;if(x.lv)m.lv=x.lv;if(x.s)m.s=x.s;if(uOf(x)==='pages')m.p=x.v;
   st.finished.push([d||key(today()),x.y,x.t,...(Object.keys(m).length?[m]:[])]);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);const fe=st.finished.find(f=>f[2]===x.t&&f[1]===x.y&&f[0]===(d||key(today())));refresh();undoBar(d?`Finished ${x.t}. It's on your shelf.`:`Finished ${x.t} today. It's on your shelf.`,snap,['Change date',()=>{const i=st.finished.indexOf(fe);if(i>=0)tileSheet([i])}]);setTimeout(()=>confetti(center(),140,1.6),30)}
 $('lnow').onclick=e=>{const b=e.target.closest('button');if(!b)return;
@@ -2052,9 +2072,11 @@ async function checkCovers(){try{if(!localStorage.getItem(STORE+'-covchk4')){loc
 // Returns a cover URL, null when every search worked and found nothing, or undefined when a search failed (rate limit, offline) so it gets tried again later.
 let alLast=0,alMemo=new Map();
 async function alOnce(q,type){const k=type+'|'+norm(q);if(alMemo.has(k))return alMemo.get(k);const w=alLast+2200-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));alLast=Date.now();const r=await alSearch(q,type);alMemo.set(k,r);return r}
-async function coverFor(f){const k=KIND(f[1]),title=String(f[2]).replace(/[\s　]*[「【［\[][^」】］\]]*[」】］\]]\s*$/,'').replace(/[(（]\s*(\d+)\s*[)）]/g,' $1').replace(/\s+/g,' ').trim(),ser=k==='manga'?serOf(f[2],meta(f)):title,tries=[];let err=false;
-  if(k==='book'||k==='manga'){try{const r=await gbSearch(title),exact=r.filter(h=>sameBook(h.t,title,ser));for(const h of exact){if(h.isbn)tries.push(amz(h.isbn));if(h.thumb)tries.push(h.thumb)}}catch(e){err=true}}
+async function coverFor(f,o){o=o||{};const k=KIND(f[1]),title=String(f[2]).replace(/[\s　]*[「【［\[][^」】］\]]*[」】］\]]\s*$/,'').replace(/[(（]\s*(\d+)\s*[)）]/g,' $1').replace(/\s+/g,' ').trim(),ser=k==='manga'?serOf(f[2],meta(f)):title,tries=[];let err=false;
+  // ベルセルク 04 is searched as ベルセルク 4, which is how the book's own title reads.
+  if(k==='book'||k==='manga'){try{const vn=volOf(title),r=await gbSearch(k==='manga'&&vn!=null&&ser!==title?ser+' '+vn:title),exact=r.filter(h=>sameBook(h.t,title,ser));for(const h of exact){if(h.isbn)tries.push(amz(h.isbn));if(h.thumb)tries.push(h.thumb)}}catch(e){err=true}}
   for(const u of [...new Set(tries.filter(Boolean))])if(await imgOK(u))return u;
+  if(o.vol)return err?undefined:null;
   if(k==='manga'||k==='anime'||k==='book'){try{const q=k==='manga'?edBase(ser):ser,r=await alOnce(q,k==='anime'?'ANIME':'MANGA'),nq=norm(q),same=x=>(x.names||[x.t]).some(n=>norm(n)===nq);const h=r.find(same)||(k!=='book'&&r[0]&&(x=>(x.names||[x.t]).some(n=>norm(n).includes(nq)))(r[0])&&r[0]);if(h&&h.c&&await imgOK(h.c))return h.c}catch(e){err=true}}
   if(k==='game'){try{const r=await vnSearch(title),h=r.find(x=>x.c&&norm(x.t)===norm(title));if(h&&await imgOK(h.c))return h.c}catch(e){err=true}}
   if(k==='movie'||k==='show'){try{const r=await itSearch(title,k==='show'?'tvSeason':'movie'),h=r.find(x=>norm(x.t)===norm(title))||r.find(x=>norm(x.t).includes(norm(title)));if(h&&await imgOK(h.c))return h.c}catch(e){err=true}}
@@ -2382,7 +2404,8 @@ function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.clas
 function rNowLink(m,y){if(m.link&&st.bc.some(b=>b.t===m.link&&!b.st))return false;if(m.nolink||!m.title||/^wp:/.test(m.id||''))return false;
   const t=tagless(m.title),k=lnowKey(t);if(!k)return false;
   let b=st.bc.find(b=>!b.st&&(b.t===m.title||b.t.includes(m.title)||m.title.includes(b.t)||lnowKey(b.t)===k))||st.bc.find(b=>b.st&&lnowKey(b.t)===k);
-  if(!b){b={t,y,v:0,r:0};st.bc.unshift(b)}else if(b.st)delete b.st;m.link=b.t;refresh();return true}
+  // One manga volume counts pages (the reader fills them in), not volumes.
+  if(!b){b={t,y,v:0,r:0};if(y==='Manga'&&isVolT(t)){b.u='pages';if(m.pages)b.v=m.pages}st.bc.unshift(b)}else if(b.st)delete b.st;m.link=b.t;refresh();return true}
 function rLinkOpts(m,none){const now=st.bc.filter(b=>!b.st);const has=now.some(b=>b.t===m.link);
   return `<option value="">${none||"Don't count toward a title"}</option>`+now.map(b=>`<option value="${esc(b.t)}"${b.t===m.link?' selected':''}>${esc(b.t)}</option>`).join('')+(m.title&&!now.some(b=>b.t===m.title)?`<option value="+add">Add “${esc(m.title)}” to Library</option>`:'')+(m.link&&!has?`<option value="${esc(m.link)}" selected>${esc(m.link)}</option>`:'')}
 async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.id===id),f=await rFileGet(id);if(!m||!f){banner('That book is no longer saved in this browser. Open the file again.');return}
@@ -2652,7 +2675,9 @@ function mStatus(){if(!mg)return;const sp=mg.sec>=60&&mg.ch?Math.round(mg.ch/(mg
     `Page ${last+1} of ${mg.names.length}`+(pv?` · ${pv} page${pv===1?'':'s'} and ${mg.ch.toLocaleString()} characters this session`:'')+(sp?` · ${sp.toLocaleString()} per minute`:'')}
 function mCommit(final){if(!mg)return;rsNote(mg);const left=mg.sec-mg.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;mg.done+=m*60;
   ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh()}
-async function mClose(){if(!mg)return;clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
+async function mClose(){if(!mg)return;clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
+  // A title counted in pages takes the page you stopped on, so its bar moves and other devices see it. Reaching the last page shows Mark finished.
+  {const b=lk&&st.bc.find(b=>b.t===lk&&!b.st);if(b&&uOf(b)==='pages'){if(!b.v&&m.pages)b.v=m.pages;const p=(m.page||0)+1;if(p>(b.r||0)){b.r=b.v?Math.min(b.v,p):p;refresh()}}}m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
   if(m.tdk&&(m.page||0)>=(m.pages||1)-1&&typeof imDoneSet==='function')imDoneSet(m.tdk,true);
   mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();const d=key(today());savedNote({m:added,cat:2,to:lk,from:lk?'':m.title||m.name||'',undo:()=>ssBack(d,2,added,lk)});mnAfter()}
 // Reading a bubble: crop the box from the full-size page and run manga-ocr (the model mokuro uses) in the browser.
