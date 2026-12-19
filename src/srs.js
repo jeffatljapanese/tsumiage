@@ -253,8 +253,12 @@ function sSwipe(el){let x0=0,y0=0,dx=0,on=false,drag=false,pid=null;const W=()=>
     dx=ddx;el.style.transform=`translateX(${dx}px) rotate(${dx/40}deg)`;el.classList.toggle('to1',dx<-W());el.classList.toggle('to3',dx>W())});
   const end=e=>{if(!on||e.pointerId!==pid)return;on=false;const was=drag;drag=false;el.classList.remove('drag','to1','to3');el.style.transform='';
     if(was){if(sv&&sv.show&&Math.abs(dx)>W())sGrade(dx<0?1:3);return}
-    if(e.type==='pointerup'&&sv&&sv.card&&!sv.show&&!dPop&&!skip(e.target)&&!(window.getSelection&&String(getSelection()).length))sShow()};
+    if(e.type==='pointerup'&&sv&&sv.card&&!sv.show&&!dPop&&!skip(e.target)&&!(window.getSelection&&String(getSelection()).length)){sShow();sEatClick()}};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
+// The tap that turns a card over also sends a click once the finger lifts, and by then the back of the card is under it.
+// That click would land on the example sentence and open the dictionary, so the one click right after a flip is dropped.
+function sEatClick(){const t0=Date.now(),f=e=>{document.removeEventListener('click',f,true);if(Date.now()-t0<600){e.stopPropagation();e.preventDefault()}};
+  document.addEventListener('click',f,true);setTimeout(()=>document.removeEventListener('click',f,true),700)}
 async function sGrade(g){if(!sv||!sv.card||!sv.show)return;if(sv.pq){if(g===1)sv.pq.push(sv.card);sv.n++;$('srvF').onclick=null;sNext();return}const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));
   const r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:Math.min(120,Math.round((now-sv.seen)/1000)),sent:0};
   c.q=fNext(c.q,g,now,sv.fz);c.u=now;SR.revs.set(r.id,r);sv.undo={before,r};sv.n++;$('srvU').disabled=false;$('srvF').onclick=null;
