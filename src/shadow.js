@@ -4,13 +4,13 @@
 // people (CC BY 2.0 FR, each recording credited to its speaker): the ones the student added, plus i+1 sentences picked at
 // random for their words, where the added word is the only word they don't know yet. The list syncs with the student's
 // sheet (st.shd). Recordings stay in memory on this device and are gone when the screen closes. Time here counts toward Listening.
-const SHP=STORE+'-shadow',SHTAT='https://api.tatoeba.org/v1/sentences?lang=jpn&has_audio=yes&include=audios&is_unapproved=no&trans:lang=eng&showtrans:lang=eng';
+const SHP=STORE+'-shadow',SHTAT='/v1/sentences?lang=jpn&has_audio=yes&include=audios&is_unapproved=no&trans:lang=eng&showtrans:lang=eng';
 const shPref=()=>{let o={};try{o=JSON.parse(localStorage.getItem(SHP)||'{}')}catch(e){}return Object.assign({slow:0,along:0},o)};
 const shPrefSet=o=>{try{localStorage.setItem(SHP,JSON.stringify(Object.assign(shPref(),o)))}catch(e){}};
 let sh=null;
-async function shGet(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
-function shTb(s){const t=String(s&&s.text||'').trim(),au=(s&&s.audios||[])[0],tr=[].concat(...((s&&s.translations)||[]).map(z=>Array.isArray(z)?z:[z])).find(z=>z&&z.lang==='eng');
-  return t&&au&&au.download_url?{j:t,en:tr?tr.text:'',au:au.download_url,by:au.author||'',id:s.id}:null}
+const shGet=u=>tbJson(u,15000);
+function shTb(s){const t=String(s&&s.text||'').trim(),au=tbPickAu(s),tr=[].concat(...((s&&s.translations)||[]).map(z=>Array.isArray(z)?z:[z])).find(z=>z&&z.lang==='eng');
+  return t&&au&&tbAuUrl(au)?{j:t,en:tr?tr.text:'',au:tbAuUrl(au),by:au.author||'',id:s.id}:null}
 const shShuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ----- The shadowing list: {w:[{w,r,m,q (JMdict id),a (added),l (last shadowed),n (times)}], s:[{id,j,en,au,by,f,a,l,n}]} -----
@@ -160,13 +160,20 @@ const shVoiceOk=()=>{try{const vs=speechSynthesis.getVoices();return !vs.length|
 // A word with a VOICEVOX recording plays the recording, like the dictionary's ▶; the device voice is only for words without one.
 function shModel(it){if(!it.au&&it.say&&typeof vvHas==='function'&&vvHas(it.say))it=Object.assign({},it,{au:vvUrl(vvKey(it.say))});return new Promise(ok=>{if(!sh)return ok(0);const t0=Date.now(),slow=shPref().slow;let fin=0;
   const end=()=>{if(fin)return;fin=1;if(sh&&sh.stopM===stop)sh.stopM=null;ok((Date.now()-t0)/1000)};let stop=end;
+  // A Tatoeba sentence's recording goes through tbAuPlay (kanji.js), which tries the other addresses. When none plays, the device's voice reads it.
+  if(it.au&&it.id){const a=sh.ma;a.onended=end;try{a.preservesPitch=true}catch(e){}
+    const st=tbAuPlay(a,tbAuUrls(it.au,it.id),{rate:slow?.75:1,fail:()=>{if(fin||!sh)return;a.onended=null;
+      if('speechSynthesis' in window&&shVoiceOk()){shMsg("Tatoeba's recording didn't play, so your device read it.");speak()}else{shMsg("Tatoeba's recording didn't play. Try again later.");end()}}});
+    stop=()=>{st();end()};sh.stopM=stop;return}
   if(it.au){const a=sh.ma;a.onended=a.onerror=end;if(a.src!==it.au)a.src=it.au;try{a.currentTime=0}catch(e){}a.playbackRate=slow?.75:1;try{a.preservesPitch=true}catch(e){}
     stop=()=>{a.pause();end()};sh.stopM=stop;a.play().catch(end);return}
-  if(!('speechSynthesis' in window)){banner("This browser can't play the word. Try Sentences instead.",true);return ok(0)}
+  speak();
+  function speak(){
+  if(!('speechSynthesis' in window)){banner("This browser can't play the word. Try Sentences instead.",true);return end()}
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(it.say?dSpeak(it.say):it.j),v=speechSynthesis.getVoices().find(x=>/^ja/i.test(x.lang));u.lang='ja-JP';if(v)u.voice=v;u.rate=slow?.6:.85;
   // Some browsers never fire the end event, so a timer ends it after a fair guess at the length.
   const cap=setTimeout(end,Math.max(2500,[...(it.say||it.j)].length*(slow?420:300)+1500));u.onend=u.onerror=()=>{clearTimeout(cap);end()};
-  stop=()=>{clearTimeout(cap);speechSynthesis.cancel();end()};sh.stopM=stop;speechSynthesis.speak(u)})}
+  stop=()=>{clearTimeout(cap);speechSynthesis.cancel();end()};sh.stopM=stop;speechSynthesis.speak(u)}})}
 function shPlayTake(t){return new Promise(ok=>{let fin=0,stop;const done=()=>{if(fin)return;fin=1;if(sh&&sh.stopY===stop)sh.stopY=null;ok()};
   const ac=shAc();if(t.buf&&ac){try{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=t.buf;g.gain.value=t.gain||1;s.connect(g).connect(ac.destination);s.onended=done;
       stop=()=>{try{s.stop()}catch(e){}done()};sh.stopY=stop;s.start();setTimeout(done,t.buf.duration*1000+1500);return}catch(e){}}

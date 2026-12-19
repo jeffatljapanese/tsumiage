@@ -96,12 +96,39 @@ async function kjOpen(k){try{await Promise.all([kjLoad(),kjwLoad().catch(()=>{})
 // Tatoeba: a sentence with the word, i+1 first (the word is the only one you don't know yet, see ipRank in shadow.js), its English translation (hidden until you point at it or tap it) and a recording when there is one.
 // Tatoeba's search answers slowly, so each word's sentences are kept on the device for 30 days (Cache Storage), and review cards
 // fetch the next few cards' sentences ahead of time. A search that takes over 10 seconds gives up and offers Try again.
-const tbMem=new Map(),tbRk=new Map(),tbWait=new Map(),TBC='ts-tatoeba',TBK=w=>'https://tsumiage.atljapanese.com/__tb/'+encodeURIComponent(w),TBDAY=30*864e5;
-async function tbFetch(q){const u=`https://api.tatoeba.org/v1/sentences?lang=jpn&q=${encodeURIComponent(q)}&sort=random&limit=40&trans:lang=eng&include=audios`;
-  const ac=typeof AbortController!=='undefined'?new AbortController():null,to=setTimeout(()=>ac&&ac.abort(),10000);
-  let r;try{r=await fetch(u,ac?{signal:ac.signal}:undefined)}finally{clearTimeout(to)}if(!r.ok)throw new Error('tatoeba '+r.status);const j=await r.json();
-  return (j.data||[]).map(s=>{const tr=[].concat(...(s.translations||[]).map(t=>Array.isArray(t)?t:[t])).find(t=>t&&t.lang==='eng'),au=(s.audios||[])[0];
-    return tr?{id:s.id,text:s.text,en:tr.text,audio:au&&au.download_url||'',by:au&&au.author||'',lic:au&&au.license||''}:null}).filter(Boolean).filter(s=>s.text.length<120)}
+// The Tatoeba helper (a Cloudflare Worker, workers/tatoeba in the project files) keeps copies of sentence lists and recordings,
+// so they load fast and keep playing if Tatoeba is slow or changes. When TBW is empty, or the helper doesn't answer, the app asks Tatoeba directly.
+const TBW='https://tsumiage-tatoeba.jeffdsalazar-f71.workers.dev',TBAPI='https://api.tatoeba.org';
+async function tbJson(path,ms){const one=async(b,t)=>{const ac=typeof AbortController!=='undefined'?new AbortController():null,to=setTimeout(()=>ac&&ac.abort(),t);
+    try{const r=await fetch(b+path,ac?{signal:ac.signal}:undefined);if(!r.ok)throw new Error('tatoeba '+r.status);return await r.json()}finally{clearTimeout(to)}};
+  if(TBW){try{return await one(TBW,Math.min(ms||10000,6000))}catch(e){}}return one(TBAPI,ms||10000)}
+// Recordings. Since 2026 Tatoeba's API gives each recording's address as /v1/audio/ID/file, but Tatoeba serves the files at
+// /v1/audios/ID/file (with an s), so the address it gives answers "not found" and ▶ played nothing. The app now tries, in order:
+// the helper, the /audios/ address, the address Tatoeba gave, and Tatoeba's older address by sentence number.
+// Only recordings their speaker lets others reuse are kept (Tatoeba refuses the rest outside its own site).
+const tbPickAu=s=>(s&&s.audios||[]).find(a=>a&&a.license&&(a.download_url||a.id))||null;
+function tbAuUrls(u,sid){const out=[],m=/\/audios?\/(\d+)\/file/.exec(u||'');
+  if(m){if(TBW)out.push(TBW+'/audio/'+m[1]+(sid?'?s='+encodeURIComponent(sid):''));out.push(TBAPI+'/v1/audios/'+m[1]+'/file')}
+  if(u)out.push(u);if(m&&sid)out.push('https://audio.tatoeba.org/sentences/jpn/'+encodeURIComponent(sid)+'.mp3');return [...new Set(out)]}
+const tbAuUrl=au=>au?au.download_url||(au.id?TBAPI+'/v1/audios/'+au.id+'/file':''):'';
+// Plays the first address that works, on one audio player made during the tap, so phones allow the later tries.
+// The address that worked is tried first next time. fail() runs when none plays. Returns a stop function.
+const tbAuOk=new Map();
+function tbAuPlay(a,urls,o){o=o||{};let i=0,tok=0,t=0,fin=0;const k=urls[0],pref=tbAuOk.get(k);if(pref)urls=[pref,...urls.filter(x=>x!==pref)];
+  const quit=()=>{fin=1;clearTimeout(t);a.onerror=a.onplaying=null};
+  const next=()=>{if(fin)return;clearTimeout(t);if(i>=urls.length){quit();o.fail&&o.fail();return}
+    const u=urls[i++],my=++tok,skip=()=>{if(my===tok&&!fin)next()};
+    a.onerror=skip;a.onplaying=()=>{if(my!==tok)return;clearTimeout(t);tbAuOk.set(k,u);a.onerror=null};
+    a.src=u;if(o.rate){a.defaultPlaybackRate=o.rate;a.playbackRate=o.rate}try{a.currentTime=0}catch(e){}
+    t=setTimeout(skip,8000);
+    let p;try{p=a.play()}catch(e){skip();return}
+    if(p&&p.catch)p.catch(e=>{if(my!==tok||fin)return;if(e&&e.name==='NotAllowedError'){quit();o.fail&&o.fail();return}skip()})};
+  next();return()=>{quit();try{a.pause()}catch(e){}}}
+try{self.caches&&caches.delete('ts-tatoeba').catch(()=>{})}catch(e){}
+const tbMem=new Map(),tbRk=new Map(),tbWait=new Map(),TBC='ts-tatoeba-2',TBK=w=>'https://tsumiage.atljapanese.com/__tb/'+encodeURIComponent(w),TBDAY=30*864e5;
+async function tbFetch(q){const j=await tbJson(`/v1/sentences?lang=jpn&q=${encodeURIComponent(q)}&sort=random&limit=40&trans:lang=eng&include=audios`,10000);
+  return (j.data||[]).map(s=>{const tr=[].concat(...(s.translations||[]).map(t=>Array.isArray(t)?t:[t])).find(t=>t&&t.lang==='eng'),au=tbPickAu(s);
+    return tr?{id:s.id,text:s.text,en:tr.text,audio:tbAuUrl(au),by:au&&au.author||'',lic:au&&au.license||''}:null}).filter(Boolean).filter(s=>s.text.length<120)}
 async function tbStored(w){try{if(!self.caches)return null;const c=await caches.open(TBC),r=await c.match(TBK(w));if(!r)return null;const o=await r.json();return o&&Date.now()-o.t<TBDAY?o.l:null}catch(e){return null}}
 async function tbStore(w,l){try{if(!self.caches)return;const c=await caches.open(TBC);await c.put(TBK(w),new Response(JSON.stringify({t:Date.now(),l}),{headers:{'Content-Type':'application/json'}}))}catch(e){}}
 function tbGet(w){if(tbMem.has(w))return Promise.resolve(tbMem.get(w));if(tbWait.has(w))return tbWait.get(w);
@@ -119,14 +146,21 @@ function tbReady(c,ms){const k=c.w+'|'+(c.r||'');if(tbRk.has(k))return Promise.r
 // Fetch ahead for the next review cards, a couple at a time, so their sentences are ready when the answer shows.
 let tbQ=[],tbOn=0;function tbAhead(cs){if(!cs||!cs.length)return;tbQ=cs.filter(c=>c&&c.t!=='k'&&!c.s&&!tbRk.has(c.w+'|'+(c.r||''))).slice(0,6);while(tbOn<2&&tbQ.length)tbRun()}
 function tbRun(){const c=tbQ.shift();if(!c)return;tbOn++;tbReady(c,6000).catch(()=>{}).finally(()=>{tbOn--;if(tbQ.length)tbRun()})}
+// ▶ on an example: the recording, or the device's Japanese voice when no recording plays, with a short note saying so.
+let tbA=null,tbStop=null;
+function tbSay(host,s){const n=host.querySelector('.tbnote'),say=m=>{if(n){n.textContent=m;n.hidden=!m}};say('');
+  if(tbStop)tbStop();try{speechSynthesis.cancel()}catch(e){}if(!tbA)tbA=new Audio();
+  tbStop=tbAuPlay(tbA,tbAuUrls(s.audio,s.id),{fail:()=>{const v='speechSynthesis' in window&&typeof shVoiceOk==='function'?shVoiceOk():'speechSynthesis' in window;
+    if(v){dDevSay(s.text);say("Tatoeba's recording didn't play, so your device read it.")}else say("Tatoeba's recording didn't play. Try again later.")}})}
 function tbBox(host,c){const w=c.w,hi0=()=>{const s=list[i%list.length];return [c.w,c.w.replace(/[ぁ-ん]+$/,''),c.r].find(x=>x&&s&&s.text.includes(x))||''};host.innerHTML='<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Loading…</div></div>';let i=-1,list=[];
   const one=()=>{const s=list[i%list.length],hi=[c.w,c.w.replace(/[ぁ-ん]+$/,''),c.r].find(x=>x&&s.text.includes(x));
     const jp=hi?esc(s.text.slice(0,s.text.indexOf(hi)))+'<b>'+esc(hi)+'</b>'+esc(s.text.slice(s.text.indexOf(hi)+hi.length)):esc(s.text);
     host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example${list.length>1?' <button type="button" class="lnk" data-tb="next">Another</button>':''}</div>
       <div class="tbj tslook" lang="ja">${jp}${s.audio?` <button type="button" class="dlsay" data-tb="play" aria-label="Play recording">▶</button><button type="button" class="dlsay shbtn" data-tb="sh" aria-pressed="${shHasS(s.id)}" aria-label="${shHasS(s.id)?'In shadowing. Tap to remove':'Add to shadowing'}" title="${shHasS(s.id)?'In shadowing (tap to remove)':'Add to shadowing'}">${SH_MIC}</button>`:''}</div>
+      <div class="tbnote mute small" role="status" hidden></div>
       <div class="tbe" tabindex="0" title="Point at it or tap to show the English">${esc(s.en)}</div>
       <div class="tbm mute"><a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(s.id)}" target="_blank" rel="noopener">Tatoeba #${esc(String(s.id))}</a> · CC BY 2.0 FR${s.audio&&s.by?` · recording by ${esc(s.by)}${s.lic?' ('+esc(s.lic)+')':''}`:''}</div></div>`};
-  host.onclick=e=>{const b=e.target.closest('[data-tb]');if(b){e.stopPropagation();if(b.dataset.tb==='next'){i++;one()}else if(b.dataset.tb==='sh'){const s=list[i%list.length];shToggleS({id:s.id,j:s.text,en:s.en,au:s.audio,by:s.by,f:hi0()});one()}else{const s=list[i%list.length];try{new Audio(s.audio).play()}catch(x){}}return}
+  host.onclick=e=>{const b=e.target.closest('[data-tb]');if(b){e.stopPropagation();if(b.dataset.tb==='next'){i++;one()}else if(b.dataset.tb==='sh'){const s=list[i%list.length];shToggleS({id:s.id,j:s.text,en:s.en,au:s.audio,by:s.by,f:hi0()});one()}else{const s=list[i%list.length];tbSay(host,s)}return}
     const en=e.target.closest('.tbe');if(en)en.classList.toggle('on')};
   const go=()=>tbReady(c,1500).then(l=>{if(!host.isConnected)return;list=l;if(!list.length){host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Tatoeba has no sentence with ${esc(w)} and an English translation.</div></div>`;return}i=0;one()})
     .catch(()=>{if(host.isConnected)host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Tatoeba didn't answer in time. <button type="button" class="lnk" data-tbr>Try again</button> · <a href="https://tatoeba.org/en/sentences/search?from=jpn&to=eng&query=${encodeURIComponent(w)}" target="_blank" rel="noopener">Search Tatoeba</a></div></div>`;

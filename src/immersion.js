@@ -386,11 +386,11 @@ function tdkRead(id){const x=imFind(id);if(!x)return;tdkPosSet(x.id,{o:Date.now(
 // and N4 when its hardest kanji is N4. Grammar and words aren't checked, so a few sentences can be harder than their level.
 const KJLV={};Object.entries(IMM.kanji||{}).forEach(([l,s])=>{for(const ch of s)KJLV[ch]=+l});
 function kjLevel(t){let lv=5;for(const ch of t)if(/\p{Script=Han}/u.test(ch)){const k=KJLV[ch]||0;if(k<lv)lv=k}return lv}
-const TAT='https://api.tatoeba.org/v1/sentences?lang=jpn&sort=random&limit=100&is_unapproved=no&trans:lang=eng&showtrans:lang=eng';
+const TAT='/v1/sentences?lang=jpn&sort=random&limit=100&is_unapproved=no&trans:lang=eng&showtrans:lang=eng';
 const tatFit=(x,t)=>{const k=kjLevel(t),n=[...t].length;return x.lv===5?k===5&&n<=22:k===4&&n<=32||k===5&&n>22&&n<=32};
 const tatOwner=o=>typeof o==='string'?o:o&&(o.username||o.name)||'';
 async function tatShow(id){const x=imFind(id),box=$('ta-'+id);if(!x||!box)return;box.innerHTML='<p class="mute small">Getting sentences…</p>';
-  try{const got=[];for(let k=0;k<3&&got.length<10;k++){const j=await(await imFetch(TAT,15000)).json();
+  try{const got=[];for(let k=0;k<3&&got.length<10;k++){const j=await tbJson(TAT,15000);
       for(const s of j.data||[]){if(got.length>=10)break;const t=String(s.text||'').trim();if(!t||!tatFit(x,t)||got.some(g=>g.t===t))continue;
         const tr=[].concat(...(s.translations||[]).map(z=>Array.isArray(z)?z:[z])).find(z=>z&&z.lang==='eng');if(!tr)continue;
         got.push({id:s.id,t,e:tr.text,o:tatOwner(s.owner),l:s.license||''})}}
