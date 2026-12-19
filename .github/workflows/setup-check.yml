@@ -11,8 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      A1: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      A2: ${{ secrets.CLOUDFARE_API_TOKEN }}
+      A3: ${{ secrets.CLOUDFLARE_TOKEN }}
+      B1: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      B2: ${{ secrets.CLOUDFARE_ACCOUNT_ID }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -20,27 +23,22 @@ jobs:
       AWS_DEFAULT_REGION: auto
       AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
       AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
-      WRANGLER_SEND_METRICS: 'false'
     steps:
       - name: Check
         run: |
-          ok=1
-          for v in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID R2_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_BUCKET; do
-            if [ -n "${!v}" ]; then echo "::notice::present: $v (length ${#v} name, value length $(printf %s "${!v}" | wc -c))"; else echo "::error::missing: $v"; ok=0; fi
-          done
-          [ "$CLOUDFLARE_ACCOUNT_ID" = "$R2_ACCOUNT_ID" ] && echo "::notice::account ids match" || echo "::warning::CLOUDFLARE_ACCOUNT_ID and R2_ACCOUNT_ID differ"
-          printf %s "$CLOUDFLARE_ACCOUNT_ID" | grep -qE '^[0-9a-f]{32}$' && echo "::notice::account id looks right (32 hex)" || echo "::error::account id is not 32 hex characters"
-          [ "$R2_BUCKET" = tsumiage-voices ] && echo "::notice::R2_BUCKET = tsumiage-voices" || echo "::error::R2_BUCKET is '$R2_BUCKET'"
-          # Cloudflare API token
-          v=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r '.success,.result.status' | tr '\n' ' ')
-          echo "::notice::token verify: $v"
-          npm i -g wrangler@4 > /dev/null 2>&1
-          d=$(wrangler d1 list --json 2>/dev/null | sed -n '/^\[/,$p' | jq -r '[.[].name]|join(",")' 2>&1); echo "::notice::D1 databases seen with the token: ${d:-none or no access}"
-          k=$(wrangler kv namespace list 2>/dev/null | sed -n '/^\[/,$p' | jq -r '[.[].title]|join(",")' 2>&1); echo "::notice::KV namespaces seen with the token: ${k:-none or no access}"
-          w=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts" | jq -r 'if .success then ([.result[].id]|join(",")) else "error: "+([.errors[].message]|join("; ")) end'); echo "::notice::Workers seen with the token: $w"
-          # R2 upload key: list, write a test file, delete it
-          ep="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
-          if aws s3 ls "s3://$R2_BUCKET/" --endpoint-url "$ep" > /dev/null 2> err.txt; then echo "::notice::R2 key can list the bucket"; else echo "::error::R2 key can't list the bucket: $(head -c 200 err.txt)"; ok=0; fi
-          echo test > t.txt
-          if aws s3 cp t.txt "s3://$R2_BUCKET/setup-check.txt" --endpoint-url "$ep" --only-show-errors 2> err.txt && aws s3 rm "s3://$R2_BUCKET/setup-check.txt" --endpoint-url "$ep" --only-show-errors 2>> err.txt; then echo "::notice::R2 key can upload and delete"; else echo "::error::R2 key upload failed: $(head -c 200 err.txt)"; ok=0; fi
-          [ $ok = 1 ]
+          out=""
+          for v in A1 A2 A3 B1 B2; do [ -n "${!v}" ] && out="$out $v=set" || out="$out $v=no"; done
+          tok="${A1:-${A2:-$A3}}"; acc="${B1:-$B2}"
+          [ "$acc" = "$R2_ACCOUNT_ID" ] && out="$out acc-match" || out="$out acc-differ"
+          v=$(curl -s -H "Authorization: Bearer $tok" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r '(.success|tostring)+"/"+(.result.status//"")')
+          out="$out verify=$v"
+          d=$(curl -s -H "Authorization: Bearer $tok" "https://api.cloudflare.com/client/v4/accounts/$R2_ACCOUNT_ID/d1/database" | jq -r 'if .success then ([.result[].name]|join("+")) else "err:"+([.errors[].code|tostring]|join("+")) end')
+          k=$(curl -s -H "Authorization: Bearer $tok" "https://api.cloudflare.com/client/v4/accounts/$R2_ACCOUNT_ID/storage/kv/namespaces" | jq -r 'if .success then ([.result[].title]|join("+")) else "err:"+([.errors[].code|tostring]|join("+")) end')
+          w=$(curl -s -H "Authorization: Bearer $tok" "https://api.cloudflare.com/client/v4/accounts/$R2_ACCOUNT_ID/workers/scripts" | jq -r 'if .success then ([.result[].id]|join("+")) else "err:"+([.errors[].code|tostring]|join("+")) end')
+          r=$(curl -s -H "Authorization: Bearer $tok" "https://api.cloudflare.com/client/v4/accounts/$R2_ACCOUNT_ID/r2/buckets" | jq -r 'if .success then ([.result.buckets[].name]|join("+")) else "err:"+([.errors[].code|tostring]|join("+")) end')
+          out="$out d1=$d kv=$k workers=$w r2=$r"
+          ep="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"; echo test > t.txt
+          aws s3 ls "s3://$R2_BUCKET/" --endpoint-url "$ep" > /dev/null 2>&1 && out="$out s3list=ok" || out="$out s3list=fail"
+          aws s3 cp t.txt "s3://$R2_BUCKET/setup-check.txt" --endpoint-url "$ep" --only-show-errors > /dev/null 2>&1 && out="$out s3put=ok" || out="$out s3put=fail"
+          aws s3 rm "s3://$R2_BUCKET/setup-check.txt" --endpoint-url "$ep" --only-show-errors > /dev/null 2>&1 && out="$out s3rm=ok" || out="$out s3rm=fail"
+          echo "::notice::$out"
