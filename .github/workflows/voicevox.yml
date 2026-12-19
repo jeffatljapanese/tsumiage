@@ -4,6 +4,7 @@
 #   nemo-f1, nemo-m1, nemo-m2: VOICEVOX Nemo voices, files uploaded to the voices bucket (Cloudflare R2);
 #     only the list audio/<voice>.txt is committed. Needs the repository secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and
 #     R2_SECRET_ACCESS_KEY, and the variable R2_BUCKET (Settings > Secrets and variables > Actions).
+#   all-nemo: the three Nemo voices at once, each on its own runner.
 name: Word audio
 on:
   workflow_dispatch:
@@ -11,7 +12,7 @@ on:
       voice:
         description: Voice
         type: choice
-        options: [metan, nemo-f1, nemo-m1, nemo-m2]
+        options: [metan, nemo-f1, nemo-m1, nemo-m2, all-nemo]
         default: metan
       batch:
         description: Files per batch
@@ -24,8 +25,12 @@ jobs:
   make:
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        voice: ${{ fromJSON(github.event.inputs.voice == 'all-nemo' && '["nemo-f1","nemo-m1","nemo-m2"]' || format('["{0}"]', github.event.inputs.voice)) }}
     env:
-      VOICE: ${{ github.event.inputs.voice }}
+      VOICE: ${{ matrix.voice }}
       R2_BUCKET: ${{ vars.R2_BUCKET }}
       R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
