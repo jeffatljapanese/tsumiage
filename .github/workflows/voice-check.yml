@@ -10,19 +10,11 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    container: mcr.microsoft.com/playwright/python:v1.48.0-jammy
     steps:
       - uses: actions/checkout@v4
         with: {ref: claude/voice-check}
-      - name: Worker answers
-        run: |
-          W=https://tsumiage-voices.jeffdsalazar-f71.workers.dev; u=$(python3 -c "import urllib.parse;print(urllib.parse.quote('ありがとう'))")
-          for v in nemo-f1 nemo-m1; do
-            for r in "" "bytes=0-1" "bytes=0-" "bytes=2-3062"; do
-              h=$(curl -s -D - -o /dev/null ${r:+-H "Range: $r"} "$W/$v/$u.mp3" | tr -d '\r' | grep -iE '^(HTTP|content-|accept-|etag|cache)' | tr '\n' ';')
-              echo "::notice::$v range[$r] $h"
-            done
-          done
       - name: Play in the app
         run: |
-          pip install -q playwright==1.48.0 && python -m playwright install --with-deps chromium webkit >/dev/null 2>&1
-          python3 tools/tmpcheck/play.py chromium webkit
+          pip install -q playwright==1.48.0 2>&1 | tail -1
+          python3 tools/tmpcheck/play.py chromium webkit 2>&1 | tail -30
