@@ -459,7 +459,7 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 @media (max-width:640px){#mgr .rttl,#rdr .rttl{display:none}#mgr .rbar,#rdr .rbar{gap:8px}}
 .chsel select{width:auto;max-width:100%;min-height:40px}.chsel #chSel{font-weight:600}
 .lyrwrap>h2,.lstwrap>h2{margin:22px 0 10px}
-.lstep button.lplus,.lstep button.laf{width:auto;padding:0 14px;font-size:14px}.lstep:empty{display:none}
+.lstep button.lplus,.lstep button.laf{width:auto;padding:0 14px;font-size:14px}#lnow .lni:has([data-rd],[data-af]){cursor:pointer}.lstep:empty{display:none}
 #lm-now .lni{background:var(--card);border:1px solid var(--line)}
 .throw{display:flex;align-items:center;gap:10px;margin:0 0 8px}.throw>span{width:3.6em;flex:none}.throw .thseg{flex:1;grid-template-columns:1fr 1fr 1fr;max-width:360px}.throw[hidden]{display:none}@media(max-width:420px){.throw{flex-wrap:wrap;gap:4px 10px}.throw>span{width:100%}.throw .thseg{max-width:none}}
 #dataDet>summary{cursor:pointer}#dataDet>p:first-of-type{margin-top:10px!important}
@@ -1514,7 +1514,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 232</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 233</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1973,7 +1973,10 @@ async function nowCovers(){if(nowCovRun||$('p-library').hidden)return;const todo
   if(any){save();refresh()}}
 function libFinish(i,d,pre){const snap=pre||libSnap(),x=st.bc.splice(i,1)[0],m={};if(x.c)m.c=x.c;if(x.min)m.min=x.min;if(x.lv)m.lv=x.lv;if(x.s)m.s=x.s;if(uOf(x)==='pages')m.p=x.v;
   st.finished.push([d||key(today()),x.y,x.t,...(Object.keys(m).length?[m]:[])]);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);const fe=st.finished.find(f=>f[2]===x.t&&f[1]===x.y&&f[0]===(d||key(today())));refresh();undoBar(d?`Finished ${x.t}. It's on your shelf.`:`Finished ${x.t} today. It's on your shelf.`,snap,['Change date',()=>{const i=st.finished.indexOf(fe);if(i>=0)tileSheet([i])}]);setTimeout(()=>confetti(center(),140,1.6),30)}
-$('lnow').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+$('lnow').onclick=e=>{let b=e.target.closest('button');
+  // A tap on the card itself (cover, title or the line under it) does what its Read or Add file button does.
+  if(!b&&!e.target.closest('input,select,textarea,a,details')){const c=e.target.closest('.lni[data-li]');if(c)b=c.querySelector('[data-rd],[data-af]')}
+  if(!b)return;
   if(b.dataset.rd){rdOpen(b.dataset.rd,null);return}
   if(b.dataset.af){const x=st.bc[+b.dataset.af];if(x)qsMiss(x);return}
   if(b.dataset.a){const i=+b.dataset.i,x=st.bc[i],rc=b.getBoundingClientRect(),pre=libSnap(),before=x.r;x.r=Math.max(0,x.v?Math.min(x.v,x.r+ +b.dataset.a):x.r+ +b.dataset.a);const step=x.r-before,rt=rtOf(x);
@@ -7184,8 +7187,10 @@ const qsTimerOn=()=>!!(st.timer&&(st.timer.start||st.timer.acc));
 // The same check marks the title's card on the Titles tab. One volume only matches its own file (ベルセルク 04 isn't ベルセルク 41).
 const qsElsewhere=x=>{if(!/^(manga|book)$/.test(KIND(x.y)))return false;const kt=lnowKey(x.t),vt=isVolT(x.t);if(kt.length<3)return false;
   return Object.values(st.pos||{}).some(P=>{const kp=lnowKey((P&&P.n)||'');return kp.length>2&&(kp===kt||!vt&&(kp.includes(kt)||kt.includes(kp)))})};
+// The name of the file that matched, so the sheet can say which one.
+const qsElseName=x=>{const kt=lnowKey(x.t),vt=isVolT(x.t),P=Object.values(st.pos||{}).filter(P=>{const kp=lnowKey((P&&P.n)||'');return kp.length>2&&(kp===kt||!vt&&(kp.includes(kt)||kt.includes(kp)))}).sort((a,b)=>(+b.t||0)-(+a.t||0))[0];return P?String(P.n||''):''};
 // What a tap does on such a title, from Today's top button or the Add file button on its Titles card: add the file here, or just time it.
-function qsMiss(t){lsheet(`<h3>${esc(t.t)} isn't on this device<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 12px">You read it in Tsumiage on another device, and the file stays where you added it. Add the file here to keep reading from your place. A file added from Google Drive opens on every device you sign in on.</p><div class="share2"><button type="button" class="prim" data-m="drv">Google Drive</button><button type="button" data-m="dev">This device</button><button type="button" data-m="tm">Just time it</button></div>`,
+function qsMiss(t){lsheet(`<h3>${esc(t.t)} isn't on this device<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 12px">${(n=>n?`You read ${esc(n)} in Tsumiage on another device or in another browser`:'You read it in Tsumiage on another device')(qsElseName(t))}, and the file stays where you added it. Add the file here to keep reading from your place. A file added from Google Drive opens on every device you sign in on.</p><div class="share2"><button type="button" class="prim" data-m="drv">Google Drive</button><button type="button" data-m="dev">This device</button><button type="button" data-m="tm">Just time it</button></div>`,
   (e,close)=>{const m=e.target.closest('[data-m]');if(!m)return;close();const v=m.dataset.m;if(v==='drv')drvPick();else if(v==='dev')rHome();else{if($('timer').offsetParent===null)show('today');setTimeout(()=>qsTime(t),0)}})}
 function qsItems(){const out=[];
   // Kana, only while it's still on the student's Study menu.
