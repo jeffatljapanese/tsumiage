@@ -199,7 +199,7 @@ function dDevSay(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel
 const dSay=t=>{const go=()=>vvPlay(t,()=>dDevSay(t));if(vvSet)go();else{const p=vvLoad();p?p.then(go):dDevSay(t)}};
 // Settings > Word audio. The row shows once a second voice has recordings; until then every word plays in 四国めたん.
 function wvFill(){const s=$('wvSet'),row=$('wvRow');if(!s||!row)return;row.hidden=!wvX.length;if(!wvX.length)return;const p=wvPref();
-  s.innerHTML=[['mix','Mix'],['metan','四国めたん'],...wvX.map(v=>[v.id,v.name])].map(([v,n])=>`<option value="${esc(v)}"${v===p?' selected':''}>${esc(n)}</option>`).join('')}
+  s.innerHTML=[['mix','Mix'],['metan','Woman 1'],...wvX.map(v=>[v.id,v.name])].map(([v,n])=>`<option value="${esc(v)}"${v===p?' selected':''}>${esc(n)}</option>`).join('')}
 (()=>{const s=$('wvSet'),b=$('wvTry');if(s)s.onchange=()=>{try{localStorage.setItem(STORE+WV_K,s.value)}catch(e){}uiPut();dSay('ありがとう')};
   if(b)b.onclick=()=>dSay('ありがとう')})();
 setTimeout(vvLoad,1500);
