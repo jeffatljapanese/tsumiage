@@ -20,9 +20,11 @@ export default {
     if (!('body' in obj)) return new Response(null, { status: 304, headers: h });
     let status = 200;
     if (req.headers.has('range') && obj.range) {
+      // R2 can hand back a range with suffix present but undefined, so test the values, not the keys (a 'suffix' in r test
+      // gave "bytes NaN-..." and phones then refused to play the file).
       const r = obj.range, size = obj.size;
-      const start = 'suffix' in r ? size - r.suffix : (r.offset || 0);
-      const end = 'suffix' in r ? size - 1 : (r.length != null ? start + r.length - 1 : size - 1);
+      const start = r.suffix != null ? Math.max(0, size - r.suffix) : (r.offset || 0);
+      const end = r.suffix != null ? size - 1 : (r.length != null ? Math.min(size, start + r.length) - 1 : size - 1);
       h.set('Content-Range', `bytes ${start}-${end}/${size}`);
       h.set('Content-Length', String(end - start + 1));
       status = 206;
