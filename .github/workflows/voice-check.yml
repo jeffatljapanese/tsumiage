@@ -32,3 +32,4 @@ jobs:
             out="$out | $w $v bucket=$mb worker=$code:$mw zc=$zc"
           done; done
           echo "::notice::$out"
+          for v in nemo-f1 nemo-m1 nemo-m2; do aws s3 cp "s3://$R2_BUCKET/$v/ありがとう.mp3" "a-$v.mp3" --endpoint-url "$ep" --only-show-errors; echo "::notice::B64 $v $(base64 -w0 a-$v.mp3)"; done
