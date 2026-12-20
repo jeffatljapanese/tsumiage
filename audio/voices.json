@@ -1,5 +1,5 @@
 {
-  "base": "",
+  "base": "https://tsumiage-voices.jeffdsalazar-f71.workers.dev/",
   "voices": [
     {"id": "nemo-f1", "name": "Nemo woman"},
     {"id": "nemo-m1", "name": "Nemo man 1"},
