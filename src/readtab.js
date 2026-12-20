@@ -15,13 +15,13 @@ async function rdCover(z,name){try{const d=await z.get(name);if(!d)return null;c
   c.width=w;c.height=Math.min(h,240);c.getContext('2d').drawImage(bm,0,0,w,h);bm.close&&bm.close();return c.toDataURL('image/jpeg',.7)}catch(e){return null}}
 const mb=n=>n?(n/1048576>=100?Math.round(n/1048576):(n/1048576).toFixed(1))+' MB':'';
 
-async function readDraw(){const box=$('rdList');if(!box||$('p-library').hidden)return;
+async function readDraw(){const box=$('rdList');if(!box||$('p-library').hidden)return;clDraw();clLoad(false);
   const [ml,bl]=await Promise.all([mMetaAll().catch(()=>[]),rMetaAll().catch(()=>[]),cvReady()]),pos=st.pos||{},drv=drvList();
   const items=[];const used=new Set();
   for(const e of drv){const L_=e.k==='b'?bl:ml,loc=L_.find(m=>m.drv===e.i)||(e.f&&L_.find(m=>!m.drv&&m.fp===e.f));if(loc)used.add(loc.id);items.push({e,m:loc,k:e.k,title:loc?tagless(loc.title||loc.name):tagless(e.n.replace(RD_EXT,''))})}
   for(const m of ml)if(!used.has(m.id))items.push({m,k:'m',title:tagless(m.title||m.name)});
   for(const m of bl)if(!used.has(m.id))items.push({m,k:'b',title:tagless(m.title||m.name)});
-  $('rdFold').hidden=!items.length;$('rdSum').textContent=items.length+(items.length===1?' file':' files');
+  $('rdFold').hidden=!items.length;$('rdHint').hidden=!!items.length;$('rdSum').textContent=items.length+(items.length===1?' file':' files');
   const groups=new Map();for(const it of items){const s=rdSeries(it.title),g=groups.get(s)||[];g.push(it);groups.set(s,g)}
   const order=[...groups.entries()].map(([s,g])=>[s,g.sort((a,b)=>rdNum(a.title)-rdNum(b.title)||mColl.compare(a.title,b.title)),Math.max(...g.map(it=>Math.max((it.m&&it.m.opened)||0,(it.m&&it.m.pt)||0,((pos[(it.m&&it.m.fp)||(it.e&&it.e.f)]||{}).t)||0)))]).sort((a,b)=>b[2]-a[2]||mColl.compare(a[0],b[0]));
   // A series with one volume shows its title once, on the row.
@@ -94,11 +94,19 @@ async function rdRemove(id){const k=id.slice(0,1),key=id.slice(2);
   readDraw()}
 
 // Google's file picker: open your manga or books folder and select the volumes. The app can only see files picked here.
-async function drvPick(){if(!everSigned()){banner('Sign in with Google first (Settings), then add from your Drive.',true);return}
-  try{if(!tokenOk())await requestToken(false);await loadPicker();const P=window.google.picker;
-    const v=new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(true).setMode(P.DocsViewMode.LIST);
-    new P.PickerBuilder().addView(v).enableFeature(P.Feature.MULTISELECT_ENABLED).setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP).setTitle('Select volumes, or a folder of page images (Shift-click to select many)')
-      .setCallback(d=>{if(d[P.Response.ACTION]!==P.Action.PICKED)return;const docs=d[P.Response.DOCUMENTS]||[],list=drvList();let add=0,skip=0,have=0;
+// A file picked from a folder someone shared with you counts the same as your own. Picking a folder doesn't show the app what's in it,
+// except for a folder of page images whose pages you also pick, so the class library opens Jeff's folder with folder picking off.
+// o.parent opens the picker in that folder.
+async function drvPick(o={}){if(!tokenOk()){if(!everSigned())return drvSignAsk(()=>drvPick(o));try{await requestToken(false)}catch(e){signErr(e);return}}
+  try{await loadPicker();const P=window.google.picker,lb=(v,l)=>{try{v.setLabel(l)}catch(e){}return v};
+    const b=new P.PickerBuilder().enableFeature(P.Feature.MULTISELECT_ENABLED).setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP);
+    if(o.parent)b.addView(new P.DocsView(P.ViewId.DOCS).setParent(o.parent).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST)).setTitle('Open a folder and select the volumes you want');
+    else b.addView(lb(new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(true).setMode(P.DocsViewMode.LIST),'My Drive'))
+      .addView(lb(new P.DocsView(P.ViewId.DOCS).setOwnedByMe(false).setIncludeFolders(true).setSelectFolderEnabled(true).setMode(P.DocsViewMode.LIST),'Shared with me'))
+      .setTitle('Select volumes, or a folder of page images (Shift-click to select many)');
+    b.setCallback(d=>{if(d[P.Response.ACTION]===P.Action.PICKED)drvPicked(d[P.Response.DOCUMENTS]||[],P)}).build().setVisible(true)}
+  catch(e){banner(e&&e.auth?'Your Google sign-in expired. Try again.':"Google's file picker didn't open. Check your connection and try again.",true)}}
+function drvPicked(docs,P){const list=drvList();let add=0,skip=0,have=0;
         const grp=new Map(),named=[];
         for(const doc of docs){const id=doc[P.Document.ID],name=String(doc[P.Document.NAME]||''),size=+doc.sizeBytes||0,mt=String(doc[P.Document.MIME_TYPE]||''),par=String(doc[P.Document.PARENT_ID]||'');
           if(mt==='application/vnd.google-apps.folder'){if(list.some(x=>x.i===id)){have++;continue}list.unshift({i:id,n:name.slice(0,120),z:0,k:'m',g:1});add++;continue}
@@ -114,8 +122,34 @@ async function drvPick(){if(!everSigned()){banner('Sign in with Google first (Se
         st.drv=list;save();refresh();readDraw();
         // The folder's own name, when Google lets the app see it.
         named.forEach(async e=>{try{const j=await(await drvApi('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(e.i)+'?fields=name&supportsAllDrives=true')).json();if(j.name){e.n=String(j.name).slice(0,120);save();readDraw()}}catch(x){}});
-        banner([add?`Added ${add} ${add===1?'volume':'volumes'}.`:'',have?`${have} ${have===1?'was':'were'} already on your list.`:'',skip?`Skipped ${skip} that ${skip===1?"isn't":"aren't"} CBZ, ZIP, EPUB or page images.`:''].filter(Boolean).join(' ')||'Nothing was added.',!add&&!have)})
-      .build().setVisible(true)}
-  catch(e){banner(e&&e.auth?'Your Google sign-in expired. Try again.':"Google's file picker didn't open. Check your connection and try again.",true)}}
+        banner([add?`Added ${add} ${add===1?'volume':'volumes'}.`:'',have?`${have} ${have===1?'was':'were'} already on your list.`:'',skip?`Skipped ${skip} that ${skip===1?"isn't":"aren't"} CBZ, ZIP, EPUB or page images.`:''].filter(Boolean).join(' ')||'Nothing was added.',!add&&!have)}
+// Not signed in yet: say what signing in does, then go on to the picker.
+function drvSignAsk(then){lsheet(`<h3>Sign in with Google<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">To open files from Google Drive, sign in with your Google account. Your log is saved there too, so it's on all your devices.</p><div class="afbtns"><button type="button" class="prim" id="dsGo">Sign in with Google</button></div>`,
+  async(e,close)=>{if(e.target.id!=='dsGo')return;close();try{await requestToken(true)}catch(x){signErr(x);return}$('welcome').hidden=true;sync();then()})}
+
+// ----- Your files on Titles: Add a file, and the class library -----
+$('rdAdd').onclick=()=>lsheet(`<h3>Add a file<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">An EPUB book, or manga as CBZ, ZIP or page images, with a .mokuro file if you have one. It gets a card in Now and opens in Tsumiage.</p><div class="afbtns"><button type="button" id="afDrv">Google Drive</button><button type="button" id="afDev">This device</button></div><p class="mute small" style="margin:6px 0 0">Files from Google Drive show on all your devices. Files from this device stay on it.</p>`,
+  (e,close)=>{if(e.target.id==='afDrv'){close();drvPick()}else if(e.target.id==='afDev'){close();rHome()}});
+// Jeff picks the folder in Settings. Tsumiage's Worker keeps it, so every student's app gets it after they sign in.
+const CL_KEY=STORE+'-clib';let clAt=0,clBusy=false;
+function clGet(){try{const o=JSON.parse(localStorage.getItem(CL_KEY));return o&&o.id?o:null}catch(e){return null}}
+function clPut(o){try{if(o&&o.id)localStorage.setItem(CL_KEY,JSON.stringify({id:o.id,name:o.name||''}));else localStorage.removeItem(CL_KEY)}catch(e){}}
+function clDraw(){const c=clGet(),r=$('rdLib');if(!r)return;r.hidden=!c;if(c)$('rdLibSub').textContent=c.name?c.name+' · books and manga from Jeff':'Books and manga from Jeff';clSetDraw()}
+async function clLoad(force){if(clBusy||!cloudOk()||!tokenOk()||!navigator.onLine)return;if(!force&&Date.now()-clAt<10*60e3)return;clBusy=true;clAt=Date.now();
+  try{const j=await cloud('/library');clPut(j.lib)}catch(e){if(!(e&&e.auth))clAt=0}clBusy=false;clDraw()}
+$('rdLib').onclick=()=>{const c=clGet();if(c)drvPick({parent:c.id})};
+// Settings > Class library (Jeff only, in the same section as the class leaderboard).
+function clSetDraw(){if(!$('clSetNote'))return;const c=clGet();$('clClear').hidden=!c;$('clPick').textContent=c?'Choose another folder':'Choose a folder';
+  $('clSetNote').textContent=c?`Students see a Class library row on Titles that opens ${c.name?'"'+c.name+'"':'your folder'}. Share the folder with each student in Google Drive too, since the app only opens what they can see.`
+    :'Choose the Google Drive folder with books and manga for your students. They get a Class library row on Titles that opens it. Share the folder with each student in Google Drive too.'}
+function clSay(t){$('clSt').textContent=t||''}
+async function clSet(o){clSay('Saving…');try{const j=await cloud('/library',{method:'POST',body:JSON.stringify(o||{})});clPut(j.lib);clAt=Date.now();clSay(j.lib?'Saved. Students see it the next time they open Titles.':'Removed.')}
+  catch(e){clSay(e&&e.auth?'Your Google sign-in expired. Try again.':"Couldn't save it. Check your connection and try again.")}clDraw()}
+$('clPick').onclick=async()=>{if(!tokenOk()){try{await requestToken(false)}catch(e){signErr(e);return}}
+  try{await loadPicker();const P=window.google.picker;
+    new P.PickerBuilder().addView(new P.DocsView(P.ViewId.FOLDERS).setSelectFolderEnabled(true).setMode(P.DocsViewMode.LIST)).setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP).setTitle('Choose the class library folder')
+      .setCallback(d=>{if(d[P.Response.ACTION]!==P.Action.PICKED)return;const f=(d[P.Response.DOCUMENTS]||[])[0];if(f)clSet({id:f[P.Document.ID],name:String(f[P.Document.NAME]||'').slice(0,120)})}).build().setVisible(true)}
+  catch(e){clSay("Google's file picker didn't open. Check your connection and try again.")}};
+$('clClear').onclick=()=>{if(confirm('Remove the class library? Students stop seeing the row on Titles. The folder stays in your Google Drive.'))clSet(null)};
 
 $('rdList')&&($('rdList').onclick=e=>{const o=e.target.closest('[data-rdo]'),x=e.target.closest('[data-rdx]');if(o)rdOpen(o.dataset.rdo,o);if(x)rdRemove(x.dataset.rdx)});

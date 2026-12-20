@@ -132,9 +132,14 @@
   <div class="ltop"><h2>Titles <span class="jp">作品</span></h2><span class="ltopb"><button type="button" id="flAdd" hidden>Add a list</button><button type="button" class="prim" id="libAdd">+ Add a title</button></span></div>
   <div class="lseg lmode" id="lmode" role="tablist" aria-label="Which titles"><button type="button" role="tab" data-mode="now" aria-selected="true">Now <span class="jp">途中</span></button><button type="button" role="tab" data-mode="fin" aria-selected="false">Finished <span class="jp">完了</span></button></div>
   <div id="lm-now"><div id="lnow" class="lnow"></div>
-    <details class="fold lfiles" id="rdFold" hidden><summary><span>Your files<small id="rdSum"></small></span></summary>
-      <p class="mute small">Files from Google Drive show on all your devices. Files from this device stay on it.</p>
-      <div id="rdList"></div></details></div>
+    <section class="lfiles" id="rdBox" aria-labelledby="rdH">
+      <div class="lfh"><h3 id="rdH">Your files</h3><button type="button" id="rdAdd">Add a file</button></div>
+      <p class="mute small" id="rdHint">Books and manga you read in Tsumiage, from Google Drive or this device.</p>
+      <button type="button" class="rdlib" id="rdLib" hidden><span><b>Class library</b><small id="rdLibSub">Books and manga from Jeff</small></span></button>
+      <details class="fold" id="rdFold" hidden><summary><span id="rdSum"></span></summary>
+        <p class="mute small">Files from Google Drive show on all your devices. Files from this device stay on it.</p>
+        <div id="rdList"></div></details>
+    </section></div>
   <div id="lm-fin" hidden>
   <section id="lv-shelf"></section>
   </div>
@@ -436,6 +441,9 @@
       <h3>Class leaderboard</h3>
       <p id="lbSetNote" class="mute small" style="margin:0 0 8px"></p>
       <div class="acctbtns"><button type="button" id="lbOnB" class="prim" hidden>Turn on</button><button type="button" id="lbOffB" hidden>Turn off</button><span id="lbSt2" class="mute small" role="status" style="align-self:center"></span></div>
+      <h3 style="margin-top:20px">Class library</h3>
+      <p id="clSetNote" class="mute small" style="margin:0 0 8px"></p>
+      <div class="acctbtns"><button type="button" id="clPick">Choose a folder</button><button type="button" id="clClear" hidden>Remove</button><span id="clSt" class="mute small" role="status" style="align-self:center"></span></div>
     </section>
     <h3 class="sgrp">Data and help</h3>
     <section class="sset" id="dataSet">

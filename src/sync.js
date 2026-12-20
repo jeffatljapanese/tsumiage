@@ -142,10 +142,10 @@ function setSync(state,txt){syncState=state;const b=$('sync');if(!b)return;
   b.title=state==='bad'&&lastErr?lastErr:'';b.setAttribute('aria-label','Sync: '+(state==='local'?'not signed in':txt||state));
   const rb=$('rebar');if(rb){const show=state==='warn'&&everSigned();rb.hidden=!show;if(show)$('rebarTxt').textContent=localChanged()?'Your Google sign-in expired, so your latest changes are only on this device.':'Your Google sign-in expired. Reconnect to get changes from your other devices.'}acct()}
 
-async function connect(first){try{await requestToken(first);$('welcome').hidden=true;await sync();if(first)maybeSetup()}
-  catch(e){if(e&&(e.type==='popup_closed'||e.error==='access_denied'))banner('Sign-in was canceled. Your log is still saved on this device.',true);
+async function connect(first){try{await requestToken(first);$('welcome').hidden=true;await sync();if(first)maybeSetup()}catch(e){signErr(e)}}
+function signErr(e){if(e&&(e.type==='popup_closed'||e.error==='access_denied'))banner('Sign-in was canceled. Your log is still saved on this device.',true);
     else if(e&&e.type==='popup_failed_to_open')banner('Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.',true);
-    else if(!(e&&e.message==='gis'))banner('Could not sign in. Try again in a moment.',true)}}
+    else if(!(e&&e.message==='gis'))banner('Could not sign in. Try again in a moment.',true)}
 // Sharing with the teacher is all or nothing: the progress summary (share.js) and the whole log sheet, view only, go together.
 // Uses Drive permissions on the app's own files, which drive.file allows.
 const TEACHER='jeffatljapanese@gmail.com',DRV='https://www.googleapis.com/drive/v3/files/';
@@ -166,7 +166,7 @@ let setSavedT=0;
 $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('input,select')||t.type==='file')return;
   if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet'))return;
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
-function openSettings(){acct();$('settings').hidden=false;$('setClose').focus();pshDraw(true)}
+function openSettings(){acct();$('settings').hidden=false;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}}
 function closeSettings(){$('settings').hidden=true}
 $('sync').onclick=()=>{if(!everSigned())openSettings();else if(!tokenOk())connect(false);else{setSync('busy','Saving…');sync()}};
 $('gear').onclick=openSettings;

@@ -1,4 +1,4 @@
-// Tsumiage's Cloudflare Worker: Google page reading for approved students, and the class (what students share with Jeff, and the leaderboard).
+// Tsumiage's Cloudflare Worker: Google page reading for approved students, and the class (what students share with Jeff, the leaderboard, and the class library folder).
 // One Worker and one D1 database for both, so Cloudflare is set up once.
 //
 // Settings (Worker > Settings > Variables and secrets):
@@ -73,6 +73,8 @@ async function classSetup(env){await env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)')])}
 async function boardOn(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='board'").first();return!!(r&&r.v==='1')}
 
+async function libGet(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='lib'").first();try{const o=JSON.parse((r&&r.v)||'null');return o&&o.id?{id:String(o.id),name:String(o.name||'')}:null}catch(e){return null}}
+
 async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req.method;
   if(p==='/share'){
     if(m==='PUT'){const b=await req.json().catch(()=>null);if(!b||typeof b!=='object'||JSON.stringify(b).length>40000)return J({err:'card'},400);
@@ -101,6 +103,13 @@ async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req
       // Everyone sees the top 10 and their own spot. Only names, days and minutes leave the database.
       const show=admin?rows:rows.filter((x,i)=>i<BOARD_TOP||x.me);
       return J({on:true,today,total:rows.length,rows:show.map(x=>[x.r,x.n,x.d,x.m,x.me?1:0])})}}
+  // Jeff's class library: the Google Drive folder students open from Titles. Any signed-in student can read it; only the admin accounts set it.
+  if(p==='/library'){
+    if(m==='GET')return J({lib:await libGet(env)});
+    if(m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>({})),id=str(b&&b.id,120).trim();
+      if(!id){await env.DB.prepare("DELETE FROM settings WHERE k='lib'").run();return J({lib:null})}
+      if(!/^[\w-]{10,120}$/.test(id))return J({err:'id'},400);const o={id,name:str(b.name,120).trim()};
+      await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('lib', ?)").bind(JSON.stringify(o)).run();return J({lib:o})}}
   return null}
 
 export async function handle(req,env,fx=fetch){const h=cors(req,env),J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...h,'Content-Type':'application/json'}});
