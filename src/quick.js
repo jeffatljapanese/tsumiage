@@ -7,8 +7,12 @@ const QS_VERB=y=>y==='Manga'||y==='Novel'||y==='Graded reader'?'Keep reading':y=
 const qsTimerOn=()=>!!(st.timer&&(st.timer.start||st.timer.acc));
 // A title read in Tsumiage's reader on another device (its place syncs by file, with the file's name) but with no file here
 // and no copy in the Drive list: the tap says so and offers to add the file, rather than starting a timer.
-const qsElsewhere=x=>{if(!/^(manga|book)$/.test(KIND(x.y)))return false;const kt=lnowKey(x.t);if(kt.length<3)return false;
-  return Object.values(st.pos||{}).some(P=>{const kp=lnowKey((P&&P.n)||'');return kp.length>2&&(kp===kt||kp.includes(kt)||kt.includes(kp))})};
+// The same check marks the title's card on the Titles tab. One volume only matches its own file (ベルセルク 04 isn't ベルセルク 41).
+const qsElsewhere=x=>{if(!/^(manga|book)$/.test(KIND(x.y)))return false;const kt=lnowKey(x.t),vt=isVolT(x.t);if(kt.length<3)return false;
+  return Object.values(st.pos||{}).some(P=>{const kp=lnowKey((P&&P.n)||'');return kp.length>2&&(kp===kt||!vt&&(kp.includes(kt)||kt.includes(kp)))})};
+// What a tap does on such a title, from Today's top button or the Add file button on its Titles card: add the file here, or just time it.
+function qsMiss(t){lsheet(`<h3>${esc(t.t)} isn't on this device<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 12px">You read it in Tsumiage on another device, and the file stays where you added it. Add the file here to keep reading from your place. A file added from Google Drive opens on every device you sign in on.</p><div class="share2"><button type="button" class="prim" data-m="drv">Google Drive</button><button type="button" data-m="dev">This device</button><button type="button" data-m="tm">Just time it</button></div>`,
+  (e,close)=>{const m=e.target.closest('[data-m]');if(!m)return;close();const v=m.dataset.m;if(v==='drv')drvPick();else if(v==='dev')rHome();else{if($('timer').offsetParent===null)show('today');setTimeout(()=>qsTime(t),0)}})}
 function qsItems(){const out=[];
   // Kana, only while it's still on the student's Study menu.
   if(!st.kana&&subOn('kana')){const q=kQuick();if(q)out.push({id:'kana',t:q.t,s:q.s})}
@@ -29,8 +33,7 @@ $('qs').onclick=async e=>{const b=e.target.closest('[data-q]');if(!b)return;cons
   if(x.id==='find'){show('read');return}
   if(x.id==='title'){const t=st.bc[x.i];if(!t)return;
     if(x.rd){rdOpen(x.rd,null);return}
-    if(x.miss){const sh=lsheet(`<h3>${esc(t.t)} isn't on this device<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 12px">You read it in Tsumiage on another device, and the file stays where you added it. Add the file here to keep reading from your place. A file added from Google Drive opens on every device you sign in on.</p><div class="share2"><button type="button" class="prim" data-m="drv">Google Drive</button><button type="button" data-m="dev">This device</button><button type="button" data-m="tm">Just time it</button></div>`,
-        (e,close)=>{const m=e.target.closest('[data-m]');if(!m)return;close();const v=m.dataset.m;if(v==='drv')drvPick();else if(v==='dev')rHome();else qsTime(t)});return}
+    if(x.miss){qsMiss(t);return}
     qsTime(t)}};
 function qsTime(t){
     const tm=$('timer');tm.scrollIntoView({behavior:'smooth',block:'center'});

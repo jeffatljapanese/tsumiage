@@ -163,7 +163,11 @@ async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{
   // Titles with no file on this device can still match a volume in the Drive list; Read downloads it first.
   const dl=(typeof drvList==='function'?drvList():[]);$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd]'))return;const x=st.bc[+el.dataset.li];if(!x)return;
     const kt=lnowKey(x.t),e=dl.find(e=>{const kd=lnowKey(e.n);return kd.length>2&&kt.length>2&&(kd===kt||kd.includes(kt)||kt.includes(kd))});if(!e)return;
-    const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd='d:'+e.i;b.textContent='Read';b.title='Open '+e.n;const s=el.querySelector('.lstep');if(s)s.prepend(b)});try{qsDraw()}catch(e){}
+    const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd='d:'+e.i;b.textContent='Read';b.title='Open '+e.n;const s=el.querySelector('.lstep');if(s)s.prepend(b)});
+  // Still no Read button, but read in Tsumiage on another device (the same check as Today's top button): say so quietly, with Add file.
+  // A title with no file anywhere, like a paper copy, gets nothing, since a file was never part of it.
+  $('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd],[data-af]'))return;const i=+el.dataset.li,x=st.bc[i];if(!x)return;let miss=false;try{miss=qsElsewhere(x)}catch(e){}if(!miss)return;
+    const s=el.querySelector('.lstep');if(!s)return;s.insertAdjacentHTML('afterbegin',`<button type="button" class="laf" data-af="${i}" aria-label="Add the file for ${esc(x.t)}">Add file</button><span class="small mute">Not on this device</span>`)});try{qsDraw()}catch(e){}
   if(redo){refresh();return}
   if(!nowCovRun)setTimeout(nowCovers,2000)}
 // Titles in Now with no cover and no file on this device: look one up once per session. A title that names one volume only
@@ -177,6 +181,7 @@ function libFinish(i,d,pre){const snap=pre||libSnap(),x=st.bc.splice(i,1)[0],m={
   st.finished.push([d||key(today()),x.y,x.t,...(Object.keys(m).length?[m]:[])]);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);const fe=st.finished.find(f=>f[2]===x.t&&f[1]===x.y&&f[0]===(d||key(today())));refresh();undoBar(d?`Finished ${x.t}. It's on your shelf.`:`Finished ${x.t} today. It's on your shelf.`,snap,['Change date',()=>{const i=st.finished.indexOf(fe);if(i>=0)tileSheet([i])}]);setTimeout(()=>confetti(center(),140,1.6),30)}
 $('lnow').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.rd){rdOpen(b.dataset.rd,null);return}
+  if(b.dataset.af){const x=st.bc[+b.dataset.af];if(x)qsMiss(x);return}
   if(b.dataset.a){const i=+b.dataset.i,x=st.bc[i],rc=b.getBoundingClientRect(),pre=libSnap(),before=x.r;x.r=Math.max(0,x.v?Math.min(x.v,x.r+ +b.dataset.a):x.r+ +b.dataset.a);const step=x.r-before,rt=rtOf(x);
     if(step&&rt){if(step>0)ssLog(1,step*rt,{t:x.t,src:'Episode button',link:x.t});else{addToday(1,step*rt);ssTrim(key(today()),1,-step*rt);x.min=Math.max(0,(x.min||0)+step*rt)}}
     if(x.v&&x.r>=x.v)return libFinish(i,null,pre);if(step>0){floatAt(rc,rt?'+'+hm(rt):'+1','#7c9cff');confetti(rc,12,.8)}}
