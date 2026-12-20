@@ -16,5 +16,5 @@ jobs:
         with: {ref: claude/voice-check}
       - name: Play in the app
         run: |
-          pip install -q playwright==1.48.0 2>&1 | tail -1
-          python3 tools/tmpcheck/play.py chromium webkit 2>&1 | tail -30
+          (pip install -q playwright==1.48.0; python3 tools/tmpcheck/play.py chromium webkit) > o.txt 2>&1 || true
+          tail -25 o.txt | sed 's/::notice:://' | while IFS= read -r l; do echo "::notice::${l:0:900}"; done
