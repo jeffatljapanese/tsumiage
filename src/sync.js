@@ -89,11 +89,12 @@ function merge(R){const L=proj(st),B=baseProj();
   if(R.ss)st.ss=ssNorm(mergeList(JSON.parse(L.ss),JSON.parse(B.ss),R.ss,x=>x[0]))}
 // Three-way merge of a list, one title at a time: a title changed on this device keeps this device's version,
 // anything else takes the sheet's version, so changes made on two devices both survive. Same keys are told apart by count.
+// A title the sheet has unchanged stays the same object, so a sheet that's open on it (Titles ⋯) still points at it.
 function mergeList(L,B,R,key){const ix=a=>{const m=new Map(),seen={};(a||[]).forEach(x=>{let k=key(x);seen[k]=(seen[k]||0)+1;m.set(k+'#'+seen[k],x)});return m};
   const l=ix(L),b=ix(B),r=ix(R),J=x=>JSON.stringify(x===undefined?null:x),out=new Map();
   // New titles from the sheet go first (new titles are added at the top), then this device's order.
   for(const [k,x] of r)if(!l.has(k)&&!b.has(k))out.set(k,x);
-  for(const [k,x] of l){const same=J(x)===J(b.get(k));if(!same)out.set(k,x);else if(r.has(k))out.set(k,r.get(k))}
+  for(const [k,x] of l){const same=J(x)===J(b.get(k));if(!same)out.set(k,x);else if(r.has(k)){const y=r.get(k);out.set(k,J(y)===J(x)?x:y)}}
   return[...out.values()]}
 // Reading places in uploaded books and manga, by file fingerprint: the newer one wins. Keeps the 150 most recent.
 function mergePos(a,b){const o=Object.assign({},a||{});for(const [k,v] of Object.entries(b||{}))if(v&&(!o[k]||(+v.t||0)>(+o[k].t||0)))o[k]=v;

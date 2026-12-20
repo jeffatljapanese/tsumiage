@@ -135,7 +135,7 @@ const CL_KEY=STORE+'-clib';let clAt=0,clBusy=false;
 function clGet(){try{const o=JSON.parse(localStorage.getItem(CL_KEY));return o&&o.id?o:null}catch(e){return null}}
 function clPut(o){try{if(o&&o.id)localStorage.setItem(CL_KEY,JSON.stringify({id:o.id,name:o.name||''}));else localStorage.removeItem(CL_KEY)}catch(e){}}
 function clDraw(){const c=clGet(),r=$('rdLib');if(!r)return;r.hidden=!c;if(c)$('rdLibSub').textContent=c.name?c.name+' · books and manga from Jeff':'Books and manga from Jeff';clSetDraw()}
-async function clLoad(force){if(clBusy||!cloudOk()||!tokenOk()||!navigator.onLine)return;if(!force&&Date.now()-clAt<10*60e3)return;clBusy=true;clAt=Date.now();
+async function clLoad(force){let ok=false;try{ok=cloudOk()&&tokenOk()}catch(e){}if(clBusy||!ok||!navigator.onLine)return;if(!force&&Date.now()-clAt<10*60e3)return;clBusy=true;clAt=Date.now();
   try{const j=await cloud('/library');clPut(j.lib)}catch(e){if(!(e&&e.auth))clAt=0}clBusy=false;clDraw()}
 $('rdLib').onclick=()=>{const c=clGet();if(c)drvPick({parent:c.id})};
 // Settings > Class library (Jeff only, in the same section as the class leaderboard).
