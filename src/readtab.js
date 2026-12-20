@@ -128,8 +128,8 @@ function drvSignAsk(then){lsheet(`<h3>Sign in with Google<button class="x" data-
   async(e,close)=>{if(e.target.id!=='dsGo')return;close();try{await requestToken(true)}catch(x){signErr(x);return}$('welcome').hidden=true;sync();then()})}
 
 // ----- Your files on Titles: Add a file, and the class library -----
-$('rdAdd').onclick=()=>lsheet(`<h3>Add a file<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">An EPUB book, or manga as CBZ, ZIP or page images, with a .mokuro file if you have one. It gets a card in Now and opens in Tsumiage.</p><div class="afbtns"><button type="button" id="afDrv">Google Drive</button><button type="button" id="afDev">This device</button></div><p class="mute small" style="margin:6px 0 0">Files from Google Drive show on all your devices. Files from this device stay on it.</p>`,
-  (e,close)=>{if(e.target.id==='afDrv'){close();drvPick()}else if(e.target.id==='afDev'){close();rHome()}});
+$('rdAdd').onclick=()=>lsheet(`<h3>Add a file<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">An EPUB book, or manga as CBZ, ZIP or page images, with a .mokuro file if you have one. It gets a card in Now and opens in Tsumiage.</p><div class="afbtns"><button type="button" id="afDrv">Google Drive</button><button type="button" id="afDev">This device</button></div>${clGet()?'<button type="button" class="rdlib" id="afLib"><span><b>Class library</b><small>Books and manga from Jeff</small></span></button>':''}<p class="mute small" style="margin:8px 0 0">Files from Google Drive show on all your devices. Files from this device stay on it.</p>`,
+  (e,close)=>{const t=e.target.closest('button');if(!t)return;if(t.id==='afDrv'){close();drvPick()}else if(t.id==='afDev'){close();rHome()}else if(t.id==='afLib'){close();const c=clGet();if(c)drvPick({parent:c.id})}});
 // Jeff picks the folder in Settings. Tsumiage's Worker keeps it, so every student's app gets it after they sign in.
 const CL_KEY=STORE+'-clib';let clAt=0,clBusy=false;
 function clGet(){try{const o=JSON.parse(localStorage.getItem(CL_KEY));return o&&o.id?o:null}catch(e){return null}}
