@@ -455,6 +455,8 @@ function subUi(){const on=!!(yt&&yt.cues);['ytLines','ytSubPrev','ytSubRe','ytSu
   $('ytSubNote').innerHTML=on?`${esc(yt.subName)} · ${yt.cues.length} line${yt.cues.length===1?'':'s'}. Tap a word in the line to look it up. `+cvSubs():ycNote()}
 // What the note under the player says when no lines are loaded yet.
 function ycNote(){if(yt&&yt.ext)return yt.ycNone?"YouTube has no Japanese captions for this video. You can add a subtitle file (.srt, .vtt or .ass).":"Waiting for the video's Japanese captions. They show here once the video plays.";
+  // Phones can't run the extension, so they get the step that works there: a subtitle file the student saves from a site like DownSub.
+  if(matchMedia('(hover:none) and (pointer:coarse)').matches)return "On a phone, Tsumiage can't read YouTube's captions. To tap words, save this video's Japanese subtitle file from a site like DownSub (.srt), then tap Add subtitles.";
   return "To tap the video's own Japanese captions, add the Tsumiage extension (Chrome, Edge or Brave on a computer). Or add a subtitle file (.srt, .vtt or .ass)."}
 // How many of the subtitles' words the student knows, kept by video.
 function cvSubs(){const v=ytVid(),c=yt&&yt.cues;if(!v||!c)return '';cvReady().then(()=>{const n=$('ytSubNote');if(n&&!n.querySelector('.cvp')&&yt&&yt.cues===c)n.insertAdjacentHTML('beforeend',cvTag({key:'y:'+v,sig:'y'+c.length,t:yt.title||yt.subName,k:'y',get:async()=>c.map(x=>x.t).join('\n')}))});return ''}

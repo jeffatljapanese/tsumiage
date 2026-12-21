@@ -275,6 +275,7 @@ details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{mi
 .ytmenu{position:relative;display:flex}.ytmenu summary{margin:0;color:inherit;display:inline-flex;align-items:center;list-style:none;cursor:pointer;min-height:38px;padding:0 12px;font-size:16px;border-radius:3px;box-sizing:border-box}.ytmenu summary::-webkit-details-marker{display:none}.ytmenu summary::after{content:'▾';margin-left:6px;opacity:.7}
 .ytpop{position:absolute;right:0;top:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--card);border:1px solid var(--line2);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.3);min-width:11em}.ytpop .btnl,.ytpop button{justify-content:flex-start;text-align:left;width:100%}
 .ytst{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;margin:0;width:max-content;max-width:88%;box-sizing:border-box;padding:6px 12px;border-radius:8px;background:rgba(0,0,0,.7);color:#fff;font-size:14px;line-height:1.4;text-align:center;pointer-events:none}.ytst:empty{display:none}
+@media (hover:none) and (pointer:coarse){#ytSubNote{color:var(--ink);font-size:14px}}
 .ytnote{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:10px 0 0}.ytkeys summary{margin:0;cursor:pointer;color:var(--mute);text-decoration:underline;text-underline-offset:3px}.ytkeys[open]{flex-basis:100%}.ytkeys .ythov{margin:8px 0}.ytkeyl{display:block}
 @media(hover:none){.ytkeyl{display:none}}
 .ytctl button,.ytctl .btnl{min-height:38px;padding:0 12px;cursor:pointer;font-size:16px;border-radius:3px;box-sizing:border-box}.ythov{display:flex;gap:6px;align-items:center}.ythov input{width:auto;min-height:0}
@@ -1512,7 +1513,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 250</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 251</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -3493,6 +3494,8 @@ function subUi(){const on=!!(yt&&yt.cues);['ytLines','ytSubPrev','ytSubRe','ytSu
   $('ytSubNote').innerHTML=on?`${esc(yt.subName)} · ${yt.cues.length} line${yt.cues.length===1?'':'s'}. Tap a word in the line to look it up. `+cvSubs():ycNote()}
 // What the note under the player says when no lines are loaded yet.
 function ycNote(){if(yt&&yt.ext)return yt.ycNone?"YouTube has no Japanese captions for this video. You can add a subtitle file (.srt, .vtt or .ass).":"Waiting for the video's Japanese captions. They show here once the video plays.";
+  // Phones can't run the extension, so they get the step that works there: a subtitle file the student saves from a site like DownSub.
+  if(matchMedia('(hover:none) and (pointer:coarse)').matches)return "On a phone, Tsumiage can't read YouTube's captions. To tap words, save this video's Japanese subtitle file from a site like DownSub (.srt), then tap Add subtitles.";
   return "To tap the video's own Japanese captions, add the Tsumiage extension (Chrome, Edge or Brave on a computer). Or add a subtitle file (.srt, .vtt or .ass)."}
 // How many of the subtitles' words the student knows, kept by video.
 function cvSubs(){const v=ytVid(),c=yt&&yt.cues;if(!v||!c)return '';cvReady().then(()=>{const n=$('ytSubNote');if(n&&!n.querySelector('.cvp')&&yt&&yt.cues===c)n.insertAdjacentHTML('beforeend',cvTag({key:'y:'+v,sig:'y'+c.length,t:yt.title||yt.subName,k:'y',get:async()=>c.map(x=>x.t).join('\n')}))});return ''}
