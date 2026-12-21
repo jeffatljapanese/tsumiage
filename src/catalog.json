@@ -238,7 +238,8 @@
    "src": "Jeff",
    "k": "link",
    "lv": 4,
-   "j": 1
+   "j": 1,
+   "ong": 1
   },
   {
    "id": "kuma",
@@ -261,7 +262,8 @@
    "n": "Free web novels of every genre. Many anime started here.",
    "src": "",
    "k": "link",
-   "lv": 2
+   "lv": 2,
+   "ong": 1
   },
   {
    "id": "kakuyomu",
@@ -272,7 +274,8 @@
    "n": "Free web novels from Kadokawa.",
    "src": "",
    "k": "link",
-   "lv": 2
+   "lv": 2,
+   "ong": 1
   },
   {
    "id": "yj-n6_imatomukashi",
@@ -1856,7 +1859,8 @@
    "c": 2,
    "j": 1,
    "u": "https://jgrpg-sakura.com/library/",
-   "n": "Graded stories with audio, starting at about N4. Free sign-up."
+   "n": "Graded stories with audio, starting at about N4. Free sign-up.",
+   "ong": 1
   },
   {
    "id": "note",
@@ -1867,7 +1871,8 @@
    "c": 2,
    "j": 1,
    "u": "https://note.com/",
-   "n": "Blogs and essays by everyday Japanese writers. Pick topics you like."
+   "n": "Blogs and essays by everyday Japanese writers. Pick topics you like.",
+   "ong": 1
   },
   {
    "id": "tdk6346",
@@ -5021,7 +5026,8 @@
    "c": 1,
    "j": 1,
    "u": "https://supernative.tv/ja/",
-   "n": "Short drama clips for listening and shadowing that slowly get harder. Free account."
+   "n": "Short drama clips for listening and shadowing that slowly get harder. Free account.",
+   "ong": 1
   },
   {
    "id": "supernative",
@@ -5032,7 +5038,8 @@
    "c": 1,
    "j": 1,
    "u": "https://supernative.tv/ja/",
-   "n": "Short drama clips for listening and shadowing that slowly get harder. Free account."
+   "n": "Short drama clips for listening and shadowing that slowly get harder. Free account.",
+   "ong": 1
   },
   {
    "id": "supernative",
@@ -5043,7 +5050,8 @@
    "c": 1,
    "j": 1,
    "u": "https://supernative.tv/ja/",
-   "n": "Short drama clips for listening and shadowing that slowly get harder. Free account."
+   "n": "Short drama clips for listening and shadowing that slowly get harder. Free account.",
+   "ong": 1
   },
   {
    "id": "supernative",
@@ -5054,7 +5062,8 @@
    "c": 1,
    "j": 1,
    "u": "https://supernative.tv/ja/",
-   "n": "Short drama clips for listening and shadowing that slowly get harder. Free account."
+   "n": "Short drama clips for listening and shadowing that slowly get harder. Free account.",
+   "ong": 1
   },
   {
    "id": "supernative",
@@ -5065,7 +5074,8 @@
    "c": 1,
    "j": 1,
    "u": "https://supernative.tv/ja/",
-   "n": "Short drama clips for listening and shadowing that slowly get harder. Free account."
+   "n": "Short drama clips for listening and shadowing that slowly get harder. Free account.",
+   "ong": 1
   },
   {
    "id": "cij3",
@@ -5150,7 +5160,8 @@
    "c": 1,
    "j": 1,
    "u": "https://japantv.app/",
-   "n": "300+ Japanese TV channels, played from the stations' own YouTube channels."
+   "n": "300+ Japanese TV channels, played from the stations' own YouTube channels.",
+   "ong": 1
   },
   {
    "id": "nhkschool",
@@ -5160,7 +5171,8 @@
    "lv": 3,
    "c": 1,
    "u": "https://www.nhk.or.jp/school/",
-   "n": "Short educational videos made for Japanese school kids."
+   "n": "Short educational videos made for Japanese school kids.",
+   "ong": 1
   },
   {
    "id": "asami6",
@@ -5413,7 +5425,8 @@
    "n": "Hourly radio news. Fast and formal.",
    "src": "Jeff",
    "k": "link",
-   "lv": 1
+   "lv": 1,
+   "ong": 1
   },
   {
    "id": "shun",
@@ -5681,7 +5694,8 @@
    "lv": 1,
    "c": 1,
    "u": "https://librivox.org/",
-   "n": "Volunteer recordings of public-domain books. Search for Japanese to find classics like those on the Read tab."
+   "n": "Volunteer recordings of public-domain books. Search for Japanese to find classics like those on the Read tab.",
+   "ong": 1
   },
   {
    "id": "yuru",

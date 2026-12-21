@@ -22,8 +22,11 @@ const imDoneAll=()=>{try{return JSON.parse(localStorage.getItem(STORE+'-done')||
 function imDoneSet(k,on){const d=imDoneAll();d[k]=on?Date.now():0;try{localStorage.setItem(STORE+'-done',JSON.stringify(d))}catch(e){}}
 function imDoneAuto(k){if(!(k in imDoneAll()))imDoneSet(k,true)}
 const imIsDone=x=>!!imDoneAll()[imKey(x)];
-const imCk=x=>{const d=imIsDone(x);return `<button type="button" class="imck${d?' on':''}" data-done="${esc(imKey(x))}" aria-pressed="${d}" aria-label="${d?'Finished. Tap to take the mark off':'Mark as finished'}" title="${d?'Finished':'Mark as finished'}">✓</button>`};
-const imCls=x=>imIsDone(x)?' isdone':'';
+// Sources that never end (news sites, other websites, podcast shows) get no check mark: there's nothing to finish.
+// Their own videos and episodes, and every book, story and article, keep theirs.
+const imOngoing=x=>!!(x&&(x.ong||x.k==='pod'));
+const imCk=x=>{if(imOngoing(x))return '';const d=imIsDone(x);return `<button type="button" class="imck${d?' on':''}" data-done="${esc(imKey(x))}" aria-pressed="${d}" aria-label="${d?'Finished. Tap to take the mark off':'Mark as finished'}" title="${d?'Finished':'Mark as finished'}">✓</button>`};
+const imCls=x=>!imOngoing(x)&&imIsDone(x)?' isdone':'';
 const imSub=x=>`<div class="mute small">${esc(x.n||'')}</div>`;
 function imRow(x,saved){const by=x.a?` <span class="mute small">${esc(x.a)}</span>`:'';
   if(x.k==='az'){const m=saved.get('az:'+x.id),P=m&&m.fp&&(st.pos||{})[m.fp];let pct=0;if(m&&m.total){let p=m.pos||0;if(P&&(+P.t||0)>(m.pt||0))p=P.p;pct=Math.min(100,Math.floor(p/m.total*100))}
@@ -51,8 +54,9 @@ const IM_AV=true;
 const imSec=s=>IM_AV&&s==='listen'?'watch':s||'read';
 // The level a title states, like N4, N5/N4 or N3-N4. A range sits at its harder level, before titles that state only that level.
 const imStated=x=>{const m=String(x.t||'').match(/N[0-6]/g);if(!m)return null;const v=m.map(z=>+z[1]);return{hi:Math.min(...v),lo:Math.max(...v)}};
-// The menus inside a level, in the order they show: [kind, heading, one, more].
-const IM_KINDS=[['yt','YouTube channels','channel','channels'],['pod','Podcasts','show','shows'],['link','Websites','site','sites'],['az','Aozora Bunko stories','story','stories']];
+// The kinds inside a level, in the order they show after the Tadoku books and YomuJP articles: [kind, heading, one, more].
+// Things a student can finish come first, and sources that never end (websites) come last.
+const IM_KINDS=[['az','Aozora Bunko stories','story','stories'],['yt','YouTube channels','channel','channels'],['pod','Podcasts','show','shows'],['link','Websites','site','sites']];
 const imOrd=x=>{const s=imStated(x);return s?(s.lo>s.hi?0:1):2};
 async function imLevels(sec){const box=$('im-'+sec+'-lv');if(!box)return;const av=IM_AV&&sec==='watch',list=av?IMM.watch.concat(IMM.listen):IMM[sec],mine=imMine(),openSet=imPref()['open1-'+sec];
   const saved=sec==='read'?new Map((await rMetaAll().catch(()=>[])).filter(m=>m.az).map(m=>[m.id,m])):new Map();
@@ -75,9 +79,13 @@ async function imLevels(sec){const box=$('im-'+sec+'-lv');if(!box)return;const a
       <p class="mute small">Free short articles from yomujp.com, newest first. Each opens on YomuJP.</p>${yj.map(x=>imRow(x,saved)).join('')}</details>`:'';
     // Everything else goes into one menu per kind, with the items marked as Jeff's first inside each (all is sorted that way). A kind with one item at this level stays a plain row.
     const loose=pick.concat(rest),many=k=>loose.filter(x=>x.k===k).length>1;
-    const kBox=IM_KINDS.filter(([k])=>many(k)).map(([k,h,one,more])=>{const xs=loose.filter(x=>x.k===k),g=sec+'-'+k+lv;return `<details class="imgrp" data-g="${g}"${gOpen(g)}><summary><b>${h}</b> ${cnt(xs.length+' '+(xs.length===1?one:more))}</summary>${xs.map(x=>imRow(x,saved)).join('')}</details>`}).join('');
-    const rows=loose.filter(x=>!many(x.k));
-    return `<details class="imlvl" data-lv="${lv}"${open?' open':''}><summary><b>N${lv}</b> ${cnt((all.length+(sec==='read'&&lv===1?1:0))+' to try')}${me?' <span class="imyou">Your level</span>':''}</summary>${sec==='read'&&lv===1?WPBOX:''}${rows.map(x=>imRow(x,saved)).join('')}${kBox}${tdBox}${yjBox}</details>`}).join('');
+    // Each kind in its place: a menu when it has more than one item here, a plain row when it has one. Kinds without a menu
+    // heading (a show to add to Titles, a web novel) sit just before the websites.
+    const kSet=new Set(IM_KINDS.map(z=>z[0])),other=loose.filter(x=>!kSet.has(x.k)&&!x.ong).map(x=>imRow(x,saved)).join('');
+    const kBox=IM_KINDS.map(([k,h,one,more])=>{const xs=loose.filter(x=>k==='link'?x.k==='link'||!kSet.has(x.k)&&x.ong:x.k===k),g=sec+'-'+k+lv;
+      const pre=k==='link'?other:'';if(!xs.length)return pre;if(!many(k))return pre+xs.map(x=>imRow(x,saved)).join('');
+      return pre+`<details class="imgrp" data-g="${g}"${gOpen(g)}><summary><b>${h}</b> ${cnt(xs.length+' '+(xs.length===1?one:more))}</summary>${xs.map(x=>imRow(x,saved)).join('')}</details>`}).join('');
+    return `<details class="imlvl" data-lv="${lv}"${open?' open':''}><summary><b>N${lv}</b> ${cnt((all.length+(sec==='read'&&lv===1?1:0))+' to try')}${me?' <span class="imyou">Your level</span>':''}</summary>${sec==='read'&&lv===1?WPBOX:''}${tdBox}${yjBox}${kBox}</details>`}).join('');
   imCounts(box);
   box.querySelectorAll('details.imgrp').forEach(d=>d.ontoggle=()=>{const g=new Set(imPref().grp||[]);d.open?g.add(d.dataset.g):g.delete(d.dataset.g);if(!d.open)d.querySelectorAll('details.imgrp').forEach(z=>{g.delete(z.dataset.g);z.open=false});imPrefSet({grp:[...g]})});
   if($('wpQ')){if(wq)$('wpQ').value=wq;$('wpGo').onclick=()=>wpSearch($('wpQ').value);$('wpQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();wpSearch($('wpQ').value)}};$('wpRand').onclick=wpRandom}
