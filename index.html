@@ -1513,7 +1513,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 260</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 261</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -6977,9 +6977,10 @@ const GKR=[[['1YSV2ZS_Ij-e3mfdUBKxcHfVI3ZAtxjjI','メアリーさんのともだ
  [['1vDARzZ5OTQbyI2958sdXzoQZFkK0uT03','うば捨て山'],['12sY-hFq7DyxgBDwBmy80u2zI4-ygdtyO','やなせたかしとアンパンマン']]];
 const GK_TESTS='https://www.jlpt.jp/e/samples/sampleindex.html';
 // Items a student ticks, per lesson. Grammar drills tick themselves from the drills. My Kikitori (mykikitori.com) is free listening practice for Genki I, lessons 1-12.
-const GKI=l=>[{id:'v',n:'Dialogue video',s:'Lesson '+l+' on the Genki site',a:'Watch',u:GK_VID},
- ...GKR[l-1].map((r,i)=>({id:'r'+(i+1),n:'Reader '+(i+1),s:r[1],a:'Read',u:'https://drive.google.com/file/d/'+r[0]+'/view'})),
- ...(l<=12?[{id:'k',n:'Listening',s:'My Kikitori',a:'Listen',u:'https://www.mykikitori.com/lesson-'+l}]:[]),
+// c is what the timer counts the time as (1 Listening, 2 Reading), on is the name it shows while it runs.
+const GKI=l=>[{id:'v',n:'Dialogue video',s:'Lesson '+l+' on the Genki site',a:'Watch',u:GK_VID,c:1,on:'Genki lesson '+l+' dialogue'},
+ ...GKR[l-1].map((r,i)=>({id:'r'+(i+1),n:'Reader '+(i+1),s:r[1],a:'Read',u:'https://drive.google.com/file/d/'+r[0]+'/view',c:2,on:r[1]})),
+ ...(l<=12?[{id:'k',n:'Listening',s:'My Kikitori',a:'Listen',u:'https://www.mykikitori.com/lesson-'+l,c:1,on:'My Kikitori lesson '+l}]:[]),
  {id:'wl',n:'Workbook listening',s:'聞く練習'},{id:'wr',n:'Workbook reading',s:'読み書き'},{id:'cr',n:'Chapter review',s:'#genki-chapter-review'}];
 const GKM={12:{lv:'N5',book:'Genki I',k:500,w:1100},23:{lv:'N4',book:'Genki II',k:800,w:1900}};
 const gkN=l=>GKI(l).length+1;
@@ -7006,7 +7007,7 @@ function gkListView(){const row=l=>{const n=gkCount(l),N=gkN(l);return`<button t
   return`<div class="grtop"><b>Genki chapters</b><button type="button" data-gg="home">Back</button></div>${book(1,12,'Genki I')}${book(13,23,'Genki II')}`}
 function gkLessonView(l){const T=GKT[l-1],c=GKL().c[l]||{},d=gkDrills(l),dOK=d.done>=d.ix.length;
   const row=x=>{const on=!!c[x.id],link=x.u||'';
-    return`<div class="gkitem${on?' on':''}"><label class="chkrow"><input type="checkbox" data-gkc="${x.id}" ${on?'checked':''}><span>${esc(x.n)}${x.s?`<small class="mute" lang="ja">${esc(x.s)}</small>`:''}</span></label>${link?`<a class="gkgo" href="${link}" target="_blank" rel="noopener">${x.a}</a>`:''}</div>`};
+    return`<div class="gkitem${on?' on':''}"><label class="chkrow"><input type="checkbox" data-gkc="${x.id}" ${on?'checked':''}><span>${esc(x.n)}${x.s?`<small class="mute" lang="ja">${esc(x.s)}</small>`:''}</span></label>${link?`<a class="gkgo" href="${link}" target="_blank" rel="noopener" data-out="${x.c||1}" data-on="${esc(x.on||x.n)}">${x.a}</a>`:''}</div>`};
   return`<div class="grtop"><span class="mute small">Lesson ${l} · ${gkBook(l)}</span><button type="button" data-gg="genki">Back</button></div>
   <section class="card"><h2 class="grpth" lang="ja">${gRuby(T[0])}</h2><p class="mute small">${esc(T[1])}</p>
    <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':d.done+'/'+d.ix.length}</span><span>Grammar drills<small class="mute">In this tab</small></span></div><button type="button" class="gkgo" data-gk="d${l}">${dOK?'Again':'Start'}</button></div>
@@ -7661,7 +7662,7 @@ function tourOfferDraw(){const o=$('tourOff');if(!o)return;let on=false;try{on=l
 if($('tourOffGo')){$('tourOffGo').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();tourStart()};$('tourOffX').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw()};tourOfferDraw()}
 // ---------- Timer for outside sites ----------
 // When Tsumiage sends a student to another site (an Immersion link, a YouTube channel, a podcast's own page, a Tadoku
-// book), the Today timer starts so the time counts. Where the browser can keep a small window on
+// book, a Genki lesson's video, readers and My Kikitori), the Today timer starts so the time counts. Where the browser can keep a small window on
 // top of other tabs (Chrome and Edge on a computer), that window shows the time with Pause and Save. A browser lets a
 // tap open only one new window, so the first tap opens the small window and its Open button opens the site. Once the
 // small window is up, later links open in one tap. Phones and other browsers can't float a window over another site:
@@ -7687,14 +7688,16 @@ function outOpen(u,cat,name){cat=+cat||1;
   outPend={u,cat,name};outPop()}
 // Phones and other browsers can't float a timer over another site, so a sheet shows the timer running first, and its Open
 // button opens the site (a tap, so the browser allows the new tab). Closing the sheet without opening stops a timer it started, with nothing added.
-const OUT_SITE={'tadoku.org':'Tadoku','youtube.com':'YouTube','youtu.be':'YouTube'};
+const OUT_SITE={'tadoku.org':'Tadoku','youtube.com':'YouTube','youtu.be':'YouTube','genki3.japantimes.co.jp':'the Genki site','drive.google.com':'Google Drive','mykikitori.com':'My Kikitori'};
+// A PDF, or a PDF in Google Drive (the Genki graded readers), gets "Open the PDF".
+const outPdf=u=>/\.pdf$/i.test(u)||/^https:\/\/drive\.google\.com\/file\//.test(u);
 function outSheet(u,cat,name){const was=outOn(),h=outHost(u),site=OUT_SITE[h]||h;let opened=false;
   if(!was){st.timer={acc:0,start:Date.now(),cat:String(cat),n:name,src:h};save();tLoop()}
   const t=st.timer,c=+t.cat,sh=lsheet(`<h3>${was?'Your timer is running':'Timer started'}<button class="x" data-close aria-label="Close">×</button></h3>
     <div class="ossess"><button type="button" class="rrec" id="osRec"></button></div>
     <p class="mute small" style="margin:10px 0 0">${esc(OUT_CAT[c]||'Listening')}${t.n||t.t?' · '+esc(t.n||t.t):''}</p>
     <p class="mute small" style="margin:4px 0 0">It keeps running while you're on ${esc(site)}. Pause or save it at the top of Tsumiage when you're back.</p>
-    <div class="afbtns"><button type="button" class="prim" id="osGo">${/\.pdf$/i.test(u)?'Open the PDF':'Open '+esc(site)}</button><button type="button" id="osNo">Cancel</button></div>`,
+    <div class="afbtns"><button type="button" class="prim" id="osGo">${outPdf(u)?'Open the PDF':'Open '+esc(site)}</button><button type="button" id="osNo">Cancel</button></div>`,
     (e,close)=>{const b=e.target.closest('button');if(!b)return;
       if(b.id==='osGo'){opened=true;window.open(u,'_blank','noopener');close()}else if(b.id==='osNo')close();else if(b.id==='osRec')outPause()},
     ()=>{clearInterval(tk);if(!opened&&!was&&st.timer===t){st.timer=null;save();tLoop()}});
@@ -7746,7 +7749,7 @@ $('runRec').onclick=outPause;$('runSave').onclick=outSave;$('runPop').onclick=()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)outDraw()});
 document.querySelectorAll('.nav button,#subnav').forEach(b=>b.addEventListener('click',()=>setTimeout(runBar,0)));
 window.addEventListener('message',e=>{if(e.source===window&&e.data&&e.data.from==='tsumiage-ext')extHere=true});
-// Links marked data-out (a podcast's own page) go through outOpen too.
+// Links marked data-out (a podcast's own page, a Genki lesson's links) go through outOpen too.
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-out]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;
   e.preventDefault();outOpen(a.href,a.dataset.out,a.dataset.on||a.textContent.trim())});
 

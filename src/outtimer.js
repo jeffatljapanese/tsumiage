@@ -1,6 +1,6 @@
 // ---------- Timer for outside sites ----------
 // When Tsumiage sends a student to another site (an Immersion link, a YouTube channel, a podcast's own page, a Tadoku
-// book), the Today timer starts so the time counts. Where the browser can keep a small window on
+// book, a Genki lesson's video, readers and My Kikitori), the Today timer starts so the time counts. Where the browser can keep a small window on
 // top of other tabs (Chrome and Edge on a computer), that window shows the time with Pause and Save. A browser lets a
 // tap open only one new window, so the first tap opens the small window and its Open button opens the site. Once the
 // small window is up, later links open in one tap. Phones and other browsers can't float a window over another site:
@@ -26,14 +26,16 @@ function outOpen(u,cat,name){cat=+cat||1;
   outPend={u,cat,name};outPop()}
 // Phones and other browsers can't float a timer over another site, so a sheet shows the timer running first, and its Open
 // button opens the site (a tap, so the browser allows the new tab). Closing the sheet without opening stops a timer it started, with nothing added.
-const OUT_SITE={'tadoku.org':'Tadoku','youtube.com':'YouTube','youtu.be':'YouTube'};
+const OUT_SITE={'tadoku.org':'Tadoku','youtube.com':'YouTube','youtu.be':'YouTube','genki3.japantimes.co.jp':'the Genki site','drive.google.com':'Google Drive','mykikitori.com':'My Kikitori'};
+// A PDF, or a PDF in Google Drive (the Genki graded readers), gets "Open the PDF".
+const outPdf=u=>/\.pdf$/i.test(u)||/^https:\/\/drive\.google\.com\/file\//.test(u);
 function outSheet(u,cat,name){const was=outOn(),h=outHost(u),site=OUT_SITE[h]||h;let opened=false;
   if(!was){st.timer={acc:0,start:Date.now(),cat:String(cat),n:name,src:h};save();tLoop()}
   const t=st.timer,c=+t.cat,sh=lsheet(`<h3>${was?'Your timer is running':'Timer started'}<button class="x" data-close aria-label="Close">×</button></h3>
     <div class="ossess"><button type="button" class="rrec" id="osRec"></button></div>
     <p class="mute small" style="margin:10px 0 0">${esc(OUT_CAT[c]||'Listening')}${t.n||t.t?' · '+esc(t.n||t.t):''}</p>
     <p class="mute small" style="margin:4px 0 0">It keeps running while you're on ${esc(site)}. Pause or save it at the top of Tsumiage when you're back.</p>
-    <div class="afbtns"><button type="button" class="prim" id="osGo">${/\.pdf$/i.test(u)?'Open the PDF':'Open '+esc(site)}</button><button type="button" id="osNo">Cancel</button></div>`,
+    <div class="afbtns"><button type="button" class="prim" id="osGo">${outPdf(u)?'Open the PDF':'Open '+esc(site)}</button><button type="button" id="osNo">Cancel</button></div>`,
     (e,close)=>{const b=e.target.closest('button');if(!b)return;
       if(b.id==='osGo'){opened=true;window.open(u,'_blank','noopener');close()}else if(b.id==='osNo')close();else if(b.id==='osRec')outPause()},
     ()=>{clearInterval(tk);if(!opened&&!was&&st.timer===t){st.timer=null;save();tLoop()}});
@@ -85,7 +87,7 @@ $('runRec').onclick=outPause;$('runSave').onclick=outSave;$('runPop').onclick=()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)outDraw()});
 document.querySelectorAll('.nav button,#subnav').forEach(b=>b.addEventListener('click',()=>setTimeout(runBar,0)));
 window.addEventListener('message',e=>{if(e.source===window&&e.data&&e.data.from==='tsumiage-ext')extHere=true});
-// Links marked data-out (a podcast's own page) go through outOpen too.
+// Links marked data-out (a podcast's own page, a Genki lesson's links) go through outOpen too.
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-out]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;
   e.preventDefault();outOpen(a.href,a.dataset.out,a.dataset.on||a.textContent.trim())});
 
