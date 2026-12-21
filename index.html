@@ -230,7 +230,10 @@ details.imlvl>summary b{font-size:17px}.imyou{font-size:12px;padding:2px 8px;bor
 .imck.on{background:#22c55e;border-color:#22c55e;color:#000}.isdone .rdb b{color:var(--mute)}.podrow{display:flex;align-items:center;gap:10px}.podrow .podh{flex:1}
 details.imgrp{border-top:1px solid var(--line);margin:0}details.imgrp>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}details.imgrp>summary::-webkit-details-marker{display:none}
 details.imgrp>summary::after{content:'›';margin-left:auto;color:var(--mute);transition:transform .15s}details.imgrp[open]>summary::after{transform:rotate(90deg)}
-details.imgrp.sub{margin-left:12px;border-top:1px dashed var(--line)}details.imgrp.sub>summary{min-height:40px;font-size:15px}details.imgrp>p{margin:0 0 6px}
+/* Each step down sits further in, with a thin line on its left, so a level's menus and rows read as inside it */
+details.imlvl>:not(summary),details.imgrp>:not(summary){margin-left:4px;padding-left:12px;border-left:2px solid var(--line)}
+details.imlvl[open]>:last-child{margin-bottom:12px}
+details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{min-height:40px;font-size:15px}details.imgrp>p{margin:0 0 6px}
 .ytth{width:112px;height:63px;object-fit:cover;border-radius:6px;flex:none}.ytvrow .rdb b{font-size:14px;font-weight:500}
 .podar{color:var(--mute);transition:transform .15s}.podh[aria-expanded=true] .podar{transform:rotate(90deg)}.podeps{padding:0 0 8px 10px;border-left:2px solid var(--line2);margin-bottom:10px}
 .linkb{border:0;padding:0;min-height:0;color:var(--pur);text-decoration:underline}
@@ -1509,7 +1512,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 249</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 250</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
