@@ -1855,12 +1855,13 @@
    "k": "link",
    "t": "さくら多読ラボ",
    "a": "Sakura stories",
-   "lv": 4,
+   "lv": 5,
    "c": 2,
    "j": 1,
    "u": "https://jgrpg-sakura.com/library/",
-   "n": "Graded stories with audio, starting at about N4. Free sign-up.",
-   "ong": 1
+   "n": "Graded stories with audio, levels A to H. Rough guide: A-B about N5, C-D N4, E-F N3, G-H N2. Free sign-up.",
+   "ong": 1,
+   "gr": 1
   },
   {
    "id": "note",

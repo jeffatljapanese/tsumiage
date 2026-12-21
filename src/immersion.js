@@ -78,14 +78,16 @@ async function imLevels(sec){const box=$('im-'+sec+'-lv');if(!box)return;const a
     const yjBox=yj.length?`<details class="imgrp" data-g="yomu${lv}"${gOpen('yomu'+lv)}><summary><b>YomuJP articles</b> ${cnt(yj.length+(yj.length===1?' article':' articles'))}</summary>
       <p class="mute small">Free short articles from yomujp.com, newest first. Each opens on YomuJP.</p>${yj.map(x=>imRow(x,saved)).join('')}</details>`:'';
     // Everything else goes into one menu per kind, with the items marked as Jeff's first inside each (all is sorted that way). A kind with one item at this level stays a plain row.
-    const loose=pick.concat(rest),many=k=>loose.filter(x=>x.k===k).length>1;
+    // Graded-reader libraries (さくら多読ラボ) sit with the graded readers, right after the Tadoku books and YomuJP articles.
+    const grd=pick.concat(rest).filter(x=>x.gr),grBox=grd.map(x=>imRow(x,saved)).join('');
+    const loose=pick.concat(rest).filter(x=>!x.gr),many=k=>loose.filter(x=>x.k===k).length>1;
     // Each kind in its place: a menu when it has more than one item here, a plain row when it has one. Kinds without a menu
     // heading (a show to add to Titles, a web novel) sit just before the websites.
     const kSet=new Set(IM_KINDS.map(z=>z[0])),other=loose.filter(x=>!kSet.has(x.k)&&!x.ong).map(x=>imRow(x,saved)).join('');
     const kBox=IM_KINDS.map(([k,h,one,more])=>{const xs=loose.filter(x=>k==='link'?x.k==='link'||!kSet.has(x.k)&&x.ong:x.k===k),g=sec+'-'+k+lv;
       const pre=k==='link'?other:'';if(!xs.length)return pre;if(!many(k))return pre+xs.map(x=>imRow(x,saved)).join('');
       return pre+`<details class="imgrp" data-g="${g}"${gOpen(g)}><summary><b>${h}</b> ${cnt(xs.length+' '+(xs.length===1?one:more))}</summary>${xs.map(x=>imRow(x,saved)).join('')}</details>`}).join('');
-    return `<details class="imlvl" data-lv="${lv}"${open?' open':''}><summary><b>N${lv}</b> ${cnt((all.length+(sec==='read'&&lv===1?1:0))+' to try')}${me?' <span class="imyou">Your level</span>':''}</summary>${sec==='read'&&lv===1?WPBOX:''}${tdBox}${yjBox}${kBox}</details>`}).join('');
+    return `<details class="imlvl" data-lv="${lv}"${open?' open':''}><summary><b>N${lv}</b> ${cnt((all.length+(sec==='read'&&lv===1?1:0))+' to try')}${me?' <span class="imyou">Your level</span>':''}</summary>${sec==='read'&&lv===1?WPBOX:''}${tdBox}${yjBox}${grBox}${kBox}</details>`}).join('');
   imCounts(box);
   box.querySelectorAll('details.imgrp').forEach(d=>d.ontoggle=()=>{const g=new Set(imPref().grp||[]);d.open?g.add(d.dataset.g):g.delete(d.dataset.g);if(!d.open)d.querySelectorAll('details.imgrp').forEach(z=>{g.delete(z.dataset.g);z.open=false});imPrefSet({grp:[...g]})});
   if($('wpQ')){if(wq)$('wpQ').value=wq;$('wpGo').onclick=()=>wpSearch($('wpQ').value);$('wpQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();wpSearch($('wpQ').value)}};$('wpRand').onclick=wpRandom}
