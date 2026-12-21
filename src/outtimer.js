@@ -21,8 +21,23 @@ function outStart(u,cat,name){
   banner(outWin?`Opened ${name}. The timer is running for ${OUT_CAT[cat]||'Listening'}.`:`Opened ${name} in a new tab. The timer is running for ${OUT_CAT[cat]||'Listening'}. Pause or save it at the top of Tsumiage when you're back.`)}
 function outOpen(u,cat,name){cat=+cat||1;
   if(extHere&&outExtSite(u)){window.open(u,'_blank','noopener');banner(`Opened ${name}. The Tsumiage extension counts your time there as Listening.`);return}
-  if(outWin||!outCan()){window.open(u,'_blank','noopener');outStart(u,cat,name);return}
+  if(outWin){window.open(u,'_blank','noopener');outStart(u,cat,name);return}
+  if(!outCan()){outSheet(u,cat,name);return}
   outPend={u,cat,name};outPop()}
+// Phones and other browsers can't float a timer over another site, so a sheet shows the timer running first, and its Open
+// button opens the site (a tap, so the browser allows the new tab). Closing the sheet without opening stops a timer it started, with nothing added.
+const OUT_SITE={'tadoku.org':'Tadoku','youtube.com':'YouTube','youtu.be':'YouTube'};
+function outSheet(u,cat,name){const was=outOn(),h=outHost(u),site=OUT_SITE[h]||h;let opened=false;
+  if(!was){st.timer={acc:0,start:Date.now(),cat:String(cat),n:name,src:h};save();tLoop()}
+  const t=st.timer,c=+t.cat,sh=lsheet(`<h3>${was?'Your timer is running':'Timer started'}<button class="x" data-close aria-label="Close">×</button></h3>
+    <div class="ossess"><button type="button" class="rrec" id="osRec"></button></div>
+    <p class="mute small" style="margin:10px 0 0">${esc(OUT_CAT[c]||'Listening')}${t.n||t.t?' · '+esc(t.n||t.t):''}</p>
+    <p class="mute small" style="margin:4px 0 0">It keeps running while you're on ${esc(site)}. Pause or save it at the top of Tsumiage when you're back.</p>
+    <div class="afbtns"><button type="button" class="prim" id="osGo">Open ${esc(site)}</button><button type="button" id="osNo">Cancel</button></div>`,
+    (e,close)=>{const b=e.target.closest('button');if(!b)return;
+      if(b.id==='osGo'){opened=true;window.open(u,'_blank','noopener');close()}else if(b.id==='osNo')close();else if(b.id==='osRec')outPause()},
+    ()=>{clearInterval(tk);if(!opened&&!was&&st.timer===t){st.timer=null;save();tLoop()}});
+  const draw=()=>{const x=st.timer;if(!x)return;recPill(sh.el.querySelector('#osRec'),{sec:Math.floor((x.acc+(x.start?Date.now()-x.start:0))/1000),on:!!x.start,verb:OUT_VERB[+x.cat]||'listening',to:OUT_CAT[+x.cat]||'Listening'})},tk=setInterval(draw,500);draw()}
 function outPause(){const t=st.timer;if(!t||t.pod)return;if(t.start){t.acc+=Date.now()-t.start;t.start=0}else t.start=Date.now();save();tLoop();outDraw()}
 function outSave(){if(!st.timer)return;const m=Math.round((st.timer.acc+(st.timer.start?Date.now()-st.timer.start:0))/60000),c=+st.timer.cat,nm=st.timer.n||st.timer.t||'';
   if(outWin)outMsg={m:m<1?'Nothing added':'Saved '+outMin(m),l:(OUT_CAT[c]||'Listening')+(nm?' · '+nm:''),until:Date.now()+2500};

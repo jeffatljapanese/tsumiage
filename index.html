@@ -183,7 +183,7 @@ details.focus{margin:6px 0 0;font-size:14px}.focus ul{margin:6px 0 0;padding-lef
 .posjump{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);z-index:96;max-width:90vw;padding:10px 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:14px}.posjump[hidden]{display:none}
 .rdser h3{margin:0 0 4px;font-size:16px}.rdrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.rdser h3+.rdrow,.rdser>.rdrow:first-child{border-top:0}.rdser>.rdrow:first-child{padding-top:0}.rdser>.rdrow:last-child{padding-bottom:0}
 .rdcov{flex:0 0 48px;height:68px;border-radius:6px;overflow:hidden;background:var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--mute)}.rdcov img{width:100%;height:100%;object-fit:cover}
-.rdrow{flex-wrap:wrap}.rdnote{flex-basis:100%;font-size:13px;line-height:1.45;color:var(--mute)}.lni:has(>.rdnote){flex-wrap:wrap}.rdb{flex:1;min-width:0}.rdb b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rdb .lbar{margin-top:6px}.rdbtn{display:flex;gap:6px;align-items:center}
+.rdrow{flex-wrap:wrap}.rdnote{flex-basis:100%;font-size:13px;line-height:1.45;color:var(--mute)}.lni:has(>.rdnote){flex-wrap:wrap}.ossess{display:flex;margin-top:4px}.ossess .rrec{flex:1;justify-content:center}.rdb{flex:1;min-width:0}.rdb b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rdb .lbar{margin-top:6px}.rdbtn{display:flex;gap:6px;align-items:center}
 .lmode{margin:0 0 12px}
 .lsaved{display:flex;flex-direction:column;gap:6px;margin-top:10px}.lsaved .lprow .lread{min-height:36px}
 .lni{display:flex;gap:14px;background:var(--card2);border-radius:12px;padding:12px}.lni .lcv{width:74px;align-self:flex-start}
@@ -1507,7 +1507,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 243</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 244</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -7694,8 +7694,23 @@ function outStart(u,cat,name){
   banner(outWin?`Opened ${name}. The timer is running for ${OUT_CAT[cat]||'Listening'}.`:`Opened ${name} in a new tab. The timer is running for ${OUT_CAT[cat]||'Listening'}. Pause or save it at the top of Tsumiage when you're back.`)}
 function outOpen(u,cat,name){cat=+cat||1;
   if(extHere&&outExtSite(u)){window.open(u,'_blank','noopener');banner(`Opened ${name}. The Tsumiage extension counts your time there as Listening.`);return}
-  if(outWin||!outCan()){window.open(u,'_blank','noopener');outStart(u,cat,name);return}
+  if(outWin){window.open(u,'_blank','noopener');outStart(u,cat,name);return}
+  if(!outCan()){outSheet(u,cat,name);return}
   outPend={u,cat,name};outPop()}
+// Phones and other browsers can't float a timer over another site, so a sheet shows the timer running first, and its Open
+// button opens the site (a tap, so the browser allows the new tab). Closing the sheet without opening stops a timer it started, with nothing added.
+const OUT_SITE={'tadoku.org':'Tadoku','youtube.com':'YouTube','youtu.be':'YouTube'};
+function outSheet(u,cat,name){const was=outOn(),h=outHost(u),site=OUT_SITE[h]||h;let opened=false;
+  if(!was){st.timer={acc:0,start:Date.now(),cat:String(cat),n:name,src:h};save();tLoop()}
+  const t=st.timer,c=+t.cat,sh=lsheet(`<h3>${was?'Your timer is running':'Timer started'}<button class="x" data-close aria-label="Close">×</button></h3>
+    <div class="ossess"><button type="button" class="rrec" id="osRec"></button></div>
+    <p class="mute small" style="margin:10px 0 0">${esc(OUT_CAT[c]||'Listening')}${t.n||t.t?' · '+esc(t.n||t.t):''}</p>
+    <p class="mute small" style="margin:4px 0 0">It keeps running while you're on ${esc(site)}. Pause or save it at the top of Tsumiage when you're back.</p>
+    <div class="afbtns"><button type="button" class="prim" id="osGo">Open ${esc(site)}</button><button type="button" id="osNo">Cancel</button></div>`,
+    (e,close)=>{const b=e.target.closest('button');if(!b)return;
+      if(b.id==='osGo'){opened=true;window.open(u,'_blank','noopener');close()}else if(b.id==='osNo')close();else if(b.id==='osRec')outPause()},
+    ()=>{clearInterval(tk);if(!opened&&!was&&st.timer===t){st.timer=null;save();tLoop()}});
+  const draw=()=>{const x=st.timer;if(!x)return;recPill(sh.el.querySelector('#osRec'),{sec:Math.floor((x.acc+(x.start?Date.now()-x.start:0))/1000),on:!!x.start,verb:OUT_VERB[+x.cat]||'listening',to:OUT_CAT[+x.cat]||'Listening'})},tk=setInterval(draw,500);draw()}
 function outPause(){const t=st.timer;if(!t||t.pod)return;if(t.start){t.acc+=Date.now()-t.start;t.start=0}else t.start=Date.now();save();tLoop();outDraw()}
 function outSave(){if(!st.timer)return;const m=Math.round((st.timer.acc+(st.timer.start?Date.now()-st.timer.start:0))/60000),c=+st.timer.cat,nm=st.timer.n||st.timer.t||'';
   if(outWin)outMsg={m:m<1?'Nothing added':'Saved '+outMin(m),l:(OUT_CAT[c]||'Listening')+(nm?' · '+nm:''),until:Date.now()+2500};
