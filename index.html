@@ -833,6 +833,7 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .grch button.ok{border-color:var(--grn);background:color-mix(in srgb,var(--grn) 15%,transparent);opacity:1}
 .grch button.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 15%,transparent);opacity:1}
 .grch button:disabled{cursor:default}.grch button:disabled:not(.ok):not(.bad){opacity:.55}
+.grdtype{margin:14px 0 0}.grdtype .knlink{margin-top:4px}.grtip{color:var(--pur);margin:0 0 8px}
 .grnote{text-align:left;background:var(--card2);border-radius:10px;padding:10px 12px;line-height:1.9}
 .grnofuri rt{display:none}
 .grcredit{text-align:center}
@@ -1513,7 +1514,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 261</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 262</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -6300,7 +6301,7 @@ function sttDraw(){if(!sh)return;const box=$('shH'),J=$('shJ');if(!box)return;co
   if(!h.text||!h.ms){box.innerHTML='<p class="mute small">Couldn\'t make out words in that recording. Try again a little closer to the microphone.</p>';return}
   if(J){if(J.dataset.o==null)J.dataset.o=J.innerHTML;J.innerHTML=sttHtml(h.ms,it.j,it.k==='s'?it.f:'')}
   box.innerHTML=`<p class="small">${h.ok>=h.n?'It all matched.':`${h.ok} of ${h.n} sounds matched.`}</p>`}
-// ---------- Grammar drills: fill-in-the-blank sets, one grammar point at a time, in Genki's order ----------
+// ---------- Grammar drills: type-the-missing-part sets, one grammar point at a time, in Genki's order ----------
 // Written for Tsumiage. Each point: l = Genki lesson, t = title, n = a short note, q = items, one per line:
 //   sentence with ＿ | answer | wrong / wrong | English
 // Kanji carry their reading in brackets, 食[た]べる, so the app can show furigana. Lessons 1-7 are in polite form,
@@ -6833,6 +6834,7 @@ const gBody=()=>$('grBody');
 function grDraw(){const p=$('p-grammar');if(!p||p.hidden)return;const v=gV.v;let h='';
   if(v==='home')h=gHome();else if(v==='conj')h=gConjView();else if(v==='forms')h=gFormsView();else if(v==='lessons')h=gLessonsView();else if(v==='drill')h=gDrillView();else if(v==='genki')h=gkListView();else if(v==='gk')h=gkLessonView(gV.l);else if(v==='gkm')h=gkMockView(gV.l);
   gBody().innerHTML=h;gBody().classList.toggle('grnofuri',!gCf().furi);
+  if(v==='drill'&&gD&&gD.k>=0&&gD.k<gD.order.length)gDrFocus();
   if(v==='conj'){const i=$('grIn');if(i&&!gS.done)i.focus({preventScroll:true});else{const b=gBody().querySelector('[data-gc=next]');if(b)b.focus({preventScroll:true})}}}
 const gPid=i=>'g'+i;
 function gNextPoint(){const L=GL();return GDRILLS.findIndex((d,i)=>!L.g[gPid(i)])}
@@ -6877,6 +6879,7 @@ function gLessonsView(){const L=GL();const by={};GDRILLS.forEach((d,i)=>{(by[d.l
   ${Object.keys(by).map(l=>`<section class="card grles"><h3 class="grh">Lesson ${l}${+l>=13?' <span class="mute small">Genki II</span>':''}</h3>
    ${by[l].map(i=>{const g=L.g[gPid(i)];return`<button type="button" class="grpt" data-gp="${i}"><span>${gRuby(GDRILLS[i].t)}</span><em>${g?'✓':''}</em></button>`}).join('')}</section>`).join('')}`}
 // One drill set: the note, then each item, then a short summary. Missed items come back at the end.
+// Each item asks the student to type the missing part. Show choices gives the three choices to tap instead.
 let gD=null;
 function gStartPoint(i){const P=GDRILLS[i];const items=P.q.trim().split('\n').map(x=>{const[s,a,w,e]=x.split('|');return{s,a,w:w.split('/').map(y=>y.trim()),e}});
   gD={i,P,items,order:items.map((x,j)=>j).sort(()=>Math.random()-.5),k:-1,first:0,miss:new Set(),pick:null,ch:null,t:Date.now()};gV={v:'drill'};grDraw();scrollTo(0,0)}
@@ -6889,14 +6892,37 @@ function gDrillView(){const D=gD,P=D.P;
    <div class="knbtns"><button type="button" class="prim" data-gd="next">${(D.back?gkNextIn(D):gNextPoint())>=0?'Next point':D.back?'Back to lesson':'Done'}</button><button type="button" data-gd="again">Again</button></div></section>`}
   const it=D.items[D.order[D.k]];if(!D.ch)D.ch=[it.a,...it.w].sort(()=>Math.random()-.5);
   const shown=D.pick!==null,sent=gRuby(it.s).replace('＿',shown?`<span class="grfill">${gRuby(it.a)}</span>`:'<span class="grblank">＿＿</span>');
+  // Type it: the student types the missing part. Show choices swaps the box for the three choices, as a hint.
+  const typed=D.pick==='t',res=typed?`<div class="grres ${D.ok?'ok':'bad'}" aria-live="polite"><b>${D.ok?'Right':'Not quite'}</b>${D.ok?'':`<span class="small">You typed <span lang="ja">${esc(D.typed||'nothing')}</span></span>`}</div>`:'';
+  const box=!shown&&!D.showCh?`<form id="grForm" class="grdtype" autocomplete="off"><input id="grIn" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="The missing part" placeholder="Type the missing part">
+    <p id="grPrev" class="grprev" lang="ja" aria-hidden="true"></p>${D.tip?`<p class="small grtip" aria-live="polite">${esc(D.tip)}</p>`:''}
+    <button type="submit" class="prim knwide">Check</button><button type="button" class="knlink" data-gd="ch">Show choices</button></form>`:'';
+  const ch=!typed&&(shown||D.showCh)?`<div class="grch">${D.ch.map((c,j)=>`<button type="button" data-gch="${j}" class="${shown?(c===it.a?'ok':j===D.pick?'bad':''):''}" ${shown?'disabled':''} lang="ja"><small>${j+1}</small><span>${gRuby(c)}</span></button>`).join('')}</div>`:'';
   return`<div class="grtop"><span class="mute small">${Math.min(D.k+1,D.order.length)} of ${D.order.length}</span><button type="button" data-gd="quit">Stop</button></div>
    <section class="card grcard"><p class="grsent" lang="ja">${sent}</p><p class="mute small">${esc(it.e)}</p>
-   <div class="grch">${D.ch.map((c,j)=>`<button type="button" data-gch="${j}" class="${shown?(c===it.a?'ok':j===D.pick?'bad':''):''}" ${shown?'disabled':''} lang="ja"><small>${j+1}</small><span>${gRuby(c)}</span></button>`).join('')}</div>
-   ${shown?`<p class="small grnote">${gRuby(P.n)}</p><button type="button" class="prim knwide" data-gd="on">Next</button>`:''}</section>`}
-function gChoose(j){const D=gD;if(!D||D.pick!==null||D.k<0||D.k>=D.order.length)return;const idx=D.order[D.k],it=D.items[idx];D.pick=j;
-  const ok=D.ch[j]===it.a;if(ok&&!D.miss.has(idx))D.first++;if(!ok&&!D.miss.has(idx)){D.miss.add(idx);D.order.push(idx)}
-  const n=Date.now();gTime(n-D.t);D.t=n;grDraw()}
-function gOn(){const D=gD;D.k++;D.pick=null;D.ch=null;if(D.k>=D.order.length){const L=GL(),id=gPid(D.i),b=L.g[id];L.g[id]={d:key(today()),b:Math.max(b?b.b:0,D.first)};save()}grDraw();scrollTo(0,0)}
+   ${box}${ch}${res}
+   ${shown?`<p class="small grnote">${gRuby(P.n)}</p><button type="button" class="prim knwide" data-gd="on">Next</button>`:''}</section>
+   ${D.k===0&&!shown&&!D.showCh?'<p class="mute small kncenter">Romaji turns into kana as you type. Type は as ha, を as wo and へ as he.</p>':''}`}
+function gChoose(j){const D=gD;if(!D||D.pick!==null||D.k<0||D.k>=D.order.length)return;const it=D.items[D.order[D.k]];D.pick=j;gDrDone(D.ch[j]===it.a)}
+// A right answer the first time counts toward the score; a missed one comes back at the end of the set.
+function gDrDone(ok){const D=gD,idx=D.order[D.k];D.ok=ok;if(ok&&!D.miss.has(idx))D.first++;if(!ok&&!D.miss.has(idx)){D.miss.add(idx);D.order.push(idx)}
+  const n=Date.now();gTime(n-D.t);D.t=n;D.tip='';grDraw()}
+// What counts as typing the missing part: its kana, or with its kanji. Katakana typed as hiragana is fine.
+// じゃないです and くないです also take the ありません way of saying it.
+const gHira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+function gDrOK(a){const out=new Set([gPlain(a),gKana(a)].map(gHira));
+  [...out].forEach(x=>{if(x.endsWith('じゃないです'))['じゃありません','ではありません','ではないです'].forEach(y=>out.add(x.slice(0,-6)+y));
+    if(x.endsWith('くないです'))out.add(x.slice(0,-5)+'くありません')});return out}
+function gDrType(){const D=gD;if(!D||D.pick!==null||D.k<0||D.k>=D.order.length)return;const i=$('grIn'),it=D.items[D.order[D.k]];
+  const raw=(i?i.value:'').normalize('NFC').replace(/[\s。．.、,「」？?！!]/g,'');
+  if(!raw){D.showCh=true;grDraw();return}
+  const ok=gDrOK(it.a),tries=gMacrons(raw).map(x=>gHira(gToKana(x,true))),v=tries.find(x=>ok.has(x))||tries[0]||'';
+  // Typed the sound of は, を or へ (わ, お, え): say how to type it and let them try again.
+  if(!ok.has(v)){const snd=gKana(it.a).replace(/は/g,'わ').replace(/を/g,'お').replace(/へ/g,'え');
+    if(v===snd&&snd!==gKana(it.a)){D.tip=`That's the sound. Type ${/を/.test(it.a)?'を as wo':/へ/.test(it.a)?'へ as he':'は as ha'}.`;grDraw();return}}
+  D.pick='t';D.typed=v;gDrDone(ok.has(v))}
+function gDrFocus(){const i=$('grIn');if(i)i.focus({preventScroll:true});else{const b=gBody().querySelector('[data-gd=on]');if(b)b.focus({preventScroll:true})}}
+function gOn(){const D=gD;D.k++;D.pick=null;D.ch=null;D.showCh=false;D.typed='';D.tip='';if(D.k>=D.order.length){const L=GL(),id=gPid(D.i),b=L.g[id];L.g[id]={d:key(today()),b:Math.max(b?b.b:0,D.first)};save()}grDraw();scrollTo(0,0)}
 
 function gNewItem(){const S=gS,it=gNext();if(!it){gV={v:'forms'};banner('Pick at least one form and one kind of word.');grDraw();return}
   S.wi=it[0];S.f=it[1];S.lastW=it[0];S.ans=gAnswers(GW[S.wi],S.f);S.done=false;S.typed='';S.ok=false;S.ranuki=false;S.t=Date.now();grDraw()}
@@ -6919,9 +6945,9 @@ function gCheck(){const S=gS;if(!S||S.done)return;const i=$('grIn'),raw=(i?i.val
     const gp=t.closest('[data-gp]');if(gp){gStartPoint(+gp.dataset.gp);return}
     const ch=t.closest('[data-gch]');if(ch){gChoose(+ch.dataset.gch);return}
     const gd=t.closest('[data-gd]');if(gd){const a=gd.dataset.gd;
-      if(a==='go'){gD.k=0;gD.t=Date.now();grDraw()}else if(a==='on')gOn();else if(a==='quit'){const bk=gD.back;gD=null;go(bk||{v:'home'})}
+      if(a==='go'){gD.k=0;gD.t=Date.now();grDraw()}else if(a==='on')gOn();else if(a==='ch'){gD.showCh=true;gD.tip='';grDraw()}else if(a==='quit'){const bk=gD.back;gD=null;go(bk||{v:'home'})}
       else if(a==='again')gStartPoint(gD.i);else if(a==='next'){const bk=gD.back,np=bk?gkNextIn(gD):gNextPoint();if(np>=0){gStartPoint(np);gD.back=bk}else{gD=null;go(bk||{v:'home'})}}}});
-  p.addEventListener('submit',e=>{if(e.target.id==='grForm'){e.preventDefault();gCheck()}});
+  p.addEventListener('submit',e=>{if(e.target.id==='grForm'){e.preventDefault();if(gV.v==='drill')gDrType();else gCheck()}});
   // Phone keyboards build each word before they hand it over, so changing the box while they type can garble it.
   // Once a keyboard does that, the box keeps your letters and the kana show just under it. Check reads them as kana.
   let ime=false;const prev=i=>{const o=$('grPrev');if(o)o.textContent=ime&&/[a-zA-Z\uFF21-\uFF3A\uFF41-\uFF5A]/.test(i.value)?gToKana(i.value,true):''};
@@ -6937,7 +6963,7 @@ function gCheck(){const S=gS;if(!S||S.done)return;const i=$('grIn'),raw=(i?i.val
     if(t.id==='grFuri'){L.cf=Object.assign(c,{furi:t.checked});save();grDraw()}});
   document.addEventListener('keydown',e=>{if(p.hidden||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
     if(gV.v==='conj'&&gS&&gS.done&&k==='Enter'){e.preventDefault();gNewItem();return}
-    if(gV.v==='drill'&&gD&&gD.k>=0&&gD.k<gD.order.length){if(gD.pick===null&&/^[1-4]$/.test(k)&&gD.ch&&+k<=gD.ch.length){e.preventDefault();gChoose(+k-1)}
+    if(gV.v==='drill'&&gD&&gD.k>=0&&gD.k<gD.order.length){if(gD.pick===null&&gD.showCh&&/^[1-4]$/.test(k)&&gD.ch&&+k<=gD.ch.length){e.preventDefault();gChoose(+k-1)}
       else if(gD.pick!==null&&(k==='Enter'||k===' ')&&!(e.target.closest&&e.target.closest('button'))){e.preventDefault();gOn()}}})})();
 // ---------- Genki chapters: what to do at the end of each lesson, from the ATLJapanese learning path ----------
 // After each chapter: grammar drills, the dialogue video, two graded readers, My Kikitori listening (Genki I), the workbook's listening and reading, and the chapter review.

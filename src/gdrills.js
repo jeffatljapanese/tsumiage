@@ -1,4 +1,4 @@
-// ---------- Grammar drills: fill-in-the-blank sets, one grammar point at a time, in Genki's order ----------
+// ---------- Grammar drills: type-the-missing-part sets, one grammar point at a time, in Genki's order ----------
 // Written for Tsumiage. Each point: l = Genki lesson, t = title, n = a short note, q = items, one per line:
 //   sentence with ＿ | answer | wrong / wrong | English
 // Kanji carry their reading in brackets, 食[た]べる, so the app can show furigana. Lessons 1-7 are in polite form,
