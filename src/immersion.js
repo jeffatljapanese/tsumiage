@@ -36,7 +36,6 @@ function imRow(x,saved){const by=x.a?` <span class="mute small">${esc(x.a)}</spa
   if(x.k==='tdka'){const b=x.b0,g='tdk:'+b.id,P=epPos()[g]||{},q=tdkPos()[b.id]||{};if(P.done||b.yv&&imDoneAll()['ytv:'+b.yv])imDoneAuto(x.id);const dn=imIsDone(x);
     return `<div class="rdrow imrow${imCls(x)}">${imCk(x)}<img class="tdkcv" src="${TDK+b.cv}" alt="" loading="lazy" referrerpolicy="no-referrer"><div class="rdb"><b>${esc(b.t)}</b><div class="mute small">Tadoku · ${esc(b.n)}${dn?' · Finished':P.t||q.l?' · Started':''}</div></div>
     <span class="rdbtn"><button type="button" class="out" data-tdkl="${esc(b.id)}"${b.yv?' title="Tadoku\'s video of the book: the pages turn as it is read"':''}>Play</button></span></div>`}
-  if(x.k==='tat')return `<div class="podshow"><button type="button" class="podh" data-tat="${esc(x.id)}" aria-expanded="false"><span class="rdb"><b>${esc(x.t)}</b>${imSub(x)}</span><span class="podar" aria-hidden="true">›</span></button><div class="podeps" id="ta-${esc(x.id)}" hidden></div></div>`;
   if(x.k==='title'){const on=onList(x.t);return `<div class="rdrow imrow${imCls(x)}">${imCk(x)}<div class="rdb"><b>${esc(x.t)} <span class="mute small">${esc(x.y)}</span></b>${imSub(x)}</div>
     <span class="rdbtn">${on?'<span class="mute small">On your list</span>':`<button type="button" data-imadd="${esc(x.t)}" data-y="${esc(x.y)}">Add to Titles</button>`}</span></div>`}
   if(x.k==='yt'){if(!x.ch&&!x.pl)return `<div class="rdrow imrow"><div class="rdb"><b>${esc(x.t)}</b>${imSub(x)}</div>
@@ -82,7 +81,7 @@ async function imLevels(sec){const box=$('im-'+sec+'-lv');if(!box)return;const a
   imCounts(box);
   box.querySelectorAll('details.imgrp').forEach(d=>d.ontoggle=()=>{const g=new Set(imPref().grp||[]);d.open?g.add(d.dataset.g):g.delete(d.dataset.g);if(!d.open)d.querySelectorAll('details.imgrp').forEach(z=>{g.delete(z.dataset.g);z.open=false});imPrefSet({grp:[...g]})});
   if($('wpQ')){if(wq)$('wpQ').value=wq;$('wpGo').onclick=()=>wpSearch($('wpQ').value);$('wpQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();wpSearch($('wpQ').value)}};$('wpRand').onclick=wpRandom}
-  // Closing a level closes everything inside it too: its groups, a channel's videos, a podcast's episodes and Tatoeba sentences. The level then opens clean next time.
+  // Closing a level closes everything inside it too: its groups, a channel's videos, and a podcast's episodes. The level then opens clean next time.
   const shut=d=>{const p=imPref(),g=new Set(p.grp||[]),up={};d.querySelectorAll('details.imgrp').forEach(z=>{g.delete(z.dataset.g);z.open=false});up.grp=[...g];
     d.querySelectorAll('.podh[aria-expanded="true"]').forEach(b=>{b.setAttribute('aria-expanded','false');const k=b.dataset.ytch||b.dataset.podt;if(b.dataset.ytch&&p.ytch===k)up.ytch='';if(b.dataset.podt&&p.pod===k)up.pod=''});
     d.querySelectorAll('.podeps').forEach(z=>z.hidden=true);imPrefSet(up)};
@@ -395,25 +394,6 @@ const tdkUrl=x=>`https://tadoku.org/japanese/book/${x.pid}/`;
 // Computers keep Tadoku's book page, where the Tsumiage extension reads the pages for lookups. pdf is the file name from the book page's PDF(電子本) link.
 function tdkRead(id){const x=imFind(id);if(!x)return;tdkPosSet(x.id,{o:Date.now()});outOpen(x.pdf&&!outCan()&&!extHere?TDK+x.pdf:tdkUrl(x),2,x.t);imDraw()}
 
-// ---- Tatoeba: short sentences graded by the JLPT level of their kanji ----
-// Kanji levels come from the kanji-data project (MIT license, from KANJIDIC). A sentence is N5 when all its kanji are N5 kanji,
-// and N4 when its hardest kanji is N4. Grammar and words aren't checked, so a few sentences can be harder than their level.
-const KJLV={};Object.entries(IMM.kanji||{}).forEach(([l,s])=>{for(const ch of s)KJLV[ch]=+l});
-function kjLevel(t){let lv=5;for(const ch of t)if(/\p{Script=Han}/u.test(ch)){const k=KJLV[ch]||0;if(k<lv)lv=k}return lv}
-const TAT='/v1/sentences?lang=jpn&sort=random&limit=100&is_unapproved=no&trans:lang=eng&showtrans:lang=eng';
-const tatFit=(x,t)=>{const k=kjLevel(t),n=[...t].length;return x.lv===5?k===5&&n<=22:k===4&&n<=32||k===5&&n>22&&n<=32};
-const tatOwner=o=>typeof o==='string'?o:o&&(o.username||o.name)||'';
-async function tatShow(id){const x=imFind(id),box=$('ta-'+id);if(!x||!box)return;box.innerHTML='<p class="mute small">Getting sentences…</p>';
-  try{const got=[];for(let k=0;k<3&&got.length<10;k++){const j=await tbJson(TAT,15000);
-      for(const s of j.data||[]){if(got.length>=10)break;const t=String(s.text||'').trim();if(!t||!tatFit(x,t)||got.some(g=>g.t===t))continue;
-        const tr=[].concat(...(s.translations||[]).map(z=>Array.isArray(z)?z:[z])).find(z=>z&&z.lang==='eng');if(!tr)continue;
-        got.push({id:s.id,t,e:tr.text,o:tatOwner(s.owner),l:s.license||''})}}
-    if(!got.length)throw new Error('none');
-    box.innerHTML=got.map(g=>`<div class="tatrow"><p class="tatj" lang="ja">${esc(g.t)}</p><details><summary class="mute small">English</summary><p class="small">${esc(g.e)}</p></details>
-      <a class="mute small" href="https://tatoeba.org/ja/sentences/show/${+g.id}" target="_blank" rel="noopener">Tatoeba #${+g.id}${g.o?' by '+esc(g.o):''}${/CC0/.test(g.l)?' · CC0':''}</a></div>`).join('')+
-      `<p class="mute small">From Tatoeba, CC BY 2.0 FR unless marked CC0. Levels go by kanji only, so a few may use harder words. <button type="button" class="linkb" data-tat="${esc(id)}" data-more="1">More sentences</button></p>`}
-  catch(e){box.innerHTML=`<p class="mute small">Tatoeba didn't answer. Check your connection and try again, or <a href="https://tatoeba.org/ja/sentences/search?from=jpn&to=eng" target="_blank" rel="noopener">open Tatoeba</a>. <button type="button" class="linkb" data-tat="${esc(id)}" data-more="1">Try again</button></p>`}}
-
 // ---- Subtitle files under the YouTube player, shown as page text so pop-up dictionaries can read them ----
 const SUBS=STORE+'-subs';
 const subAll=()=>{try{return JSON.parse(localStorage.getItem(SUBS)||'{}')}catch(e){return{}}};
@@ -543,6 +523,5 @@ if($('p-read')){
     else if(d.podr)podEps(d.podr,true);
     else if(d.pemore)podEps(d.pemore,false,true);
     else if(d.tdkm)tdkRead(d.tdkm);else if(d.tdkl)tdkListen(d.tdkl);else if(d.azl)azListen(d.azl,t);
-    else if(d.tat){const box=$('ta-'+d.tat);if(!box)return;if(d.more){tatShow(d.tat);return}const open=box.hidden;box.hidden=!open;t.setAttribute('aria-expanded',open);if(open&&!box.innerHTML)tatShow(d.tat)}
     else if(d.ep){const [id,i]=d.ep.split('|');podPlay(id,+i)}});
 }
