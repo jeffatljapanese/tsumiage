@@ -41,3 +41,30 @@ with zipfile.ZipFile(os.path.join(here, 'tsumiage-for-netflix.zip'), 'w', zipfil
         info.external_attr = 0o644 << 16
         z.writestr(info, open(os.path.join(here, f), 'rb').read())
 print('extension/tsumiage-for-netflix.zip built')
+
+# Firefox (computer and Android): the same extension without the Tadoku text reader, since Firefox has no offscreen
+# pages for it. Mozilla's add-on site wants manifest.json at the top of the zip. Made from manifest.json so the two match.
+import json
+m = json.load(open(os.path.join(here, 'manifest.json')))
+m['description'] = 'Logs Japanese video on Netflix, YouTube, Crunchyroll and Twitch as Listening. Shows YouTube captions as tappable lines in Tsumiage. Tap subtitles to look up words.'
+m['background'] = {'scripts': ['background.js']}
+m['permissions'] = [p for p in m['permissions'] if p != 'offscreen']
+m['content_scripts'] = [c for c in m['content_scripts'] if 'tadoku.js' not in c['js']]
+for k in ('content_security_policy', 'minimum_chrome_version'):
+    m.pop(k, None)
+m['browser_specific_settings'] = {
+    'gecko': {'id': 'tsumiage@atljapanese.com', 'strict_min_version': '142.0',
+              'data_collection_permissions': {'required': ['none']}},
+    'gecko_android': {'strict_min_version': '142.0'},
+}
+ff = [f for f in files if f not in ('manifest.json', 'tadoku.js', 'ocr.html', 'ocr.js') and not f.startswith('ort/')]
+with zipfile.ZipFile(os.path.join(here, 'tsumiage-firefox.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+    def put(name, data):
+        info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_DEFLATED
+        info.external_attr = 0o644 << 16
+        z.writestr(info, data)
+    put('manifest.json', json.dumps(m, indent=2, ensure_ascii=False) + '\n')
+    for f in ff:
+        put(f, open(os.path.join(here, f), 'rb').read())
+print('extension/tsumiage-firefox.zip built')
