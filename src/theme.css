@@ -162,4 +162,5 @@ html[data-theme=cday] .nav button[aria-selected=true]{background:transparent!imp
 html[data-theme=cday] .lscrim,html[data-theme=cday] .welcome{background:rgba(0,0,0,.4)!important}
 /* Review cards sit on white, like Anki's default card style (.card background-color: white) */
 html[data-theme=cday] .srv{background:#ffffff}
-.shx{text-decoration-color:var(--acc2)!important}
+html[data-theme=day] .shok,html[data-theme=paper] .shok,html[data-theme=cday] .shok{color:#17803d!important}
+html[data-theme=night] .shok,html[data-theme=pnight] .shok{color:#5fd68c!important}

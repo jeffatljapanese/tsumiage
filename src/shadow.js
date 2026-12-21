@@ -3,10 +3,10 @@
 // (🎙 on a Tatoeba example). Words are read by the device's Japanese voice. Sentences are Tatoeba sentences recorded by
 // people (CC BY 2.0 FR, each recording credited to its speaker): the ones the student added, plus i+1 sentences picked at
 // random for their words, where the added word is the only word they don't know yet. The list syncs with the student's
-// sheet (st.shd). Recordings stay in memory on this device and are gone when the screen closes, unless Check (below) sends a
-// take to be written out. Time here counts toward Listening.
+// sheet (st.shd). Recordings stay in memory on this device and are gone when the screen closes. When the student is signed in,
+// each take is also sent to be written out and checked (below), and the parts that match turn green. Time here counts toward Listening.
 const SHP=STORE+'-shadow',SHTAT='/v1/sentences?lang=jpn&has_audio=yes&include=audios&is_unapproved=no&trans:lang=eng&showtrans:lang=eng';
-const shPref=()=>{let o={};try{o=JSON.parse(localStorage.getItem(SHP)||'{}')}catch(e){}return Object.assign({slow:0,along:0,check:0,chkSeen:0},o)};
+const shPref=()=>{let o={};try{o=JSON.parse(localStorage.getItem(SHP)||'{}')}catch(e){}return Object.assign({slow:0},o)};
 const shPrefSet=o=>{try{localStorage.setItem(SHP,JSON.stringify(Object.assign(shPref(),o)))}catch(e){}};
 let sh=null;
 const shGet=u=>tbJson(u,15000);
@@ -94,15 +94,13 @@ if($('shList')){$('shList').onclick=e=>{const d=shD(),w=e.target.closest('[data-
 function shOpen(o){if(sh)shClose();const el=document.createElement('div');el.className='srv shv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Shadowing');
   el.innerHTML=`<div class="srvbar"><button type="button" class="srvx" aria-label="Close shadowing">×</button><span class="srvn" id="shN"></span><span class="srvt" id="shT">0:00</span></div>
     <div class="srvc" id="shC"></div>
-    <div class="srvf shf"><div class="shbtns"><button type="button" id="shL">▶ Listen</button><button type="button" class="prim" id="shR">● Record</button><button type="button" id="shP" disabled>▶ Compare</button></div>
-      <div class="shopts"><button type="button" class="shnav" id="shB" aria-label="Back">‹</button><label><input type="checkbox" id="shSlow"> Slow</label><label><input type="checkbox" id="shAlong"> Speak along</label><label id="shChkL" hidden title="Writes out what you said and underlines parts that sound different"><input type="checkbox" id="shChk"> Check</label><button type="button" class="shnav" id="shF" aria-label="Next">›</button></div></div>`;
+    <div class="srvf shf"><div class="shbtns"><button type="button" id="shL">▶ Listen</button><button type="button" class="prim" id="shR">● Record</button></div>
+      <div class="shopts"><button type="button" class="shnav" id="shB" aria-label="Back">‹</button><label><input type="checkbox" id="shSlow"> Slow</label><button type="button" class="shnav" id="shF" aria-label="Next">›</button></div></div>`;
   document.body.append(el);
   sh=Object.assign({el,kind:'w',items:[],i:0,takes:[],heard:[],done:new Set(),ms:0,cm:0,last:Date.now(),tok:0,ma:new Audio(),ya:new Audio(),note:''},o);
-  const p=shPref();$('shSlow').checked=!!p.slow;$('shAlong').checked=!!p.along;
-  $('shSlow').onchange=e=>shPrefSet({slow:e.target.checked?1:0});sttSetup();$('shAlong').onchange=e=>{shPrefSet({along:e.target.checked?1:0});shMsg()};
+  $('shSlow').checked=!!shPref().slow;$('shSlow').onchange=e=>shPrefSet({slow:e.target.checked?1:0});
   el.querySelector('.srvx').onclick=shClose;
   $('shL').onclick=()=>{shAc();const was=sh.playing==='m';shStopAll();if(was)shUi();else shListen()};$('shR').onclick=()=>{shAc();shRec()};
-  $('shP').onclick=()=>{shAc();if(sh.playing){shStopAll();shUi();return}shStopAll();shCompare()};
   $('shB').onclick=()=>shMove(-1);$('shF').onclick=()=>shMove(1);
   el.addEventListener('pointerdown',()=>{if(sh)sh.last=Date.now()});
   sh.kd=e=>{if(!sh||document.querySelector('.lscrim'))return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();shClose()}else if(e.key==='ArrowRight')shMove(1);else if(e.key==='ArrowLeft')shMove(-1)};
@@ -142,15 +140,14 @@ function shDraw(){if(!sh)return;const c=$('shC'),S=sh.kind==='s';shWire();
   const ip=S&&!it.add&&ipNo(it)?`<p class="mute small">Not i+1: it has ${it.u} other new ${it.u===1?'word':'words'}. Tatoeba had nothing closer.</p>`:'';
   const cr=it.id?`<div class="mute small"><a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(it.id)}" target="_blank" rel="noopener">Tatoeba #${esc(String(it.id))}</a> · CC BY 2.0 FR${it.by?' · recorded by '+esc(it.by):''}</div>`:'';
   const rm=it.k==='w'||it.add?'<button type="button" class="lnk shrm" data-shrm>Remove from shadowing</button>':'';
-  c.innerHTML=big+en+ip+`<div class="shmeter" aria-hidden="true"><i id="shM"></i></div><p class="shmsg" id="shS" aria-live="polite"></p><div class="shhd" id="shH" aria-live="polite"></div>`+cr+rm;
+  c.innerHTML=big+en+ip+`<div class="shmeter" aria-hidden="true"><i id="shM"></i></div><div class="shhd" id="shH" aria-live="polite"></div><p class="shmsg" id="shS" aria-live="polite"></p>`+cr+rm;
   shMsg();sttDraw();shUi()}
 function shMsg(t){const s=$('shS');if(!s)return;if(t){s.textContent=t;return}const it=sh.items[sh.i];
-  s.textContent=sh.takes[sh.i]?'Compare plays the original, then you. Record again as often as you like.':shPref().along?'Record plays it while you say it along with the recording. Headphones help.':'Listen, then tap Record. It plays once more, then it\'s your turn.';
+  s.textContent=sh.takes[sh.i]?(sttBase()&&!sttSigned()?'Sign in with Google under Sync to see which parts matched. ':'')+'Record again as often as you like.':'Listen, then tap Record. It plays once more, then it\'s your turn.';
   if(it&&!it.au&&!shVoiceOk())s.textContent="This device has no Japanese voice, so words can't play here. Sentences use people's recordings and still work."}
 function shUi(){if(!sh)return;const has=sh.i<sh.items.length&&sh.items.length>0,busy=!!(sh.rec||sh.wait);
   $('shL').disabled=!has||busy;$('shL').textContent=sh.playing==='m'?'■ Stop':'▶ Listen';const mt=$('shM');if(mt)mt.parentNode.classList.toggle('on',!!sh.rec);
   $('shR').disabled=!has||!!sh.wait;$('shR').textContent=sh.rec?'■ Stop':'● Record';$('shR').classList.toggle('shon',!!sh.rec);
-  $('shP').disabled=!has||busy||!sh.takes[sh.i];$('shP').textContent=sh.playing==='cmp'?'■ Stop':'▶ Compare';
   $('shB').disabled=sh.i<=0||busy;$('shF').disabled=!has||busy}
 function shMove(d){if(!sh||sh.rec||sh.wait)return;const n=Math.max(0,Math.min(sh.items.length,sh.i+d));if(n===sh.i)return;shStopAll();sh.i=n;shDraw()}
 
@@ -183,9 +180,6 @@ function shPlayTake(t){return new Promise(ok=>{let fin=0,stop;const done=()=>{if
 function shStopAll(){if(!sh)return;const f=sh.stopM,y=sh.stopY;sh.stopM=sh.stopY=null;sh.wait=false;sh.playing=null;try{sh.ya.pause()}catch(e){}
   if(sh.rec){sh.rec.drop=true;shRecEnd()}if(f)f();if(y)y()}
 async function shListen(){if(!sh)return;const it=sh.items[sh.i];if(!it)return;sh.playing='m';shUi();await shModel(it);if(sh&&sh.playing==='m'){sh.playing=null;shUi()}}
-async function shCompare(){if(!sh)return;const i=sh.i,it=sh.items[i],take=sh.takes[i];if(!it||!take)return;sh.playing='cmp';shUi();shMsg('The original…');
-  await shModel(it);if(!sh||sh.playing!=='cmp'||sh.i!==i)return;await new Promise(r=>setTimeout(r,350));if(!sh||sh.playing!=='cmp')return;
-  shMsg('…and you.');await shPlayTake(take);if(sh&&sh.playing==='cmp'){sh.playing=null;shUi();shMsg()}}
 function shBeep(){try{const x=shAc(),o=x.createOscillator(),g=x.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,x.currentTime);g.gain.exponentialRampToValueAtTime(.15,x.currentTime+.02);
   g.gain.exponentialRampToValueAtTime(.0001,x.currentTime+.14);o.connect(g).connect(x.destination);o.start();o.stop(x.currentTime+.16)}catch(e){}}
 // The microphone opens only while you speak: phones play sound quietly while it is open, so it is closed again before anything plays.
@@ -199,11 +193,10 @@ async function shMic(){const md=navigator.mediaDevices;
       :`The microphone didn't start (${n||'unknown error'}). Tap Record to try again.`);return null}}
 async function shRec(){if(!sh)return;if(sh.rec){shRecEnd();return}if(sh.wait)return;const i=sh.i,it=sh.items[i];if(!it)return;shStopAll();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){shMsg("This browser can't record. Try Chrome, Edge, Firefox or Safari.");return}
-  sh.wait=true;shUi();const along=shPref().along,live=()=>sh&&sh.wait&&sh.i===i;let d=0;
-  if(!along){shMsg('Listen…');d=await shModel(it);if(!live())return}
+  sh.wait=true;shUi();const live=()=>sh&&sh.wait&&sh.i===i;
+  shMsg('Listen…');const d=await shModel(it);if(!live())return;
   const stream=await shMic();if(!stream){if(sh){sh.wait=false;shUi()}return}
   if(!live()){stream.getTracks().forEach(t=>t.stop());return}
-  if(along){shRecStart(stream,i,0);if(!sh||!sh.rec)return;shMsg('Say it along with the recording.');await shModel(it);if(sh&&sh.rec&&sh.rec.i===i)setTimeout(()=>{if(sh&&sh.rec&&sh.rec.i===i)shRecEnd()},800);return}
   shBeep();await new Promise(r=>setTimeout(r,200));if(!live()){stream.getTracks().forEach(t=>t.stop());return}
   shRecStart(stream,i,Math.max(5,d*2.5+2.5));if(sh&&sh.rec)shMsg('Your turn. Say it now.')}
 // Records until you stop, or (when speaking after the original) until you go quiet for a moment after speaking.
@@ -238,22 +231,17 @@ async function shTake(r,mr){const b=new Blob(r.parts,{type:mr.mimeType||(r.parts
   const old=sh.takes[r.i];if(old)URL.revokeObjectURL(old.url);
   sh.takes[r.i]={url:URL.createObjectURL(b),buf,gain:pk>.01?Math.min(6,Math.max(1,.8/pk)):1};
   if(pk>=0&&pk<.01){if(sh.i===r.i){shUi();shMsg('The recording came out silent, so the microphone may be muted or the wrong one. Check your browser\'s microphone setting for this site, then tap Record again.')}return}
-  sh.done.add(r.i);shMark(sh.items[r.i]);if(sttOn()&&buf)sttCheck(r.i,buf);if(sh.i===r.i){shUi();shCompare()}}
+  sh.done.add(r.i);shMark(sh.items[r.i]);if(sttOn()&&buf)sttCheck(r.i,buf);if(sh.i===r.i){shUi();shMsg()}}
 
-// ----- Check: what you said, written out by speech-to-text, with the parts that sound different underlined -----
-// Optional (the Check box, off until a student ticks it). Each take is made into a small WAV file and sent to the Cloudflare
-// Worker in workers/shadowing-stt (Cloudflare Workers AI, Whisper), which sends back the text and keeps nothing. The sentence and
+// ----- Check: each take written out by speech-to-text, with the parts that match the sentence in green -----
+// Automatic for signed-in students. Each take is made into a small WAV file and sent to the Cloudflare Worker in
+// cloudflare/tsumiage-stt.js (Cloudflare Workers AI, Whisper), which sends back the text and keeps nothing. The sentence and
 // what was heard are both turned into kana with the dictionary, so 食べる and たべる count as the same. Needs Google sign-in,
-// because the Worker counts checks per student for its daily limit. With STT_URL empty the box stays hidden.
+// because the Worker counts checks per student for its daily limit.
 const STT_URL='https://tsumiage-stt.jeffdsalazar-f71.workers.dev';
 const sttBase=()=>{const h=(location.hash.match(/stturl=([^&]+)/)||[])[1];return(h?decodeURIComponent(h):STT_URL).replace(/\/$/,'')};
 const sttSigned=()=>typeof everSigned==='function'&&everSigned()&&tokenOk();
-const sttOn=()=>!!sttBase()&&!!shPref().check&&sttSigned();
-function sttSetup(){const L=$('shChkL'),cb=$('shChk');if(!L)return;L.hidden=!sttBase();cb.checked=!!shPref().check&&sttSigned();
-  cb.onchange=()=>{if(cb.checked&&!sttSigned()){cb.checked=false;shMsg(everSigned()?'Reconnect to Google under Sync to use Check.':'Sign in with Google under Sync to use Check.');return}
-    const first=!shPref().chkSeen;shPrefSet({check:cb.checked?1:0,chkSeen:1});
-    if(cb.checked&&first)shMsg("Check writes out what you said and underlines the parts that sound different. It goes by words, so it won't catch pitch accent. Each take is sent to Cloudflare to be written out and isn't kept.");
-    else if(!cb.checked&&sh){sh.heard=[];sttDraw();shMsg()}}}
+const sttOn=()=>!!sttBase()&&sttSigned();
 // Your take as 16 kHz mono WAV, the format speech-to-text reads best, turned up if it came out quiet. 30 seconds at most.
 function sttWav(buf){const sr=buf.sampleRate,n=Math.min(buf.length,Math.floor(sr*30)),ch=buf.numberOfChannels,mono=new Float32Array(n);
   for(let c=0;c<ch;c++){const a=buf.getChannelData(c);for(let i=0;i<n;i++)mono[i]+=a[i]/ch}
@@ -264,11 +252,11 @@ function sttWav(buf){const sr=buf.sampleRate,n=Math.min(buf.length,Math.floor(sr
   w(0,'RIFF');v.setUint32(4,36+m*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
   v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,m*2,true);
   return new Blob([v.buffer],{type:'audio/wav'})}
-const STT_ERR="Check didn't answer this time. Your take is still here to compare.";
+const STT_ERR="The check didn't answer this time. Record again to try once more.";
 async function sttCheck(i,buf){const it=sh.items[i];if(!it)return;const me=sh,tk=sh.takes[i];sh.heard[i]={wait:1};if(sh.i===i)sttDraw();let h;
   try{const r=await fetch(sttBase()+'/stt',{method:'POST',headers:{Authorization:'Bearer '+tok.t,'Content-Type':'audio/wav'},body:sttWav(buf)});let j={};try{j=await r.json()}catch(e){}
     if(r.status===200&&typeof j.text==='string'){h={text:j.text.trim()};if(h.text)Object.assign(h,await sttDiff(it,h.text))}
-    else h={err:r.status===401?'Check needs you signed in. Reconnect to Google under Sync.':j.err==='cap'?"You've used today's checks. Check works again tomorrow.":j.err==='day'?'Check is full for today. It works again tomorrow.':STT_ERR}}
+    else h={err:r.status===401?'Reconnect to Google under Sync to see which parts matched.':j.err==='cap'?"You've used today's checks. They come back tomorrow.":j.err==='day'?'Checks are full for today. They come back tomorrow.':STT_ERR}}
   catch(e){h={err:STT_ERR}}
   if(sh!==me||me.takes[i]!==tk)return;sh.heard[i]=h;if(sh.i===i)sttDraw()}
 
@@ -308,16 +296,15 @@ async function sttDiff(it,text){const W=it.k==='w';if(!/[0-9０-９]/.test(it.j)
   const ms=W?[{s:it.j,k:sttNorm(it.r||it.j)}]:got[1];
   const flat=g=>{const ch=[],own=[];g.forEach((x,i)=>{x.bad=0;for(const c of x.k){ch.push(c);own.push(i)}});return{ch,own}},A=flat(ms),B=flat(hs),al=sttAlign(A.ch,B.ch);
   A.own.forEach((x,i)=>{if(i>=al.ma.length||!al.ma[i])ms[x].bad=1});B.own.forEach((x,i)=>{if(i>=al.mb.length||!al.mb[i])hs[x].bad=1});
-  return{ms,hs,miss:sttRuns(ms),extra:sttRuns(hs)}}
+  return{ms,hs,miss:sttRuns(ms),extra:sttRuns(hs),n:A.ch.length,ok:A.own.filter((x,i)=>i<al.ma.length&&al.ma[i]).length}}
 function sttHtml(segs,t,f){const at=f?t.indexOf(f):-1;let p=0;
-  return segs.map(g=>{const a=p;p+=g.s.length;let x=esc(g.s);if(g.bad)x=`<span class="shx">${x}</span>`;return at>=0&&a<at+f.length&&p>at?`<b>${x}</b>`:x}).join('')}
-// Draws the Check result under the sentence, and underlines the sentence's parts that sounded different.
+  return segs.map(g=>{const a=p;p+=g.s.length;let x=esc(g.s);if(!g.bad&&g.k)x=`<span class="shok">${x}</span>`;return at>=0&&a<at+f.length&&p>at?`<b>${x}</b>`:x}).join('')}
+// After a take: the sentence's parts that matched turn green, with one short line under it.
 function sttDraw(){if(!sh)return;const box=$('shH'),J=$('shJ');if(!box)return;const it=sh.items[sh.i],h=sh.heard[sh.i];
   if(J&&J.dataset.o!=null&&!(h&&h.ms)){J.innerHTML=J.dataset.o;delete J.dataset.o}
   if(!h||!it){box.innerHTML='';return}
-  if(h.wait){box.innerHTML='<p class="mute small">Checking what you said…</p>';return}
+  if(h.wait){box.innerHTML='<p class="mute small">Checking…</p>';return}
   if(h.err){box.innerHTML=`<p class="mute small">${esc(h.err)}</p>`;return}
-  if(!h.text){box.innerHTML='<p class="mute small">Check couldn\'t make out words in that take. Try again a little closer to the microphone.</p>';return}
-  if(J&&h.ms){if(J.dataset.o==null)J.dataset.o=J.innerHTML;J.innerHTML=sttHtml(h.ms,it.j,it.k==='s'?it.f:'')}
-  const msg=!h.miss&&!h.extra?'It matched.':h.miss?`${h.miss} ${h.miss===1?'part':'parts'} sounded different. ${h.miss===1?"It's":"They're"} underlined.`:'It matched, with a little extra, underlined.';
-  box.innerHTML=`<div class="shhl"><span class="mute small">Heard</span> <span lang="ja">${h.hs?sttHtml(h.hs,h.text,''):esc(h.text)}</span></div><p class="mute small">${msg}</p>`}
+  if(!h.text||!h.ms){box.innerHTML='<p class="mute small">Couldn\'t make out words in that recording. Try again a little closer to the microphone.</p>';return}
+  if(J){if(J.dataset.o==null)J.dataset.o=J.innerHTML;J.innerHTML=sttHtml(h.ms,it.j,it.k==='s'?it.f:'')}
+  box.innerHTML=`<p class="small">${h.ok>=h.n?'It all matched.':`${h.ok} of ${h.n} sounds matched.`}</p>`}
