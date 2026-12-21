@@ -302,7 +302,7 @@ body.haspod{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
 .lres:hover,.lres:focus-visible{background:var(--card2)}.lres .lcv{width:46px}
 .lsrc{font-size:11px;border:1px solid var(--line2);border-radius:5px;padding:0 5px;color:var(--mute);margin-left:6px;font-weight:400}
 .lopt{display:flex;flex-direction:column;gap:8px;margin:12px 0}.lopt button{text-align:left;padding:10px 14px;min-height:52px}.lopt button[aria-pressed=true]{border-color:var(--pur);background:var(--ind)}
-.lopt small{display:block;color:var(--mute);font-weight:400;font-size:13px}.lred{color:var(--red)}
+.lopt small{display:block;color:var(--mute);font-weight:400;font-size:13px}.lfmt{display:block;color:var(--mute);opacity:.75;font-size:12px;letter-spacing:.02em}.lopt small.lfmt{font-size:12px;margin-top:2px}.lred{color:var(--red)}
 .lform2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lform2 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .obnav{display:flex;gap:10px;margin-top:16px}.obnav button{flex:1;min-height:44px}.obnav .prim{flex:2}
 .obnav .obskip{flex:2;border:0;background:transparent;color:var(--mute);font-weight:400;text-decoration:underline;text-underline-offset:3px}
@@ -1515,7 +1515,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 240</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 241</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2203,7 +2203,7 @@ const ATYOK={manga:['Manga'],book:['Novel','Graded reader'],anime:['Anime'],movi
 let atyPick='all';try{atyPick=localStorage.getItem(STORE+'-aty')||'all'}catch(e){}
 // + Add asks first: track a title (search) or read a file in Tsumiage. Tracking is time logged to something read or watched
 // anywhere; a file opens in Tsumiage's reader and gets a card in Now too.
-$('libAdd').onclick=()=>lsheet(`<h3>Add<button class="x" data-close aria-label="Close">×</button></h3><div class="lopt"><button type="button" data-ad="t">Track a title<small>Search for a show, book, manga or game, then log time to it</small></button><button type="button" data-ad="f">Read a file<small>EPUB, CBZ, ZIP or page images, with a .mokuro file for manga text. From Google Drive or this device.</small></button></div>`,
+$('libAdd').onclick=()=>lsheet(`<h3>Add<button class="x" data-close aria-label="Close">×</button></h3><div class="lopt"><button type="button" data-ad="t">Track a title<small>Search for a show, book, manga or game, then log time to it</small></button><button type="button" data-ad="f">Read a file<small>Books and manga from Google Drive or this device</small><small class="lfmt">EPUB · CBZ · ZIP · mokuro</small></button></div>`,
   (e,close)=>{const b=e.target.closest('[data-ad]');if(!b)return;close();if(b.dataset.ad==='t')libAddSearch();else $('rdAdd').onclick()});
 function libAddSearch(){const sh=lsheet(`<h3>Track a title<button class="x" data-close aria-label="Close">×</button></h3><div class="lchips" id="aty" style="margin:0 0 10px">${ATY.map(([k,l])=>`<button data-ty="${k}" aria-pressed="${k===atyPick}">${l}</button>`).join('')}</div><input id="lq" placeholder="Search manga, books, anime, movies, dorama, games, podcasts" autocomplete="off" aria-label="Search for a title"><p class="mute small" style="margin:6px 0 0">For a YouTube channel, paste a link to one of its videos.</p><div id="lrs" aria-live="polite"></div><button class="textbtn" id="lman" style="margin-top:10px;color:var(--pur)">Can't find it? Add it yourself</button>`,
   (e,close)=>{const tb=e.target.closest('[data-ty]');if(tb){atyPick=tb.dataset.ty;try{localStorage.setItem(STORE+'-aty',atyPick)}catch(e){}sh.el.querySelectorAll('[data-ty]').forEach(b=>b.setAttribute('aria-pressed',b===tb));sh.el.querySelector('#lq').focus();return run()}
@@ -2988,10 +2988,10 @@ async function rdRemove(id){const k=id.slice(0,1),key=id.slice(2);
 async function drvPick(o={}){if(!tokenOk()){if(!everSigned())return drvSignAsk(()=>drvPick(o));try{await requestToken(false)}catch(e){signErr(e);return}}
   try{await loadPicker();const P=window.google.picker,lb=(v,l)=>{try{v.setLabel(l)}catch(e){}return v};
     const b=new P.PickerBuilder().enableFeature(P.Feature.MULTISELECT_ENABLED).setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP);
-    if(o.parent)b.addView(new P.DocsView(P.ViewId.DOCS).setParent(o.parent).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST)).setTitle('Open a folder and select the volumes you want');
+    if(o.parent)b.addView(new P.DocsView(P.ViewId.DOCS).setParent(o.parent).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST)).setTitle('Open a folder and select volumes, plus their .mokuro files for manga text');
     else b.addView(lb(new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(true).setMode(P.DocsViewMode.LIST),'My Drive'))
       .addView(lb(new P.DocsView(P.ViewId.DOCS).setOwnedByMe(false).setIncludeFolders(true).setSelectFolderEnabled(true).setMode(P.DocsViewMode.LIST),'Shared with me'))
-      .setTitle('Select volumes, or a folder of page images (Shift-click to select many)');
+      .setTitle('Select volumes or a folder, plus their .mokuro files for manga text');
     b.setCallback(d=>{if(d[P.Response.ACTION]===P.Action.PICKED)drvPicked(d[P.Response.DOCUMENTS]||[],P)}).build().setVisible(true)}
   catch(e){banner(e&&e.auth?'Your Google sign-in expired. Try again.':"Google's file picker didn't open. Check your connection and try again.",true)}}
 function drvPicked(docs,P){const list=drvList();let add=0,skip=0,have=0;
@@ -3022,7 +3022,7 @@ function drvSignAsk(then){lsheet(`<h3>Sign in with Google<button class="x" data-
   async(e,close)=>{if(e.target.id!=='dsGo')return;close();try{await requestToken(true)}catch(x){signErr(x);return}$('welcome').hidden=true;sync();then()})}
 
 // ----- Your files on Titles: Add a file, and the class library -----
-$('rdAdd').onclick=()=>lsheet(`<h3>Add a file<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">An EPUB, or manga as CBZ, ZIP or page images. For manga text, pick its .mokuro file with it. It gets a card in Now and opens in Tsumiage.</p><div class="afbtns"><button type="button" id="afDrv">Google Drive</button><button type="button" id="afDev">This device</button></div>${clGet()?'<button type="button" class="rdlib" id="afLib"><span><b>Class library</b><small>Books and manga from Jeff</small></span></button>':''}<p class="mute small" style="margin:8px 0 0">Files from Google Drive show on all your devices. Files from this device stay on it.</p>`,
+$('rdAdd').onclick=()=>lsheet(`<h3>Add a file<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">It gets a card in Now and opens in Tsumiage.</p><p class="lfmt" style="margin:2px 0 0">EPUB · CBZ · ZIP · mokuro</p><div class="afbtns"><button type="button" id="afDrv">Google Drive</button><button type="button" id="afDev">This device</button></div>${clGet()?'<button type="button" class="rdlib" id="afLib"><span><b>Class library</b><small>Books and manga from Jeff</small></span></button>':''}<p class="mute small" style="margin:8px 0 0">Files from Google Drive show on all your devices. Files from this device stay on it. For manga text, pick each volume's .mokuro file with it.</p>`,
   (e,close)=>{const t=e.target.closest('button');if(!t)return;if(t.id==='afDrv'){close();drvPick()}else if(t.id==='afDev'){close();rHome()}else if(t.id==='afLib'){close();const c=clGet();if(c)drvPick({parent:c.id})}});
 // Jeff picks the folder in Settings. Tsumiage's Worker keeps it, so every student's app gets it after they sign in.
 const CL_KEY=STORE+'-clib';let clAt=0,clBusy=false;
