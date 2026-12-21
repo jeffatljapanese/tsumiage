@@ -52,6 +52,8 @@ const IM_AV=true;
 const imSec=s=>IM_AV&&s==='listen'?'watch':s||'read';
 // The level a title states, like N4, N5/N4 or N3-N4. A range sits at its harder level, before titles that state only that level.
 const imStated=x=>{const m=String(x.t||'').match(/N[0-6]/g);if(!m)return null;const v=m.map(z=>+z[1]);return{hi:Math.min(...v),lo:Math.max(...v)}};
+// The menus inside a level, in the order they show: [kind, heading, one, more].
+const IM_KINDS=[['yt','YouTube channels','channel','channels'],['pod','Podcasts','show','shows'],['link','Websites','site','sites'],['az','Aozora Bunko stories','story','stories']];
 const imOrd=x=>{const s=imStated(x);return s?(s.lo>s.hi?0:1):2};
 async function imLevels(sec){const box=$('im-'+sec+'-lv');if(!box)return;const av=IM_AV&&sec==='watch',list=av?IMM.watch.concat(IMM.listen):IMM[sec],mine=imMine(),openSet=imPref()['open1-'+sec];
   const saved=sec==='read'?new Map((await rMetaAll().catch(()=>[])).filter(m=>m.az).map(m=>[m.id,m])):new Map();
@@ -66,13 +68,17 @@ async function imLevels(sec){const box=$('im-'+sec+'-lv');if(!box)return;const a
     if(!all.length&&!(sec==='read'&&lv===1))return '';
     const isT=x=>x.k==='tdk'||x.k==='tdka',td=all.filter(isT),yj=all.filter(x=>x.g==='yomu'),pick=all.filter(x=>!isT(x)&&!x.g&&x.j),rest=all.filter(x=>!isT(x)&&!x.g&&!x.j);
     const nls=[...new Set(td.map(x=>x.nl))];
-    const tdBox=td.length?`<details class="imgrp" data-g="tdk${lv}"${gOpen('tdk'+lv)}><summary><b>${sec!=='read'?'Tadoku read-aloud books':'Tadoku picture books'}</b> ${cnt(td.length+' books')}</summary>
+    const tdBox=td.length?`<details class="imgrp" data-g="tdk${lv}"${gOpen('tdk'+lv)}><summary><b>${sec!=='read'?'Tadoku read-aloud books':'Tadoku picture books'}</b> ${cnt(td.length+(td.length===1?' book':' books'))}</summary>
       <p class="mute small">${sec!=='read'?'Recordings of the free graded readers from NPO多言語多読, easiest first by their level on Natively.':'Free graded readers from NPO多言語多読, easiest first by their level on Natively. Read opens the book on Tadoku with the timer. On a computer, the Tsumiage extension reads the text on the pages and looks words up (Settings &gt; Browser extension).'}</p>
       ${nls.map(nl=>{const b=td.filter(x=>x.nl===nl);return `<details class="imgrp sub" data-g="tdk${lv}-${nl}"${gOpen('tdk'+lv+'-'+nl)}><summary>Natively level ${nl} ${cnt(b.length+(b.length===1?' book':' books'))}</summary>${b.map(x=>imRow(x,saved)).join('')}</details>`}).join('')}</details>`:'';
     // YomuJP: only its free articles, one row each, in the site's order (newest first; the site gives no finer level).
     const yjBox=yj.length?`<details class="imgrp" data-g="yomu${lv}"${gOpen('yomu'+lv)}><summary><b>YomuJP articles</b> ${cnt(yj.length+(yj.length===1?' article':' articles'))}</summary>
       <p class="mute small">Free short articles from yomujp.com, newest first. Each opens on YomuJP.</p>${yj.map(x=>imRow(x,saved)).join('')}</details>`:'';
-    return `<details class="imlvl" data-lv="${lv}"${open?' open':''}><summary><b>N${lv}</b> ${cnt((all.length+(sec==='read'&&lv===1?1:0))+' to try')}${me?' <span class="imyou">Your level</span>':''}</summary>${sec==='read'&&lv===1?WPBOX:''}${pick.map(x=>imRow(x,saved)).join('')}${tdBox}${yjBox}${rest.map(x=>imRow(x,saved)).join('')}</details>`}).join('');
+    // Everything else goes into one menu per kind, with the items marked as Jeff's first inside each (all is sorted that way). A kind with one item at this level stays a plain row.
+    const loose=pick.concat(rest),many=k=>loose.filter(x=>x.k===k).length>1;
+    const kBox=IM_KINDS.filter(([k])=>many(k)).map(([k,h,one,more])=>{const xs=loose.filter(x=>x.k===k),g=sec+'-'+k+lv;return `<details class="imgrp" data-g="${g}"${gOpen(g)}><summary><b>${h}</b> ${cnt(xs.length+' '+(xs.length===1?one:more))}</summary>${xs.map(x=>imRow(x,saved)).join('')}</details>`}).join('');
+    const rows=loose.filter(x=>!many(x.k));
+    return `<details class="imlvl" data-lv="${lv}"${open?' open':''}><summary><b>N${lv}</b> ${cnt((all.length+(sec==='read'&&lv===1?1:0))+' to try')}${me?' <span class="imyou">Your level</span>':''}</summary>${sec==='read'&&lv===1?WPBOX:''}${rows.map(x=>imRow(x,saved)).join('')}${kBox}${tdBox}${yjBox}</details>`}).join('');
   imCounts(box);
   box.querySelectorAll('details.imgrp').forEach(d=>d.ontoggle=()=>{const g=new Set(imPref().grp||[]);d.open?g.add(d.dataset.g):g.delete(d.dataset.g);if(!d.open)d.querySelectorAll('details.imgrp').forEach(z=>{g.delete(z.dataset.g);z.open=false});imPrefSet({grp:[...g]})});
   if($('wpQ')){if(wq)$('wpQ').value=wq;$('wpGo').onclick=()=>wpSearch($('wpQ').value);$('wpQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();wpSearch($('wpQ').value)}};$('wpRand').onclick=wpRandom}

@@ -104,19 +104,3 @@ function cvSheet(k){const v=cvMem.get(k),s=v&&cvScore(v);if(!s)return;const p=Ma
   sh&&sh.el&&sh.el.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.cvmiss span');if(!c||!c.firstChild)return;
     const r=document.createRange();r.setStart(c.firstChild,0);r.setEnd(c.firstChild,1);const q=r.getBoundingClientRect();dAt(q.left+q.width/2,q.top+q.height/2,e)})}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cvk]');if(!b)return;e.stopPropagation();e.preventDefault();cvSheet(b.dataset.cvk)},true);
-// Check a file before starting it: a book, subtitles for a show, a .mokuro file or plain text. Nothing is saved.
-async function cvFileText(f){const n=f.name.toLowerCase();
-  if(/\.epub$/.test(n)){const bk=await rEpub(await f.arrayBuffer());let t='';for(const it of bk.spine){if(!/html|xml/.test(it.t))continue;const src=await bk.txt(it.h);if(src==null)continue;
-      const d=new DOMParser().parseFromString(src,'text/html');d.querySelectorAll('rt,rp,script,style').forEach(x=>x.remove());t+=(d.body?d.body.textContent:'')+'\n'}return{t,k:'f'}}
-  const raw=await f.text();
-  if(/\.(srt|vtt|ass|ssa)$/.test(n))return{t:subParse(raw).map(c=>c.t).join('\n'),k:'y'};
-  if(/\.mokuro$/.test(n)){const j=JSON.parse(raw);const x=cvManga({mk:j});return{t:x.t,k:'m',pg:x.pg}}
-  return{t:raw,k:'f'}}
-async function cvCheck(f){if(!f)return;const k='f:'+f.name+'|'+f.size,title=f.name.replace(/\.[^.]+$/,'');await cvReady();
-  if(!cvHas()){banner('Your score shows once you have word cards that are past learning. Add words in Study > SRS, or bring them in from Jiten.',true);return}
-  const sh=lsheet(`<h3>${esc(title)}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute" id="cvChk">Checking words…</p>`);
-  try{const x=await cvFileText(f);if(!x.t||!/[\u3040-\u30ff\u4e00-\u9fff]/.test(x.t)||x.t.replace(/\s/g,'').length<20)throw new Error('empty');
-    const wl=await cvWords(x.t,p=>{const e=sh.el.querySelector('#cvChk');if(e)e.textContent=`Checking words ${Math.round(p*100)}%`});
-    if(!sh.el.isConnected)return;cvSave(k,Object.assign(wl,{sig:'f',t:title,k:x.k,pg:x.pg}));sh.close();cvSheet(k)}
-  catch(e){const el=sh.el.querySelector('#cvChk');if(el)el.textContent=e&&e.message==='dict'?"The dictionary couldn't load. Check your connection and try again.":"Tsumiage couldn't find Japanese text in that file. Try an EPUB, a subtitle file (.srt, .vtt or .ass), a .mokuro file or a .txt file."}}
-if($('cvF'))$('cvF').onchange=e=>{const f=e.target.files[0];e.target.value='';cvCheck(f)};
