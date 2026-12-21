@@ -215,7 +215,7 @@ body.ja .jp,body.ja .nav button span{display:none}
 .subnav{margin:14px 0 16px}#p-kana>.ltop,#p-grammar>.ltop{display:none}@media(min-width:760px){.subnav{max-width:460px}}.subnav[hidden],.subnav button[hidden]{display:none!important}.subnav button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px}.subnav button b{font-weight:700}.subnav .nbadge{top:-7px;left:auto;right:-4px}body.ja .subnav button span{display:none}
 @media(max-width:600px){.subnav button{flex-direction:column;gap:0;font-size:13px;min-height:48px}.subnav button b{font-size:14px}}
 #p-read h3{margin:0}.imh{margin:22px 0 4px!important;font-size:17px}#im-read>.ltop{margin-top:6px}
-.runbar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;padding:5px 8px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:14px;font-variant-numeric:tabular-nums}.runbar[hidden]{display:none}#runTxt{flex:1 1 8em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#runPop{min-height:34px;min-width:38px;padding:0 8px;font-size:17px;line-height:1}.runbar .rsess{flex-wrap:nowrap}.runbar .rsess button.prim,.runbar .rrec{min-height:34px!important;padding:0 12px}
+.runbar{position:sticky;top:calc(var(--toph,0px) + 8px);z-index:15;box-shadow:0 2px 8px rgba(0,0,0,.12);display:flex;align-items:center;gap:8px;flex-wrap:nowrap;padding:5px 8px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:14px;font-variant-numeric:tabular-nums}.runbar[hidden]{display:none}#runTxt{flex:1 1 8em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#runPop{min-height:34px;min-width:38px;padding:0 8px;font-size:17px;line-height:1}.runbar .rsess{flex-wrap:nowrap}.runbar .rsess button.prim,.runbar .rrec{min-height:34px!important;padding:0 12px}
 /* Levels sit in one card, with a line between each. */
 [id$="-lv"]:has(>details.imlvl){border:1px solid var(--line);border-radius:12px;background:var(--card);margin:10px 0;overflow:hidden}
 details.imlvl{border-top:1px solid var(--line);padding:0 14px;margin:0}details.imlvl:first-of-type{border-top:0}
@@ -1510,7 +1510,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 246</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 247</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -7744,11 +7744,13 @@ function outDraw(){runBar();if(!outWin)return;if(outMsg&&(outOn()||outPend||Date
   const c=d.getElementById('oc');if(c)c.textContent=outClock()}
 // The bar at the top of every page but Today (Today has the full timer). A podcast's own player shows its time instead.
 const OUT_VERB=['study','listening','reading'];
-function runBar(){const bar=$('runBar');if(!bar)return;const t=st.timer,today=!$('p-today').hidden;
-  bar.hidden=today||!outOn()||!!(t.pod&&typeof pod!=='undefined'&&pod);if(bar.hidden)return;const c=+t.cat;
+// The run bar sits under the header on every tab, Today too, and stays there while the page scrolls, so a student back from a PDF or another site can pause or save without looking for it.
+function runBar(){const bar=$('runBar');if(!bar)return;const t=st.timer;
+  bar.hidden=!outOn()||!!(t.pod&&typeof pod!=='undefined'&&pod);if(bar.hidden)return;const c=+t.cat;
   recPill($('runRec'),{sec:Math.floor((t.acc+(t.start?Date.now()-t.start:0))/1000),on:!!t.start,verb:OUT_VERB[c]||'listening',to:OUT_CAT[c]||'Listening'});
   $('runTxt').textContent=t.n||t.t||'';$('runPop').hidden=!outCan()||!!outWin||!!t.pod}
 setInterval(()=>{if(outOn()||outWin)outDraw()},500);
+{const top=document.querySelector('.top'),fit=()=>document.documentElement.style.setProperty('--toph',(top?top.offsetHeight:0)+'px');fit();if(top&&window.ResizeObserver)new ResizeObserver(fit).observe(top);else addEventListener('resize',fit)}
 $('runRec').onclick=outPause;$('runSave').onclick=outSave;$('runPop').onclick=()=>{outPend=null;outPop()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)outDraw()});
 document.querySelectorAll('.nav button,#subnav').forEach(b=>b.addEventListener('click',()=>setTimeout(runBar,0)));

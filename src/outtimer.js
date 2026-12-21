@@ -74,11 +74,13 @@ function outDraw(){runBar();if(!outWin)return;if(outMsg&&(outOn()||outPend||Date
   const c=d.getElementById('oc');if(c)c.textContent=outClock()}
 // The bar at the top of every page but Today (Today has the full timer). A podcast's own player shows its time instead.
 const OUT_VERB=['study','listening','reading'];
-function runBar(){const bar=$('runBar');if(!bar)return;const t=st.timer,today=!$('p-today').hidden;
-  bar.hidden=today||!outOn()||!!(t.pod&&typeof pod!=='undefined'&&pod);if(bar.hidden)return;const c=+t.cat;
+// The run bar sits under the header on every tab, Today too, and stays there while the page scrolls, so a student back from a PDF or another site can pause or save without looking for it.
+function runBar(){const bar=$('runBar');if(!bar)return;const t=st.timer;
+  bar.hidden=!outOn()||!!(t.pod&&typeof pod!=='undefined'&&pod);if(bar.hidden)return;const c=+t.cat;
   recPill($('runRec'),{sec:Math.floor((t.acc+(t.start?Date.now()-t.start:0))/1000),on:!!t.start,verb:OUT_VERB[c]||'listening',to:OUT_CAT[c]||'Listening'});
   $('runTxt').textContent=t.n||t.t||'';$('runPop').hidden=!outCan()||!!outWin||!!t.pod}
 setInterval(()=>{if(outOn()||outWin)outDraw()},500);
+{const top=document.querySelector('.top'),fit=()=>document.documentElement.style.setProperty('--toph',(top?top.offsetHeight:0)+'px');fit();if(top&&window.ResizeObserver)new ResizeObserver(fit).observe(top);else addEventListener('resize',fit)}
 $('runRec').onclick=outPause;$('runSave').onclick=outSave;$('runPop').onclick=()=>{outPend=null;outPop()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)outDraw()});
 document.querySelectorAll('.nav button,#subnav').forEach(b=>b.addEventListener('click',()=>setTimeout(runBar,0)));
