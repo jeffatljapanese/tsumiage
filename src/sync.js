@@ -197,9 +197,12 @@ function acct(){const s=ls.get(K.sid),signed=everSigned(),fresh=tokenOk(),last=+
 // ---------- install ----------
 let deferred=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('aInstall').hidden=false;$('instSet').hidden=false});
-$('aInstall').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('aInstall').hidden=true;$('instSet').hidden=$('iosTip').hidden};
+$('aInstall').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('aInstall').hidden=true;$('instSet').hidden=$('iosTip').hidden&&$('ffTip').hidden};
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-$('iosTip').hidden=!(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone);if(!$('iosTip').hidden)$('instSet').hidden=false;
+$('iosTip').hidden=!(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone);
+// Firefox on Android never offers the Install button, but its own menu installs the app.
+$('ffTip').hidden=!(/Android/.test(navigator.userAgent)&&/Firefox\//.test(navigator.userAgent)&&!standalone);
+if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;
 // ---------- updates ----------
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(reg=>{
   const ask=w=>{$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{w.postMessage('skip')}};

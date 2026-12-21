@@ -1513,7 +1513,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 251</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 252</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1606,6 +1606,7 @@ body.ycbulking #p-words{padding-bottom:140px}
       <h3>Install</h3>
       <button type="button" id="aInstall" hidden class="prim">Install app</button>
       <p id="iosTip" class="mute small" hidden style="margin:0">On iPhone or iPad: tap the Share button in Safari, then Add to Home Screen.</p>
+      <p id="ffTip" class="mute small" hidden style="margin:0">In Firefox: tap ⋮, then Install or Add to Home screen.</p>
     </section>
     <section class="sset">
       <p class="mute small" style="margin:0">Your log is saved to a Google Sheet called Tsumiage in your own Google Drive. The app can only see files it created.</p>
@@ -7509,7 +7510,8 @@ function rpDraw(cv,o){const W=1080,H=1350,x=cv.getContext('2d'),C=rpColors(),D=r
   x.fillStyle=C.mute;x.font=`500 28px ${sans}`;x.fillText('tsumiage.atljapanese.com',L,H-P-60);}
 function rr(x,a,b,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
 function rpOpen(p0){const o=rpPref();if(p0)o.p=p0;const chips=(list,k)=>list.map(([v,l])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${l}</button>`).join('');
-  const canShare=!!(navigator.canShare&&navigator.share);
+  // Share only where the device can share a picture (Firefox and most computers can't).
+  const canShare=(()=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([''],'t.png',{type:'image/png'})]}))}catch(e){return false}})();
   const sh=lsheet(`<h3>Recap picture<button type="button" data-close aria-label="Close">✕</button></h3>
     <div class="tabs rpchips" role="group" aria-label="Which time">${chips(RP_P,'p')}</div>
     <div class="tabs rpchips" role="group" aria-label="Big number">${chips(RP_N,'n')}</div>
@@ -8869,9 +8871,12 @@ function acct(){const s=ls.get(K.sid),signed=everSigned(),fresh=tokenOk(),last=+
 // ---------- install ----------
 let deferred=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('aInstall').hidden=false;$('instSet').hidden=false});
-$('aInstall').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('aInstall').hidden=true;$('instSet').hidden=$('iosTip').hidden};
+$('aInstall').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('aInstall').hidden=true;$('instSet').hidden=$('iosTip').hidden&&$('ffTip').hidden};
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-$('iosTip').hidden=!(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone);if(!$('iosTip').hidden)$('instSet').hidden=false;
+$('iosTip').hidden=!(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone);
+// Firefox on Android never offers the Install button, but its own menu installs the app.
+$('ffTip').hidden=!(/Android/.test(navigator.userAgent)&&/Firefox\//.test(navigator.userAgent)&&!standalone);
+if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;
 // ---------- updates ----------
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(reg=>{
   const ask=w=>{$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{w.postMessage('skip')}};

@@ -52,7 +52,8 @@ function rpDraw(cv,o){const W=1080,H=1350,x=cv.getContext('2d'),C=rpColors(),D=r
   x.fillStyle=C.mute;x.font=`500 28px ${sans}`;x.fillText('tsumiage.atljapanese.com',L,H-P-60);}
 function rr(x,a,b,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
 function rpOpen(p0){const o=rpPref();if(p0)o.p=p0;const chips=(list,k)=>list.map(([v,l])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${l}</button>`).join('');
-  const canShare=!!(navigator.canShare&&navigator.share);
+  // Share only where the device can share a picture (Firefox and most computers can't).
+  const canShare=(()=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([''],'t.png',{type:'image/png'})]}))}catch(e){return false}})();
   const sh=lsheet(`<h3>Recap picture<button type="button" data-close aria-label="Close">✕</button></h3>
     <div class="tabs rpchips" role="group" aria-label="Which time">${chips(RP_P,'p')}</div>
     <div class="tabs rpchips" role="group" aria-label="Big number">${chips(RP_N,'n')}</div>
