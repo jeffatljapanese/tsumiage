@@ -165,7 +165,16 @@ function dSentence(p,len){const b=p.before,a=p.txt,s=b.search(/[^。！？!?\n�
   const m=a.slice(len).match(/^[^。！？!?\n]*[。！？!?]?[」』]?/),tail=m?m[0]:'';return(head+a.slice(0,len)+tail).replace(/\s+/g,' ').trim().slice(0,200)}
 let dPop=null,dLast=null;
 function dMark(p,len){try{if(window.CSS&&CSS.highlights&&window.Highlight){const r=document.createRange(),e=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(e[0],e[1]+1);CSS.highlights.set('tslook',new Highlight(r))}}catch(e){}}
-function dClose(){if(dPop){dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}}
+function dClose(){if(dPop){dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}
+  // The cover over a video stays a moment, so the rest of the tap that closed the popup doesn't reach the video.
+  document.querySelectorAll('.dshield').forEach(s=>setTimeout(()=>{if(!dPop)s.remove()},400))}
+// A tap on a YouTube video goes into YouTube's own frame, which the page never hears about. While the popup is open, a
+// clear cover lies over the video (under the subtitle line and the player's buttons), so a tap there closes the popup
+// and does nothing else: the video doesn't start, stop or jump.
+function dShield(){document.querySelectorAll('#ytFr>iframe,#scFr>iframe').forEach(f=>{const n=f.nextElementSibling;if(n&&n.classList.contains('dshield'))return;
+  const c=document.createElement('div');c.className='dshield';c.setAttribute('aria-hidden','true');
+  c.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();dClose();dLast=null});
+  c.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});f.after(c)})}
 // Device voices read a word's hiragana reading like a sentence, so a は, へ or を in it can come out as the particle (はくい as "wakui").
 // A kana-only word with one of those is spoken in katakana, which voices read sound by sound. Set phrases ending in particle は (こんにちは, では) keep "wa".
 function dSpeak(t){t=String(t||'').trim();if(!/^[ぁ-ゖァ-ヺー]+$/.test(t)||!/[はへを]/.test(t))return t;
@@ -214,7 +223,7 @@ async function dAt(x,y,ev){let p=dPoint(x,y);if(!p||!dJa.test(p.txt[0]||''))retu
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub'))scPause();
   const mb=p.blk.closest&&p.blk.closest('#mView .mblk');
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null});if(ys)ytPopWatch();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null});if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // Taps: capture first, so the manga reader's page turn doesn't also happen. A tap off a word closes the popup.
 document.addEventListener('click',e=>{if(dPop&&!dPop.contains(e.target)&&!(e.detail&&downAt&&dPop.contains(downAt))){const z=e.target.closest&&e.target.closest(DZONE);dClose();dLast=null;if((!z||!dOn())&&!(e.target.closest&&e.target.closest('#srv .srvbar,#srv .srvf,.lscrim'))){e.stopPropagation();e.preventDefault();return}}
   if(!dOn()||e.button!==0||!e.target.closest||!e.target.closest(DZONE)||(getSelection()+'').length)return;
