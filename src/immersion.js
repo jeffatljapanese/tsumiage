@@ -74,8 +74,14 @@ async function imLevels(sec){const box=$('im-'+sec+'-lv');if(!box)return;const a
       <p class="mute small">Free short articles from yomujp.com, newest first. Each opens on YomuJP.</p>${yj.map(x=>imRow(x,saved)).join('')}</details>`:'';
     return `<details class="imlvl" data-lv="${lv}"${open?' open':''}><summary><b>N${lv}</b> ${cnt((all.length+(sec==='read'&&lv===1?1:0))+' to try')}${me?' <span class="imyou">Your level</span>':''}</summary>${sec==='read'&&lv===1?WPBOX:''}${pick.map(x=>imRow(x,saved)).join('')}${tdBox}${yjBox}${rest.map(x=>imRow(x,saved)).join('')}</details>`}).join('');
   imCounts(box);
-  box.querySelectorAll('details.imgrp').forEach(d=>d.ontoggle=()=>{const g=new Set(imPref().grp||[]);d.open?g.add(d.dataset.g):g.delete(d.dataset.g);imPrefSet({grp:[...g]})});
+  box.querySelectorAll('details.imgrp').forEach(d=>d.ontoggle=()=>{const g=new Set(imPref().grp||[]);d.open?g.add(d.dataset.g):g.delete(d.dataset.g);if(!d.open)d.querySelectorAll('details.imgrp').forEach(z=>{g.delete(z.dataset.g);z.open=false});imPrefSet({grp:[...g]})});
   if($('wpQ')){if(wq)$('wpQ').value=wq;$('wpGo').onclick=()=>wpSearch($('wpQ').value);$('wpQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();wpSearch($('wpQ').value)}};$('wpRand').onclick=wpRandom}
+  // Closing a level closes everything inside it too: its groups, a channel's videos, a podcast's episodes and Tatoeba sentences. The level then opens clean next time.
+  const shut=d=>{const p=imPref(),g=new Set(p.grp||[]),up={};d.querySelectorAll('details.imgrp').forEach(z=>{g.delete(z.dataset.g);z.open=false});up.grp=[...g];
+    d.querySelectorAll('.podh[aria-expanded="true"]').forEach(b=>{b.setAttribute('aria-expanded','false');const k=b.dataset.ytch||b.dataset.podt;if(b.dataset.ytch&&p.ytch===k)up.ytch='';if(b.dataset.podt&&p.pod===k)up.pod=''});
+    d.querySelectorAll('.podeps').forEach(z=>z.hidden=true);imPrefSet(up)};
+  box.querySelectorAll('details.imlvl').forEach(d=>d.addEventListener('toggle',()=>{if(!d.open)shut(d)}));
+  box.querySelectorAll('details.imlvl:not([open])').forEach(d=>{if(d.querySelector('details.imgrp[open],.podh[aria-expanded="true"]'))shut(d)});
   box.querySelectorAll('details.imlvl').forEach(d=>d.ontoggle=()=>{if(d.open)box.querySelectorAll('details.imlvl[open]').forEach(z=>{if(z!==d)z.open=false});const o=[...box.querySelectorAll('details.imlvl')].filter(z=>z.open).map(z=>+z.dataset.lv);imPrefSet({['open1-'+sec]:o})});
   const pod=imPref().pod;if(sec!=='read'&&pod&&$('pe-'+pod))podEps(pod);
   const yc=imPref().ytch;if(sec!=='read'&&yc&&$('yv-'+yc))ytVids(yc);}
