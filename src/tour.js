@@ -1,5 +1,5 @@
 // ---------- Tour: one short card at a time, pointing at each part of the app ----------
-// Starts after first-run setup, and from Take the tour at the bottom of Settings. Skip or × ends it anytime; Esc too, and the arrow keys move between stops.
+// Today offers it once after first-run setup (the line under the next-step button), and Take the tour at the bottom of Settings starts it anytime. Skip or × ends it anytime; Esc too, and the arrow keys move between stops.
 // Each stop opens its tab, then lights up one thing there. A stop whose thing isn't on screen (hidden for this student) points at its tab button instead.
 // sel can be a list: the light then covers all of them that are on screen. x can be a function, for text that depends on this student.
 const tSigned=()=>{try{return everSigned()&&!!ls.get(K.sid)}catch(e){return false}};
@@ -26,7 +26,7 @@ function tourStart(){if(tourOn)return;let i=0;const back=document.querySelector(
   try{if(!$('settings').hidden)closeSettings()}catch(e){}
   const el=document.createElement('div');el.className='tour';el.innerHTML='<div class="tspot" aria-hidden="true"></div><div class="tcard" role="dialog" aria-modal="true" aria-labelledby="tH" aria-describedby="tX"></div>';document.body.append(el);
   const spot=el.querySelector('.tspot'),card=el.querySelector('.tcard');let tgt=null;
-  function end(){el.remove();removeEventListener('resize',place);removeEventListener('keydown',key,true);tourOn=null;try{localStorage.setItem(STORE+'-tour','1')}catch(e){}show(was);scrollTo(0,0)}
+  function end(){el.remove();removeEventListener('resize',place);removeEventListener('keydown',key,true);tourOn=null;try{localStorage.setItem(STORE+'-tour','1');localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();show(was);scrollTo(0,0)}
   const vis=t=>t&&!t.hidden&&t.getClientRects().length&&t.getBoundingClientRect().width>0&&t.checkVisibility();
   // Returns the things to light up. If none of them is on screen for this student, it points at the stop's tab button instead.
   function target(s){if(s.tab)show(s.tab);let t=[].concat(s.sel).flatMap(q=>[...document.querySelectorAll(q)]).filter(vis);
@@ -58,3 +58,6 @@ function tourStart(){if(tourOn)return;let i=0;const back=document.querySelector(
   card.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;if(a==='x')return end();if(a==='b')return go(i-1);i<TOUR.length-1?go(i+1):end()};
   addEventListener('resize',place);addEventListener('keydown',key,true);tourOn={end};go(0)}
 if($('tourGo'))$('tourGo').onclick=()=>tourStart();
+// The one-time offer on Today: shown after setup until the tour runs or the × hides it.
+function tourOfferDraw(){const o=$('tourOff');if(!o)return;let on=false;try{on=localStorage.getItem(STORE+'-touroffer')==='1'&&!localStorage.getItem(STORE+'-tour')}catch(e){}o.hidden=!on}
+if($('tourOffGo')){$('tourOffGo').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();tourStart()};$('tourOffX').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw()};tourOfferDraw()}

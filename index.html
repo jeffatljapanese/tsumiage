@@ -60,7 +60,7 @@ input:focus{border-color:var(--pur)}
 .qsmain{grid-column:1/-1;min-height:64px;font-size:18px;font-weight:600}.qsmain small{font-size:13px;font-weight:400;opacity:.75}
 .qsb:last-child:nth-child(2){grid-column:1/-1}.qst{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(min-width:900px){.qs{grid-template-columns:2fr 1fr 1fr}.qsmain{grid-column:auto}.qsb:last-child:nth-child(2){grid-column:auto}.qs:has(.qsb:nth-child(2):last-child){grid-template-columns:2fr 1fr}.qs:has(.qsb:only-child){grid-template-columns:1fr}}
-@media(min-width:900px){.todayg{grid-template-areas:"qs qs" "hero hero" "timer man";align-items:start}.a-qs{grid-area:qs}.a-hero{grid-area:hero}.a-timer{grid-area:timer}.a-man{grid-area:man}}
+@media(min-width:900px){.todayg{grid-template-areas:"qs qs" "qs2 qs2" "hero hero" "timer man";align-items:start}.a-qs{grid-area:qs}.a-qs2{grid-area:qs2}.a-hero{grid-area:hero}.a-timer{grid-area:timer}.a-man{grid-area:man}}
 .cols{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols .wide{grid-column:1/-1}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.6vw,24px)}
@@ -243,6 +243,7 @@ details.imgrp.sub{margin-left:12px;border-top:1px dashed var(--line)}details.img
 .gmscr{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:28px 18px 40px}.gmlines{max-width:960px;margin:0 auto}.gml{margin:0 0 .9em;font-size:max(15px,calc(var(--gf) * .68));line-height:1.6;opacity:.72;white-space:pre-line;user-select:text}.gml.new{font-size:var(--gf);line-height:1.55;opacity:1;margin-bottom:0}
 .gmhelp{max-width:520px;margin:10vh auto 0;font-size:16px;line-height:1.65}.gmhelp[hidden]{display:none}.gmhelp .gmbig{font-size:21px;font-weight:600;margin:0 0 10px}.gmhelp ol{padding-left:1.3em;margin:0 0 12px}.gmhelp li{margin-bottom:6px}
 .gmst{padding:8px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);text-align:center;background:var(--card)}.gmst[hidden]{display:none}
+.touroff{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;color:var(--pur)}.touroff[hidden]{display:none}.touroff .linkbtn{color:var(--pur)}.touroff .x{min-height:44px;min-width:44px}
 .gmcardp{margin:6px 0 0}@media (hover:none) and (pointer:coarse){.gmcard{display:none}}@media (max-width:640px){#gmw .rttl{display:none}}
 .ytfr video{position:absolute;inset:0;width:100%;height:100%;background:#000}.scbox{max-width:820px}#scC{margin-top:14px}#scC p{margin:0 0 10px}
 .schd{display:flex;align-items:center;gap:10px;margin-bottom:6px}.scdots{display:flex;gap:5px}.scdots i{width:22px;height:5px;border-radius:3px;background:var(--line2);opacity:.5}.scdots i.did{background:var(--pur);opacity:1}.scdots i.now{background:var(--ver);opacity:1}#scSub{min-height:2.6em}#scSub[hidden]{display:none}#scSub:empty{display:block}
@@ -304,6 +305,7 @@ body.haspod{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
 .lopt{display:flex;flex-direction:column;gap:8px;margin:12px 0}.lopt button{text-align:left;padding:10px 14px;min-height:52px}.lopt button[aria-pressed=true]{border-color:var(--pur);background:var(--ind)}
 .lopt small{display:block;color:var(--mute);font-weight:400;font-size:13px}.lfmt{display:block;color:var(--mute);opacity:.75;font-size:12px;letter-spacing:.02em}.lopt small.lfmt{font-size:12px;margin-top:2px}.lred{color:var(--red)}
 .lform2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lform2 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.obimp{min-height:36px;color:var(--pur)}
 .obnav{display:flex;gap:10px;margin-top:16px}.obnav button{flex:1;min-height:44px}.obnav .prim{flex:2}
 .obnav .obskip{flex:2;border:0;background:transparent;color:var(--mute);font-weight:400;text-decoration:underline;text-underline-offset:3px}
 .lopt#suG button{min-width:0;padding:0;min-height:48px;font-size:16px}
@@ -861,7 +863,7 @@ details.how{margin:4px 0 0}details.how>summary{display:inline;margin:0;color:var
 #p-library:has(#lm-now:not([hidden]) .lempty)>.ltop{display:none}
 body:not(.ja) .card h2 .jp,body:not(.ja) .lyrwrap h2 .jp,body:not(.ja) .pfold h2 .jp,body:not(.ja) .lstwrap>h2 .jp,body:not(.ja) .imwp b .jp{display:none}
 .a-man{scroll-margin-top:150px}
-@media(min-width:900px){.todayg{grid-template-rows:auto auto min-content 1fr}}
+@media(min-width:900px){.todayg{grid-template-rows:auto auto auto min-content 1fr}}
 /* Phone: Timer and Log time share one row while both are closed; opening either gives both the full width. */
 @media(max-width:899px){.todayg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.todayg>*{grid-column:1/-1}.todayg>.a-timer,.todayg>.a-man{grid-column:auto}
 .todayg:has(#tmFold[open],#manFold[open])>.a-timer,.todayg:has(#tmFold[open],#manFold[open])>.a-man{grid-column:1/-1}}
@@ -1039,6 +1041,7 @@ body.ycbulking #p-words{padding-bottom:140px}
 <section class="panel" id="p-today">
   <div class="cols todayg">
     <nav class="qs a-qs" id="qs" aria-label="What to do next" hidden></nav>
+    <p class="touroff a-qs2 small" id="tourOff" hidden><button type="button" class="linkbtn" id="tourOffGo">New here? Take a short tour</button><button type="button" class="x" id="tourOffX" aria-label="Hide the tour offer">×</button></p>
     <section class="card hero a-hero">
       <div class="ringwrap">
         <svg viewBox="0 0 176 176" aria-hidden="true"><circle cx="88" cy="88" r="76" fill="none" stroke="#262626" stroke-width="14"/><circle id="ring" cx="88" cy="88" r="76" fill="none" stroke="#4ade80" stroke-width="14" stroke-linecap="round" stroke-dasharray="477.5" stroke-dashoffset="477.5" transform="rotate(-90 88 88)" style="transition:stroke-dashoffset .7s"/></svg>
@@ -1507,7 +1510,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 244</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 245</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1861,55 +1864,44 @@ function tlBack(d,amt,dry){const out=[];let left=amt;for(let i=(st.tl||[]).lengt
   if(!dry)st.tl=(st.tl||[]).filter(e=>e[2]>0);const by={};out.forEach(([t,m])=>by[t]=(by[t]||0)+m);return Object.entries(by)}
 function ttlApply(delta){const sel=$('fT');if(!sel||!sel.value)return null;const x=st.bc[+sel.value];if(!x)return null;
   if(delta>0){x.min=(x.min||0)+delta;tlAdd($('date').value,x.t,delta)}const pv=parseInt($('fTr').value,10);if(pv>=0)x.r=x.v?Math.min(x.v,pv):pv;$('fTr').value='';sel.value='';ttlShow();return x}
-// First-run setup for a brand-new student, after the welcome screen. One sheet, four steps:
-// 1. bring in history from apps they already use (opens the Import panel in Settings on that app's tab), or a rough total of hours;
-// 2. titles they've already finished, as a pasted list (finlist.js); 3. kana, known words and kanji (skipped when an import already filled them), daily goal;
-// 4. what they're reading or watching now. Done or Skip on the last step starts the tour (tour.js).
+// First-run setup for a brand-new student, after the welcome screen. One sheet, at most two steps:
+// 1. can they read hiragana and katakana, and a daily goal. "Not yet" (or no answer) ends setup here, so Today opens on Start kana;
+// 2. only after "Yes": what they're reading or watching now, known words and kanji, and a small link to bring in history from other apps (Settings > Import).
+// Titles already finished can still be added on Titles, and imports stay in Settings. The tour doesn't start by itself: Today offers it once (tour.js).
 function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e){}if(st.days.length||st.words||st.kana||st.finished.length||st.bc.length)return;
-  try{localStorage.setItem(STORE+'-setup','1')}catch(e){}
-  const start={d:st.days.length,t:st.bc.length+st.finished.length},OBM=[['toggl','Toggl'],['ttsu','ttsu'],['mokuro','mokuro'],['anilist','AniList'],['mal','MyAnimeList'],['nat','Natively'],['gr','Goodreads'],['wk','WaniKani'],['jpdb','JPDB'],['anki','Anki']];
-  let step=1,kana=null,goal=st.goal||30,more=false,hrs=false,inSet=false,ask=null;const fo={ty:'Manga'};
+  try{localStorage.setItem(STORE+'-setup','1');localStorage.setItem(STORE+'-touroffer','1')}catch(e){}
+  let step=1,kana=null,goal=st.goal||30,inSet=false;
   const sh=lsheet('<div id="ob"></div>',(e,close)=>{const s=sh.el,b=e.target.closest('button');if(!b)return;
-    if(b.dataset.imp)return obImp(b.dataset.imp);
-    if(b.dataset.ob==='more'){more=!more;return draw()}if(b.dataset.ob==='hrs'){hrs=!hrs;draw();const i=s.querySelector('#obH');return i&&i.focus()}
-    if(b.dataset.kana){kana=b.dataset.kana==='1';s.querySelectorAll('[data-kana]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+    if(b.dataset.ob==='imp')return obImp();
+    if(b.dataset.kana){kana=b.dataset.kana==='1';return draw()}
     if(b.dataset.g){goal=+b.dataset.g;s.querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
     if(b.id==='obAdd')return libAddSearch();
-    if(b.id==='obBack'){keep();step--;return draw()}
-    if(b.id==='obNext'){keep();if(step===2&&fo.rows&&fo.rows.length)flSave(fo.rows);if(step===1)ask={k:!st.kana&&!(st.words>0),w:!st.words&&!st.kanji};if(step<4){step++;sh.el.querySelector('.lsheet').scrollTop=0;return draw()}close();refresh();banner(st.bc.some(x=>!x.st)?'All set. Log your first study time below.':'All set. Add what you\'re reading or watching on the Titles tab anytime.');setTimeout(()=>{try{tourStart()}catch(e){}},350)}});
+    if(b.id==='obBack'){keep();step=1;return draw()}
+    if(b.id==='obNext'){keep();if(step===1&&kana===true){step=2;sh.el.querySelector('.lsheet').scrollTop=0;return draw()}
+      close();refresh();banner(st.bc.some(x=>!x.st)?'All set. Log your first study time below.':'All set. Add what you\'re reading or watching on the Titles tab anytime.');tourOfferDraw()}},()=>tourOfferDraw());
   const num=id=>{const i=sh.el.querySelector(id);return i?Math.max(0,parseInt(i.value.replace(/,/g,''),10)||0):null};
-  // Save what's typed on the current step before moving on.
-  function keep(){if(step===1){const h=num('#obH');if(h!==null){st.pre=h;refresh()}}
-    if(step===3){const w=num('#suW'),j=num('#suJ');if(kana!==null)st.kana=kana;if(w){st.words=w;st.wH=snap(st.wH,w)}if(j){st.kanji=j;st.kH=snap(st.kH,j)}st.goal=goal;if(!st.kana&&kana===null&&st.words>0)st.kana=true;refresh()}}
-  function got(){const p=[],d=st.days.length-start.d,t=st.bc.length+st.finished.length-start.t;
-    if(st.words)p.push(st.words.toLocaleString()+' words');if(st.kanji)p.push(st.kanji.toLocaleString()+' kanji');if(d>0)p.push(d+(d===1?' day':' days')+' of study time');if(t>0)p.push(t+(t===1?' title':' titles'));if(st.pre)p.push(st.pre.toLocaleString()+' hours from before');return p}
-  function draw(){const el=sh.el.querySelector('#ob'),hd=t=>`<h3>${t}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:-6px 0 10px">Step ${step} of 4</p>`,
+  // Save what's chosen or typed on the current step before moving on.
+  function keep(){if(step===1){if(kana!==null)st.kana=kana;st.goal=goal;refresh()}
+    if(step===2){const w=num('#suW'),j=num('#suJ');if(w){st.words=w;st.wH=snap(st.wH,w)}if(j){st.kanji=j;st.kH=snap(st.kH,j)}refresh()}}
+  function draw(){const el=sh.el.querySelector('#ob'),hd=(t,n)=>`<h3>${t}<button class="x" data-close aria-label="Close">×</button></h3>${n?`<p class="mute small" style="margin:-6px 0 10px">${n}</p>`:''}`,
       nav=(lbl)=>`<div class="obnav">${step>1?'<button id="obBack">Back</button>':''}<button class="${/^Skip/.test(lbl)?'obskip':'prim'}" id="obNext">${lbl}</button></div>`;
-    if(step===1){const g=got();el.innerHTML=hd('Already tracking somewhere?')+`<p class="mute small" style="margin:0 0 4px">Bring in what you logged in other apps. You can skip this and do it later in Settings → Import.</p>
-      <div class="lopt"><button data-imp="jiten">Jiten<small>Known words and kanji, plus past review time</small></button><button data-imp="csv">Spreadsheet<small>An old study log from Google Sheets or Excel</small></button>
-      <button data-ob="hrs" aria-expanded="${hrs}">Rough total<small>Just the hours you've studied so far</small></button>${hrs?`<label class="obh">Hours so far<input id="obH" inputmode="numeric" placeholder="0" value="${st.pre||''}"></label><p class="mute small" style="margin:-2px 0 4px">A guess is fine. It counts toward all-time hours and Hours badges.</p>`:''}
-      <button data-ob="more" aria-expanded="${more}">More apps<small>${OBM.map(x=>x[1]).join(', ')}</small></button></div>
-      ${more?`<div class="srcs">${OBM.map(([k,l])=>`<button data-imp="${k}">${l}</button>`).join('')}</div>`:''}
-      ${g.length?`<p class="small" style="margin:6px 0 0">Brought in: ${esc(g.join(', '))}.</p>`:''}`+nav(g.length||st.pre?'Next':'Skip')}
-    if(step===2){const n=st.finished.length;el.innerHTML=hd('Anything you\'ve already finished?')+`<p class="mute small" style="margin:0 0 10px">Manga, books, shows, movies or games you've finished in Japanese. Pick a type, then paste your list. You can skip this and add more later on the Titles tab.</p>
-      ${n?`<p class="small" style="margin:0 0 10px">Already on your shelf: ${n} ${n===1?'title':'titles'}.</p>`:''}<div id="flBox"></div>`+nav('Skip');
-      const nx=()=>el.querySelector('#obNext');flBox(el.querySelector('#flBox'),Object.assign(fo,{onDraw:k=>{const b=nx();if(b){b.textContent=k?`Add ${k}`:'Skip';b.className=k?'prim':'obskip'}}}))}
-    if(step===3){const askK=ask.k,askW=ask.w;el.innerHTML=hd('A few quick questions')+`<p class="mute small" style="margin:0 0 12px">These set your learning stage and daily goal. You can change them later in Settings and under Goals on Today.</p>
-      ${askK?`<b>Can you read hiragana and katakana?</b><div class="lopt" id="suK" style="margin:6px 0 14px"><button data-kana="1" aria-pressed="${kana===true}">Yes</button><button data-kana="0" aria-pressed="${kana===false}">Not yet</button></div>`:''}
-      ${askW?`<b>About how many words and kanji do you know?</b><p class="mute small" style="margin:2px 0 6px">Your Jiten profile shows both. Not sure? Leave them blank.</p>
-      <div class="lform2" style="margin-bottom:14px"><label>Known words<input id="suW" inputmode="numeric" placeholder="0" value="${st.words||''}"></label><label>Known kanji<input id="suJ" inputmode="numeric" placeholder="0" value="${st.kanji||''}"></label></div>`:''}
+    if(step===1){el.innerHTML=hd('Welcome to Tsumiage',kana===true?'Step 1 of 2':'')+`<p class="mute small" style="margin:0 0 12px">These set your learning stage and daily goal. You can change them later in Settings and under Goals on Today.</p>
+      <b>Can you read hiragana and katakana?</b><div class="lopt" id="suK" style="margin:6px 0 14px"><button data-kana="1" aria-pressed="${kana===true}">Yes</button><button data-kana="0" aria-pressed="${kana===false}">Not yet</button></div>
       <b style="display:block" id="suGh">Daily goal, in minutes</b><p class="mute small" style="margin:2px 0 6px">20 to 30 minutes a day is a good start.</p>
-      <div class="lopt" id="suG" role="group" aria-labelledby="suGh">${[15,20,30,45,60].map(n=>`<button data-g="${n}" aria-pressed="${n===goal}" aria-label="${n} minutes">${n}</button>`).join('')}</div>`+nav('Next')}
-    if(step===4){const now=st.bc.filter(x=>!x.st);el.innerHTML=hd('What are you reading or watching now?')+`<p class="mute small" style="margin:0 0 10px">Add one to three titles so you can log time to them.</p>
+      <div class="lopt" id="suG" role="group" aria-labelledby="suGh">${[15,20,30,45,60].map(n=>`<button data-g="${n}" aria-pressed="${n===goal}" aria-label="${n} minutes">${n}</button>`).join('')}</div>`+nav(kana===true?'Next':'Start')}
+    if(step===2){const now=st.bc.filter(x=>!x.st);el.innerHTML=hd('What are you reading or watching now?','Step 2 of 2')+`<p class="mute small" style="margin:0 0 10px">Add one to three titles so you can log time to them.</p>
       ${now.length?`<ul class="oblist">${now.slice(0,8).map(x=>`<li>${esc(x.t)} <span class="mute small">· ${esc(tyl(x.y))}</span></li>`).join('')}${now.length>8?`<li class="mute small">and ${now.length-8} more</li>`:''}</ul>`:''}
-      <button id="obAdd" style="width:100%">${now.length?'Add another':'Add a title'}</button>`+nav(now.length?'Done':'Skip for now')}
-    const h=el.querySelector('#obH');if(h)h.oninput=()=>{st.pre=num('#obH');const b=el.querySelector('#obNext'),go=h.value.trim()||got().length;b.textContent=go?'Next':'Skip';b.className=go?'prim':'obskip'}}
-  // Import: hide this sheet, open Settings on that app's tab, and come back here when Settings closes.
-  function obImp(src){keep();const t=document.querySelector(`.srcs button[data-src="${src}"]`);if(t)t.click();$('impDet').open=true;$('obRet').hidden=false;sh.el.hidden=true;inSet=true;openSettings();
+      <button id="obAdd" style="width:100%">${now.length?'Add another':'Add a title'}</button>
+      <b style="display:block;margin-top:16px">About how many words and kanji do you know?</b><p class="mute small" style="margin:2px 0 6px">Your Jiten profile shows both. Not sure? Leave them blank.</p>
+      <div class="lform2"><label>Known words<input id="suW" inputmode="numeric" placeholder="0" value="${st.words||''}"></label><label>Known kanji<input id="suJ" inputmode="numeric" placeholder="0" value="${st.kanji||''}"></label></div>
+      <p class="small" style="margin:12px 0 0"><button type="button" class="linkbtn obimp" data-ob="imp">Bring in from Jiten or other apps</button></p>`+nav(now.length||st.words||st.kanji?'Done':'Skip for now');
+      el.querySelectorAll('#suW,#suJ').forEach(i=>i.oninput=()=>{const b=el.querySelector('#obNext'),go=now.length||[...el.querySelectorAll('#suW,#suJ')].some(x=>x.value.trim());b.textContent=go?'Done':'Skip for now';b.className=go?'prim':'obskip'})}}
+  // Import: hide this sheet, open Settings on Import, and come back here when Settings closes.
+  function obImp(){keep();$('impDet').open=true;$('obRet').hidden=false;sh.el.hidden=true;inSet=true;openSettings();
     setTimeout(()=>$('impSec').scrollIntoView({block:'start'}),60)}
   new MutationObserver(()=>{if(inSet&&$('settings').hidden&&document.body.contains(sh.el)){inSet=false;$('obRet').hidden=true;sh.el.hidden=false;draw()}}).observe($('settings'),{attributes:true,attributeFilter:['hidden']});
-  // Titles added from step 4 (or by an import) redraw the list.
-  new MutationObserver(()=>{if(step===4&&!sh.el.hidden&&document.body.contains(sh.el))draw()}).observe($('lnow'),{childList:true});
+  // Titles added from step 2 (or by an import) redraw the list.
+  new MutationObserver(()=>{if(step===2&&!sh.el.hidden&&document.body.contains(sh.el))draw()}).observe($('lnow'),{childList:true});
   draw()}
 $('obRetB').onclick=()=>closeSettings();
 // Rough hours from before Tsumiage (Settings → Import). Counts toward all-time hours and Hours badges only.
@@ -7612,7 +7604,7 @@ function flOpen(){const sh=lsheet(`<h3>Add finished titles<button class="x" data
   flBox(sh.el.querySelector('#flBox'),{solo:true,done:n=>{if(n){sh.close();try{confetti(center(),60,1.2)}catch(e){}}}});setTimeout(()=>{const t=sh.el.querySelector('#flTa');if(t)t.focus()},40)}
 if($('flAdd'))$('flAdd').onclick=flOpen;
 // ---------- Tour: one short card at a time, pointing at each part of the app ----------
-// Starts after first-run setup, and from Take the tour at the bottom of Settings. Skip or × ends it anytime; Esc too, and the arrow keys move between stops.
+// Today offers it once after first-run setup (the line under the next-step button), and Take the tour at the bottom of Settings starts it anytime. Skip or × ends it anytime; Esc too, and the arrow keys move between stops.
 // Each stop opens its tab, then lights up one thing there. A stop whose thing isn't on screen (hidden for this student) points at its tab button instead.
 // sel can be a list: the light then covers all of them that are on screen. x can be a function, for text that depends on this student.
 const tSigned=()=>{try{return everSigned()&&!!ls.get(K.sid)}catch(e){return false}};
@@ -7639,7 +7631,7 @@ function tourStart(){if(tourOn)return;let i=0;const back=document.querySelector(
   try{if(!$('settings').hidden)closeSettings()}catch(e){}
   const el=document.createElement('div');el.className='tour';el.innerHTML='<div class="tspot" aria-hidden="true"></div><div class="tcard" role="dialog" aria-modal="true" aria-labelledby="tH" aria-describedby="tX"></div>';document.body.append(el);
   const spot=el.querySelector('.tspot'),card=el.querySelector('.tcard');let tgt=null;
-  function end(){el.remove();removeEventListener('resize',place);removeEventListener('keydown',key,true);tourOn=null;try{localStorage.setItem(STORE+'-tour','1')}catch(e){}show(was);scrollTo(0,0)}
+  function end(){el.remove();removeEventListener('resize',place);removeEventListener('keydown',key,true);tourOn=null;try{localStorage.setItem(STORE+'-tour','1');localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();show(was);scrollTo(0,0)}
   const vis=t=>t&&!t.hidden&&t.getClientRects().length&&t.getBoundingClientRect().width>0&&t.checkVisibility();
   // Returns the things to light up. If none of them is on screen for this student, it points at the stop's tab button instead.
   function target(s){if(s.tab)show(s.tab);let t=[].concat(s.sel).flatMap(q=>[...document.querySelectorAll(q)]).filter(vis);
@@ -7671,6 +7663,9 @@ function tourStart(){if(tourOn)return;let i=0;const back=document.querySelector(
   card.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;if(a==='x')return end();if(a==='b')return go(i-1);i<TOUR.length-1?go(i+1):end()};
   addEventListener('resize',place);addEventListener('keydown',key,true);tourOn={end};go(0)}
 if($('tourGo'))$('tourGo').onclick=()=>tourStart();
+// The one-time offer on Today: shown after setup until the tour runs or the × hides it.
+function tourOfferDraw(){const o=$('tourOff');if(!o)return;let on=false;try{on=localStorage.getItem(STORE+'-touroffer')==='1'&&!localStorage.getItem(STORE+'-tour')}catch(e){}o.hidden=!on}
+if($('tourOffGo')){$('tourOffGo').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();tourStart()};$('tourOffX').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw()};tourOfferDraw()}
 // ---------- Timer for outside sites ----------
 // When Tsumiage sends a student to another site (an Immersion link, a YouTube channel, a podcast's own page, a Tadoku
 // book), the Today timer starts so the time counts. Where the browser can keep a small window on

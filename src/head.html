@@ -60,7 +60,7 @@ input:focus{border-color:var(--pur)}
 .qsmain{grid-column:1/-1;min-height:64px;font-size:18px;font-weight:600}.qsmain small{font-size:13px;font-weight:400;opacity:.75}
 .qsb:last-child:nth-child(2){grid-column:1/-1}.qst{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(min-width:900px){.qs{grid-template-columns:2fr 1fr 1fr}.qsmain{grid-column:auto}.qsb:last-child:nth-child(2){grid-column:auto}.qs:has(.qsb:nth-child(2):last-child){grid-template-columns:2fr 1fr}.qs:has(.qsb:only-child){grid-template-columns:1fr}}
-@media(min-width:900px){.todayg{grid-template-areas:"qs qs" "hero hero" "timer man";align-items:start}.a-qs{grid-area:qs}.a-hero{grid-area:hero}.a-timer{grid-area:timer}.a-man{grid-area:man}}
+@media(min-width:900px){.todayg{grid-template-areas:"qs qs" "qs2 qs2" "hero hero" "timer man";align-items:start}.a-qs{grid-area:qs}.a-qs2{grid-area:qs2}.a-hero{grid-area:hero}.a-timer{grid-area:timer}.a-man{grid-area:man}}
 .cols{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols .wide{grid-column:1/-1}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.6vw,24px)}
@@ -243,6 +243,7 @@ details.imgrp.sub{margin-left:12px;border-top:1px dashed var(--line)}details.img
 .gmscr{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:28px 18px 40px}.gmlines{max-width:960px;margin:0 auto}.gml{margin:0 0 .9em;font-size:max(15px,calc(var(--gf) * .68));line-height:1.6;opacity:.72;white-space:pre-line;user-select:text}.gml.new{font-size:var(--gf);line-height:1.55;opacity:1;margin-bottom:0}
 .gmhelp{max-width:520px;margin:10vh auto 0;font-size:16px;line-height:1.65}.gmhelp[hidden]{display:none}.gmhelp .gmbig{font-size:21px;font-weight:600;margin:0 0 10px}.gmhelp ol{padding-left:1.3em;margin:0 0 12px}.gmhelp li{margin-bottom:6px}
 .gmst{padding:8px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);text-align:center;background:var(--card)}.gmst[hidden]{display:none}
+.touroff{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;color:var(--pur)}.touroff[hidden]{display:none}.touroff .linkbtn{color:var(--pur)}.touroff .x{min-height:44px;min-width:44px}
 .gmcardp{margin:6px 0 0}@media (hover:none) and (pointer:coarse){.gmcard{display:none}}@media (max-width:640px){#gmw .rttl{display:none}}
 .ytfr video{position:absolute;inset:0;width:100%;height:100%;background:#000}.scbox{max-width:820px}#scC{margin-top:14px}#scC p{margin:0 0 10px}
 .schd{display:flex;align-items:center;gap:10px;margin-bottom:6px}.scdots{display:flex;gap:5px}.scdots i{width:22px;height:5px;border-radius:3px;background:var(--line2);opacity:.5}.scdots i.did{background:var(--pur);opacity:1}.scdots i.now{background:var(--ver);opacity:1}#scSub{min-height:2.6em}#scSub[hidden]{display:none}#scSub:empty{display:block}
@@ -304,6 +305,7 @@ body.haspod{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
 .lopt{display:flex;flex-direction:column;gap:8px;margin:12px 0}.lopt button{text-align:left;padding:10px 14px;min-height:52px}.lopt button[aria-pressed=true]{border-color:var(--pur);background:var(--ind)}
 .lopt small{display:block;color:var(--mute);font-weight:400;font-size:13px}.lfmt{display:block;color:var(--mute);opacity:.75;font-size:12px;letter-spacing:.02em}.lopt small.lfmt{font-size:12px;margin-top:2px}.lred{color:var(--red)}
 .lform2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lform2 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.obimp{min-height:36px;color:var(--pur)}
 .obnav{display:flex;gap:10px;margin-top:16px}.obnav button{flex:1;min-height:44px}.obnav .prim{flex:2}
 .obnav .obskip{flex:2;border:0;background:transparent;color:var(--mute);font-weight:400;text-decoration:underline;text-underline-offset:3px}
 .lopt#suG button{min-width:0;padding:0;min-height:48px;font-size:16px}
@@ -837,7 +839,7 @@ details.how{margin:4px 0 0}details.how>summary{display:inline;margin:0;color:var
 #p-library:has(#lm-now:not([hidden]) .lempty)>.ltop{display:none}
 body:not(.ja) .card h2 .jp,body:not(.ja) .lyrwrap h2 .jp,body:not(.ja) .pfold h2 .jp,body:not(.ja) .lstwrap>h2 .jp,body:not(.ja) .imwp b .jp{display:none}
 .a-man{scroll-margin-top:150px}
-@media(min-width:900px){.todayg{grid-template-rows:auto auto min-content 1fr}}
+@media(min-width:900px){.todayg{grid-template-rows:auto auto auto min-content 1fr}}
 /* Phone: Timer and Log time share one row while both are closed; opening either gives both the full width. */
 @media(max-width:899px){.todayg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.todayg>*{grid-column:1/-1}.todayg>.a-timer,.todayg>.a-man{grid-column:auto}
 .todayg:has(#tmFold[open],#manFold[open])>.a-timer,.todayg:has(#tmFold[open],#manFold[open])>.a-man{grid-column:1/-1}}
