@@ -54,7 +54,7 @@ async function drvFolder(e,say){const kids=await drvKids(e.i),ims=kids.filter(f=
   const files=new Array(ims.length);let next=0,done=0;
   const work=async()=>{while(next<ims.length){const i=next++;files[i]=new File([await drvBlob(ims[i].id)],ims[i].name);done++;say(`Downloading page ${done} of ${ims.length}`)}};
   say(`Downloading page 1 of ${ims.length}`);await Promise.all([work(),work(),work(),work()]);
-  let mk=null;if(mkf){try{mk=JSON.parse(await(await drvBlob(mkf.id)).text())}catch(x){}}
+  let mk=null;const mkid=(mkf&&mkf.id)||e.mk;if(mkid){try{mk=JSON.parse(await(await drvBlob(mkid)).text())}catch(x){}}
   say('Packing pages…');return{buf:await(await mZip(files)).arrayBuffer(),mk}}
 // Download a Drive file with progress shown on its row, then save it like a file added by hand.
 async function drvFetch(e,row){const st_=row&&row.querySelector('[data-rdst]');const say=t=>{if(st_)st_.textContent=t};
@@ -71,11 +71,16 @@ async function drvFetch(e,row){const st_=row&&row.querySelector('[data-rdst]');c
   say('Opening…');const id='drv:'+e.i;
   if(e.k==='b'){const bk=await rEpub(buf);const m={id,name:e.n,title:bk.title||e.n.replace(RD_EXT,''),pos:0,total:0,sec:0,ch:0,drv:e.i,opened:Date.now()};await rCovFill(m,bk);await rFilePut({id,buf});await rMetaPut(m)}
   else{const z=await rUnzip(buf),names=mNames(z);if(!names.length)throw new Error('No page images were found in that file.');
-    const m={id,name:e.n,title:e.n.replace(RD_EXT,''),page:0,pages:names.length,sec:0,ch:0,ocr:{},drv:e.i,opened:Date.now(),cov:await rdCover(z,names[0])||''};await mFilePut({id,buf});await mMetaPut(m)}
+    let mk=null;if(e.mk){say('Getting the .mokuro file…');try{mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}if(!mk)mk=await mkInZip(z);
+    const m={id,name:e.n,title:(mk&&(mk.volume||mk.title))||e.n.replace(RD_EXT,''),page:0,pages:names.length,sec:0,ch:0,ocr:{},drv:e.i,opened:Date.now(),cov:await rdCover(z,names[0])||''};if(mk)m.mk=mk;await mFilePut({id,buf});await mMetaPut(m)}
   return id}
+// A .mokuro file packed inside the CBZ or ZIP, next to the pages.
+async function mkInZip(z){const n=(z.names||[]).find(n=>/\.mokuro$/i.test(n)&&!/(^|\/)(__MACOSX|\.)/.test(n));if(!n)return null;try{return JSON.parse(new TextDecoder().decode(await z.get(n)))}catch(e){return null}}
 
 async function rdOpen(id,btn){const row=btn&&btn.closest('.rdrow'),k=id.slice(0,1),key=id.slice(2);
   if(k==='d'){const e=drvList().find(x=>x.i===key);if(!e)return;const list=await(e.k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),loc=list.find(m=>m.drv===e.i)||(e.f&&list.find(m=>!m.drv&&m.fp===e.f));
+    // A .mokuro picked after the volume was downloaded: fetch it now so this copy gets its text.
+    if(loc&&e.k==='m'&&e.mk&&!loc.mk&&tokenOk()){try{loc.mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}
     if(loc){loc.opened=Date.now();await(e.k==='b'?rMetaPut(loc):mMetaPut(loc)).catch(()=>{});e.k==='b'?rOpen(loc.id):mOpen(loc.id);return}
     if(!tokenOk()){try{await requestToken(false)}catch(x){banner('Sign in with Google to download this from your Drive.',true);return}}
     btn&&(btn.disabled=true);try{const lid=await drvFetch(e,row);e.k==='b'?rOpen(lid):mOpen(lid)}
@@ -107,28 +112,34 @@ async function drvPick(o={}){if(!tokenOk()){if(!everSigned())return drvSignAsk((
     b.setCallback(d=>{if(d[P.Response.ACTION]===P.Action.PICKED)drvPicked(d[P.Response.DOCUMENTS]||[],P)}).build().setVisible(true)}
   catch(e){banner(e&&e.auth?'Your Google sign-in expired. Try again.':"Google's file picker didn't open. Check your connection and try again.",true)}}
 function drvPicked(docs,P){const list=drvList();let add=0,skip=0,have=0;
-        const grp=new Map(),named=[];
+        const grp=new Map(),named=[],mks=[],mine=[];
         for(const doc of docs){const id=doc[P.Document.ID],name=String(doc[P.Document.NAME]||''),size=+doc.sizeBytes||0,mt=String(doc[P.Document.MIME_TYPE]||''),par=String(doc[P.Document.PARENT_ID]||'');
-          if(mt==='application/vnd.google-apps.folder'){if(list.some(x=>x.i===id)){have++;continue}list.unshift({i:id,n:name.slice(0,120),z:0,k:'m',g:1});add++;continue}
+          if(mt==='application/vnd.google-apps.folder'){if(list.some(x=>x.i===id)){have++;mine.push(list.find(x=>x.i===id));continue}list.unshift({i:id,n:name.slice(0,120),z:0,k:'m',g:1});add++;continue}
           if(MIMG.test(name)||/^image\//.test(mt)){if(!par){skip++;continue}const g=grp.get(par)||{z:0,ns:[]};g.z+=size;g.ns.push(name);grp.set(par,g);continue}
-          if(!RD_EXT.test(name)){skip++;continue}if(list.some(x=>x.i===id)){have++;continue}
+          if(/\.mokuro$/i.test(name)){mks.push({id,name});continue}
+          if(!RD_EXT.test(name)){skip++;continue}if(list.some(x=>x.i===id)){have++;mine.push(list.find(x=>x.i===id));continue}
           list.unshift({i:id,n:name.slice(0,120),z:size,k:/\.epub$/i.test(name)?'b':'m'});add++}
         // Page images picked together become one volume: the folder they're in.
-        for(const [par,g] of grp){const old=list.find(x=>x.i===par);if(old){old.z=Math.max(old.z||0,g.z);have++;continue}
+        for(const [par,g] of grp){const old=list.find(x=>x.i===par);if(old){old.z=Math.max(old.z||0,g.z);have++;mine.push(old);continue}
           const pre=g.ns.sort(mColl.compare).reduce((a,b)=>{let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(0,i)}).replace(/[\s_\-.0-9]*$/,'');
           const e={i:par,n:pre.length>1?pre:'Pages from Google Drive',z:g.z,k:'m',g:1};list.unshift(e);named.push(e);add++}
+        // A .mokuro file picked with its volume goes with it, by name (vol 1.mokuro with vol 1.cbz, or with the folder of pages),
+        // or by itself when one volume and one .mokuro were picked. A copy already on this device gets it the next time it's downloaded.
+        let mkOff=0;{const vols=list.slice(0,add).concat(mine).filter(e=>e.k==='m'),bn=n=>lnowKey(String(n||'').replace(/\.(mokuro|cbz|zip)$/i,''));
+          for(const f of mks){const k=bn(f.name),e=vols.find(e=>k&&bn(e.n)===k)||(mks.length===1&&vols.length===1?vols[0]:null);
+            if(e){e.mk=f.id;if(e.g&&e.n==='Pages from Google Drive')e.n=f.name.replace(/\.mokuro$/i,'').slice(0,120)}else mkOff++}}
         // Each new book or series gets a title in Now, so it opens from its card on Titles.
         list.slice(0,add).forEach(e=>{const t=rdSeries(tagless(e.n.replace(RD_EXT,''))),k=lnowKey(t),hit=x=>{const q=lnowKey(x);return q.length>2&&(q===k||q.includes(k)||k.includes(q))};if(k.length<3||st.bc.some(b=>hit(b.t))||st.finished.some(f=>hit(f[2])))return;st.bc.unshift({t,y:e.k==='b'?'Novel':'Manga',v:0,r:0})});
         st.drv=list;save();refresh();readDraw();
         // The folder's own name, when Google lets the app see it.
         named.forEach(async e=>{try{const j=await(await drvApi('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(e.i)+'?fields=name&supportsAllDrives=true')).json();if(j.name){e.n=String(j.name).slice(0,120);save();readDraw()}}catch(x){}});
-        banner([add?`Added ${add} ${add===1?'volume':'volumes'}.`:'',have?`${have} ${have===1?'was':'were'} already on your list.`:'',skip?`Skipped ${skip} that ${skip===1?"isn't":"aren't"} CBZ, ZIP, EPUB or page images.`:''].filter(Boolean).join(' ')||'Nothing was added.',!add&&!have)}
+        banner([add?`Added ${add} ${add===1?'volume':'volumes'}.`:'',have?`${have} ${have===1?'was':'were'} already on your list.`:'',skip?`Skipped ${skip} that ${skip===1?"isn't":"aren't"} CBZ, ZIP, EPUB or page images.`:'',mkOff?`Couldn't tell which volume ${mkOff===1?'a .mokuro file goes':mkOff+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ')||'Nothing was added.',!add&&!have)}
 // Not signed in yet: say what signing in does, then go on to the picker.
 function drvSignAsk(then){lsheet(`<h3>Sign in with Google<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">To open files from Google Drive, sign in with your Google account. Your log is saved there too, so it's on all your devices.</p><div class="afbtns"><button type="button" class="prim" id="dsGo">Sign in with Google</button></div>`,
   async(e,close)=>{if(e.target.id!=='dsGo')return;close();try{await requestToken(true)}catch(x){signErr(x);return}$('welcome').hidden=true;sync();then()})}
 
 // ----- Your files on Titles: Add a file, and the class library -----
-$('rdAdd').onclick=()=>lsheet(`<h3>Add a file<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">An EPUB book, or manga as CBZ, ZIP or page images, with a .mokuro file if you have one. It gets a card in Now and opens in Tsumiage.</p><div class="afbtns"><button type="button" id="afDrv">Google Drive</button><button type="button" id="afDev">This device</button></div>${clGet()?'<button type="button" class="rdlib" id="afLib"><span><b>Class library</b><small>Books and manga from Jeff</small></span></button>':''}<p class="mute small" style="margin:8px 0 0">Files from Google Drive show on all your devices. Files from this device stay on it.</p>`,
+$('rdAdd').onclick=()=>lsheet(`<h3>Add a file<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">An EPUB, or manga as CBZ, ZIP or page images. For manga text, pick its .mokuro file with it. It gets a card in Now and opens in Tsumiage.</p><div class="afbtns"><button type="button" id="afDrv">Google Drive</button><button type="button" id="afDev">This device</button></div>${clGet()?'<button type="button" class="rdlib" id="afLib"><span><b>Class library</b><small>Books and manga from Jeff</small></span></button>':''}<p class="mute small" style="margin:8px 0 0">Files from Google Drive show on all your devices. Files from this device stay on it.</p>`,
   (e,close)=>{const t=e.target.closest('button');if(!t)return;if(t.id==='afDrv'){close();drvPick()}else if(t.id==='afDev'){close();rHome()}else if(t.id==='afLib'){close();const c=clGet();if(c)drvPick({parent:c.id})}});
 // Jeff picks the folder in Settings. Tsumiage's Worker keeps it, so every student's app gets it after they sign in.
 const CL_KEY=STORE+'-clib';let clAt=0,clBusy=false;
