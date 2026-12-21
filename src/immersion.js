@@ -379,7 +379,9 @@ function tdkPosSet(id,o){const p=tdkPos();p[id]=Object.assign(p[id]||{},o);try{l
 // On a computer, the Tsumiage extension reads the text on the pages there and looks words up (extension/tadoku.js).
 // Tsumiage doesn't copy Tadoku's pages. The extension doesn't count time on Tadoku, so the time is counted once.
 const tdkUrl=x=>`https://tadoku.org/japanese/book/${x.pid}/`;
-function tdkRead(id){const x=imFind(id);if(!x)return;tdkPosSet(x.id,{o:Date.now()});outOpen(tdkUrl(x),2,x.t);imDraw()}
+// On phones (no pop-out timer) Read goes straight to the book's e-book PDF on Tadoku's site, which Chrome shows in its own viewer with Download in its menu.
+// Computers keep Tadoku's book page, where the Tsumiage extension reads the pages for lookups. pdf is the file name from the book page's PDF(電子本) link.
+function tdkRead(id){const x=imFind(id);if(!x)return;tdkPosSet(x.id,{o:Date.now()});outOpen(x.pdf&&!outCan()&&!extHere?TDK+x.pdf:tdkUrl(x),2,x.t);imDraw()}
 
 // ---- Tatoeba: short sentences graded by the JLPT level of their kanji ----
 // Kanji levels come from the kanji-data project (MIT license, from KANJIDIC). A sentence is N5 when all its kanji are N5 kanji,

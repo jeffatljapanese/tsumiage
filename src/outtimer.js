@@ -33,7 +33,7 @@ function outSheet(u,cat,name){const was=outOn(),h=outHost(u),site=OUT_SITE[h]||h
     <div class="ossess"><button type="button" class="rrec" id="osRec"></button></div>
     <p class="mute small" style="margin:10px 0 0">${esc(OUT_CAT[c]||'Listening')}${t.n||t.t?' · '+esc(t.n||t.t):''}</p>
     <p class="mute small" style="margin:4px 0 0">It keeps running while you're on ${esc(site)}. Pause or save it at the top of Tsumiage when you're back.</p>
-    <div class="afbtns"><button type="button" class="prim" id="osGo">Open ${esc(site)}</button><button type="button" id="osNo">Cancel</button></div>`,
+    <div class="afbtns"><button type="button" class="prim" id="osGo">${/\.pdf$/i.test(u)?'Open the PDF':'Open '+esc(site)}</button><button type="button" id="osNo">Cancel</button></div>`,
     (e,close)=>{const b=e.target.closest('button');if(!b)return;
       if(b.id==='osGo'){opened=true;window.open(u,'_blank','noopener');close()}else if(b.id==='osNo')close();else if(b.id==='osRec')outPause()},
     ()=>{clearInterval(tk);if(!opened&&!was&&st.timer===t){st.timer=null;save();tLoop()}});
