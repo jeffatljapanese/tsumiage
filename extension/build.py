@@ -32,7 +32,7 @@ print('extension/dict.js built,', len(out), 'bytes')
 
 # The download students install from: tsumiage.atljapanese.com/extension/tsumiage-for-netflix.zip
 import zipfile
-files = ['manifest.json', 'background.js', 'page.js', 'dict.js', 'netflix.js', 'youtube.js', 'watch.js', 'ytpage.js', 'bridge.js', 'tadoku.js', 'ocr.html', 'ocr.js', 'ort/ort.wasm.min.js', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.wasm', 'ort/LICENSE.txt', 'popup.html', 'popup.js',
+files = ['manifest.json', 'background.js', 'page.js', 'dict.js', 'netflix.js', 'youtube.js', 'watch.js', 'ytpage.js', 'bridge.js', 'tadoku.js', 'look.js', 'ocr.html', 'ocr.js', 'ort/ort.wasm.min.js', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.wasm', 'ort/LICENSE.txt', 'popup.html', 'popup.js',
          'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png', 'LICENSE.txt']
 with zipfile.ZipFile(os.path.join(here, 'tsumiage-for-netflix.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
     for f in files:
@@ -46,7 +46,7 @@ print('extension/tsumiage-for-netflix.zip built')
 # pages for it. Mozilla's add-on site wants manifest.json at the top of the zip. Made from manifest.json so the two match.
 import json
 m = json.load(open(os.path.join(here, 'manifest.json')))
-m['description'] = 'Logs Japanese video on Netflix, YouTube, Crunchyroll and Twitch as Listening. Shows YouTube captions as tappable lines in Tsumiage. Tap subtitles to look up words.'
+m['description'] = 'Counts Japanese video as Listening. Shows YouTube captions as tappable lines in Tsumiage. Tap Japanese text on sites you turn on to look it up.'
 m['background'] = {'scripts': ['background.js']}
 m['permissions'] = [p for p in m['permissions'] if p != 'offscreen']
 m['content_scripts'] = [c for c in m['content_scripts'] if 'tadoku.js' not in c['js']]

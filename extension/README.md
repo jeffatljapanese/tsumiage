@@ -8,6 +8,8 @@ A Chrome extension that works with Tsumiage. (It was called Tsumiage for Netflix
 - **Other sites:** on any other site with Japanese video, click the toolbar button, then **Count** and the site's name. Chrome asks you to allow that site.
 - **YouTube captions in Tsumiage:** in Tsumiage's own YouTube player, the video's Japanese captions (ones a person made, or YouTube's auto captions when that's all there is) show as the app's tappable subtitle line, and YouTube's caption box is hidden.
 
+- **Look up words on other sites:** on a page with Japanese text, like NHK News Web Easy, click the toolbar button and turn on **Look up words** for that site. The browser asks once for the site. Then tap a word to see it in the dictionary, with ▶ and **+ Add** as on Netflix. Furigana is skipped, and links and buttons work as usual. Remove a site from the same list.
+
 On Netflix:
 
 - **Tap lookups:** turn on Japanese subtitles and tap any word to see it in the dictionary (the same JMdict lookups as the app). The video pauses while the popup is open and plays again when you close it. Hold Shift and point to look up without pausing.
@@ -18,7 +20,7 @@ On Tadoku (tadoku.org):
 - **Read text:** on a book's page, click **Read text** at the bottom right, then drag a box around words on a page of the book. The text shows as a line you can tap for the dictionary, with **+ Add** and ▶ as on Netflix. Click **Done** or press Esc to stop drawing boxes. The first time, the text reader downloads about 120 MB, and Chrome keeps it after that.
 - Time on Tadoku is counted by Tsumiage's own timer (open the book with **Read** in Tsumiage), not by the extension.
 
-It works in Chrome, Edge and Brave on a computer. Phone and TV apps don't allow extensions.
+It works in Chrome, Edge and Brave on a computer. A Firefox version (tsumiage-firefox.zip, without the Tadoku text reader) is for Firefox on a computer and on Android phones, once Mozilla signs it. Other phone and TV apps don't allow extensions.
 
 ## Install
 
