@@ -1513,7 +1513,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 252</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 253</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -3467,6 +3467,8 @@ function subParse(txt){txt=String(txt).replace(/^﻿/,'').replace(/\r/g,'');cons
       const t=L.slice(i+1).join('\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&nbsp;/g,' ').trim();if(t&&s<e)out.push({s,e,t})}
   return out.sort((p,q)=>p.s-q.s)}
 const ytVid=()=>{try{return yt.p.getVideoData().video_id||yt.o.v||''}catch(e){return yt&&yt.o.v||''}};
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-dsub]');if(!a)return;const v=yt?ytVid():'';
+  a.href=/^[A-Za-z0-9_-]{11}$/.test(v)?'https://downsub.com/?url='+encodeURIComponent('https://www.youtube.com/watch?v='+v):'https://downsub.com/'});
 function subBind(){const f=$('ytSubF'),m=$('ytSubM');yt.w.addEventListener('click',e=>{if(m.open&&!m.contains(e.target))m.open=false});f.onchange=async()=>{const file=f.files[0];f.value='';m.open=false;if(!file||!yt)return;let cues=[];
     try{cues=subParse(await file.text())}catch(e){}
     if(!cues.length){banner("That file has no subtitle lines Tsumiage can read. Use an .srt, .vtt or .ass file.",true);return}
@@ -3496,7 +3498,8 @@ function subUi(){const on=!!(yt&&yt.cues);['ytLines','ytSubPrev','ytSubRe','ytSu
 // What the note under the player says when no lines are loaded yet.
 function ycNote(){if(yt&&yt.ext)return yt.ycNone?"YouTube has no Japanese captions for this video. You can add a subtitle file (.srt, .vtt or .ass).":"Waiting for the video's Japanese captions. They show here once the video plays.";
   // Phones can't run the extension, so they get the step that works there: a subtitle file the student saves from a site like DownSub.
-  if(matchMedia('(hover:none) and (pointer:coarse)').matches)return "On a phone, Tsumiage can't read YouTube's captions. To tap words, save this video's Japanese subtitle file from a site like DownSub (.srt), then tap Add subtitles.";
+  // The DownSub link opens with this video's address already in DownSub's box (it reads ?url=), set when tapped so a playlist gives the video playing now.
+  if(matchMedia('(hover:none) and (pointer:coarse)').matches)return `On a phone, Tsumiage can't read YouTube's captions. To tap words, <a href="https://downsub.com/" target="_blank" rel="noopener" data-dsub>open this video on DownSub</a>, tap SRT next to Japanese, then come back and tap Add subtitles.`;
   return "To tap the video's own Japanese captions, add the Tsumiage extension (Chrome, Edge or Brave on a computer). Or add a subtitle file (.srt, .vtt or .ass)."}
 // How many of the subtitles' words the student knows, kept by video.
 function cvSubs(){const v=ytVid(),c=yt&&yt.cues;if(!v||!c)return '';cvReady().then(()=>{const n=$('ytSubNote');if(n&&!n.querySelector('.cvp')&&yt&&yt.cues===c)n.insertAdjacentHTML('beforeend',cvTag({key:'y:'+v,sig:'y'+c.length,t:yt.title||yt.subName,k:'y',get:async()=>c.map(x=>x.t).join('\n')}))});return ''}
