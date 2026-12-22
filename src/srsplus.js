@@ -21,9 +21,12 @@ function sPace(){const n=SR.revs.size;if(sPaceC&&sPaceC.n===n&&Date.now()-sPaceC
   sPaceC={n,t:now,sec:dn>=20?ds/dn:10,day:days.size?r60/days.size:0};return sPaceC}
 const sMinutes=n=>{const m=Math.max(1,Math.round(n*sPace().sec/60));return m<60?m+' min':(Math.round(m/30)/2)+' h'};
 // "885 due. At 150 a day, you'll be caught up around Dec 25."
-function sCatchUp(k){const pr=sPref(),rate=Math.round(pr.mx||Math.max(50,sPace().day));if(k.revAll<=rate)return '';
+// Says where the rate comes from: the Reviews a day limit when it's set, otherwise your own average (with 50 a day as the floor
+// for a new or light user, which isn't called an average).
+function sCatchUp(k){const pr=sPref(),av=Math.round(sPace().day),rate=Math.round(pr.mx||Math.max(50,av));if(k.revAll<=rate)return '';
+  const by=pr.mx?'your limit of ':rate===av?'your average of ':'';
   const days=Math.ceil(k.revAll/rate),d=new Date();d.setDate(d.getDate()+days-1);
-  return `${k.revAll.toLocaleString()} reviews are due. At ${rate.toLocaleString()} a day, you'll be caught up around ${d.toLocaleDateString([],{month:'short',day:'numeric'})}. The ones you're most likely to forget come first.`}
+  return `${k.revAll.toLocaleString()} reviews are due. At ${by}${rate.toLocaleString()} a day, you'll be caught up around ${d.toLocaleDateString([],{month:'short',day:'numeric'})}. The ones you're most likely to forget come first.`}
 
 // Forecast and recall, under SRS progress on Stats.
 function srsForecast(){const box=$('srsFcBody');if(!box)return;const now=Date.now(),t0=sMid(now),L=new Array(30).fill(0);
