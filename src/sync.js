@@ -213,7 +213,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(
 // ---------- start ----------
 addEventListener('online',()=>sync());
 // When Google sign-in has run out, the first tap anywhere in the app reconnects, so other devices' changes come in.
-let tapTry=0;document.addEventListener('click',e=>{if(!everSigned()||tokenOk()||tcWait||Date.now()-tapTry<60e3)return;if(e.target.closest('#sync,#aSync,#aSign,#rebar'))return;tapTry=Date.now();connect(false)},true);
+// Not a tap on the New version toast: its Refresh reloads the page, which would cut that sign-in off and ask again after the reload.
+let tapTry=0;document.addEventListener('click',e=>{if(!everSigned()||tokenOk()||tcWait||Date.now()-tapTry<60e3)return;if(e.target.closest('#sync,#aSync,#aSign,#rebar,#toast'))return;tapTry=Date.now();connect(false)},true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&everSigned()&&tokenOk()&&localChanged()&&!syncing){clearTimeout(syncTimer);sync()}});
 addEventListener('focus',()=>{if(everSigned()&&!syncing)sync()});
 setInterval(()=>{if(document.visibilityState==='visible'&&everSigned()&&tokenOk()&&!syncing)sync()},120000);
