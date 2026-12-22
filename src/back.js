@@ -1,6 +1,6 @@
 // ---------- the phone's back button ----------
 // Back closes what's open inside Tsumiage, one step at a time, top first: the word popup, the tour, a sheet,
-// the dictionary, Settings, then a full screen (a review, a player, a reader; full view first). With nothing open, back on any
+// the dictionary, Settings, then a full screen (a review, a grammar set, a player, a reader; full view first). With nothing open, back on any
 // tab goes to Today, and back on Today leaves the app, as in other apps.
 // Each open step holds one entry in the browser's history ({tsd: depth}), added soon after the tap that opened
 // it. Closing something with its own button takes its entry back off, so back never has to be pressed twice.
@@ -13,6 +13,7 @@ const BACK=[
   [()=>sv,()=>srsClose()],
   [()=>sh,()=>shClose()],
   [()=>kD&&!$('knDrill').hidden,()=>kD.fin?kClose():kEnd(false)],
+  [()=>gFsOn(),()=>gFsEnd()],
   [()=>gm,()=>gmClose()],
   [()=>sc,()=>scClose()],
   [()=>yt&&yt.w.classList.contains('ytbig'),()=>ytFull()],

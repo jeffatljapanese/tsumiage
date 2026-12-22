@@ -192,9 +192,18 @@ function gWin(){if(gWinOn('snd'))gChime();if(!gWinOn('anim'))return;
 (()=>{[['gSnd','snd'],['gAnim','anim']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
   c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(c.checked&&k==='snd')gChime()}})})();
 
+// ---------- Full screen ----------
+// Start on a drill set or on Conjugation fills the screen: the header, the tabs and the Study switcher hide, from the set's
+// first screen (its note and the two ways through) to its Done screen. The timer bar sits at the top once the set is
+// under way (gTick). × ends the set, and so does the phone's back button (back.js).
+const gFsOn=()=>{const p=$('p-grammar');return !!p&&!p.hidden&&((gV.v==='drill'&&!!gD)||(gV.v==='conj'&&!!gS))};
+function gFsSync(){document.body.classList.toggle('grfs',gFsOn())}
+// Ends the set or Conjugation, the same as its × button.
+function gFsEnd(){if(gV.v==='conj'){gS=null;gV={v:'home'}}else if(gD){const bk=gD.back;gD=null;gV=bk||{v:'home'}}else gV={v:'home'};grDraw();scrollTo(0,0)}
+
 // ---------- Drawing ----------
 const gBody=()=>$('grBody');
-function grDraw(){const p=$('p-grammar');if(!p||p.hidden)return;const v=gV.v;let h='';
+function grDraw(){gFsSync();const p=$('p-grammar');if(!p||p.hidden)return;const v=gV.v;let h='';
   if(v==='home')h=gHome();else if(v==='conj')h=gConjView();else if(v==='forms')h=gFormsView();else if(v==='lessons')h=gLessonsView();else if(v==='drill')h=gDrillView();else if(v==='genki')h=gkListView();else if(v==='gk')h=gkLessonView(gV.l);else if(v==='gkm')h=gkMockView(gV.l);
   gBody().innerHTML=h;gBody().classList.toggle('grnofuri',!gCf().furi);
   if(v==='drill'&&gD&&gD.k>=0&&gD.k<gD.order.length)gDrFocus();
@@ -219,7 +228,7 @@ function gConjView(){const S=gS,w=GW[S.wi],F=GFORM[S.f],ans=S.ans,ty={ru:'ru-ver
     ${!S.ok?`<span class="grans tslook" lang="ja">${esc(ans.kanji)}${ans.kanji!==ans.main?` <span class="mute">(${esc(ans.main)})</span>`:''}</span>`:''}
     ${S.ok&&S.ranuki?`<span class="mute small">Textbooks write ${esc(ans.kanji)}. Dropping ら is common in speech.</span>`:''}
     <span class="small">${esc(gRule(w,S.f))}</span></div>`:'';
-  return`<div class="grtop"><span class="mute small">${S.right} right${S.row>1?` · ${S.row} in a row`:''}</span><button type="button" data-gc="stop">Stop</button></div>
+  return`<div class="grtop"><span class="mute small">${S.right} right${S.row>1?` · ${S.row} in a row`:''}</span><button type="button" class="grx" data-gc="stop" aria-label="End practice" title="End practice">×</button></div>
    <section class="card grcard"><span class="grtype">${esc(ty)} · L${w.l}</span>
     <div class="grword tslook" lang="ja">${gRuby(w.f)}</div><p class="mute small grmean">${esc(w.m)}</p>
     <p class="grform">${esc(F.n)}</p>
@@ -278,10 +287,10 @@ function gSpace(it,ok){const L=GL(),k=it.pi+'.'+it.qi,e=L.sr[k],t=gDay();
 function gDrGo(i,P,items,mode){
   gD={i,P,items,mode:mode||(GL().dm==='build'?'build':'type'),order:items.map((x,j)=>j).sort(()=>Math.random()-.5),k:-1,first:0,miss:new Set(),pick:null,ch:null,t:Date.now()};gV={v:'drill'};grDraw();scrollTo(0,0)}
 function gDrillView(){const D=gD,P=D.P;
-  if(D.k<0)return`<div class="grtop"><span class="mute small">${P.l?'Lesson '+P.l:'Review'}</span><button type="button" data-gd="quit">Back</button></div>
+  if(D.k<0)return`<div class="grtop"><span class="mute small">${P.l?'Lesson '+P.l:'Review'}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>
    <section class="card"><h2 class="grpth tslook">${gRuby(P.t)}</h2><p class="tslook">${gRuby(P.n)}</p><div class="grmode">${[['type','Type the missing part'],['build','Build the sentence']].map(([m,t])=>`<button type="button" class="${D.mode===m?'prim':''} knwide" data-gd="go" data-gm="${m}">${t}</button>`).join('')}</div>
    <p class="mute small kncenter">${D.items.length} sentences</p></section>`;
-  if(D.k>=D.order.length){const n=D.items.length;return`<div class="grtop"><span class="mute small">${P.l?'Lesson '+P.l:'Review'}</span></div>
+  if(D.k>=D.order.length){const n=D.items.length;return`<div class="grtop"><span class="mute small">${P.l?'Lesson '+P.l:'Review'}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>
    <section class="card kncenter"><h2>Done</h2><p>${D.first} of ${n} right the first time.</p>
    <div class="knbtns"><button type="button" class="prim" data-gd="next">${D.mix==='due'?'Done':D.mix?'Back to lesson':(D.back?gkNextIn(D):gNextPoint())>=0?'Next point':D.back?'Back to lesson':'Done'}</button>${D.mix==='due'?'':'<button type="button" data-gd="again">Again</button>'}</div></section>`}
   const it=D.items[D.order[D.k]];if(D.mode==='build')return gBuildView(D,P,it);if(!D.ch)D.ch=[it.a,...it.w].sort(()=>Math.random()-.5);
@@ -292,7 +301,7 @@ function gDrillView(){const D=gD,P=D.P;
     <p id="grPrev" class="grprev" lang="ja" aria-hidden="true"></p>${D.tip?`<p class="small grtip" aria-live="polite">${esc(D.tip)}</p>`:''}
     <button type="submit" class="prim knwide">Check</button><button type="button" class="knlink" data-gd="ch">Show choices</button></form>`:'';
   const ch=!typed&&(shown||D.showCh)?`<div class="grch">${D.ch.map((c,j)=>`<button type="button" data-gch="${j}" class="${shown?(c===it.a?'ok':j===D.pick?'bad':''):''}" ${shown?'disabled':''} lang="ja"><small>${j+1}</small><span>${gRuby(c)}</span></button>`).join('')}</div>`:'';
-  return`<div class="grtop"><span class="mute small">${Math.min(D.k+1,D.order.length)} of ${D.order.length}</span><button type="button" data-gd="quit">Stop</button></div>
+  return`<div class="grtop"><span class="mute small">${Math.min(D.k+1,D.order.length)} of ${D.order.length}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>
    <section class="card grcard"><p class="grsent tslook" lang="ja">${sent}</p><p class="mute small">${esc(it.e)}</p>
    ${box}${ch}${res}
    ${shown?`<p class="small grnote tslook">${gRuby(it.n||P.n)}</p><button type="button" class="prim knwide" data-gd="on">Next</button>`:''}</section>
@@ -300,7 +309,7 @@ function gDrillView(){const D=gD,P=D.P;
 function gBuildView(D,P,it){const done=D.pick!==null;
   if(!D.tl){const ps=it.parts,have=new Set(ps.map(x=>x.t));D.tl=[...ps.map((x,j)=>({t:x.t,p:j})),...it.w.filter(x=>!have.has(x)).map(x=>({t:x,p:-1}))].sort(()=>Math.random()-.5);D.put=[]}
   const tile=(j,k)=>`<button type="button" class="grtile" ${k} lang="ja">${gRuby(D.tl[j].t)}</button>`;
-  const head=`<div class="grtop"><span class="mute small">${Math.min(D.k+1,D.order.length)} of ${D.order.length}</span><button type="button" data-gd="quit">Stop</button></div>`;
+  const head=`<div class="grtop"><span class="mute small">${Math.min(D.k+1,D.order.length)} of ${D.order.length}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>`;
   if(done){const full=gRuby(it.s).replace('＿',`<span class="grfill">${gRuby(it.a)}</span>`),built=D.put.map(j=>D.tl[j].t).join('');
     return`${head}<section class="card grcard"><p class="grbe">${esc(it.e)}</p><p class="grsent tslook" lang="ja">${full}</p>
      <div class="grres ${D.ok?'ok':'bad'}" aria-live="polite"><b>${D.ok?'Right':'Not quite'}</b>${D.ok&&D.alt?'<span class="small">Your order works too. This is the one in the drill.</span>':''}${D.ok?'':`<span class="small">You built <span lang="ja">${gRuby(built)}</span></span>`}</div>
