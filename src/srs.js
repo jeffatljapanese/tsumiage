@@ -190,6 +190,10 @@ function srsNextCard(now=Date.now(),ahead=false){const cs=sLive().filter(c=>!c.s
   if(pick)return pick;
   if(ahead){const la=cs.filter(c=>(c.q.st===1||c.q.st===3)&&c.q.due<=now+20*SMIN).sort((a,b)=>a.q.due-b.q.due);if(la.length)return la[0]}
   return null}
+// The SRS button's label, the same on Today and on the Study tab: reviews only in the title, with the time for all of
+// today's cards at your pace; cards still learning and new cards on the small line under it.
+function sGoLabel(k){const n=k.rev+k.lrnDue+k.nw;return{n,t:(k.rev?`Review ${k.rev} card${k.rev===1?'':'s'}`:`Study ${n} card${n===1?'':'s'}`)+` · about ${sMinutes(n)}`,
+  s:[k.lrnDue?`${k.lrnDue} learning`:'',k.nw?`${k.nw} new`:''].filter(Boolean).join(' · ')}}
 function srsBadge(){const k=srsCounts(),n=k.lrnDue+k.rev+k.nw;document.querySelectorAll('.srsb').forEach(b=>{b.textContent=n>99?'99+':n;b.hidden=!n;b.setAttribute('aria-label',n+' card'+(n===1?'':'s')+' due');b.title=n+' card'+(n===1?'':'s')+' due'})
   // Today's Review button shows the same counts, so it redraws with the badge (a changed limit shows at once there too).
   try{const t=$('p-today');if(t&&!t.hidden)qsDraw()}catch(e){}}
@@ -455,8 +459,8 @@ function srsSetFill(){const pr=sPref();$('srsNw').value=pr.nw;$('srsMx').value=p
 function srsDraw(){const p=$('p-words');if(!p||p.hidden)return;const k=srsCounts(),pr=sPref();
   // The button counts reviews only (cards already learned, up to Reviews a day). New cards and cards still in their learning
   // steps are counted on the line under it, and the minutes cover all of them.
-  {const n=k.rev+k.lrnDue+k.nw,g=$('srsGo');g.textContent=n?`${k.rev?`Review ${k.rev}`:'Start'} · about ${sMinutes(n)}`:'No reviews due right now.';g.classList.toggle('prim',!!n);g.classList.toggle('off',!n);g.disabled=!n;$('srsHelp').hidden=k.total>0}srsSetFill();
-  $('srsToday').textContent=(k.lrnDue?`${k.lrnDue} card${k.lrnDue===1?'':'s'} still learning. `:'')+(k.nw?`${k.nw} new card${k.nw===1?'':'s'} left today.`:k.nwAll?(k.nwOpen.length?'No new cards left today.':'No new cards can come up right now. Their decks may be off.'):'')+((()=>{const cu=sCatchUp(k);return cu?' '+cu:k.revAll>k.rev?` ${k.revAll-k.rev} due review${k.revAll-k.rev===1?' is':'s are'} over today's limit and will wait until tomorrow.`:''})());
+  {const n=k.rev+k.lrnDue+k.nw,g=$('srsGo'),gl=sGoLabel(k);g.innerHTML=n?`<b>${esc(gl.t)}</b>${gl.s?`<small>${esc(gl.s)}</small>`:''}`:'No reviews due right now.';g.classList.toggle('prim',!!n);g.classList.toggle('off',!n);g.disabled=!n;$('srsHelp').hidden=k.total>0}srsSetFill();
+  $('srsToday').textContent=((k.nw?'':k.nwAll?(k.nwOpen.length?'No new cards left today.':'No new cards can come up right now. Their decks may be off.'):'')+((()=>{const cu=sCatchUp(k);return cu?' '+cu:k.revAll>k.rev?` ${k.revAll-k.rev} due review${k.revAll-k.rev===1?' is':'s are'} over today's limit and will wait until tomorrow.`:''})())).trim();
   ycDraw(true);try{wlDraw()}catch(e){}}
 function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Word','Reading','Meaning','Sentence','Source','Notes'],...sLive().map(c=>[c.w,c.r,c.m,c.s,c.src,c.n])];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='tsumiage-cards.csv';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
