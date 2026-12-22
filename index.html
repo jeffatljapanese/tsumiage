@@ -1362,7 +1362,7 @@ body.ycbulking #p-words{padding-bottom:140px}
       <label class="srsl">New cards a day<input id="srsNw" type="number" min="0" max="200" inputmode="numeric"></label>
       <label class="srsl">Target recall, in percent (90 is the usual choice; higher gives you more reviews)<input id="srsRet" type="number" min="70" max="97" inputmode="numeric"></label>
       <div id="wvRow" hidden><div class="knvset"><label class="srsl">Word audio<select id="wvSet" aria-label="Voice for word audio"></select></label><button type="button" id="wvTry" aria-label="Play a test word">▶</button></div>
-      <p class="mute small" style="margin:6px 0 12px">Mix plays Woman 2, Man 1 or Man 2 at random each time.</p></div>
+      <p class="mute small" style="margin:6px 0 12px">Mix plays Woman 1, Woman 2, Man 1 or Man 2 at random each time.</p></div>
       <div class="knvset"><label class="srsl">Japanese voice<select id="kanaVoiceSet" aria-label="Japanese voice for kana and word audio"></select></label><button type="button" id="kanaVoiceTry" aria-label="Play a test sentence">▶</button></div>
       <p class="mute small" style="margin:6px 0 0">Plays anything that has no VOICEVOX recording.</p>
       <details id="srsFold" class="setfold"><summary><span>More review settings<small>Leeches, kanji first, what cards show</small></span></summary>
@@ -1534,7 +1534,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 276</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 277</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -3780,7 +3780,7 @@ function dSpeak(t){t=String(t||'').trim();if(!/^[ぁ-ゖァ-ヺー]+$/.test(t)||
 // VOICEVOX recordings, one mp3 per kana reading. 四国めたん (VOICEVOX:四国めたん) is in audio/v, and audio/v.txt lists its readings.
 // Other voices (VOICEVOX Nemo) are too big for this site, so they live in the voices bucket at <base><voice>/<reading>.mp3.
 // audio/voices.json gives the bucket's address and the voices; audio/<voice>.txt lists each one's readings (tools/voicevox_make.py).
-// Settings > Word audio picks a voice or Mix (a Nemo voice at random each time). A reading the picked voice lacks plays in
+// Settings > Word audio picks a voice or Mix (any of the four voices with that reading, at random each time). A reading the picked voice lacks plays in
 // 四国めたん, then in any voice that has it; a word with no recording at all uses the device's Japanese voice.
 let vvSet=null,vvP=null,vvA=null,wvX=[],wvXP=null;
 const WV_K='-wvoice',wvPref=()=>{try{return localStorage.getItem(STORE+WV_K)||'mix'}catch(e){return 'mix'}};
@@ -3792,7 +3792,7 @@ function vvLoad(){wvLoad();return vvP||(vvP=fetch('audio/v.txt').then(r=>r.ok?r.
 const vvKey=t=>dHira(String(t||'').trim());
 // The address of the recording to play for reading k, or '' when no voice has it.
 function wvPick(k){const p=wvPref(),f=k=>'audio/v/'+encodeURIComponent(k)+'.mp3',x=v=>v.base+encodeURIComponent(k)+'.mp3',has=wvX.filter(v=>v.set.has(k));
-  if(p==='mix'&&has.length)return x(has[Math.floor(Math.random()*has.length)]);
+  if(p==='mix'){const all=[...has.map(x),...(vvSet&&vvSet.has(k)?[f(k)]:[])];if(all.length)return all[Math.floor(Math.random()*all.length)]}
   const me=has.find(v=>v.id===p);if(me)return x(me);
   if(vvSet&&vvSet.has(k))return f(k);return has.length?x(has[0]):''}
 const vvUrl=k=>wvPick(k)||'audio/v/'+encodeURIComponent(k)+'.mp3';

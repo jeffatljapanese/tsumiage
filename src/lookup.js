@@ -182,7 +182,7 @@ function dSpeak(t){t=String(t||'').trim();if(!/^[ぁ-ゖァ-ヺー]+$/.test(t)||
 // VOICEVOX recordings, one mp3 per kana reading. 四国めたん (VOICEVOX:四国めたん) is in audio/v, and audio/v.txt lists its readings.
 // Other voices (VOICEVOX Nemo) are too big for this site, so they live in the voices bucket at <base><voice>/<reading>.mp3.
 // audio/voices.json gives the bucket's address and the voices; audio/<voice>.txt lists each one's readings (tools/voicevox_make.py).
-// Settings > Word audio picks a voice or Mix (a Nemo voice at random each time). A reading the picked voice lacks plays in
+// Settings > Word audio picks a voice or Mix (any of the four voices with that reading, at random each time). A reading the picked voice lacks plays in
 // 四国めたん, then in any voice that has it; a word with no recording at all uses the device's Japanese voice.
 let vvSet=null,vvP=null,vvA=null,wvX=[],wvXP=null;
 const WV_K='-wvoice',wvPref=()=>{try{return localStorage.getItem(STORE+WV_K)||'mix'}catch(e){return 'mix'}};
@@ -194,7 +194,7 @@ function vvLoad(){wvLoad();return vvP||(vvP=fetch('audio/v.txt').then(r=>r.ok?r.
 const vvKey=t=>dHira(String(t||'').trim());
 // The address of the recording to play for reading k, or '' when no voice has it.
 function wvPick(k){const p=wvPref(),f=k=>'audio/v/'+encodeURIComponent(k)+'.mp3',x=v=>v.base+encodeURIComponent(k)+'.mp3',has=wvX.filter(v=>v.set.has(k));
-  if(p==='mix'&&has.length)return x(has[Math.floor(Math.random()*has.length)]);
+  if(p==='mix'){const all=[...has.map(x),...(vvSet&&vvSet.has(k)?[f(k)]:[])];if(all.length)return all[Math.floor(Math.random()*all.length)]}
   const me=has.find(v=>v.id===p);if(me)return x(me);
   if(vvSet&&vvSet.has(k))return f(k);return has.length?x(has[0]):''}
 const vvUrl=k=>wvPick(k)||'audio/v/'+encodeURIComponent(k)+'.mp3';
