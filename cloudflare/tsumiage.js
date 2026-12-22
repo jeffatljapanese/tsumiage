@@ -73,6 +73,9 @@ async function classSetup(env){await env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)')])}
 async function boardOn(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='board'").first();return!!(r&&r.v==='1')}
 
+// The class goal: hours a week for everyone on the leaderboard together. Jeff sets it; 0 or blank turns the bar off.
+async function goalGet(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='goal'").first();return Math.max(0,Math.min(10000,+(r&&r.v)||0))}
+
 async function libGet(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='lib'").first();try{const o=JSON.parse((r&&r.v)||'null');return o&&o.id?{id:String(o.id),name:String(o.name||'')}:null}catch(e){return null}}
 
 async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req.method;
@@ -96,13 +99,17 @@ async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req
   if(p==='/board'){
     if(m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>({}));
       await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('board', ?)").bind(b&&b.on?'1':'0').run();return J({on:!!(b&&b.on)})}
-    if(m==='GET'){const on=await boardOn(env);if(!on)return J({on:false,rows:[]});const today=dayOf(url.searchParams.get('today'));
+    if(m==='GET'){const on=await boardOn(env),goal=await goalGet(env);if(!on)return J({on:false,rows:[],goal});const today=dayOf(url.searchParams.get('today'));
       const r=await env.DB.prepare('SELECT email, card FROM shares WHERE lb=1').all(),rows=[];
       for(const x of r.results||[]){let c={};try{c=JSON.parse(x.card)}catch(e){}const w=week(c,today);rows.push({r:0,n:c.lbn||String(c.n||'').split(/\s+/)[0]||'Student',d:w.d,m:w.m,me:x.email===email})}
       rows.sort((a,b)=>b.d-a.d||b.m-a.m||a.n.localeCompare(b.n));rows.forEach((x,i)=>{const q=rows[i-1];x.r=q&&q.d===x.d&&q.m===x.m?q.r:i+1});
       // Everyone sees the top 10 and their own spot. Only names, days and minutes leave the database.
       const show=admin?rows:rows.filter((x,i)=>i<BOARD_TOP||x.me);
-      return J({on:true,today,total:rows.length,rows:show.map(x=>[x.r,x.n,x.d,x.m,x.me?1:0])})}}
+      // The class goal bar counts everyone on the board, not only the top 10, as one total.
+      return J({on:true,today,total:rows.length,goal,tm:rows.reduce((a,x)=>a+x.m,0),rows:show.map(x=>[x.r,x.n,x.d,x.m,x.me?1:0])})}}
+  if(p==='/goal'&&m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>({})),h=Math.round(Math.max(0,Math.min(10000,+(b&&b.h)||0)));
+    if(h)await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('goal', ?)").bind(String(h)).run();else await env.DB.prepare("DELETE FROM settings WHERE k='goal'").run();
+    return J({goal:h})}
   // Jeff's class library: the Google Drive folder students open from Titles. Any signed-in student can read it; only the admin accounts set it.
   if(p==='/library'){
     if(m==='GET')return J({lib:await libGet(env)});

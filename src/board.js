@@ -19,7 +19,7 @@ function lbTick(){try{lbLoad(false)}catch(e){}try{swDraw(false)}catch(e){}}
 async function lbLoad(force){if(lbBusy||!cloudOk()||!tokenOk()||!navigator.onLine)return;const c=st.shc||{};if(!c.lb&&!(await lbJeff()))return;
   if(!force&&Date.now()-lbAt<5*60e3)return;lbBusy=true;lbAt=Date.now();
   try{const j=await cloud('/board?today='+pshK(today()));lbOnNow=!!j.on;
-    lbData={on:!!j.on,total:+j.total||0,at:Date.now(),rows:(j.rows||[]).map(x=>[+x[0]||0,String(x[1]||''),+x[2]||0,+x[3]||0,x[4]?1:0])};ls.set(LBD_KEY,JSON.stringify(lbData))}
+    lbData={on:!!j.on,total:+j.total||0,goal:+j.goal||0,tm:+j.tm||0,at:Date.now(),rows:(j.rows||[]).map(x=>[+x[0]||0,String(x[1]||''),+x[2]||0,+x[3]||0,x[4]?1:0])};ls.set(LBD_KEY,JSON.stringify(lbData))}
   catch(e){console.warn('leaderboard',e)}
   lbBusy=false;lbDraw(true)}
 
@@ -38,6 +38,10 @@ async function lbDraw(noLoad){const card=$('lbCard');if(!card||!window.__syncRea
   else{const top=d.rows.slice(0,LB_TOP),me=d.rows.find(x=>x[4]);
     body=`<ol class="lblist">${top.map(lbRow).join('')}${me&&!top.includes(me)?`<li class="lbgap" aria-hidden="true">⋯</li>${lbRow(me)}`:''}</ol>`;
     if(jeff&&d.rows.length>LB_TOP)note=`Students see the top ${LB_TOP} and their own spot. ${d.rows.length} students are on it.`}
+  // The class goal bar: everyone on the board together, past 7 days, toward the weekly hours Jeff sets.
+  if(d&&d.on&&d.goal>0&&d.rows.length){const h=Math.round(d.tm/60),done=d.tm>=d.goal*60;
+    body=`<div class="bar lbgoal"><div class="lab"><span>Class goal${done?' · Done':''}</span><span>${h.toLocaleString()} of ${d.goal.toLocaleString()} hours</span></div><div class="trk"><div class="fill" style="width:${Math.min(100,d.tm/(d.goal*60)*100).toFixed(1)}%"></div></div></div>`+body}
+  if(jeff&&$('lbGoal')&&document.activeElement!==$('lbGoal'))$('lbGoal').value=d&&d.goal?d.goal:'';
   $('lbSub').textContent=d&&d.on&&d.at?'Past 7 days · updated '+ago(d.at):'Past 7 days';$('lbRe').hidden=!(d&&d.on);
   $('lbBody').innerHTML=body;$('lbNote').textContent=note;$('lbNote').hidden=!note;
   if(!noLoad)lbLoad(false)}
@@ -45,6 +49,10 @@ function lbSay(t){['lbSt','lbSt2'].forEach(i=>{if($(i))$(i).textContent=t||''})}
 async function lbSet(on){if(!tokenOk()){try{await connect(false)}catch(e){return}}lbSay(on?'Turning on…':'Turning off…');
   try{await cloud('/board',{method:'POST',body:JSON.stringify({on})});lbOnNow=on;await lbLoad(true);lbSay(on?'Turned on.':'Turned off.')}
   catch(e){lbSay("Couldn't change it. Check your connection and try again.")}lbDraw(true)}
+$('lbGoal').onchange=async()=>{const raw=$('lbGoal').value.trim(),h=raw?Math.round(+raw):0;if(!(h>=0&&h<=10000)){lbSay('Type a number of hours, or leave it blank.');return}
+  if(!tokenOk()){try{await connect(false)}catch(e){return}}lbSay('Saving…');
+  try{await cloud('/goal',{method:'POST',body:JSON.stringify({h})});await lbLoad(true);lbSay(h?`Class goal set to ${h} hours a week.`:'Class goal turned off.')}
+  catch(e){lbSay("Couldn't save it. Check your connection and try again.")}lbDraw(true)};
 $('lbOnB').onclick=()=>lbSet(true);
 $('lbOffB').onclick=()=>{if(confirm('Turn off the class leaderboard? Students stop seeing it. Their choice to be on it is kept for when you turn it back on.'))lbSet(false)};
 $('lbRe').onclick=async()=>{if(!tokenOk()){try{await connect(false)}catch(e){return}}await lbLoad(true)};
