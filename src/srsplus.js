@@ -71,9 +71,9 @@ async function sFitGo(){const btn=$('srsFit'),out=$('srsFitSt'),say=t=>out.textC
   catch(e){say('Fitting stopped. Nothing changed.')}finally{btn.disabled=false}}
 
 const sDaysTxt=d=>d<60?Math.round(d)+' days':d<730?Math.round(d/30.4)+' months':(Math.round(d/365*10)/10)+' years';
-// ----- Study more: review cards early without changing their schedules -----
+// ----- Review ahead (was Study more): review cards early without changing their schedules -----
 function srsMore(){const ds=sDecks(),tags=ycAllTags();
-  const sh=lsheet(`<h3>Study more<button class="x" data-close aria-label="Close">×</button></h3>
+  const sh=lsheet(`<h3>Review ahead<button class="x" data-close aria-label="Close">×</button></h3>
     <p class="mute small">Practice cards before they're due. Your answers here don't change when cards come back.</p>
     <label class="srsl">Deck<select id="smDk"><option value="">All decks</option>${ds.map(d=>`<option value="${esc(d.k)}">${esc(sDeckName(d.k))}</option>`).join('')}</select></label>
     ${tags.length?`<label class="srsl">Tag<select id="smTg"><option value="">Any tag</option>${tags.map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>`:''}
