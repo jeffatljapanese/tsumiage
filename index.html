@@ -1539,7 +1539,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 291</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 292</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -3867,7 +3867,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dPop){dClose();e.st
 // Stroke order diagrams are KanjiVG (Ulrich Apel, CC BY-SA 3.0), loaded from the KanjiVG project's GitHub when a kanji is opened.
 // Example sentences are from Tatoeba (CC BY 2.0 FR), loaded from Tatoeba's public API; each recording has its own licence and speaker.
 const KRAD='一丨丶丿乙亅二亠人儿入八冂冖冫几凵刀力勹匕匚匸十卜卩厂厶又口囗土士夂夊夕大女子宀寸小尢尸屮山巛工己巾干幺广廴廾弋弓彐彡彳心戈戶手支攴文斗斤方无日曰月木欠止歹殳毋比毛氏气水火爪父爻爿片牙牛犬玄玉瓜瓦甘生用田疋疒癶白皮皿目矛矢石示禸禾穴立竹米糸缶网羊羽老而耒耳聿肉臣自至臼舌舛舟艮色艸虍虫血行衣襾見角言谷豆豕豸貝赤走足身車辛辰辵邑酉釆里金長門阜隶隹雨青非面革韋韭音頁風飛食首香馬骨高髟鬥鬯鬲鬼魚鳥鹵鹿麥麻黃黍黑黹黽鼎鼓鼠鼻齊齒龍龜龠';
-let KJD=null,kjP=null;const KJV='k3',kjSvg=new Map();
+let KJD=null,kjP=null;const KJV='k4',kjSvg=new Map();
 function kjLoad(){if(KJD)return Promise.resolve(KJD);return kjP||(kjP=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('kanji'));if(v&&v.v===KJV)d=v.d}catch(e){}
   if(!d){const r=await fetch('dict/kanji.json');if(!r.ok)throw new Error('kanji '+r.status);d=(await r.json()).k;dIdb('readwrite',o=>o.put({v:KJV,d},'kanji')).catch(()=>{})}
   KJD=d;return d})().catch(e=>{kjP=null;throw e}))}
