@@ -428,8 +428,11 @@ function sDkDraw(){const el=$('wlLists');if(!el)return;const ds=sDecks(),f=v=>v.
     :'<p class="mute small">No decks yet. Your decks show up here as you add cards: each word list is a deck, and so are words you mine, words from Jiten and words you add yourself.</p>';
   if(YC.dk&&!ds.some(d=>d.k===YC.dk))YC.dk=''}
 function sDkSet(o){st.srs=Object.assign({},st.srs,o);save();srsDraw();srsBadge()}
+// Settings > Study > Reviews and Cards show the saved values. Settings fills them each time it opens (openSettings), from
+// any tab, and the SRS page fills them when it draws, so they never show blank because the SRS page hasn't drawn yet.
+function srsSetFill(){const pr=sPref();$('srsNw').value=pr.nw;$('srsMx').value=pr.mx||0;$('srsLc').value=pr.lc||0;$('srsRet').value=Math.round(pr.ret*100);$('srsNo').value=pr.no||'after';sFitShow();$('srsLook').checked=dOn();['kf','an','tb','kp','au'].forEach(k=>{const e=$('srsO-'+k);if(e)e.checked=!!pr[k]})}
 function srsDraw(){const p=$('p-words');if(!p||p.hidden)return;const k=srsCounts(),pr=sPref();
-  {const n=k.rev+k.lrnDue+k.nw,g=$('srsGo');g.textContent=n?`Review ${n} · about ${sMinutes(n)}`:'No reviews due right now.';g.classList.toggle('prim',!!n);g.classList.toggle('off',!n);g.disabled=!n;$('srsHelp').hidden=k.total>0}$('srsNw').value=pr.nw;$('srsMx').value=pr.mx||0;$('srsLc').value=pr.lc||0;$('srsRet').value=Math.round(pr.ret*100);$('srsNo').value=pr.no||'after';sFitShow();$('srsLook').checked=dOn();['kf','an','tb','kp','au'].forEach(k=>{const e=$('srsO-'+k);if(e)e.checked=!!pr[k]});
+  {const n=k.rev+k.lrnDue+k.nw,g=$('srsGo');g.textContent=n?`Review ${n} · about ${sMinutes(n)}`:'No reviews due right now.';g.classList.toggle('prim',!!n);g.classList.toggle('off',!n);g.disabled=!n;$('srsHelp').hidden=k.total>0}srsSetFill();
   $('srsToday').textContent=(k.nw?`${k.nw} new card${k.nw===1?'':'s'} left today.`:k.nwAll?(k.nwOpen.length?'No new cards left today.':'No new cards can come up right now. Their decks may be off.'):'')+((()=>{const cu=sCatchUp(k);return cu?' '+cu:k.revAll>k.rev?` ${k.revAll-k.rev} due review${k.revAll-k.rev===1?' is':'s are'} over today's limit and will wait until tomorrow.`:''})());
   ycDraw(true);try{wlDraw()}catch(e){}}
 function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Word','Reading','Meaning','Sentence','Source','Notes'],...sLive().map(c=>[c.w,c.r,c.m,c.s,c.src,c.n])];
