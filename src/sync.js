@@ -50,14 +50,47 @@ async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
     await api(`https://www.googleapis.com/drive/v3/files/${id}`,{method:'PATCH',body:JSON.stringify({appProperties:{tsumiageApp:'1'}})})}
   ls.set(K.sid,id);sheetChecked=true;return id}
 
-const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rcp','srs','ui'];
+const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rcp','srs','ui','mine'];
+// Things other parts of the app keep in this browser's storage (places, checkmarks, reader and menu settings), synced on the sheet's
+// Profile tab as dev:<name> rows. Objects merge entry by entry, so a place saved on the phone and a checkmark made on the tablet both survive.
+// keep: fields that stay on each device (Game text's port belongs to that computer's text hooker, and its lines to that session).
+// Kept on each device on purpose: chime and animation (Grammar), the subtitle bar's spot (screen size), sign-in, keys for other
+// sites (WaniKani, Jiten), caches, and which tab was open.
+const DEV={done:{k:'-done'},tdk:{k:'-tdk'},eps:{k:'-eps'},scene:{k:'-scene'},rdr:{k:'-rdr'},mgr:{k:'-mgr'},rth:{k:'-rth'},shadow:{k:'-shadow'},
+  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'}};
+const DEVN=Object.keys(DEV),PK=[...PROF,...DEVN.map(n=>'dev:'+n)],DEVK=new Map(DEVN.map(n=>[STORE+DEV[n].k,n]));
+const devIsObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+function devGet(n){let raw=null;try{raw=localStorage.getItem(STORE+DEV[n].k)}catch(e){}if(raw==null)return null;let v=raw;
+  if(/^[{\[]/.test(raw))try{v=JSON.parse(raw)}catch(e){}
+  if(devIsObj(v)&&DEV[n].keep){v=Object.assign({},v);DEV[n].keep.forEach(f=>delete v[f])}return v}
+// A value too big for one sheet cell (50,000 characters) stays on this device rather than stop the whole sync.
+const devStr=n=>{const j=JSON.stringify(devGet(n));return j.length>45000?'"__big"':j};
+let devQuiet=false,devT=null;
+function devSet(n,v){let raw=null;if(devIsObj(v)){const keep=DEV[n].keep;if(keep){const cur=devGet0(n);keep.forEach(f=>{if(cur&&cur[f]!==undefined)v[f]=cur[f]})}raw=JSON.stringify(v)}
+  else if(v!=null)raw=typeof v==='string'?v:JSON.stringify(v);
+  devQuiet=true;try{raw==null?localStorage.removeItem(STORE+DEV[n].k):localStorage.setItem(STORE+DEV[n].k,raw)}catch(e){}devQuiet=false}
+function devGet0(n){try{const r=localStorage.getItem(STORE+DEV[n].k);return r&&/^{/.test(r)?JSON.parse(r):null}catch(e){return null}}
+// Three-way merge of one dev value: objects entry by entry, anything else as a whole. A row the sheet doesn't have yet counts as empty,
+// so the first sync after the update adds what each device has instead of clearing it.
+function devMerge(L,B,R){const P=x=>{try{return x===undefined?undefined:JSON.parse(x)}catch(e){return null}};let l=P(L),b=P(B),r=P(R);
+  if(R===undefined||r==='__big')return l;if(l==='__big')return undefined;if(b===undefined)b=devIsObj(l)||devIsObj(r)?{}:null;
+  if(devIsObj(l)||devIsObj(r)){l=devIsObj(l)?l:{};b=devIsObj(b)?b:{};r=devIsObj(r)?r:{};const J=x=>JSON.stringify(x===undefined?null:x),o={};
+    for(const k of new Set([...Object.keys(l),...Object.keys(b),...Object.keys(r)])){const v=J(l[k])!==J(b[k])?l[k]:r[k];if(v!==undefined)o[k]=v}return o}
+  return JSON.stringify(l)!==JSON.stringify(b)?l:r}
+// Settings read once when the app opens are picked up again after a sync brings in a change.
+function devApplied(ns){try{if(ns.includes('lib')&&typeof libMode!=='undefined'){const o=devGet('lib')||{};libMode=o.m==='fin'?'fin':'now';libGroup=o.g!==false}}catch(e){}
+  try{if(ns.includes('aty')&&typeof atyPick!=='undefined')atyPick=devGet('aty')||'all'}catch(e){}
+  try{if(ns.includes('tour')||ns.includes('touroffer'))tourOfferDraw()}catch(e){}try{if(ns.includes('wkc'))wkShow()}catch(e){}}
+// A change to any of them starts a sync, the same as a change to the log.
+for(const fn of ['setItem','removeItem']){const o=Storage.prototype[fn];Storage.prototype[fn]=function(k,...a){const r=o.call(this,k,...a);
+  if(!devQuiet&&DEVK.has(k)&&window.__syncReady&&this===window.localStorage){clearTimeout(devT);devT=setTimeout(()=>{try{afterSave()}catch(e){}},1500)}return r}}
 function proj(s){const days={};s.days.forEach(r=>{if(r[1]||r[2]||r[3])days[r[0]]=[+r[1]||0,+r[2]||0,+r[3]||0]});
-  const prof={};PROF.forEach(k=>prof[k]=JSON.stringify(s[k]===undefined?null:s[k]));
+  const prof={};PROF.forEach(k=>prof[k]=JSON.stringify(s[k]===undefined?null:s[k]));DEVN.forEach(n=>prof['dev:'+n]=devStr(n));
   return{days,lib:JSON.stringify({bc:s.bc||[],fin:s.finished||[]}),prof,rs:JSON.stringify(rsNorm(s.rs)),ss:JSON.stringify(ssNorm(s.ss))}}
 // Reading sessions from the book and manga readers (reading speed), one row each on the sheet's Reading tab.
 const rsNorm=a=>(a||[]).map(r=>[String(r[0]),String(r[1]||''),String(r[2]||''),r[3]==='m'?'m':'b',+r[4]||0,+r[5]||0,+r[6]||0,+r[7]||0]).sort((x,y)=>x[1]<y[1]?-1:x[1]>y[1]?1:x[0]<y[0]?-1:x[0]>y[0]?1:0);
-const baseProj=()=>{try{const b=JSON.parse(ls.get(K.base));if(b){if(b.rs==null)b.rs='[]';if(b.ss==null)b.ss='[]';return b}}catch(e){}return Object.assign(proj(blank()),{days:{},lib:JSON.stringify({bc:[],fin:[]}),rs:'[]',ss:'[]'})};
-function localChanged(){const L=proj(st),B=baseProj();if(JSON.stringify(L.days)!==JSON.stringify(B.days))return true;if(L.lib!==B.lib||L.rs!==B.rs||L.ss!==B.ss)return true;return PROF.some(k=>L.prof[k]!==B.prof[k])}
+const baseProj=()=>{try{const b=JSON.parse(ls.get(K.base));if(b){if(b.rs==null)b.rs='[]';if(b.ss==null)b.ss='[]';return b}}catch(e){}const o=Object.assign(proj(blank()),{days:{},lib:JSON.stringify({bc:[],fin:[]}),rs:'[]',ss:'[]'});DEVN.forEach(n=>delete o.prof['dev:'+n]);return o};
+function localChanged(){const L=proj(st),B=baseProj();if(JSON.stringify(L.days)!==JSON.stringify(B.days))return true;if(L.lib!==B.lib||L.rs!==B.rs||L.ss!==B.ss)return true;return PK.some(k=>L.prof[k]!==(B.prof[k]===undefined&&k.startsWith('dev:')?'null':B.prof[k]))}
 
 async function pull(id){const r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Days!A2:D&ranges=Library!A2:M&ranges=Profile!A1:B&ranges=Reading!A2:H${ssTabOk(id)?'&ranges=Sessions!A2:J':''}&valueRenderOption=UNFORMATTED_VALUE`);
   const [d,l,p,rd0,ss0]=r.valueRanges.map(v=>v.values||[]);
@@ -68,7 +101,7 @@ async function pull(id){const r=await api(`${SHEETS}/${id}/values:batchGet?range
   const bc=[],fin=[];l.forEach(x=>{if(!x[0])return;const t=String(x[0]),y=String(x[1]||'Manga');if(x[4])fin.push([x[4]==='Date unknown'?'':dk(x[4]),y,t]);const m={};if(+x[7])m.lv=+x[7];if(+x[8])m.p=+x[8];if(x[9])m.s=String(x[9]);if(x[10]==='-')m.nc=1;else if(x[10])m.c=String(x[10]);if(+x[11])m.min=+x[11];
     if(x[4]){if(Object.keys(m).length)fin[fin.length-1].push(m)}
     else{const b={t,y,v:String(x[2])==='0'?0:(+x[2]||1),r:+x[3]||0};const u=String(x[5]||'');if(/^(vols|pages|eps|vids|ch|none)$/.test(u))b.u=u;if(x[6]==='hold'||x[6]==='drop')b.st=String(x[6]);if(m.lv)b.lv=m.lv;if(m.s)b.s=m.s;if(m.c)b.c=m.c;if(m.min)b.min=m.min;if(x[12]!==''&&x[12]!=null&&!isNaN(+x[12]))b.rt=+x[12];bc.push(b)}});
-  const prof={};p.forEach(x=>{if(PROF.includes(x[0]))prof[x[0]]=String(x[1]??'null')});
+  const prof={};p.forEach(x=>{if(PK.includes(x[0]))prof[x[0]]=String(x[1]??'null')});
   const rs=rsNorm(rd0.filter(x=>x[0]).map(x=>[x[0],dk(x[1]),x[2],x[3]==='Manga'?'m':'b',Math.round((+x[4]||0)*60),x[5],x[6],x[7]]));
   const ss=ss0?ssNorm(ss0.filter(x=>x[0]&&dk(x[1])).map(x=>[x[0],dk(x[1]),+x[7]||0,SS_CAT.indexOf(String(x[3]))<0?1:SS_CAT.indexOf(String(x[3])),+x[4]||0,x[5],x[6],0,+x[8]||0,x[9]])):null;
   return{days,bc,fin,prof,rs,ss,empty:!d.length&&!l.length&&!p.length}}
@@ -83,6 +116,7 @@ function merge(R){const L=proj(st),B=baseProj();
   if(!R.empty){const lb=JSON.parse(L.lib),bb=JSON.parse(B.lib);st.bc=mergeList(lb.bc,bb.bc,R.bc,b=>b.t);st.finished=mergeList(lb.fin,bb.fin,R.fin,f=>f[0]+'|'+f[1]+'|'+f[2])}
   {const P=s=>{try{return JSON.parse(s||'null')||[]}catch(e){return[]}};if(R.prof.drv!==undefined||st.drv)st.drv=mergeList(P(L.prof.drv),P(B.prof.drv),P(R.prof.drv),x=>x.i)}
   PROF.forEach(k=>{if(k!=='pos'&&k!=='drv'&&L.prof[k]===B.prof[k]&&R.prof[k]!==undefined){try{st[k]=JSON.parse(R.prof[k])}catch(e){}}});
+  {const ch=[];DEVN.forEach(n=>{const k='dev:'+n,v=devMerge(L.prof[k],B.prof[k],R.prof[k]);if(v===undefined)return;if(JSON.stringify(v)!==L.prof[k]){devSet(n,v);ch.push(n)}});if(ch.length)devApplied(ch)}
   try{uiPull()}catch(e){}
   let rp={};try{rp=JSON.parse(R.prof.pos||'null')||{}}catch(e){}st.pos=mergePos(st.pos,rp);
   if(R.rs)st.rs=rsNorm(mergeList(JSON.parse(L.rs),JSON.parse(B.rs),R.rs,x=>x[0]));
@@ -102,7 +136,7 @@ function mergePos(a,b){const o=Object.assign({},a||{});for(const [k,v] of Object
 
 async function push(id){const days=st.days.filter(r=>r[1]||r[2]||r[3]).map(r=>[r[0],r[1],r[2],r[3]]);
   const lib=[...st.bc.map(b=>[b.t,b.y,b.v,b.r,'',b.u||'',b.st||'',b.lv||'','',b.s||'',b.c||'',b.min||'',b.rt!=null?b.rt:'']),...st.finished.map(f=>{const m=f[3]||{};return[f[2],f[1],'','',f[0]||'Date unknown','','',m.lv||'',m.p||'',m.s||'',m.c||(m.nc?'-':''),m.min||'','']})];
-  const prof=PROF.map(k=>[k,JSON.stringify(st[k]===undefined?null:st[k])]);
+  const LP=proj(st).prof,prof=PK.map(k=>[k,LP[k]]);
   const rs=rsNorm(st.rs).map(r=>[r[0],r[1],r[2],r[3]==='m'?'Manga':'Book',Math.round(r[4]/60*100)/100,r[5],r[6]||'',r[7]||'',r[4]>=60&&r[5]?Math.round(r[5]/(r[4]/60)):'']);
   const ssOn=ssTabOk(id),sr=ssOn?ssNorm(st.ss).map(x=>[x[0],x[1],x[2]?ssClock(x[2]):'',SS_CAT[x[3]],x[4],x[5],x[6],x[2]||'',x[8]||'',x[9]]):[];
   await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:[
@@ -128,7 +162,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
   try{const id=await ensureSheet();await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);
     if(R){inSync=true;merge(R);quiet=true;refresh();quiet=false;inSync=false;if(window.posPulled)posPulled()}
     const L=proj(st);
-    const same=R&&JSON.stringify(L.days)===JSON.stringify(R.days)&&L.rs===JSON.stringify(R.rs)&&(!R.ss||L.ss===JSON.stringify(R.ss))&&L.lib===JSON.stringify({bc:R.bc,fin:R.fin})&&PROF.every(k=>R.prof[k]===L.prof[k]);
+    const same=R&&JSON.stringify(L.days)===JSON.stringify(R.days)&&L.rs===JSON.stringify(R.rs)&&(!R.ss||L.ss===JSON.stringify(R.ss))&&L.lib===JSON.stringify({bc:R.bc,fin:R.fin})&&PK.every(k=>R.prof[k]===L.prof[k]);
     if(!same)await push(id);
     ls.set(K.base,JSON.stringify(L));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct()}
   catch(e){inSync=false;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}

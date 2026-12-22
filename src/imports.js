@@ -171,7 +171,8 @@ try{$('wkTok').value=localStorage.getItem(STORE+'-wk')||''}catch(e){}
 // After the first update, WaniKani counts refresh by themselves on open (at most every 6 hours). Only the counts the student chose are updated.
 const WKC=STORE+'-wkc',wkcGet=()=>{try{return JSON.parse(localStorage.getItem(WKC))}catch(e){return null}},wkcSet=v=>{try{v?localStorage.setItem(WKC,JSON.stringify(v)):localStorage.removeItem(WKC)}catch(e){}};
 function wkShow(){const c=wkcGet(),e=$('wkAuto');if(!c||!(c.k||c.w)){e.hidden=true;return}e.hidden=false;
-  e.innerHTML=`Your WaniKani ${[c.k&&'kanji',c.w&&'words'].filter(Boolean).join(' and ')} update by themselves when you open the app${c.at?`, last on ${new Date(c.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:''}. <button type="button" class="textbtn" id="wkStop" style="color:var(--pur)">Stop</button>`;
+  let tk='';try{tk=localStorage.getItem(STORE+'-wk')||''}catch(e){}
+  e.innerHTML=`Your WaniKani ${[c.k&&'kanji',c.w&&'words'].filter(Boolean).join(' and ')} update by themselves when you open the app${tk?'':' on the device that has your WaniKani token'}${c.at?`, last on ${new Date(c.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:''}. <button type="button" class="textbtn" id="wkStop" style="color:var(--pur)">Stop</button>`;
   $('wkStop').onclick=()=>{wkcSet(null);wkShow()}}
 async function wkAuto(){const c=wkcGet();let tok='';try{tok=localStorage.getItem(STORE+'-wk')||''}catch(e){}if(!c||!tok||!(c.k||c.w)||(c.at&&Date.now()-c.at<6*3600e3))return;
   try{const q='&srs_stages=5,6,7,8,9&hidden=false',n=async t=>(await wkGet('assignments?subject_types='+t+q,tok)).total_count;
