@@ -204,20 +204,22 @@ function gFsEnd(){if(gV.v==='conj'){gS=null;gV={v:'home'}}else if(gD){const bk=g
 // ---------- Drawing ----------
 const gBody=()=>$('grBody');
 function grDraw(){gFsSync();const p=$('p-grammar');if(!p||p.hidden)return;const v=gV.v;let h='';
-  if(v==='home')h=gHome();else if(v==='conj')h=gConjView();else if(v==='forms')h=gFormsView();else if(v==='lessons')h=gLessonsView();else if(v==='drill')h=gDrillView();else if(v==='genki')h=gkListView();else if(v==='gk')h=gkLessonView(gV.l);else if(v==='gkm')h=gkMockView(gV.l);
+  if(v==='home')h=gHome();else if(v==='conj')h=gConjView();else if(v==='forms')h=gFormsView();else if(v==='lessons')h=gLessonsView();else if(v==='drill')h=gDrillView();else if(v==='genki')h=gkListView();else if(v==='gk')h=gV.l>100?qkLessonView(gV.l):gkLessonView(gV.l);else if(v==='quartet')h=qkListView();else if(v==='gkm')h=gkMockView(gV.l);
   gBody().innerHTML=h;gBody().classList.toggle('grnofuri',!gCf().furi);
   if(v==='drill'&&gD&&gD.k>=0&&gD.k<gD.order.length)gDrFocus();
   if(v==='conj'){const i=$('grIn');if(i&&!gS.done)i.focus({preventScroll:true});else{const b=gBody().querySelector('[data-gc=next]');if(b)b.focus({preventScroll:true})}}}
 const gPid=i=>'g'+i;
+// Drill points keep their book in l: 1-23 are Genki lessons, 101-112 are Quartet lessons 1-12 (Quartet I is 1-6, Quartet II 7-12).
+const gLes=l=>l>100?'Quartet lesson '+(l-100):'Lesson '+l;
 function gNextPoint(){const L=GL();return GDRILLS.findIndex((d,i)=>!L.g[gPid(i)])}
 function gHome(){const c=gCf(),fs=gForms(),np=gNextPoint(),L=GL(),due=gDueKeys().length,done=GDRILLS.filter((d,i)=>L.g[gPid(i)]).length;
   const P=np>=0?GDRILLS[np]:null;
-  return gkHero()+`<section class="card grhero"><h2>Conjugation <span class="jp">活用</span></h2>
+  return gkHero()+qkHero()+`<section class="card grhero"><h2>Conjugation <span class="jp">活用</span></h2>
    <div class="knnext"><div><p class="mute small">Words and forms</p><h3>${c.forms?esc(fs.length+' forms you picked'):'Up to lesson '+c.up}</h3></div><button type="button" class="out" data-gg="conj">Start</button></div>
    <button type="button" class="knmore" data-gg="forms">Change lesson</button></section>
   <section class="card"><h2>Grammar drills <span class="jp">文型</span></h2>
    ${due?`<div class="knnext"><div><p class="mute small">Review</p><h3>${due} sentence${due>1?'s':''} to review</h3></div><button type="button" class="out" data-gg="due">Start</button></div>`:''}
-   ${P?`<div class="knnext"><div><p class="mute small">Next · Lesson ${P.l}</p><h3>${gRuby(P.t)}</h3></div><button type="button" class="out" data-gp="${np}">Start</button></div>`
+   ${P?`<div class="knnext"><div><p class="mute small">Next · ${gLes(P.l)}</p><h3>${gRuby(P.t)}</h3></div><button type="button" class="out" data-gp="${np}">Start</button></div>`
       :`<p class="small">You've done all ${GDRILLS.length}. Pick any to review.</p>`}
    <p class="mute small">${done} of ${GDRILLS.length} done</p>
    <button type="button" class="knmore" data-gg="lessons">All lessons</button></section>
@@ -249,7 +251,7 @@ function gFormsView(){const c=gCf(),on=new Set(gForms());
    <p class="mute small">${gPool().length} word and form pairs to practice.</p></section>`}
 function gLessonsView(){const L=GL();const by={};GDRILLS.forEach((d,i)=>{(by[d.l]=by[d.l]||[]).push(i)});
   return`<div class="grtop"><b>Grammar drills</b><button type="button" data-gg="home">Back</button></div>
-  ${Object.keys(by).map(l=>`<section class="card grles"><h3 class="grh">Lesson ${l}${+l>=13?' <span class="mute small">Genki II</span>':''}</h3>
+  ${Object.keys(by).map(l=>`<section class="card grles"><h3 class="grh">${gLes(+l)}${+l>=107?' <span class="mute small">Quartet II</span>':+l>100?' <span class="mute small">Quartet I</span>':+l>=13?' <span class="mute small">Genki II</span>':''}</h3>
    ${by[l].map(i=>{const g=L.g[gPid(i)];return`<button type="button" class="grpt" data-gp="${i}"><span>${gRuby(GDRILLS[i].t)}</span><em>${g?'✓':''}</em></button>`}).join('')}</section>`).join('')}`}
 // One drill set: the note, then each item, then a short summary. Missed items come back at the end.
 // Two ways through a set, picked on its first screen and remembered: type the missing part (Show choices gives the three
@@ -266,12 +268,13 @@ function gParts(s0,a){const ps=[];s0.split('/').forEach(c=>{const b=c.indexOf('�
 function gItems(i){const P=GDRILLS[i];return P.q.trim().split('\n').map((x,qi)=>{const[s0,a,w,e]=x.split('|');return{s:s0.replace(/\//g,''),a,w:w.split('/').map(y=>y.trim()),e,parts:gParts(s0,a),n:P.n,pi:i,qi}})}
 function gStartPoint(i,mode){gDrGo(i,GDRILLS[i],gItems(i),mode)}
 // Mixed sets. les: every sentence from one Genki lesson, shuffled, so the grammar point doesn't give the answer away.
-// rev: extra credit from lesson 2 on, 10 sentences from lessons 1 to l, spread across the lessons.
-function gStartMix(kind,l,mode){const ix=GDRILLS.map((d,i)=>(kind==='les'?d.l===l:d.l<=l)?i:-1).filter(i=>i>=0);let items,P;
-  if(kind==='les'){items=ix.flatMap(gItems);P={l,t:`Lesson ${l} grammar, mixed`,n:`All ${items.length} sentences from this lesson in one set, in any order: ${ix.map(i=>GDRILLS[i].t).join(', ')}.`}}
+// rev: extra credit from lesson 2 on, 10 sentences from lessons 1 to l, spread across the lessons. Quartet's extra credit
+// stays inside Quartet (lessons 1 to l there).
+function gStartMix(kind,l,mode){const ix=GDRILLS.map((d,i)=>(kind==='les'?d.l===l:l>100?d.l>100&&d.l<=l:d.l<=l)?i:-1).filter(i=>i>=0);let items,P;
+  if(kind==='les'){items=ix.flatMap(gItems);P={l,t:`${gLes(l)} grammar, mixed`,n:`All ${items.length} sentences from this lesson in one set, in any order: ${ix.map(i=>GDRILLS[i].t).join(', ')}.`}}
   else{const by={};ix.forEach(i=>{const L=GDRILLS[i].l;(by[L]=by[L]||[]).push(...gItems(i))});const ls=Object.values(by).map(a=>a.sort(()=>Math.random()-.5));items=[];
     for(let r=0;items.length<10&&ls.some(a=>a.length);r++)ls.sort(()=>Math.random()-.5).forEach(a=>{if(items.length<10&&a.length)items.push(a.pop())});
-    P={l,t:`Extra credit: lessons 1 to ${l}`,n:`10 sentences mixed from every lesson so far. It's extra, so it doesn't count toward the lesson.`}}
+    P={l,t:`Extra credit: ${l>100?'Quartet ':''}lessons 1 to ${l>100?l-100:l}`,n:`10 sentences mixed from every lesson so far. It's extra, so it doesn't count toward the lesson.`}}
   gDrGo(-1,P,items,mode);gD.mix=kind;gD.ml=l}
 // Sentences to review: a sentence missed the first time, in any set, comes back on the Grammar page the next day.
 // Right then, it comes back 3 days later, then 7 days later; right that time, it's done. Missed again, it starts over.
@@ -287,10 +290,10 @@ function gSpace(it,ok){const L=GL(),k=it.pi+'.'+it.qi,e=L.sr[k],t=gDay();
 function gDrGo(i,P,items,mode){
   gD={i,P,items,mode:mode||(GL().dm==='build'?'build':'type'),order:items.map((x,j)=>j).sort(()=>Math.random()-.5),k:-1,first:0,miss:new Set(),pick:null,ch:null,t:Date.now()};gV={v:'drill'};grDraw();scrollTo(0,0)}
 function gDrillView(){const D=gD,P=D.P;
-  if(D.k<0)return`<div class="grtop"><span class="mute small">${P.l?'Lesson '+P.l:'Review'}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>
+  if(D.k<0)return`<div class="grtop"><span class="mute small">${P.l?gLes(P.l):'Review'}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>
    <section class="card"><h2 class="grpth tslook">${gRuby(P.t)}</h2><p class="tslook">${gRuby(P.n)}</p><div class="grmode">${[['type','Type the missing part'],['build','Build the sentence']].map(([m,t])=>`<button type="button" class="${D.mode===m?'prim':''} knwide" data-gd="go" data-gm="${m}">${t}</button>`).join('')}</div>
    <p class="mute small kncenter">${D.items.length} sentences</p></section>`;
-  if(D.k>=D.order.length){const n=D.items.length;return`<div class="grtop"><span class="mute small">${P.l?'Lesson '+P.l:'Review'}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>
+  if(D.k>=D.order.length){const n=D.items.length;return`<div class="grtop"><span class="mute small">${P.l?gLes(P.l):'Review'}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>
    <section class="card kncenter"><h2>Done</h2><p>${D.first} of ${n} right the first time.</p>
    <div class="knbtns"><button type="button" class="prim" data-gd="next">${D.mix==='due'?'Done':D.mix?'Back to lesson':(D.back?gkNextIn(D):gNextPoint())>=0?'Next point':D.back?'Back to lesson':'Done'}</button>${D.mix==='due'?'':'<button type="button" data-gd="again">Again</button>'}</div></section>`}
   const it=D.items[D.order[D.k]];if(D.mode==='build')return gBuildView(D,P,it);if(!D.ch)D.ch=[it.a,...it.w].sort(()=>Math.random()-.5);
