@@ -1539,7 +1539,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 282</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 283</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4348,11 +4348,11 @@ async function srsJiten(j,say){await SR.ready;const cards=Array.isArray(j.cards)
       // change before v221 recomputed Jiten's dates), and keep what was set here, like Acquired or Suspended.
       if(q.last&&q.last===c.q.last&&q.st===c.q.st&&(q.due!==c.q.due||q.S!==c.q.S)){c.q=Object.assign({},c.q,{due:q.due,ivl:q.ivl,S:q.S,D:q.D,Sf:q.Sf,v:q.v});c.u=now;res.back=(res.back||0)+1;return true}
       res.same++;return false}c.q=q;c.sus=sus;c.u=now;return true};
-  // Each review done in Jiten goes into the card's history, marked jt and never sent to the Reviews tab. Ids come from the card,
+  // Each review done in Jiten goes into the card's history, marked jt, and syncs on the Reviews tab like any other review. Ids come from the card,
   // the time and the answer, so the same backup brought in twice adds nothing twice.
   const revs=[],rid=new Set(),logs=(c,x)=>{for(const l of (Array.isArray(x.l)?x.l:[])){const t=sJt(l.dt),g=+l.r;if(!t||!(g>=1&&g<=4))continue;
     let id='j'+c.id+'.'+t+'.'+g;while(rid.has(id))id+='+';rid.add(id);const st=l.s==null?-1:+l.s;
-    revs.push({id,c:c.id,w:c.w,t,g,st:st>=0&&st<=3?st:-1,d:Math.min(120,Math.round((+l.d||0)/1000)),jt:1,sent:1})}};
+    revs.push({id,c:c.id,w:c.w,t,g,st:st>=0&&st<=3?st:-1,d:Math.min(120,Math.round((+l.d||0)/1000)),jt:1,sent:0})}};
   for(const x of cards||[]){if(!x)continue;if(+x.s===4)res.black++;let w=typeof x.t==='string'?x.t.trim():'',r=typeof x.k==='string'?x.k.trim():'';
     if(!w){const e=ids.get(+x.w),f=e&&dJitenForm(e,+x.r||0);if(!f){res.noText++;continue}w=f.w;r=f.r;res.byId++}let c=srsFind(w,r);
     if(c){if(take(c,x)){put.push(c);res.upd++}}
@@ -4374,7 +4374,7 @@ async function srsJiten(j,say){await SR.ready;const cards=Array.isArray(j.cards)
   for(const x of (Array.isArray(j.kanjiNotes)?j.kanjiNotes:[])){if(!x||!x.c)continue;const c=sFindK(x.c);if(!c||c.n)continue;c.n=[x.k,x.m].filter(Boolean).join(' · ');if(!c.n)continue;c.u=now;if(!put.includes(c))put.push(c);res.notes++}
   await sPutCards(put);
   const nr=revs.filter(r=>!SR.revs.has(r.id));res.logs=nr.length;res.logsAll=revs.length;
-  if(revs.length){if(say)say(`Adding ${revs.length.toLocaleString()} Jiten reviews to your card histories…`);revs.forEach(r=>SR.revs.set(r.id,r));
+  if(revs.length){if(say)say(`Adding ${revs.length.toLocaleString()} Jiten reviews to your card histories…`);revs.forEach(r=>{const o=SR.revs.get(r.id);if(o)r.sent=o.sent;SR.revs.set(r.id,r)});
     for(let i=0;i<revs.length;i+=5000)await sPutRevs(revs.slice(i,i+5000))}
   srsChanged();
   // Jiten's backup doesn't say what target recall it used, but its due dates do: the recall each review card is scheduled for,
@@ -4472,7 +4472,7 @@ setInterval(()=>{try{srsBadge()}catch(e){}},60e3);
 
 // Sync: the sheet's Words tab holds one row per card (the newer edit of each card wins), and the Reviews tab is an append-only log.
 const SWH=['ID','Word','Reading','Meaning','Sentence','Word in sentence','Source','Notes','Added','State','Due','Stability','Difficulty','Reviews','Lapses','Last review','Step','First studied','Suspended','Deleted','Updated','JMdict','Type','Parts','Anchor','Fast stability','List','Tags and bury'],
-  SRH=['ID','Card','Word','Time','Grade','State before','Seconds','Undone'],SSTN=['new','learning','review','relearning'];
+  SRH=['ID','Card','Word','Time','Grade','State before','Seconds','Undone','From'],SSTN=['new','learning','review','relearning'];
 const sIso=ms=>ms?new Date(ms).toISOString():'',sMs=v=>{if(!v)return 0;if(typeof v==='number')return v;const t=Date.parse(v);return isNaN(t)?0:t};
 const sRow=c=>[c.id,c.w,c.r,c.m,c.s,c.f||'',c.src||'',c.n||'',sIso(c.a),SSTN[c.q.st]||'new',sIso(c.q.due),c.q.S?Math.round(c.q.S*1000)/1000:'',c.q.D?Math.round(c.q.D*1000)/1000:'',c.q.reps||0,c.q.lap||0,sIso(c.q.last),c.q.step||0,sIso(c.q.first),c.sus||'',c.x?1:'',c.u,c.seq||'',c.t==='k'?'kanji':'word',c.p||'',c.an||'',c.q.Sf?Math.round(c.q.Sf*1000)/1000:'',c.wl||'',(ycTags(c).length||c.bur)?JSON.stringify({i:c.id,g:ycTags(c),b:c.bur||0}):''];
 function sUnrow(x){const st0=SSTN.indexOf(String(x[9]||'new'));const c={id:String(x[0]),w:String(x[1]||''),r:String(x[2]||''),m:String(x[3]||''),s:String(x[4]||''),f:String(x[5]||''),src:String(x[6]||''),n:String(x[7]||''),a:sMs(x[8]),
@@ -4481,14 +4481,21 @@ function sUnrow(x){const st0=SSTN.indexOf(String(x[9]||'new'));const c={id:Strin
   try{const o=x[27]?JSON.parse(x[27]):null;if(o&&o.i===c.id){if(Array.isArray(o.g)&&o.g.length)c.g=o.g.map(String);if(+o.b)c.bur=+o.b}}catch(e){}
   if(c.q.st===2&&c.q.last&&c.q.due)c.q.ivl=Math.max(1,Math.round((sMid(c.q.due)-sMid(c.q.last))/SDAY));return c}
 const SK2={tab:STORE+'-srstab',rows:STORE+'-srsrows-'};
-async function srsTabs(id){if(ls.get(SK2.tab)===id)return;const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`),have=((r&&r.sheets)||[]).map(s=>s.properties&&s.properties.title);
+async function srsTabs(id){if(ls.get(SK2.tab)===id+'|9')return;const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`),have=((r&&r.sheets)||[]).map(s=>s.properties&&s.properties.title);
   const add=['Words','Reviews'].filter(t=>!have.includes(t));
   if(add.length){await api(`${SHEETS}/${id}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:add.map(t=>({addSheet:{properties:{title:t,gridProperties:{frozenRowCount:1}}}}))})});
     await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:add.map(t=>({range:t+'!A1',values:[t==='Words'?SWH:SRH]}))})});ls.del(SK2.rows+id)}
-  ls.set(SK2.tab,id)}
+  // Older Reviews tabs have 8 columns; the 9th (From) marks reviews brought in from Jiten.
+  if(!add.includes('Reviews'))await api(`${SHEETS}/${id}/values/Reviews!I1?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[['From']]})});
+  ls.set(SK2.tab,id+'|9')}
+// Before v283, reviews brought in from Jiten stayed on the device that imported them. The first sync after that sends them,
+// after reading the whole Reviews tab once, so a review another device already sent isn't sent twice.
+const SJT=STORE+'-jtsync';
 async function srsSync(id){await SR.ready;
+  const jtMove=ls.get(SJT)!==id;
+  if(jtMove){const fix=[];for(const r of SR.revs.values())if(r.jt&&r.sent){r.sent=0;fix.push(r)}for(let i=0;i<fix.length;i+=5000)await sPutRevs(fix.slice(i,i+5000));ls.del(SK2.rows+id)}
   const from=+ls.get(SK2.rows+id)||0;
-  const r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Words!A2:AB&ranges=Reviews!A${from+2}:H&valueRenderOption=UNFORMATTED_VALUE`);
+  const r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Words!A2:AB&ranges=Reviews!A${from+2}:I&valueRenderOption=UNFORMATTED_VALUE`);
   const [wv,rv]=r.valueRanges.map(v=>v.values||[]);
   // Cards: the newer edit wins, card by card.
   const remote=new Map();wv.forEach(x=>{if(x[0])remote.set(String(x[0]),sUnrow(x))});const got=[];
@@ -4500,12 +4507,14 @@ async function srsSync(id){await SR.ready;
     await api(`${SHEETS}/${id}/values:batchClear`,{method:'POST',body:JSON.stringify({ranges:[`Words!A${rows.length+2}:AB`]})})}
   // Reviews: read the rows added since last time, then add this device's new ones at the end.
   const newR=[];rv.forEach(x=>{if(!x[0])return;const k=String(x[0]),l=SR.revs.get(k);if(l){if(+x[7]){if(!l.undone||!l.sent){l.undone=1;l.sent=1;newR.push(l)}}else if(!l.sent&&!l.undone){l.sent=1;newR.push(l)}return}
-    const o={id:k,c:String(x[1]||''),w:String(x[2]||''),t:sMs(x[3]),g:+x[4]||0,st:SSTN.indexOf(String(x[5])),d:+x[6]||0,undone:+x[7]?1:0,sent:1};if(o.st<0)o.st=0;SR.revs.set(k,o);newR.push(o)});
+    const o={id:k,c:String(x[1]||''),w:String(x[2]||''),t:sMs(x[3]),g:+x[4]||0,st:SSTN.indexOf(String(x[5])),d:+x[6]||0,undone:+x[7]?1:0,sent:1};if(x[8]==='Jiten')o.jt=1;if(o.st<0&&!(o.jt&&(x[5]===''||x[5]==null)))o.st=0;SR.revs.set(k,o);newR.push(o)});
   ls.set(SK2.rows+id,String(from+rv.length));
   const out=[...SR.revs.values()].filter(x=>!x.sent).sort((a,b)=>a.t-b.t);
-  if(out.length){await api(`${SHEETS}/${id}/values/Reviews!A1:H:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:out.map(x=>[x.id,x.c,x.w,sIso(x.t),x.g,SSTN[x.st]||'new',x.d||0,x.undone?1:''])})});
-    out.forEach(x=>{x.sent=1;newR.push(x)})}
-  if(newR.length)await sPutRevs(newR);if(got.length||newR.length)srsChanged()}
+  // Sent 5,000 at a time, so a big Jiten history goes in pieces and a piece that went stays marked as sent.
+  for(let i=0;i<out.length;i+=5000){const part=out.slice(i,i+5000);
+    await api(`${SHEETS}/${id}/values/Reviews!A1:I:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(x=>[x.id,x.c,x.w,sIso(x.t),x.g,x.st>=0?SSTN[x.st]||'new':'',x.d||0,x.undone?1:'',x.jt?'Jiten':''])})});
+    part.forEach(x=>{x.sent=1});await sPutRevs(part);newR.push(...part)}
+  if(newR.length)await sPutRevs(newR);if(jtMove)ls.set(SJT,id);if(got.length||newR.length){sPaceC=null;srsChanged()}}
 // ---------- Your cards: the card browser (v225) ----------
 // Opens on the cards in your reviews, soonest due first. Filters (states, type, deck, when added, tags) and Anki-style search
 // terms narrow the list; it loads 100 more rows as you scroll. Tap a card for its info, or select cards and act on them together.
