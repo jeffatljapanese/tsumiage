@@ -717,5 +717,306 @@ const GDRILLS=[
 足[あし]が/痛[いた]くて、/歩[ある]けない＿/だ。|ほど|ばかり / しか|My feet hurt so much I can't walk.
 今日[きょう]は/息[いき]が/白[しろ]くなる＿/寒[さむ]い。|ほど|ばかり / しか|It's cold enough today that you can see your breath.
 おなかが/痛[いた]くなる＿/面白[おもしろ]い/映画[えいが]だった。|ほど|ばかり / しか|The movie was so funny my stomach hurt.
-あの/店[みせ]は/一時間[いちじかん]/待[ま]つ＿/人気[にんき]が/ある。|ほど|ばかり / しか|That shop is so popular people wait an hour.`}
+あの/店[みせ]は/一時間[いちじかん]/待[ま]つ＿/人気[にんき]が/ある。|ほど|ばかり / しか|That shop is so popular people wait an hour.`},
+// ---------- Quartet II (l 107-112 = Quartet lessons 7-12). Our own sentences, words at JLPT N2 or easier. ----------
+{l:107,t:'つつある (be in the process of)',n:`つつある follows a verb's masu-stem and says a change is under way right now, slowly and steadily. It is written or formal in tone: 景気[けいき]は回復[かいふく]しつつある.`,q:`
+町[まち]の/人口[じんこう]は/毎年[まいとし]/減[へ]り＿。|つつある|つつする / ながらある|The town's population is shrinking year by year.
+新[あたら]しい/働[はたら]き方[かた]が/社会[しゃかい]に/広[ひろ]がり＿。|つつある|つつなる / ながらいる|A new way of working is spreading through society.
+祖母[そぼ]の/病気[びょうき]は/回復[かいふく]し＿/ようだ。|つつある|つつ / ながら|My grandmother seems to be recovering from her illness.
+経済[けいざい]は/少[すこ]しずつ/良[よ]くなり＿/ます。|つつあり|つつい / ながらあり|The economy is gradually getting better.
+駅[えき]の近[ちか]くの/古[ふる]い/商店街[しょうてんがい]が/消[き]え＿。|つつある|つつなる / ないつつ|The old shopping street near the station is disappearing.`},
+{l:107,t:'際[さい]に (when, on the occasion of)',n:`際[さい]に is a formal "when", common in notices, announcements and polite requests. It follows a verb in dictionary or た form, or a noun plus の: ご利用[りよう]の際[さい]に. 際[さい]は and 際[さい]には are also common, with the same meaning.`,q:`
+部屋[へや]を/出[で]る＿/電気[でんき]を/消[け]して/ください。|際[さい]に|間[あいだ]で / 中[なか]に|Please turn off the lights when you leave the room.
+申[もう]し込[こ]みの＿、/写真[しゃしん]を/一枚[いちまい]/お持[も]ちください。|際[さい]に|際[さい]で / 際[さい]を|Please bring one photo when you apply.
+日本[にほん]に/いらっしゃった＿、/ぜひ/ご連絡[れんらく]ください。|際[さい]に|際[さい]を / 間[あいだ]を|When you come to Japan, please be sure to get in touch.
+会議室[かいぎしつ]を/使[つか]う＿/受付[うけつけ]で/名前[なまえ]を/書[か]いてください。|際[さい]に|際[さい]の / 際[さい]が|When using the meeting room, please write your name at the front desk.
+引[ひ]っ越[こ]しの＿、/古[ふる]い/本[ほん]を/全部[ぜんぶ]/売[う]りました。|際[さい]に|際[さい]で / 際[さい]を|When I moved, I sold all my old books.`},
+{l:107,t:'てしょうがない (can\'t help feeling, extremely)',n:`てしょうがない says a feeling or physical state is so strong you can't control it. It follows the て form: い-adjectives take くて, な-adjectives take で, verbs take て: 眠[ねむ]くてしょうがない.`,q:`
+昨日[きのう]から/歯[は]が/痛[いた]くて＿。|しょうがない|しかない / たまる|My tooth has been killing me since yesterday.
+来週[らいしゅう]の/旅行[りょこう]が/楽[たの]しみで＿。|しょうがない|ほかない / しょうがある|I'm so excited about next week's trip I can hardly stand it.
+試験[しけん]の/結果[けっか]が/気[き]になって＿。|しょうがない|しかない / しょうがある|I can't stop worrying about my exam results.
+一人[ひとり]で/留守番[るすばん]してた/犬[いぬ]は/寂[さび]し＿/みたい。|くてしょうがなかった|くしょうがなかった / いてしょうがなかった|The dog that stayed home alone seems to have been really lonely.
+今朝[けさ]から/なぜか/眠[ねむ]＿。|くてしょうがない|いでしょうがない / くしょうがない|For some reason I've been so sleepy since this morning.`},
+{l:107,t:'こそ (emphasis: this very, precisely)',n:`こそ puts strong weight on the word before it: this one and no other, or precisely this. It often follows a noun, or からこそ for "precisely because": 今度[こんど]こそ勝[か]つ.`,q:`
+今年[ことし]＿/マラソンを/最後[さいご]まで/走[はし]りたい。|こそ|しか / ほど|This year, for sure, I want to run the whole marathon.
+忙[いそが]しい/時[とき]＿、/休[やす]みを/取[と]るべきだ。|こそ|しか / を|It's exactly when you're busy that you should take a break.
+失敗[しっぱい]した/から＿、/次[つぎ]は/うまくできると/思[おも]う。|こそ|でも / しか|It's precisely because I failed that I think I'll do well next time.
+「ごめんね」/「いや、/僕[ぼく]の方[ほう]＿/ごめん」|こそ|さえ / まで|"Sorry." "No, I'm the one who should apologize."
+これ＿/私[わたし]が/ずっと/探[さが]していた/本[ほん]だ。|こそ|しか / ほど|This is exactly the book I've been looking for.`},
+{l:107,t:'ばかりだ (keeps getting more and more)',n:`Verb in dictionary form plus ばかりだ says something keeps moving in one direction, usually a bad one, and nothing stops it. It goes with change verbs like 増[ふ]える, 悪[わる]くなる: 不安[ふあん]は大[おお]きくなるばかりだ.`,q:`
+薬[くすり]を/飲[の]んでも/熱[ねつ]は/上[あ]がる＿。|ばかりだ|ばかりする / ばかりない|Even with medicine, my fever just keeps going up.
+円[えん]が/安[やす]くなって、/物[もの]の値段[ねだん]は/高[たか]くなる＿。|ばかりだ|ばかりない / ばかりいる|With the weak yen, prices just keep rising.
+練習[れんしゅう]を/休[やす]んだら、/ピアノは/下手[へた]になる＿/だった。|ばかり|ばかりの / ばかりに|Once I stopped practicing, my piano just kept getting worse.
+二人[ふたり]の/関係[かんけい]は/悪[わる]くなる＿/です。|ばかり|ばかりで / ばかりの|Things between the two of them only keep getting worse.
+宿題[しゅくだい]が/たまる＿で、/全然[ぜんぜん]/終[お]わらない。|ばかり|ばかりを / ばかりが|My homework keeps piling up and I can't finish any of it.`},
+{l:107,t:'ばかり (nothing but, just)',n:`ばかり after a noun means "nothing but" or "all": the speaker often finds it too much. With a verb, てばかりいる means someone does only that one thing: 寝[ね]てばかりいる.`,q:`
+弟[おとうと]は/毎日[まいにち]/ゲーム＿/している。|ばかり|しか / ほど|My little brother does nothing but play games every day.
+うちの/猫[ねこ]は/一日中[いちにちじゅう]/寝[ね]て＿/いる。|ばかり|しか / だけで|Our cat just sleeps all day long.
+文句[もんく]＿/言[い]ってないで、/手伝[てつだ]ってよ。|ばかり|ほど / こそ|Stop complaining all the time and help me out.
+この店[みせ]は/若[わか]い/お客[きゃく]さん＿/だね。|ばかり|しか / こそ|The customers here are all young people, huh.
+甘[あま]い/もの＿/食[た]べてると、/体[からだ]に/悪[わる]いよ。|ばかり|しか / ほど|If you eat nothing but sweets, it's bad for your health.`},
+{l:107,t:'において・における (in, at, in the field of)',n:`において is a formal に or で for a place, time or field. Use において before a verb or a comma, and における directly before a noun: 日本[にほん]における教育[きょういく].`,q:`
+卒業式[そつぎょうしき]は/大[おお]きな会場[かいじょう]＿/行[おこな]われます。|において|における / について|The graduation ceremony will be held in a large hall.
+「日本[にほん]＿/働[はたら]き方[かた]の/変化[へんか]」/という/レポートを/書[か]いた。|における|において / にとって|I wrote a report called "Changes in How People Work in Japan."
+医学[いがく]の/分野[ぶんや]＿、/彼[かれ]は/有名[ゆうめい]な/研究者[けんきゅうしゃ]だ。|において|における / に対[たい]する|In the field of medicine, he is a well-known researcher.
+この/会社[かいしゃ]＿、/彼[かれ]ほど/仕事[しごと]が/できる/人[ひと]は/いない。|において|における / に対[たい]して|In this company, there's nobody who works as well as he does.
+「江戸時代[えどじだい]＿/子[こ]どもの/遊[あそ]び」/について/調[しら]べた。|における|において / にとって|I researched the topic "Children's Games in the Edo Period."`},
+{l:107,t:'むしろ (rather)',n:`むしろ means "if anything, rather": what follows is closer to the truth than what you'd expect or what was just said. It often follows というより or a negative: 嫌[きら]いというより、むしろ苦手[にがて]だ.`,q:`
+今日[きょう]は/暑[あつ]くない。/＿/少[すこ]し/寒[さむ]い/くらいだ。|むしろ|けっして / ちっとも|It isn't hot today. If anything, it's a bit cold.
+彼[かれ]は/怒[おこ]っている/というより、/＿/悲[かな]しんでいる/ようだった。|むしろ|ぜひ / まったく|He seemed sad, rather than angry.
+田舎[いなか]は/不便[ふべん]だと/言[い]われるが、/＿/住[す]みやすいと/思[おも]う。|むしろ|決[けっ]して / ぜひ|People say the countryside is inconvenient, but if anything, I think it's easier to live in.
+失敗[しっぱい]は/悪[わる]い/ことではなく、/＿/大切[たいせつ]な経験[けいけん]だ。|むしろ|少[すこ]しも / ちっとも|Failure isn't a bad thing. If anything, it's a valuable experience.
+都会[とかい]で/車[くるま]を/持[も]つより、/＿/電車[でんしゃ]の方[ほう]が/楽[らく]だ。|むしろ|ぜひ / けっして|In the city, taking the train is actually easier than owning a car.`},
+{l:107,t:'にもかかわらず (despite)',n:`にもかかわらず means "despite" or "even though", with a result you would not expect. It is formal and follows a noun or a plain verb or adjective; な-adjectives and nouns can take である: 雨[あめ]にもかかわらず.`,q:`
+雨[あめ]＿、/試合[しあい]は/予定通[よていどお]り/行[おこな]われた。|にもかかわらず|にとって / について|Despite the rain, the game was held as planned.
+何度[なんど]も/注意[ちゅうい]した＿、/彼[かれ]は/また/遅刻[ちこく]した。|にもかかわらず|からこそ / おかげで|Even though I warned him many times, he was late again.
+平日[へいじつ]で/ある＿、/店[みせ]は/客[きゃく]で/いっぱいだった。|にもかかわらず|にしたがって / によって|Even though it was a weekday, the shop was full of customers.
+熱[ねつ]が/ある＿、/彼女[かのじょ]は/会社[かいしゃ]に/来[き]た。|にもかかわらず|に対[たい]して / において|Despite having a fever, she came to the office.
+高[たか]い/値段[ねだん]＿、/その/商品[しょうひん]は/よく/売[う]れている。|にもかかわらず|によって / として|Despite its high price, that product sells well.`},
+{l:107,t:'と同時[どうじ]に (at the same time as)',n:`と同時[どうじ]に means two things happen at the same moment, or that one thing has two sides at once. It follows a verb in dictionary form, a noun, or an adjective: 卒業[そつぎょう]と同時[どうじ]に.`,q:`
+ドアを/開[あ]ける＿、/犬[いぬ]が/飛[と]び出[だ]してきた。|と同時[どうじ]に|と一緒[いっしょ]で / の同時[どうじ]に|The moment I opened the door, the dog ran out.
+卒業[そつぎょう]＿/東京[とうきょう]で/働[はたら]き始[はじ]めた。|と同時[どうじ]に|で同時[どうじ]に / と同時[どうじ]で|I started working in Tokyo right when I graduated.
+この仕事[しごと]は/楽[たの]しい＿、/責任[せきにん]も/重[おも]い。|と同時[どうじ]に|ので同時[どうじ]に / と同時[どうじ]で|This job is fun, but at the same time it carries a lot of responsibility.
+試合[しあい]に/勝[か]って/うれしい＿、/少[すこ]し/寂[さび]しくもある。|と同時[どうじ]に|の同時[どうじ]に / で同時[どうじ]に|I'm happy we won the match, but at the same time I feel a little sad.
+彼[かれ]は/医者[いしゃ]である＿、/有名[ゆうめい]な/作家[さっか]でもある。|と同時[どうじ]に|の同時[どうじ]に / で同時[どうじ]で|He is a doctor and, at the same time, a well-known writer.`},
+{l:107,t:'ことに (much to my ~)',n:`An emotion word plus ことに opens a sentence by saying how the speaker feels about the fact that follows: 残念[ざんねん]なことに, うれしいことに. It is a bit written in tone.`,q:`
+残念[ざんねん]な＿、/コンサートは/中止[ちゅうし]に/なった。|ことに|ように / ものに|Unfortunately, the concert was canceled.
+うれしい＿、/息子[むすこ]が/大学[だいがく]に/合格[ごうかく]した。|ことに|ことを / ものに|To my delight, my son got into university.
+不思議[ふしぎ]な＿、/誰[だれ]も/その/音[おと]を/聞[き]いていなかった。|ことに|ことを / ことが|Strangely, nobody had heard that sound.
+ありがたい＿、/近所[きんじょ]の/人[ひと]が/荷物[にもつ]を/預[あず]かってくれた。|ことに|ことが / ことか|Thankfully, a neighbor held on to my package for me.
+驚[おどろ]いた＿、/祖父[そふ]が/スマホで/ビデオを/作[つく]っていた。|ことに|ことを / ものを|To my surprise, my grandfather was making videos on his phone.`},
+{l:108,t:'どころか (far from, let alone)',n:`A どころか B says the truth is far from A, and B is the opposite or something more extreme. It follows a noun or a plain verb or adjective: 休[やす]むどころか、もっと忙[いそが]しくなった.`,q:`
+貯金[ちょきん]する＿、/毎月[まいつき]/お金[かね]が/足[た]りない。|どころか|ばかりに / ほどに|Far from saving money, I don't have enough money every month.
+雨[あめ]は/止[や]む＿、/ますます/強[つよ]くなってきた。|どころか|ばかりで / ところで|Far from stopping, the rain got even heavier.
+漢字[かんじ]＿、/ひらがなも/まだ/読[よ]めない。|どころか|こそ / さえ|I can't even read hiragana yet, let alone kanji.
+休[やす]み＿、/昼[ひる]ご飯[はん]を/食[た]べる/時間[じかん]もない。|どころか|ばかりに / までに|Forget a day off, I don't even have time to eat lunch.
+彼[かれ]は/謝[あやま]る＿、/逆[ぎゃく]に/怒[おこ]り出[だ]した。|どころか|ばかりに / ほどに|Far from apologizing, he got angry instead.`},
+{l:108,t:'ならでは (unique to, only X could)',n:`Noun plus ならではの means something only that place, person or thing can offer. It is used as praise: 地元[じもと]ならではの味[あじ].`,q:`
+これは/京都[きょうと]＿の/お菓子[かし]です。|ならでは|ばかり / なりに|This is a sweet you can only get in Kyoto.
+手作[てづく]り＿の/温[あたた]かさが/ある。|ならでは|だけで / ばかりで|It has a warmth only handmade things have.
+子[こ]ども＿の/自由[じゆう]な/発想[はっそう]に/驚[おどろ]いた。|ならでは|ばかり / ほど|I was amazed by the kind of free thinking only a child has.
+北海道[ほっかいどう]＿の/冬[ふゆ]の/楽[たの]しみ方[かた]を/教[おし]えてもらった。|ならでは|しか / ばかり|I was taught ways to enjoy winter that are unique to Hokkaido.
+長[なが]い/経験[けいけん]が/ある/彼[かれ]＿の/アドバイスだった。|ならでは|しか / だけに|It was advice only someone with his years of experience could give.`},
+{l:108,t:'と共[とも]に (together with, along with)',n:`と共[とも]に has two uses: "together with" a person or group, and "as A changes, B changes too". It is more formal than と一緒[いっしょ]に: 時代[じだい]と共[とも]に変[か]わる.`,q:`
+家族[かぞく]＿/新[あたら]しい/年[とし]を/迎[むか]えた。|と共[とも]に|と同時[どうじ]で / に共[とも]に|I welcomed the new year with my family.
+年[とし]を/取[と]る＿、/目[め]が/悪[わる]くなってきた。|と共[とも]に|に共[とも]に / で共[とも]に|As I've gotten older, my eyesight has gotten worse.
+町[まち]の/発展[はってん]＿/人口[じんこう]も/増[ふ]えた。|と共[とも]に|を共[とも]に / の共[とも]に|As the town developed, its population grew too.
+チームの/仲間[なかま]＿/優勝[ゆうしょう]を/目指[めざ]す。|と共[とも]に|が共[とも]に / で共[とも]に|I'm aiming for the championship together with my teammates.
+春[はる]になる＿、/町[まち]に/観光客[かんこうきゃく]が/戻[もど]ってきた。|と共[とも]に|と一緒[いっしょ]で / に共[とも]に|With the arrival of spring, tourists came back to the town.`},
+{l:108,t:'うちに (while, and before you know it)',n:`ているうちに says that while one thing goes on, a change happens, often without the person noticing: 話[はな]しているうちに仲良[なかよ]くなった. The second half is usually a change, not a plan.`,q:`
+本[ほん]を/読[よ]んでいる＿、/いつの間[ま]にか/朝[あさ]になっていた。|うちに|あいだで / ところに|While I was reading, morning came before I knew it.
+何度[なんど]も/聞[き]いている＿、/この/曲[きょく]が/好[す]きになった。|うちに|ばかりに / ままに|After listening to it again and again, I came to like this song.
+話[はな]している＿、/二人[ふたり]が/同[おな]じ/高校[こうこう]の/出身[しゅっしん]だと/わかった。|うちに|うちで / ながらに|As we talked, we found out we went to the same high school.
+日本[にほん]に/住[す]んでいる＿、/箸[はし]の/使[つか]い方[かた]が/上手[じょうず]になった。|うちに|うちを / までに|Living in Japan, I got better at using chopsticks.
+迷[まよ]っている＿、/チケットが/売[う]り切[き]れてしまった。|うちに|うちで / あいだを|While I was making up my mind, the tickets sold out.`},
+{l:108,t:'ないうちに (before)',n:`ないうちに means "before something happens", while it still hasn't. 知[し]らないうちに means "without realizing it", and a time phrase plus 経[た]たないうちに means "before even that much time had passed".`,q:`
+気[き]が/変[か]わら＿/契約[けいやく]してしまおう。|ないうちに|ないあいだで / ないままに|Let's sign the contract before I change my mind.
+知[し]ら＿、/ずいぶん/遠[とお]くまで/歩[ある]いてきていた。|ないうちに|ないまでに / なくうちに|Without realizing it, I had walked a long way.
+一年[いちねん]も/経[た]た＿/彼[かれ]は/会社[かいしゃ]を/辞[や]めた。|ないうちに|ないまでも / なくうちに|He quit the company before even a year had passed.
+先生[せんせい]に/見[み]つから＿、/早[はや]く/片付[かたづ]けよう。|ないうちに|ないうちで / なかったうちに|Let's clean up fast before the teacher finds us.
+発表[はっぴょう]が/始[はじ]まら＿/もう一度[いちど]/確認[かくにん]しておこう。|ないうちに|ないうちを / ないままで|Let's check one more time before the presentation starts.`},
+{l:108,t:'なりに (in one\'s own way)',n:`なりに means "in its own way, within its limits": someone does what they can given who or what they are. It follows a noun or plain form, and becomes なりの before a noun: 子[こ]どもなりに考[かんが]えた.`,q:`
+子[こ]どもは/子[こ]ども＿/いろいろ/悩[なや]んでいるんだよ。|なりに|ならでは / ほど|Kids worry about all sorts of things too, in their own way.
+私[わたし]＿/一生懸命[いっしょうけんめい]/頑張[がんば]ったつもりだ。|なりに|ならでは / ばかりに|I think I did my best, in my own way.
+彼[かれ]には/彼[かれ]＿の/考[かんが]えが/あるはずだ。|なり|ばかり / ほど|He must have his own way of thinking about it.
+料理[りょうり]は/下手[へた]だけど、/下手[へた]＿/工夫[くふう]している。|なりに|ばかりに / ほどに|I'm bad at cooking, but I try to be creative in my own way.
+安[やす]い/部屋[へや]でも、/安[やす]い＿の/良[よ]さが/ある。|なり|ならでは / ばかり|Even a cheap room has its own good points.`},
+{l:108,t:'限[かぎ]り (as long as, as far as)',n:`限[かぎ]り sets a limit or condition: "as long as" a state continues, or "as far as" someone knows or saw. It follows a plain verb, and 知[し]る限[かぎ]り or 見[み]た限[かぎ]りでは are common.`,q:`
+私[わたし]が/知[し]っている＿、/彼[かれ]は/嘘[うそ]を/つかない/人[ひと]だ。|限[かぎ]り|うち / ばかり|As far as I know, he isn't someone who lies.
+雨[あめ]が/降[ふ]らない＿、/試合[しあい]は/行[おこな]われます。|限[かぎ]り|ばかり / まで|As long as it doesn't rain, the game will go ahead.
+練習[れんしゅう]を/続[つづ]ける＿、/必[かなら]ず/上手[じょうず]になる。|限[かぎ]り|ばかり / ところ|As long as you keep practicing, you'll definitely improve.
+生[い]きている＿、/夢[ゆめ]を/あきらめたくない。|限[かぎ]り|ばかり / ほど|As long as I'm alive, I don't want to give up on my dream.
+見[み]た＿/では、/特[とく]に/問題[もんだい]は/なさそうだ。|限[かぎ]り|まで / ほど|From what I've seen, there doesn't seem to be any problem.`},
+{l:108,t:'ないまでも (even if not, at least)',n:`A ないまでも B means "even if not as much as A, at least B". It follows a verb's ない stem, and B is a smaller goal or request, often with せめて: 毎日[まいにち]とは言[い]わないまでも.`,q:`
+毎日[まいにち]とは/言[い]わ＿、/週[しゅう]に/三回[さんかい]は/運動[うんどう]したい。|ないまでも|ないうちに / ないばかりか|Maybe not every day, but I want to exercise at least three times a week.
+優勝[ゆうしょう]でき＿、/三位以内[さんいいない]には/入[はい]りたい。|ないまでも|ないうちに / ないかぎり|Even if we can't win it all, I want to at least finish in the top three.
+満点[まんてん]とは/いか＿、/かなり/よくできたと/思[おも]う。|ないまでも|ないうちに / ないことに|It may not be a perfect score, but I think I did pretty well.
+謝[あやま]ら＿、/せめて/説明[せつめい]は/してほしい。|ないまでも|ないうちに / ないことに|Even if you won't apologize, I'd like at least an explanation.
+手伝[てつだ]わ＿、/邪魔[じゃま]は/しないでほしい。|ないまでも|ないうちに / ないかぎり|Even if you won't help, at least don't get in the way.`},
+{l:108,t:'たものだ (used to)',n:`Verb た form plus ものだ looks back on something the speaker did often in the past, with a nostalgic feel. It often comes with よく or 昔[むかし]は: よく遊[あそ]んだものだ.`,q:`
+子[こ]どもの頃[ころ]は/この/川[かわ]で/よく/泳[およ]＿。|いだものだ|いだことだ / ぐものだ|When I was a kid, I used to swim in this river a lot.
+学生時代[がくせいじだい]は/友達[ともだち]と/朝[あさ]まで/話[はな]し＿。|たものだ|たわけだ / ているものだ|In my student days, I used to talk with friends until morning.
+昔[むかし]は/よく/父[ちち]に/叱[しか]られ＿/なあ。|たものだ|たことだ / るものだ|Back then, my dad used to scold me all the time.
+若[わか]い頃[ころ]は/一晩中[ひとばんじゅう]/踊[おど]っ＿/よ。|たものだ|たことだ / てものだ|When I was young, I used to dance all night.
+冬[ふゆ]になると、/家族[かぞく]で/ストーブの前[まえ]に集[あつ]まって/みかんを食[た]べ＿。|たものだ|たばかりだ / たことだ|Every winter, my family used to gather by the heater and eat mandarins.`},
+{l:108,t:'却[かえ]って (on the contrary, rather)',n:`却[かえ]って says the result went the opposite way from what you meant or expected: you tried to help and it hurt instead. It is often written in kana: かえって.`,q:`
+薬[くすり]を/飲[の]んだら、/＿/具合[ぐあい]が/悪[わる]くなった。|却[かえ]って|やっと / ようやく|I took medicine, and it actually made me feel worse.
+急[いそ]いだら/＿/時間[じかん]が/かかってしまった。|却[かえ]って|せっかく / ぜひ|Rushing ended up taking me more time instead.
+親切[しんせつ]の/つもりだったが、/＿/迷惑[めいわく]を/かけてしまった。|却[かえ]って|さっそく / ぜひ|I meant to be kind, but I ended up causing trouble instead.
+安[やす]い/物[もの]を/買[か]うと、/＿/高[たか]く/つくことがある。|却[かえ]って|ぜひ / さっそく|Buying cheap things can end up costing you more.
+説明[せつめい]を/聞[き]いて、/＿/わからなくなった。|却[かえ]って|さっそく / ようやく|After hearing the explanation, I was even more confused.`},
+{l:109,t:'くらい (to the extent that, so ~ that)',n:`くらい (or ぐらい) shows degree: the state is so strong that the clause before くらい could happen. It follows a plain verb or adjective: 泣[な]きたいくらい痛[いた]い.`,q:`
+疲[つか]れて/もう/一歩[いっぽ]も/歩[ある]けない＿だ。|くらい|ばかり / ところ|I'm so tired I can't take another step.
+お腹[なか]が/痛[いた]くなる＿/笑[わら]った。|くらい|ばかり / ところ|I laughed so hard my stomach hurt.
+彼[かれ]の/部屋[へや]は/座[すわ]る/場所[ばしょ]もない＿/散[ち]らかっている。|くらい|ばかり / ところに|His room is so messy there's nowhere to sit.
+負[ま]けて、/泣[な]きたい＿/悔[くや]しかった。|くらい|ばかり / ほうが|We lost, and I was so frustrated I wanted to cry.
+隣[となり]の/部屋[へや]の/声[こえ]が/聞[き]こえる＿、/壁[かべ]が/薄[うす]い。|くらい|ばかり / ところ|The walls are so thin you can hear voices from the next room.`},
+{l:109,t:'に違[ちが]いない (must be, no doubt)',n:`に違[ちが]いない means the speaker is sure of a guess, based on some evidence. It follows a plain verb or い-adjective, or a noun or な-adjective with no だ: 本当[ほんとう]に違[ちが]いない.`,q:`
+電気[でんき]が/ついているから、/彼[かれ]は/家[いえ]に/いる＿。|に違[ちが]いない|に違[ちが]う / が違[ちが]いない|The lights are on, so he must be home.
+あの/店[みせ]は/いつも/行列[ぎょうれつ]だから、/おいしい＿。|に違[ちが]いない|に違[ちが]う / で違[ちが]いない|That place always has a line, so it must be good.
+彼女[かのじょ]の/笑顔[えがお]を/見[み]ると、/合格[ごうかく]した＿。|に違[ちが]いない|に違[ちが]いある / を違[ちが]いない|Looking at her smile, she must have passed.
+こんなに/大[おお]きな/家[いえ]だから、/家賃[やちん]も/高[たか]い＿。|に違[ちが]いない|の違[ちが]いない / に違[ちが]えない|A house this big must have high rent too.
+犯人[はんにん]は/この中[なか]の/誰[だれ]か＿。|に違[ちが]いない|に違[ちが]いある / で違[ちが]いない|The culprit must be one of the people here.`},
+{l:109,t:'一体[いったい] (what on earth)',n:`一体[いったい] goes with a question word (何[なに], 誰[だれ], どう, いくら) to add strong surprise, doubt or irritation, like "what on earth" or "how in the world".`,q:`
+こんな/時間[じかん]に/＿/誰[だれ]が/来[き]たんだろう。|一体[いったい]|全然[ぜんぜん] / 決[けっ]して|Who on earth could have come at this hour?
+＿/何[なに]が/あったの？/部屋[へや]が/めちゃくちゃだよ。|一体[いったい]|ちっとも / 少[すこ]しも|What on earth happened? The room is a mess.
+彼[かれ]は/＿/何[なに]を/考[かんが]えているのか/わからない。|一体[いったい]|ぜひ / けっして|I have no idea what on earth he's thinking.
+この/パソコンは/＿/いくらしたの？|一体[いったい]|全[まった]く / めったに|How much in the world did this computer cost?
+＿/どうすれば/彼女[かのじょ]に/許[ゆる]してもらえるのだろう。|一体[いったい]|全然[ぜんぜん] / めったに|How in the world can I get her to forgive me?`},
+{l:109,t:'はずがない (can\'t possibly)',n:`はずがない says something can't be true, based on the speaker's reasoning or what they know. It follows a plain verb or adjective, or a noun plus の: 嘘[うそ]のはずがない.`,q:`
+あんなに/練習[れんしゅう]したんだから、/負[ま]ける＿。|はずがない|はずだ / わけだ|We practiced so hard, there's no way we'll lose.
+真面目[まじめ]な/田中[たなか]さんが/約束[やくそく]を/忘[わす]れる＿。|はずがない|はずだ / べきだ|Serious Tanaka can't possibly forget a promise.
+こんな/簡単[かんたん]な/問題[もんだい]が/わからない＿/よ。|はずがない|はずがある / ことだ|There's no way you don't understand such an easy question.
+鍵[かぎ]は/かけたから、/ドアが/開[あ]いている＿。|はずがない|はずだ / ものだ|I locked it, so the door can't be open.
+一度[いちど]も会[あ]ったことがない人[ひと]が/私[わたし]の名前[なまえ]を/知[し]っている＿。|はずがない|はずだ / ばかりだ|Someone I've never met can't possibly know my name.`},
+{l:109,t:'得[う]る (can, possible)',n:`得[う]る attaches to a verb's masu-stem and means "can happen" or "is possible". The positive is read うる or える; the negative is always 得[え]ない. The most common words are あり得[う]る and あり得[え]ない.`,q:`
+地震[じしん]は/いつでも/起[お]こり＿/ことだ。|得[う]る|得[う]ない / 得[う]れる|An earthquake is something that can happen at any time.
+そんな/ミスは/誰[だれ]にでも/あり＿。|得[う]る|得[う]ない / 得[え]れる|Anyone could make a mistake like that.
+あの二人[ふたり]が/付[つ]き合[あ]ってる/なんて、/あり＿/よ。|得[え]ない|得[う]ない / 得[う]れない|No way those two are dating.
+考[かんが]え＿/すべての/方法[ほうほう]を/試[ため]してみた。|得[う]る|得[え]ない / 得[う]た|I tried every method I could think of.
+この/問題[もんだい]は/一人[ひとり]では/解決[かいけつ]し＿。|得[え]ない|得[う]ない / 得[う]れない|This problem can't be solved by one person alone.`},
+{l:109,t:'としても (even if, even assuming)',n:`としても means "even if, even supposing": even if the first part were true, the second part stays the same. It follows a plain form and often comes with たとえ or もし: たとえ失敗[しっぱい]したとしても.`,q:`
+今[いま]から/走[はし]った＿、/電車[でんしゃ]には/間[ま]に合[あ]わない。|としても|うちに / ことに|Even if I ran now, I wouldn't make the train.
+たとえ/反対[はんたい]された＿、/留学[りゅうがく]する/つもりだ。|としても|としたら / とすれば|Even if they're against it, I plan to study abroad.
+一億円[いちおくえん]/あった＿、/仕事[しごと]は/続[つづ]けると/思[おも]う。|としても|ばかりに / うちに|Even if I had a hundred million yen, I think I'd keep working.
+冗談[じょうだん]だった＿、/言[い]っていい/ことと悪[わる]い/ことがある。|としても|からこそ / ために|Even if it was a joke, some things just shouldn't be said.
+もし明日[あした]/雨[あめ]が降[ふ]った＿、/お祭[まつ]りは/中止[ちゅうし]しない。|としても|からには / ばかりか|Even if it rains tomorrow, we won't cancel the festival.`},
+{l:109,t:'なんか・なんて (things like, belittling or surprised emphasis)',n:`なんか and なんて are casual. After a noun, both play something down (私[わたし]なんか, 野菜[やさい]なんか). After a verb or a whole clause, use なんて to show surprise or disbelief: 忘[わす]れるなんて.`,q:`
+宿題[しゅくだい]を/忘[わす]れる＿、/君[きみ]らしくないね。|なんて|なんか / ほど|Forgetting your homework isn't like you at all.
+試験[しけん]の/前[まえ]の日[ひ]に/遊[あそ]びに/行[い]く＿/信[しん]じられない。|なんて|なんか / ほど|I can't believe you'd go out to have fun the day before the exam.
+疲[つか]れたでしょう。/温[あたた]かい/お茶[ちゃ]＿/どう？|なんか|なんて / ばかり|You must be tired. How about some hot tea or something?
+たった/五分[ごふん]で/全部[ぜんぶ]/覚[おぼ]えた＿/すごいね。|なんて|なんか / ばかり|You memorized it all in just five minutes? That's amazing.
+私[わたし]＿に/そんな/大事[だいじ]な/仕事[しごと]が/できるかな。|なんか|なんて / ばかり|I wonder if someone like me can handle such an important job.`},
+{l:109,t:'ということは (that means)',n:`ということは draws a conclusion from what was just said or noticed: "so that means...". It can start a reply, or follow a plain clause or noun: 雨[あめ]ということは中止[ちゅうし]だね.`,q:`
+「明日[あした]は/休[やす]みです」/「＿、/授業[じゅぎょう]も/ないんですね」|ということは|というより / というのに|"Tomorrow is a day off." "So that means there's no class either, right?"
+返事[へんじ]が/ない＿、/まだ/寝[ね]ている/んだろう。|ということは|というより / というのに|No reply means they're probably still asleep.
+「チケット、もう/売[う]り切[き]れだって」/「＿、/明日[あした]のコンサートには/行[い]けないね」|ということは|というより / といっても|"They say the tickets are already sold out." "So that means we can't go to tomorrow's concert."
+締[し]め切[き]りが/金曜日[きんようび]＿、/あと/三日[みっか]しか/ない。|ということは|というより / というのも|If the deadline is Friday, that means there are only three days left.
+彼[かれ]が/まだ/来[こ]ない＿、/何[なに]か/あったのかもしれない。|ということは|というより / といっても|If he's still not here, something might have happened.`},
+{l:109,t:'わけがない (no way that)',n:`わけがない flatly denies a possibility: "there's no way". It follows a plain verb or adjective, and in casual talk the が often drops (できるわけない), but type the full わけがない here.`,q:`
+こんな/量[りょう]を/一日[いちにち]で/食[た]べきれる＿。|わけがない|わけだ / わけにはいかない|There's no way I can eat this much in one day.
+一度[いちど]も/勉強[べんきょう]してない/のに、/合格[ごうかく]できる＿。|わけがない|わけだ / わけにはいかない|You never studied once, so there's no way you'll pass.
+あの/けちな/兄[あに]が/おごってくれる＿/よ。|わけがない|わけだ / わけにいく|No way my stingy older brother would treat us.
+初[はじ]めて作[つく]った料理[りょうり]が/店[みせ]の味[あじ]に/勝[か]てる＿。|わけがない|わけだ / わけにはいかない|There's no way the first dish I ever made could beat a restaurant's.
+毎晩[まいばん]/遅[おそ]くまで/起[お]きていたら、/疲[つか]れが/取[と]れる＿。|わけがない|わけだ / わけにはいかない|If you stay up late every night, there's no way you'll recover from being tired.`},
+{l:110,t:'ほど (the more ~, the more)',n:`～ば～ほど means "the more X, the more Y": the same word goes in ば form, then plain form + ほど. The ば part can drop, which sounds more written: 駅[えき]に近[ちか]いほど便利[べんり]だ.`,q:`
+練習[れんしゅう]すれば/する＿/上手[じょうず]に/なるよ。|ほど|ばかり / まで|The more you practice, the better you'll get.
+考[かんが]える＿/わからなく/なって/きた。|ほど|ために / とか|The more I thought about it, the less I understood.
+駅[えき]に/近[ちか]い＿/家賃[やちん]が/高[たか]く/なる。|ほど|より / まで|The closer to the station, the higher the rent.
+年齢[ねんれい]が上[あ]がる＿、/けがの回復[かいふく]に/時間[じかん]が/かかる。|ほど|のに / ばかりか|The older one gets, the longer it takes to recover from an injury.
+道具[どうぐ]は/簡単[かんたん]な＿/使[つか]いやすい。|ほど|より / まで|The simpler a tool is, the easier it is to use.`},
+{l:110,t:'つつ・つつも (while; although)',n:`Verb stem + つつ means doing two things at once, like ながら but more written. つつも means "although": you know or feel one thing but do the opposite.`,q:`
+景色[けしき]を/楽[たの]しみ＿、/ゆっくり/山[やま]を/登[のぼ]った。|つつ|ものの / ほど|I climbed the mountain slowly, enjoying the view as I went.
+両親[りょうしん]に/感謝[かんしゃ]し＿、/毎日[まいにち]を/大切[たいせつ]に/過[す]ごしたい。|つつ|ほど / まま|I want to live each day with care, while staying grateful to my parents.
+地図[ちず]を/確認[かくにん]し＿、/知[し]らない/町[まち]を/歩[ある]いた。|つつ|つつある / ものの|I walked around the unfamiliar town, checking the map as I went.
+体[からだ]に/悪[わる]いと/わかり＿、/甘[あま]い物[もの]が/やめられない。|つつも|つつある / ほど|Although I know it's bad for me, I can't give up sweets.
+早[はや]く/寝[ね]ようと/思[おも]い＿、/また/朝[あさ]まで/起[お]きていた。|つつも|まま / ものの|Although I meant to go to bed early, I stayed up until morning again.`},
+{l:110,t:'ものの (although)',n:`Plain form + ものの means "although X is true, Y doesn't follow as you'd expect." It sounds a little formal: 買[か]ったものの、使[つか]っていない.`,q:`
+新[あたら]しい/パソコンを/買[か]った＿、/使[つか]い方[かた]が/よくわからない。|ものの|ものだから / ものなら|Although I bought a new computer, I don't really know how to use it.
+試験[しけん]には/合格[ごうかく]した＿、/成績[せいせき]は/あまり/よくなかった。|ものの|ものだ / ことに|I passed the exam, but my score wasn't very good.
+頭[あたま]では/わかっている＿、/なかなか/行動[こうどう]に/移[うつ]せない。|ものの|ものなら / からには|I understand it in my head, but I just can't put it into action.
+旅行[りょこう]の/予約[よやく]は/した＿、/まだ/休[やす]みが/取[と]れていない。|ものの|ものか / ために|I booked the trip, but I still haven't been able to get the time off.
+店[みせ]は/小[ちい]さい＿、/料理[りょうり]の/味[あじ]は/確[たし]かだ。|ものの|ものなら / ばかりに|The restaurant is small, but the food is reliably good.`},
+{l:110,t:'一方[いっぽう]で (on the other hand, while)',n:`Plain form + 一方で sets two sides of something next to each other: "while X, on the other hand Y." Na-adjectives take な or である, nouns take である.`,q:`
+この/仕事[しごと]は/給料[きゅうりょう]が/いい＿、/休[やす]みが/少[すく]ない。|一方[いっぽう]で|ばかりで / うちに|This job pays well, but on the other hand there are few days off.
+都会[とかい]の/生活[せいかつ]は/便利[べんり]な＿、/自然[しぜん]が/少[すく]ない。|一方[いっぽう]で|ついでに / とたんに|City life is convenient, but on the other hand there's little nature.
+スマホは/役[やく]に立[た]つ＿、/使[つか]いすぎると/目[め]が疲[つか]れる。|一方[いっぽう]で|おかげで / せいで|Smartphones are useful, but if you use them too much your eyes get tired.
+兄[あに]は/勉強[べんきょう]が/得意[とくい]な＿、/スポーツは/まったく/だめだ。|一方[いっぽう]で|たびに / ために|My older brother is good at studying, but he's hopeless at sports.
+子[こ]どもの/数[かず]が/減[へ]っている＿、/お年寄[としよ]りは/増[ふ]えている。|一方[いっぽう]で|最中[さいちゅう]に / とおりに|While the number of children is falling, the number of elderly people is rising.`},
+{l:110,t:'ながらも (although, even while)',n:`ながらも means "although" or "even though": two things that seem not to fit go together. It attaches to a verb stem, an い-adjective, a na-adjective stem or a noun. After a verb, plain ながら usually reads as "while doing", so the も makes the "although" clear: 負[ま]けながらも.`,q:`
+試合[しあい]には/負[ま]け＿、/いい/経験[けいけん]に/なった。|ながらも|つつある / たがる|We lost the match, but it was still a good experience.
+医者[いしゃ]に/止[と]められ＿、/父[ちち]は/お酒[さけ]を/やめなかった。|ながらも|ばかりに / つつある|Even though the doctor told him to stop, my father didn't give up drinking.
+何度[なんど]も/失敗[しっぱい]し＿、/彼[かれ]は/最後[さいご]まで/あきらめなかった。|ながらも|つつある / ついでに|Even though he failed many times, he didn't give up until the end.
+一度[いちど]は/断[ことわ]り＿、/兄[あに]は/結局[けっきょく]/引[ひ]き受[う]けてくれた。|ながらも|つつある / ほど|My older brother turned it down at first, but in the end he agreed to do it.
+希望[きぼう]の/大学[だいがく]に/合格[ごうかく]し＿、/姉[あね]は/就職[しゅうしょく]を/選[えら]んだ。|ながらも|つつある / ばかりに|My older sister got into the university she wanted, but she chose to get a job instead.`},
+{l:111,t:'～なり～なり (either ~ or ~, for example)',n:`AなりBなり gives two example choices and says "do one of these, or something like it." It attaches to nouns or verbs in dictionary form, and is often used for advice: 電話[でんわ]なりメールなりで.`,q:`
+わからない時[とき]は/先生[せんせい]に聞[き]く＿/辞書[じしょ]で調[しら]べるなり/しなさい。|なり|ほど / まで|When you don't understand something, ask the teacher or look it up in a dictionary.
+疲[つか]れたなら/コーヒーを飲[の]む＿/少[すこ]し寝[ね]るなり/すればいい。|なり|やら / ほど|If you're tired, have a coffee or take a short nap or something.
+電話[でんわ]＿/メールなりで/返事[へんじ]を/ください。|なり|でも / しか|Please reply by phone, email, or some other way.
+週末[しゅうまつ]は映画[えいが]を見[み]る＿/散歩[さんぽ]するなりして/気分[きぶん]を変[か]えたら？|なり|のに / ほど|Why not watch a movie or go for a walk this weekend for a change of mood?
+必要[ひつよう]なら/コピーする＿/写真[しゃしん]を撮[と]るなり/ご自由[じゆう]に/どうぞ。|なり|ほど / まで|If you need it, feel free to make a copy or take a photo.`},
+{l:111,t:'た末[すえ]・の末[すえ] (after a long ~, in the end)',n:`Verb た form + 末, or noun + の末, means "after a long stretch of X, finally Y." The X is usually effort, worry or discussion.`,q:`
+何度[なんど]も/話[はな]し合[あ]った＿、/結婚[けっこん]を/決[き]めた。|末[すえ]|最中[さいちゅう] / うちに|After talking it over many times, they decided to get married.
+一週間[いっしゅうかん]/悩[なや]んだ＿、/その仕事[しごと]を/断[ことわ]った。|末[すえ]|とたん / ついでに|After agonizing over it for a week, I turned down the job.
+長[なが]い/議論[ぎろん]の＿、/計画[けいかく]は/中止[ちゅうし]に/なった。|末[すえ]|ほど / とたん|After a long debate, the plan was called off.
+苦労[くろう]の＿、/やっと/自分[じぶん]の店[みせ]を/開[ひら]いた。|末[すえ]|まで / ばかり|After a lot of hardship, I finally opened my own shop.
+いろいろ/迷[まよ]った＿、/青[あお]いセーターを/買[か]うことにした。|末[すえ]|ほど / ばかり|After going back and forth for a long time, I decided to buy the blue sweater.`},
+{l:111,t:'まで (even, to the point of)',n:`After a noun, まで means "even": it adds the most unexpected item to a list. After a te-form verb, てまで means "going as far as doing X," often with a negative judgment.`,q:`
+子[こ]どもに＿/笑[わら]われて/しまった。|まで|しか / ほど|Even the kids laughed at me.
+親友[しんゆう]に＿/うそを/つかれるとは/思[おも]わなかった。|まで|しか / より|I never thought even my best friend would lie to me.
+彼[かれ]は/休[やす]みの日[ひ]＿/会社[かいしゃ]に/行[い]っている。|まで|しか / ほど|He goes to the office even on his days off.
+お金[かね]を借[か]りて＿/新[あたら]しい車[くるま]を/買[か]う/必要[ひつよう]はない。|まで|ほど / ばかり|There's no need to go as far as borrowing money to buy a new car.
+母[はは]は/私[わたし]の友[とも]だちの/誕生日[たんじょうび]＿/覚[おぼ]えている。|まで|だけに / より|My mother even remembers my friends' birthdays.`},
+{l:111,t:'かねない (could well, might)',n:`Verb stem + かねない means "this could well happen," always about a bad result. Don't mix it up with かねる, which means "can't."`,q:`
+運転[うんてん]しながら/スマホを見[み]ると/事故[じこ]を/起[お]こし＿。|かねない|かねる / がたい|If you look at your phone while driving, you could well cause an accident.
+無理[むり]を/続[つづ]けると/病気[びょうき]に/なり＿よ。|かねない|かねる / っぽい|If you keep pushing yourself, you could end up getting sick.
+小[ちい]さな/ミスが/大[おお]きな問題[もんだい]に/つながり＿。|かねない|かねる / たがる|A small mistake could well lead to a big problem.
+彼[かれ]なら/そんなことも/言[い]い＿。|かねない|かねる / かねて|He's just the kind of person who might say something like that.
+予定[よてい]を/メモしないと/大事[だいじ]な/約束[やくそく]を/忘[わす]れ＿。|かねない|かねる / たがる|If you don't write your plans down, you might forget an important appointment.`},
+{l:111,t:'はさておき (setting aside)',n:`Noun or question clause + はさておき means "leaving X aside for now," then you move to the point you care about. 冗談[じょうだん]はさておき is a common set phrase.`,q:`
+冗談[じょうだん]＿、/そろそろ/仕事[しごと]の話[はなし]を/しよう。|はさておき|にとって / において|Jokes aside, let's start talking about work.
+値段[ねだん]＿、/このデザインは/すごく/いいと思[おも]う。|はさておき|にとって / によって|Setting the price aside, I think this design is really good.
+結果[けっか]＿、/最後[さいご]まで/頑張[がんば]ったことが/大切[たいせつ]だ。|はさておき|のおかげで / によると|Whatever the result, what matters is that you kept going to the end.
+誰[だれ]が悪[わる]いか＿、/まず/問題[もんだい]を/解決[かいけつ]しよう。|はさておき|に関[かん]して / によれば|Let's leave aside who's to blame and solve the problem first.
+上手[じょうず]かどうか＿、/歌[うた]うのが/好[す]きなんだ。|はさておき|によって / として|Whether I'm good or not, I just like singing.`},
+{l:111,t:'であれ (whether it is, no matter)',n:`Noun + であれ means "even if it's X" or "no matter what X is," as in 何[なん]であれ and 誰[だれ]であれ. AであれBであれ means "whether A or B." It is formal and written.`,q:`
+理由[りゆう]が/何[なん]＿、/遅刻[ちこく]は/遅刻[ちこく]だ。|であれ|なのに / だから|Whatever the reason, late is late.
+相手[あいて]が/誰[だれ]＿、/ルールは/守[まも]ってもらう。|であれ|だけに / なので|No matter who they are, they have to follow the rules.
+大人[おとな]＿/子[こ]どもであれ、/料金[りょうきん]は/同[おな]じです。|であれ|でしか / なのに|Whether adult or child, the fee is the same.
+どんな/仕事[しごと]＿、/最後[さいご]まで/責任[せきにん]を/持[も]つべきだ。|であれ|なのに / だけで|Whatever the job, you should take responsibility for it to the end.
+晴[は]れ＿/雨[あめ]であれ、/試合[しあい]は/予定[よてい]どおり/行[おこな]う。|であれ|なのに / だから|Rain or shine, the match will go ahead as planned.`},
+{l:111,t:'まい・まいか (will not, determined not to; I suspect)',n:`Dictionary form + まい is a written negative (る-verbs can also take the stem: 食[た]べまい): "I won't" (a strong decision, often まいと決[き]める) or "probably won't." ～のではあるまいか means "I suspect that ~," a careful written guess.`,q:`
+もう二度[にど]と/あの店[みせ]には/行[い]く＿と決[き]めた。|まい|ない / まま|I decided I would never go to that shop again.
+みんなの/前[まえ]では/泣[な]く＿と/がまんした。|まい|ない / ように|I held back so I wouldn't cry in front of everyone.
+この天気[てんき]なら/明日[あした]/雨[あめ]は/降[ふ]る＿。|まい|ない / べき|With weather like this, it probably won't rain tomorrow.
+この計画[けいかく]は/失敗[しっぱい]するのでは/ある＿。|まいか|ないか / べきか|I suspect this plan may fail.
+彼女[かのじょ]は/本当[ほんとう]は/寂[さび]しいのでは/ある＿。|まいか|ないか / ものか|I wonder if she isn't actually lonely.`},
+{l:112,t:'と言[い]っても (although I say, even so)',n:`X と言っても means "I said X, but don't expect too much": it corrects what the listener might imagine. It attaches to plain forms and nouns.`,q:`
+料理[りょうり]が/できる＿、/カレーぐらいしか/作[つく]れない。|と言[い]っても|と言[い]えば / と言[い]うより|I can cook, but only something like curry.
+旅行[りょこう]に/行[い]った＿、/隣[となり]の県[けん]に/一晩[ひとばん]/泊[と]まっただけだ。|と言[い]っても|と言[い]えば / というのは|I went on a trip, but I just stayed one night in the next prefecture.
+庭[にわ]が/ある＿、/すごく/狭[せま]いんです。|と言[い]っても|と言[い]えば / というと|We do have a yard, but it's really small.
+社長[しゃちょう]＿、/三人[さんにん]で/やっている/小[ちい]さな会社[かいしゃ]です。|と言[い]っても|と言[い]えば / として|I'm the company president, but it's a small company run by three people.
+暖[あたた]かく/なった＿、/朝[あさ]は/まだ/寒[さむ]い。|と言[い]っても|と言[い]うと / ように|It's gotten warmer, but mornings are still cold.`},
+{l:112,t:'がち (tend to, prone to)',n:`Verb stem or noun + がち means "tends to," usually about something bad that happens often. It works like a na-adjective: 病気[びょうき]がちな人[ひと], 遅[おく]れがちだ.`,q:`
+冬[ふゆ]は/運動不足[うんどうぶそく]に/なり＿だ。|がち|っぽい / まい|In winter we tend not to get enough exercise.
+父[ちち]は/最近[さいきん]/病気[びょうき]＿で、/よく病院[びょういん]に/行[い]く。|がち|ほど / っぽさ|My father has been sickly lately and often goes to the hospital.
+一人[ひとり]で/暮[く]らすと/野菜[やさい]が/不足[ふそく]し＿だ。|がち|っぽい / ほど|When you live alone, you tend not to eat enough vegetables.
+雨[あめ]の日[ひ]は/電車[でんしゃ]が/遅[おく]れ＿です。|がち|っぽい / まい|Trains tend to be late on rainy days.
+私[わたし]は/つい人[ひと]に/頼[たよ]り＿なので、/気[き]をつけたい。|がち|っぽい / かねる|I tend to rely on other people, so I want to be careful about that.`},
+{l:112,t:'に応[おう]じて (according to, in response to)',n:`Noun + に応じて means "matching X" or "depending on X": the thing changes to fit the situation, ability or request. Before a noun it becomes に応じた.`,q:`
+季節[きせつ]＿/メニューを/変[か]えている。|に応[おう]じて|に比[くら]べて / について|We change the menu to suit the season.
+経験[けいけん]＿/給料[きゅうりょう]が/決[き]まる。|に応[おう]じて|にとって / のわりに|Pay is set according to experience.
+お客[きゃく]さんの/希望[きぼう]＿/デザインを/変更[へんこう]します。|に応[おう]じて|にとって / をはじめ|We change the design in response to what the customer wants.
+天気[てんき]＿/練習[れんしゅう]の/場所[ばしょ]を/変[か]える。|に応[おう]じて|に関[かん]して / として|We change where we practice depending on the weather.
+年[とし]＿/無理[むり]のない/運動[うんどう]を/選[えら]ぼう。|に応[おう]じて|に反[はん]して / として|Choose exercise that suits your age and doesn't push you too hard.`},
+{l:112,t:'ようがない (no way to)',n:`Verb stem + ようがない means "there's no way to do it": not that you don't want to, but that the means or information is missing.`,q:`
+住所[じゅうしょ]が/わからないので、/手紙[てがみ]を/送[おく]り＿。|ようがない|かねない / がちだ|I don't know the address, so there's no way to send the letter.
+連絡先[れんらくさき]を/知[し]らないから、/謝[あやま]り＿んだ。|ようがない|かねない / たがる|I don't have their contact info, so there's no way for me to apologize.
+こんなに/壊[こわ]れていたら、/もう/直[なお]し＿。|ようがない|かねない / やすい|If it's this broken, there's no way to fix it anymore.
+本人[ほんにん]が/何[なに]も/言[い]わないので、/助[たす]け＿。|ようがない|がちだ / かける|They won't say anything themselves, so there's no way to help them.
+説明書[せつめいしょ]が/ないので、/使[つか]い＿。|ようがない|がちだ / たがる|There's no manual, so there's no way to use it.`},
+{l:112,t:'にすぎない (no more than, merely)',n:`Noun or plain form + にすぎない means "it's only X, nothing more," playing down how big or important something is.`,q:`
+それは/ただの/うわさ＿。|にすぎない|にとって / に対[たい]して|That's nothing more than a rumor.
+私[わたし]は/言[い]われたことを/した＿。|にすぎない|わけにはいかない / かねない|I merely did what I was told.
+日本[にほん]に/いたのは/たった/三[さん]か月[げつ]＿。|にすぎない|にしては / どころか|I was only in Japan for three months.
+この数字[すうじ]は/一[ひと]つの/例[れい]＿。|にすぎない|に応[おう]じる / ばかりか|This figure is merely one example.
+合格[ごうかく]は/ゴールではなく、/スタート＿。|にすぎない|にかぎる / ものの|Passing isn't the finish line, it's only the start.`},
+{l:112,t:'以上[いじょう] (since, now that)',n:`Plain form + 以上 means "since X is the case, Y naturally follows." Y is often a duty, a resolve or a conclusion, like べきだ or なければならない. Nouns take である.`,q:`
+一度[いちど]/やると/言[い]った＿、/最後[さいご]まで/責任[せきにん]を/持[も]つ。|以上[いじょう]|一方[いっぽう]で / ものの|Since I said I'd do it, I'll see it through to the end.
+学生[がくせい]である＿、/勉強[べんきょう]が/一番[いちばん]/大切[たいせつ]だ。|以上[いじょう]|ものの / ながら|Since you're a student, studying comes first.
+試合[しあい]に/出[で]る＿、/絶対[ぜったい]に/勝[か]ちたい。|以上[いじょう]|ものの / うちに|Since I'm playing in the match, I definitely want to win.
+お金[かね]を/払[はら]った＿、/文句[もんく]を言[い]う/権利[けんり]は/ある。|以上[いじょう]|ものの / くせに|Since I paid, I have the right to complain.
+日本[にほん]に/住[す]む＿、/日本語[にほんご]が/できたほうがいい。|以上[いじょう]|ながらも / とたん|If you're going to live in Japan, it's better to be able to speak Japanese.`},
+{l:112,t:'上[うえ]で (after, upon doing; when it comes to)',n:`Verb た form + 上で, or noun + の上で, means "after doing X properly, then Y." Dictionary form + 上で means "in doing X" or "when it comes to X."`,q:`
+よく/考[かんが]えた＿/決[き]めてください。|上[うえ]で|うちに / ところで|Please decide after thinking it over carefully.
+家族[かぞく]と/相談[そうだん]の＿/お返事[へんじ]します。|上[うえ]で|うちに / とたん|I'll give you my answer after talking it over with my family.
+説明[せつめい]を/読[よ]んだ＿/サインして/ください。|上[うえ]で|ばかりで / とたんに|Please sign after reading the explanation.
+外国語[がいこくご]を/学[まな]ぶ＿/一番[いちばん]/大切[たいせつ]なのは/何[なん]ですか。|上[うえ]で|うちに / ほど|When it comes to learning a foreign language, what's the most important thing?
+仕事[しごと]を/する＿/時間[じかん]を守[まも]ることは/基本[きほん]だ。|上[うえ]で|ほど / ものの|When it comes to work, being on time is a basic rule.`},
+{l:112,t:'なり (as soon as)',n:`Dictionary form + なり means "the moment X happened, Y happened," often something sudden. It describes someone else's past actions, not your own.`,q:`
+息子[むすこ]は/学校[がっこう]から/戻[もど]る＿/冷蔵庫[れいぞうこ]を/開[あ]けた。|なり|ほど / うえで|The moment my son got back from school, he opened the fridge.
+彼女[かのじょ]は/その手紙[てがみ]を/読[よ]む＿/泣[な]き出[だ]した。|なり|まで / ほど|As soon as she read the letter, she burst into tears.
+犬[いぬ]は/私[わたし]の顔[かお]を/見[み]る＿/走[はし]ってきた。|なり|ばかり / ことに|The moment the dog saw my face, it came running.
+部長[ぶちょう]は/会議室[かいぎしつ]に/入[はい]る＿/大[おお]きな声[こえ]で/怒[おこ]り始[はじ]めた。|なり|まま / ほど|As soon as the department head walked into the meeting room, they started shouting angrily.
+父[ちち]は/電話[でんわ]を/切[き]る＿/出[で]かけていった。|なり|とたん / ほど|The moment my father hung up the phone, he headed out.`}
 ];
