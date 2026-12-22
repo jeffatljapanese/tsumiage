@@ -196,6 +196,8 @@ async function tchSheet(on){const id=ls.get(K.sid);if(!id)return;const p=await t
   if(on&&!p)await api(`${DRV}${id}/permissions?sendNotificationEmail=false`,{method:'POST',body:JSON.stringify({role:'reader',type:'user',emailAddress:TEACHER})});
   else if(!on&&p)await api(`${DRV}${id}/permissions/${p.id}`,{method:'DELETE'})}
 // Settings save the moment they change. A short "Saved" note confirms it, so nobody looks for a Save button.
+// The note sits at the top of the screen, above Settings, so a phone keyboard can't cover it, and it stays up for its moment
+// when Settings closes right after a change (a typed number saves when you leave the box, which a tap on × does).
 // Sharing, imports and backups show their own messages, so they're left out.
 let setSavedT=0;
 $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('input,select')||t.type==='file')return;
