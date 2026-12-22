@@ -10,7 +10,7 @@ Open the app: https://tsumiage.atljapanese.com
 - See every session in Stats > History, and fix or delete any of them
 - Track your stage on the ATLJapanese learning path
 - Keep a log for your book club
-- Check off each Genki chapter: grammar drills, dialogue video, two graded readers, My Kikitori listening (Genki I), workbook and review, with mock JLPT N5 and N4 at the end of each book
+- Check off each Genki chapter: grammar drills, dialogue video, two graded readers, My Kikitori listening (Genki I) and workbook, with mock JLPT N5 and N4 at the end of each book
 - See your 7-day, 30-day, and past-year averages, where your time goes (sources, time of day, session length), and your next hours milestone with a projected date
 - Open a book, video or podcast on another site from Immersion, or a Genki lesson's video, readers or My Kikitori, and the timer starts. In Chrome and Edge on a computer, a small timer window stays on top of the other site with Pause and Save; elsewhere the timer shows at the top of Tsumiage
 - Make a recap picture of a week, month, year or all time to save, copy or share

@@ -1,5 +1,5 @@
 // ---------- Genki chapters: what to do at the end of each lesson, from the ATLJapanese learning path ----------
-// After each chapter: grammar drills, the dialogue video, two graded readers, My Kikitori listening (Genki I), the workbook's listening and reading, and the chapter review.
+// After each chapter: grammar drills, the dialogue video, two graded readers, My Kikitori listening (Genki I), and the workbook's listening and reading.
 // Mock JLPT N5 after lesson 12 (Genki I) and N4 after lesson 23 (Genki II). Ticks live in st.genkiL and sync with the profile.
 // Dialogue videos are the official ones on genki3.japantimes.co.jp (The Japan Times).
 const GKT=[['新[あたら]しい友達[ともだち]','New Friends'],['買[か]い物[もの]','Shopping'],['デートの約束[やくそく]','Making a Date'],['初[はじ]めてのデート','The First Date'],
@@ -35,12 +35,12 @@ const GKR=[[['1YSV2ZS_Ij-e3mfdUBKxcHfVI3ZAtxjjI','メアリーさんのともだ
  [['11K774gNgVbnvr4QZwuJ_aViXQYvGwoJh','猿の手'],['1FQfYkvnUXcqJIuYY7c-w96xG0sqVWPiZ','吉備真備の伝説']],
  [['1vDARzZ5OTQbyI2958sdXzoQZFkK0uT03','うば捨て山'],['12sY-hFq7DyxgBDwBmy80u2zI4-ygdtyO','やなせたかしとアンパンマン']]];
 const GK_TESTS='https://www.jlpt.jp/e/samples/sampleindex.html';
-// Items a student ticks, per lesson. Grammar drills tick themselves from the drills. My Kikitori (mykikitori.com) is free listening practice for Genki I, lessons 1-12.
+// Items a student ticks, per lesson. (An old Chapter review tick, id cr, may still sit in saved data; nothing counts it.) Grammar drills tick themselves from the drills. My Kikitori (mykikitori.com) is free listening practice for Genki I, lessons 1-12.
 // c is what the timer counts the time as (1 Listening, 2 Reading), on is the name it shows while it runs.
 const GKI=l=>[{id:'v',n:'Dialogue video',s:'Lesson '+l+' on the Genki site',a:'Watch',u:GK_VID,c:1,on:'Genki lesson '+l+' dialogue'},
  ...GKR[l-1].map((r,i)=>({id:'r'+(i+1),n:'Reader '+(i+1),s:r[1],a:'Read',u:'https://drive.google.com/file/d/'+r[0]+'/view',c:2,on:r[1]})),
  ...(l<=12?[{id:'k',n:'Listening',s:'My Kikitori',a:'Listen',u:'https://www.mykikitori.com/lesson-'+l,c:1,on:'My Kikitori lesson '+l}]:[]),
- {id:'wl',n:'Workbook listening',s:'聞く練習'},{id:'wr',n:'Workbook reading',s:'読み書き'},{id:'cr',n:'Chapter review',s:'#genki-chapter-review'}];
+ {id:'wl',n:'Workbook listening',s:'聞く練習'},{id:'wr',n:'Workbook reading',s:'読み書き'}];
 const GKM={12:{lv:'N5',book:'Genki I',k:500,w:1100},23:{lv:'N4',book:'Genki II',k:800,w:1900}};
 const gkN=l=>GKI(l).length+1;
 function GKL(){if(!st.genkiL||typeof st.genkiL!=='object')st.genkiL={};const g=st.genkiL;if(!g.c||typeof g.c!=='object')g.c={};return g}
@@ -73,8 +73,7 @@ function gkLessonView(l){const T=GKT[l-1],c=GKL().c[l]||{},dOK=gkGramOK(l),xr=GL
   <section class="card"><h2 class="grpth" lang="ja">${gRuby(T[0])}</h2><p class="mute small">${esc(T[1])}</p>
    <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':''}</span><span>Grammar drills<small class="mute">This lesson's grammar, mixed</small></span></div><button type="button" class="gkgo" data-gk="d${l}">${dOK?'Again':'Start'}</button></div>
    ${l>=2?`<div class="gkitem gkx"><div class="chkrow"><span class="gkauto" aria-hidden="true">★</span><span>Extra credit<small class="mute">Review lessons 1 to ${l}${xr?` · best ${xr.b} of ${xr.n||10}`:''}</small></span></div><button type="button" class="gkgo" data-gk="x${l}">Start</button></div>`:''}
-   ${GKI(l).map(row).join('')}
-   <p class="mute small gkfoot">Your teacher gives you the workbook. The chapter review is in the ATLJapanese Discord.</p></section>
+   ${GKI(l).map(row).join('')}</section>
   ${GKM[l]?`<button type="button" class="prim knwide" data-gk="m${l}">Next: mock JLPT ${GKM[l].lv}</button>`:l<23?`<button type="button" class="knlink" data-gk="l${l+1}">Lesson ${l+1}</button>`:''}`}
 function gkMockView(l){const M=GKM[l],r=gkMock(M.lv),e=r&&typeof mockEst==='function'?mockEst(r):null,w=+st.words||0,k=+st.kanji||0;
   const when=r?parse(r.d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
