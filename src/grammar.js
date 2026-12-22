@@ -163,9 +163,17 @@ function gNext(){const S=gS,pool=gPool();if(!pool.length)return null;
   for(let i=0;i<pool.length;i++){r-=wt[i];if(r<=0)return pool[i]}return pool[pool.length-1]}
 function gRecord(w,f,ok){const L=GL(),k=w.k+'.'+f,c=L.c[k]||[0,0,0,0];c[0]++;if(!ok){c[1]++;c[2]=0}else c[2]++;c[3]=gDay();L.c[k]=c;
   const ks=Object.keys(L.c);if(ks.length>600){ks.sort((a,b)=>(L.c[b][2]-L.c[a][2])||(L.c[a][3]-L.c[b][3]));ks.slice(0,ks.length-600).forEach(x=>delete L.c[x])}}
-// Practice time: up to a minute per answer counts, added to today's SRS and Grammar a whole minute at a time.
-function gTime(ms){const L=GL(),m=Math.min(ms,60000)+(L.rem||0),mins=Math.floor(m/60000);L.rem=m-mins*60000;
-  if(mins>0){ssLog(0,mins,{src:'Grammar'});refresh()}else save()}
+// Practice time runs on the Today timer, the same bar as reading and listening, counted as SRS and Grammar.
+// Any answer, tap or typing in a drill or in Conjugation starts it if no timer is running, and keeps it going.
+// With no activity for a minute it pauses on its own (that minute still counts), and the next answer starts it again.
+// A timer the student paused, or one already running for something else, is left alone. Resume on the bar counts as activity.
+const G_IDLE=60000;
+function gTick(){const n=Date.now();let t=st.timer;
+  if(!t){st.timer=t={acc:0,start:n,cat:'0',n:'Grammar',src:'grammar',gr:1,ga:n};save();tLoop();return}
+  if(!t.gr)return;t.ga=n;if(!t.start&&t.gp){t.start=n;t.gp=0;save();tLoop()}}
+function gIdle(){const t=st.timer;if(!t||!t.gr||!t.start)return;const last=Math.max(t.ga||0,t.start);if(Date.now()-last<G_IDLE)return;
+  const end=Math.max(t.start,last+G_IDLE);t.acc+=end-t.start;t.start=0;t.gp=1;save();tLoop()}
+setInterval(gIdle,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)gIdle()});
 
 // ---------- Drawing ----------
 const gBody=()=>$('grBody');
@@ -186,7 +194,7 @@ function gHome(){const c=gCf(),fs=gForms(),np=gNextPoint(),L=GL(),done=GDRILLS.f
       :`<p class="small">You've done all ${GDRILLS.length}. Pick any to review.</p>`}
    <p class="mute small">${done} of ${GDRILLS.length} done</p>
    <button type="button" class="knmore" data-gg="lessons">All lessons</button></section>
-  <p class="mute small grcredit">Practice time here counts toward SRS and Grammar.</p>`}
+  <p class="mute small grcredit">Practice here runs the timer for SRS and Grammar. It pauses after a minute with no answer.</p>`}
 function gConjView(){const S=gS,w=GW[S.wi],F=GFORM[S.f],ans=S.ans,ty={ru:'ru-verb',u:'u-verb',iku:'u-verb',aru:'u-verb',suru:'irregular verb',kuru:'irregular verb',i:'い-adjective',ii:'い-adjective',na:'な-adjective'}[w.t];
   const res=S.done?`<div class="grres ${S.ok?'ok':'bad'}" aria-live="polite"><b>${S.ok?'Correct':'Not quite'}</b>
     ${S.ok&&S.typed!==ans.kanji&&S.typed!==ans.main?`<span class="mute small">Also written ${esc(ans.kanji)}</span>`:''}
@@ -285,7 +293,7 @@ function gBuildCheck(){const D=gD;if(!D||D.pick!==null||D.mode!=='build')return;
 function gChoose(j){const D=gD;if(!D||D.pick!==null||D.k<0||D.k>=D.order.length)return;const it=D.items[D.order[D.k]];D.pick=j;gDrDone(D.ch[j]===it.a)}
 // A right answer the first time counts toward the score; a missed one comes back at the end of the set.
 function gDrDone(ok){const D=gD,idx=D.order[D.k];D.ok=ok;if(ok&&!D.miss.has(idx))D.first++;if(!ok&&!D.miss.has(idx)){D.miss.add(idx);D.order.push(idx)}
-  const n=Date.now();gTime(n-D.t);D.t=n;D.tip='';grDraw()}
+  D.tip='';grDraw()}
 // What counts as typing the missing part: its kana, or with its kanji. Katakana typed as hiragana is fine.
 // じゃないです and くないです also take the ありません way of saying it.
 const gHira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
@@ -313,14 +321,14 @@ function gCheck(){const S=gS;if(!S||S.done)return;const i=$('grIn'),raw=(i?i.val
   const ok=!!v&&S.ans.all.has(v);const w=GW[S.wi];S.typed=v;S.ok=ok;S.done=true;
   S.ranuki=ok&&S.f==='pot'&&w.t==='ru'&&v.endsWith('れる')&&!v.endsWith('られる');
   S.n++;if(ok){S.right++;S.row++;const L=GL();if(S.row>(L.best||0))L.best=S.row}else{S.row=0;S.back.push({wi:S.wi,f:S.f,at:S.n+3+Math.floor(Math.random()*3)})}
-  gRecord(w,S.f,ok);const n=Date.now();gTime(n-S.t);S.t=n;grDraw()}
+  gRecord(w,S.f,ok);grDraw()}
 
 // ---------- Events ----------
 (()=>{const p=$('p-grammar');if(!p)return;
   const go=v=>{gV=v;grDraw();scrollTo(0,0)};
   p.addEventListener('click',e=>{const t=e.target;
     const g=t.closest('[data-gg]');if(g){const v=g.dataset.gg;if(v==='conj'){gS={n:0,right:0,row:0,back:[],lastW:-1};gV={v:'conj'};gNewItem();scrollTo(0,0);return}go({v});return}
-    const gc=t.closest('[data-gc]');if(gc){const a=gc.dataset.gc;if(a==='stop'){if(gS&&!gS.done)gTime(Date.now()-gS.t);gS=null;go({v:'home'})}else if(a==='next')gNewItem();return}
+    const gc=t.closest('[data-gc]');if(gc){const a=gc.dataset.gc;if(a==='stop'){gS=null;go({v:'home'})}else if(a==='next')gNewItem();return}
     const gp=t.closest('[data-gp]');if(gp){gStartPoint(+gp.dataset.gp);return}
     const bp=t.closest('[data-gbp]');if(bp&&gD&&gD.pick===null){gD.put.push(+bp.dataset.gbp);grDraw();return}
     const bt=t.closest('[data-gbt]');if(bt&&gD&&gD.pick===null){gD.put=gD.put.filter(j=>j!==+bt.dataset.gbt);grDraw();return}
@@ -328,6 +336,10 @@ function gCheck(){const S=gS;if(!S||S.done)return;const i=$('grIn'),raw=(i?i.val
     const gd=t.closest('[data-gd]');if(gd){const a=gd.dataset.gd;
       if(a==='go'){const m=gd.dataset.gm;if(m){gD.mode=m;GL().dm=m;save()}gD.k=0;gD.t=Date.now();grDraw()}else if(a==='bchk')gBuildCheck();else if(a==='on')gOn();else if(a==='ch'){gD.showCh=true;gD.tip='';grDraw()}else if(a==='quit'){const bk=gD.back;gD=null;go(bk||{v:'home'})}
       else if(a==='again'){const bk=gD.back;if(gD.mix)gStartMix(gD.mix,gD.ml,gD.mode);else gStartPoint(gD.i,gD.mode);gD.back=bk}else if(a==='next'){const bk=gD.back,md=gD.mode,np=gD.mix?-1:bk?gkNextIn(gD):gNextPoint();if(np>=0){gStartPoint(np,md);gD.back=bk}else{gD=null;go(bk||{v:'home'})}}}});
+  // Activity in a drill or in Conjugation keeps the timer going (see gTick).
+  const gAct=()=>{if((gV.v==='drill'&&gD&&gD.k>=0&&gD.k<gD.order.length)||(gV.v==='conj'&&gS))gTick()};
+  p.addEventListener('click',()=>setTimeout(gAct,0));p.addEventListener('input',gAct);
+  document.addEventListener('keydown',()=>{if(!p.hidden)setTimeout(gAct,0)});
   p.addEventListener('submit',e=>{if(e.target.id==='grForm'){e.preventDefault();if(gV.v==='drill')gDrType();else gCheck()}});
   // Phone keyboards build each word before they hand it over, so changing the box while they type can garble it.
   // Once a keyboard does that, the box keeps your letters and the kana show just under it. Check reads them as kana.
