@@ -245,6 +245,7 @@ function gFormsView(){const c=gCf(),on=new Set(gForms());
   return`<div class="grtop"><b>Forms</b><button type="button" class="prim" data-gg="home">Done</button></div>
   <section class="card"><label class="grup">Up to Genki lesson <select id="grUp">${GLESSONS.map(n=>`<option value="${n}" ${!c.forms&&c.up===n?'selected':''}>${n}</option>`).join('')}${c.forms?'<option selected>Your own pick</option>':''}</select></label>
    <p class="mute small">This picks every word and form Genki has taught by that lesson. You can also tick forms one by one.</p>
+   <div class="grunall"><button type="button" data-gu="forms" ${on.size?'':'disabled'}>Uncheck all</button></div>
    ${grp('v','Verbs')}${grp('a','Adjectives')}</section>
   <section class="card"><h3 class="grh">Words</h3>${tys.map(([k,n])=>`<label class="chkrow"><input type="checkbox" data-gt="${k}" ${c.types.includes(k)?'checked':''}><span>${esc(n)}</span></label>`).join('')}
    <label class="chkrow"><input type="checkbox" id="grFuri" ${c.furi?'checked':''}><span>Show furigana</span></label>
@@ -375,6 +376,8 @@ function gCheck(){const S=gS;if(!S||S.done)return;const i=$('grIn'),raw=(i?i.val
   const go=v=>{gV=v;grDraw();scrollTo(0,0)};
   p.addEventListener('click',e=>{const t=e.target;
     const g=t.closest('[data-gg]');if(g){const v=g.dataset.gg;if(v==='due'){gStartDue();return}if(v==='conj'){gS={n:0,right:0,row:0,back:[],lastW:-1};gV={v:'conj'};gNewItem();scrollTo(0,0);return}go({v});return}
+    // Uncheck all: clears every form box, so a student can tick just the ones to practice. Words stay as they are.
+    if(t.closest('[data-gu]')){GL().cf=Object.assign(gCf(),{forms:[]});save();grDraw();return}
     const gc=t.closest('[data-gc]');if(gc){const a=gc.dataset.gc;if(a==='stop'){gS=null;go({v:'home'})}else if(a==='next')gNewItem();return}
     const gp=t.closest('[data-gp]');if(gp){gStartPoint(+gp.dataset.gp);return}
     const bp=t.closest('[data-gbp]');if(bp&&gD&&gD.pick===null){gD.put.push(+bp.dataset.gbp);grDraw();return}
