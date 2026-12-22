@@ -240,11 +240,17 @@ $('iosTip').hidden=!(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone)
 $('ffTip').hidden=!(/Android/.test(navigator.userAgent)&&/Firefox\//.test(navigator.userAgent)&&!standalone);
 if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;
 // ---------- updates ----------
+// A new version loads on its own when the app is opened or brought back (within 20 seconds of that), unless something is open
+// that a reload would cut into: a review, drill or Conjugation, the reader, a video or scene, shadowing, a kana lesson or test,
+// Settings or a sheet, or a sync in progress. Then the New version toast stays, and it loads the next time the app comes back.
+let upWait=null,upBack=Date.now(),upT=0;
+function upBusy(){try{return !!(sv||rd||sc||sh||yt||syncing||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim'))}catch(e){return true}}
+function upTry(){if(!upWait||document.visibilityState!=='visible'||Date.now()-upBack>20000)return;clearTimeout(upT);if(upBusy()){upT=setTimeout(upTry,2000);return}upWait.postMessage('skip')}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(reg=>{
-  const ask=w=>{$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{w.postMessage('skip')}};
+  const ask=w=>{upWait=w;$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{w.postMessage('skip')};upTry()};
   if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
   reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})});
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})})}).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){upBack=Date.now();upTry();reg.update().catch(()=>{})}})}).catch(()=>{});
   let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()})}
 // ---------- start ----------
 addEventListener('online',()=>sync());
