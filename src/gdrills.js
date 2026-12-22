@@ -116,7 +116,7 @@ const GDRILLS=[
 図書館[としょかん]に/＿、/本[ほん]を/借[か]りました。|行[い]って|行[い]きて / 行[い]った|I went to the library and borrowed a book.
 友[とも]だちに/＿、/昼[ひる]ご飯[はん]を/食[た]べました。|会[あ]って|会[あ]いて / 会[あ]んで|I met a friend and ate lunch.
 今日[きょう]は/ひまです＿、/えいがを/見[み]ます。|から|て / と|I'm free today, so I'll watch a movie.
-あした/試験[しけん]が/あります＿、/勉強[べんきょう]します。|から|が / で|There's an exam tomorrow, so I'll study.
+あした/テストが/あります＿、/勉強[べんきょう]します。|から|が / で|There's a test tomorrow, so I'll study.
 暑[あつ]いですから、/窓[まど]を/開[あ]け＿。|ましょうか|ましょう / てください|It's hot, so shall I open the window?`},
 {l:7,t:'ている',n:`～ている is something going on now (読んでいます, is reading) or a state that lasts (結婚しています, is married; 住んでいます, lives).`,q:`
 メアリーさんは/今[いま]、/本[ほん]を/＿。|読[よ]んでいます|読[よ]みています / 読[よ]んでいました|Mary is reading a book now.
@@ -208,7 +208,7 @@ const GDRILLS=[
 かばんの/中[なか]に/本[ほん]＿/ペンが/ある。|や|と / も|In my bag there are books, pens and so on.`},
 {l:12,t:'んだ (explaining)',n:`～んだ (polite ～んです) gives a reason or explains a situation. な-adjectives and nouns take な: 好きなんだ.`,q:`
 「どうしたの？」/「頭[あたま]が/痛[いた]い＿。」|んだ|だ / のに|"What's wrong?" "I have a headache."
-「どうして/食[た]べないの？」/「おなかが/いっぱいな＿。」|んだ|だ / から|"Why aren't you eating?" "I'm full."
+「どうして/食[た]べないの？」/「肉[にく]が/きらいな＿。」|んだ|だ / から|"Why aren't you eating?" "I don't like meat."
 「元気[げんき]が/ないね。」/「きのう、/寝[ね]なかった＿。」|んだ|だ / な|"You seem tired." "I didn't sleep last night."
 「日本語[にほんご]、/上手[じょうず]だね。」/「日本[にほん]に/住[す]んでいた＿。」|んだ|だ / な|"Your Japanese is good." "I used to live in Japan."`},
 {l:12,t:'すぎる, ほうがいい',n:`Stem + すぎる: "too much." 食べすぎる, 高すぎる, 静かすぎる. Short past + ほうがいい: "you should." Short negative + ほうがいい: "you'd better not."`,q:`
@@ -235,7 +235,7 @@ const GDRILLS=[
 この/ケーキ、/＿そう。|おいし|おいしい / おいしく|This cake looks delicious.
 雨[あめ]が/＿そうだ。|降[ふ]り|降[ふ]る / 降[ふ]って|It looks like it's about to rain.
 この/問題[もんだい]は/＿そうだね。|簡単[かんたん]|簡単[かんたん]な / 簡単[かんたん]だ|This problem looks easy.
-この/ラーメン、/おいしいよ。/食[た]べて＿。|みて|みる / いて|This ramen is good. Try it.
+この/カレー、/おいしいよ。/食[た]べて＿。|みて|みる / いて|This curry is good. Try it.
 安[やす]い＿、/近[ちか]いし、/この/アパートが/いい。|し|て / から|It's cheap, it's close, so I like this apartment.`},
 {l:14,t:'ほしい, かもしれない',n:`Xがほしい: "want X" (a thing). It works like an い-adjective. Short form + かもしれない: "might."`,q:`
 新[あたら]しい/パソコンが/＿。|ほしい|たい / ほしがる|I want a new computer.
