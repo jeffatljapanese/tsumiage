@@ -237,6 +237,10 @@ details.imgrp>summary::after{content:'›';margin-left:auto;color:var(--mute);tr
 /* Each step down sits further in, with a thin line on its left, so a level's menus and rows read as inside it */
 details.imlvl>:not(summary),details.imgrp>:not(summary){margin-left:4px;padding-left:12px;border-left:2px solid var(--line)}
 details.imlvl[open]>:last-child{margin-bottom:12px}
+/* Other fold-out menus show their depth the same way: what is inside an open menu sits a step in, with a thin line on its left.
+   Card-wide folds (Timer, Log time, Decks, Your cards, Ready to mine) stay as they are, since the card already frames them.
+   ::details-content is the box around a fold's contents; a browser without it shows these menus as before. */
+:is(details.fold.sub,details.wlcols,details.setfold,details.shpv,details.srsmore,details.knset,details.kdhelp,details.pshwhat,details.how,details#csvMap,details.lpaused,details.scsync)[open]::details-content{margin:2px 0 4px 4px;padding-left:12px;border-left:2px solid var(--line)}
 details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{min-height:40px;font-size:15px}details.imgrp>p{margin:0 0 6px}
 .ytth{width:112px;height:63px;object-fit:cover;border-radius:6px;flex:none}.ytvrow .rdb b{font-size:14px;font-weight:500}
 .podar{color:var(--mute);transition:transform .15s}.podh[aria-expanded=true] .podar{transform:rotate(90deg)}.podeps{padding:0 0 8px 10px;border-left:2px solid var(--line2);margin-bottom:10px}
@@ -1539,7 +1543,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 294</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 295</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
