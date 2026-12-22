@@ -644,7 +644,7 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .kjcw{display:inline-flex;align-items:baseline;gap:6px;min-height:36px;font-size:16px}.kjcw .kjwd{min-height:36px}.kjcr{font-size:13px;color:var(--mute)}
 .kjst{font-style:normal;font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--mute)}.kjst.k{border-color:var(--gG);color:var(--gG)}
 .kjmore{margin-top:4px}.kjmore summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;display:flex;align-items:center}
-.srvan{font-size:16px;margin-top:6px}.srvan b{font-size:20px;margin-right:6px}.srvkj{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.srvan{font-size:16px;margin-top:6px}.srvan .srvanadd{font-size:15px;min-height:36px;margin-left:4px}.srvan .srvanin{margin-left:4px}.srvan b{font-size:20px;margin-right:6px}.srvkj{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
 .kjc{min-height:40px;min-width:40px;padding:0 10px;font-size:20px;border-radius:10px;background:var(--card2)}
 .kjtop{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.kjbig{font-size:72px;line-height:1;font-weight:700}
 .kjplay{width:44px;height:44px;min-height:44px;padding:0;font-size:18px;align-self:center;margin-left:-6px}
@@ -1539,7 +1539,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 293</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 294</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4162,9 +4162,9 @@ function srsLAShow(){try{const box=$('wcCard');if(!box)return;const x=srsStats()
 let sSyncT=null;function srsChanged(){sGen++;srsLAShow();try{srsBadge();if(!$('p-words').hidden)srsDraw()}catch(e){}try{mnKnownChanged()}catch(e){}try{wcChanged()}catch(e){}
   try{if(window.__syncReady&&everSigned()&&tokenOk()){clearTimeout(sSyncT);sSyncT=setTimeout(()=>{if(!syncing)sync();else again=true},2000)}}catch(e){}}
 const sQ0=()=>({st:0,S:0,D:0,reps:0,lap:0,last:0,step:0,due:0});
-async function srsAdd(o){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:o.w,r:o.r||'',m:o.m||'',s:o.s||'',f:o.f||'',src:o.src||'',n:'',seq:o.seq||0,a:now,u:now,q:sQ0(),sus:0,x:0};
+async function srsAdd(o){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:o.w,r:o.r||'',m:o.m||'',s:o.s||'',f:o.f||'',src:o.src||'',n:'',seq:o.seq||0,a:now,u:now,q:sQ0(),sus:0,x:0};if(o.wl)c.wl=o.wl;
   SR.cards.set(c.id,c);await sPutCards([c]);let ks=[];if(sPref().kf&&kjAny(c.w)){try{ks=await srsKanjiFor([c])}catch(e){}}
-  banner(`Added ${c.w} to your cards.`+(ks.length?` Its kanji come first: ${ks.join('、')}.`:''));srsChanged();return c}
+  banner(`Added ${c.w} to ${o.wl?sDeckName(o.wl):'your cards'}.`+(ks.length?` Its kanji come first: ${ks.join('、')}.`:''));srsChanged();return c}
 // Kanji cards, made in learning order and dated just before the first card that needs them, so they come up first.
 async function srsAddKanji(list,before,acc){await SR.ready;try{await kjLoad()}catch(e){return[]}const km=sKMap(),out=[],now=Date.now();let i=list.length;
   for(const k of list){i--;if(km.has(k)||!KJD[k])continue;const x=KJD[k],an=x[9]||'';
@@ -4317,11 +4317,18 @@ async function sUndo(){if(!sv||!sv.undo)return;const {before,r,known,again}=sv.u
   sHead(srsCounts());
   sFront(before)}
 
+// A kanji card's anchor word can go into your cards with one tap (+ Add), into the name deck ("Jeff's deck", SME).
+// Once it's a card in any deck, the button reads "In your cards". A tap on the word itself still looks it up.
+const sAnHas=w=>sLive().some(c=>c.t!=='k'&&c.w===w);
+const sAnBtn=an=>!an[0]?'':sAnHas(an[0])?' <span class="mute small srvanin">In your cards</span>':` <button type="button" class="lnk srvanadd" data-anadd>+ Add</button>`;
+async function sAnAdd(btn,an){const [w,r,g]=an;if(!w||sAnHas(w))return;btn.disabled=true;let m=g||'',seq=0;
+  try{const es=await dGet(w),e=es.find(e=>e[1].some(k=>k[0]===w)&&e[2].some(x=>x[0]===r))||es.find(e=>e[1].some(k=>k[0]===w));if(e){seq=e[0];m=dMeaning({senses:e[3]})||m}}catch(x){}
+  await srsAdd({w,r:r||'',m,seq,wl:SME});btn.outerHTML='<span class="mute small srvanin">In your cards</span>'}
 // The answer side, shared by reviews and the edit sheet.
 function sBack(c){const pr=sPref();
   if(c.t==='k'){const an=(c.an||'').split('|'),parts=[...(c.p||'')];
     return `<div class="srvm">${esc(c.m)}</div><div class="srvr kjrd" lang="ja">${esc(c.r)}</div>
-      ${pr.an&&an[0]?`<div class="srvan"><span class="mute small">Anchor word</span> <span class="tslook" lang="ja"><b>${esc(an[0])}</b></span>${an[1]&&an[1]!==an[0]?` <span lang="ja">${esc(an[1])}</span>`:''} <button type="button" class="dlsay" data-say="${esc(an[1]||an[0])}" aria-label="Say it" title="Play (R)">▶</button><span class="mute"> ${esc(an[2]||'')}</span></div>`:''}
+      ${pr.an&&an[0]?`<div class="srvan"><span class="mute small">Anchor word</span> <span class="tslook" lang="ja"><b>${esc(an[0])}</b></span>${an[1]&&an[1]!==an[0]?` <span lang="ja">${esc(an[1])}</span>`:''} <button type="button" class="dlsay" data-say="${esc(an[1]||an[0])}" aria-label="Say it" title="Play (R)">▶</button><span class="mute"> ${esc(an[2]||'')}</span>${sAnBtn(an)}</div>`:''}
       ${kjCwBack(c.w,pr.an?an[0]:"")}
       ${parts.length?`<div class="srvkj"><span class="mute small">Parts</span> ${kjChips(parts)}</div>`:''}
       ${c.n?`<div class="srvnote">${esc(c.n)}</div>`:''}
@@ -4331,7 +4338,7 @@ function sBack(c){const pr=sPref();
     ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${kjChips(ks)}</div>`:''}
     ${pr.tb?(c.s?'<details class="srvtbd"><summary>Tatoeba example</summary><div class="srvtb"></div></details>':'<div class="srvtb"></div>'):''}
     <div class="srvsrc mute small">${sMined(c)?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
-function sBackWire(b,c,inReview){b.onclick=e=>{const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
+function sBackWire(b,c,inReview){b.onclick=e=>{const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
     if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};const tb=b.querySelector('.srvtb');if(!tb)return;
   // A card with your own sentence keeps Tatoeba folded, and looks it up only when you open it.
   const fold=tb.closest('details');if(!fold){tbBox(tb,c);return}fold.ontoggle=()=>{if(fold.open&&!tb.firstChild)tbBox(tb,c)}}
