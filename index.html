@@ -1539,7 +1539,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 284</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 285</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -5075,10 +5075,10 @@ async function mnScan1(el,count,src){if(!el.isConnected)return;await mnLoad();aw
   const span=WCSPAN&&!!el.closest('#rdr');if(span)wcUnwrap(el);
   let {t,map}=mnText(el);const put=[],snt=[],cut=mnCut(),mine=!!mnPref().on,all=[];
   for(const [at,s0] of mnSentences(t)){const s=s0.replace(/\s+/g,' ').trim(),toks=await mnTok(s0),h=fpHash(s),fresh=mine&&count&&!MN.snt.has(h);all.push([at,toks]);
-    if(fresh){MN.snt.add(h);snt.push(h);const once=new Set();
+    if(fresh){MN.snt.add(h);snt.push(h);mnSntNew().add(h);const once=new Set();
       for(const [p,len,it] of toks){const e=it.e;if(once.has(e[0]))continue;once.add(e[0]);let rec=MN.w.get(e[0]);
         if(!rec){const v=dView(it),cl=mnClass(e,v.w);if(cl==='g')continue;rec={id:e[0],n:0,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),cl,fs:mnForms(e),t0:Date.now()};MN.w.set(e[0],rec)}
-        rec.n++;rec.t=Date.now();if(rec.n===3){MN.redo=true;if(mnGood(rec,cut))MN.fresh.add(rec.id)}if(s.length<=120||!rec.s){rec.s=s.slice(0,200);rec.f=s0.substr(p,len)}
+        mnBump(rec);rec.t=Date.now();if(rec.n===3){MN.redo=true;if(mnGood(rec,cut))MN.fresh.add(rec.id)}if(s.length<=120||!rec.s){rec.s=s.slice(0,200);rec.f=s0.substr(p,len)}
         rec.src=src||rec.src||'';put.push(rec)}}}
   const gram=(it,rec)=>(rec?rec.cl:mnClass(it.e,dView(it).w))==='g';
   if(span&&el.isConnected){const w=[];for(const [at,toks] of all)for(const [p,len,it] of toks)if(!gram(it,MN.w.get(it.e[0])))w.push([at+p,len]);wcWrap(map,w);map=mnText(el).map}
@@ -5148,12 +5148,74 @@ async function mnDraw(){const box=$('mnList');if(!box)return;const pr=mnPref();$
   box.onclick=async e=>{if(e.target.id==='mnMoreB'){mnMore=true;return mnDraw()}const b=e.target.closest('[data-mn]');if(!b)return;const rec=MN.w.get(+b.closest('.mnr').dataset.id);if(!rec)return;
     if(b.dataset.mn==='add')await srsAdd({w:rec.w,r:rec.r,m:rec.m,s:rec.s||'',f:rec.f||'',src:rec.src||'',seq:rec.id});
     else if(b.dataset.mn==='ms')await mnMaster(rec);
-    else{rec.sk=1;mnIdb('w','readwrite',o=>o.put(rec)).catch(()=>{});mnUnmark(rec.id)}
+    else{rec.sk=1;mnTouch(rec);mnIdb('w','readwrite',o=>o.put(rec)).catch(()=>{});mnUnmark(rec.id)}
     mnDraw()};
   $('mnOn').onchange=e=>{st.mine=Object.assign({},st.mine,{on:e.target.checked?1:0});save();if(!e.target.checked)mnClear();mnDraw()};
   $('mnCut').onchange=e=>{st.mine=Object.assign({},st.mine,{cut:e.target.value});save();MN.kw=null;mnClear();mnDraw()};
-  $('mnReset').onclick=async()=>{if(!confirm('Clear your skipped words, so they can come back to this list?'))return;await mnLoad();const ch=[];MN.w.forEach(r=>{if(r.sk){delete r.sk;ch.push(r)}});
+  $('mnReset').onclick=async()=>{if(!confirm('Clear your skipped words, so they can come back to this list?'))return;await mnLoad();const ch=[];MN.w.forEach(r=>{if(r.sk){delete r.sk;mnTouch(r);ch.push(r)}});
     if(ch.length)await mnIdb('w','readwrite',o=>{ch.forEach(r=>o.put(r))}).catch(()=>{});banner(ch.length?`${ch.length} skipped word${ch.length===1?'':'s'} can come back.`:'No skipped words.');mnDraw()}})();
+
+// ---------- Mining sync ----------
+// The sheet's Mining tab has one row per word met in immersion, and the Seen tab lists the sentences already counted (as short
+// fingerprints, many to a cell), so a sentence read on the phone isn't counted again on the tablet. Each device keeps its own count
+// of each word (nd), and a word's count is their sum: two devices counting at once never lose each other's counts. Skips and the
+// example sentence go by the newer change. The whole tab is read when the app comes back on screen, and otherwise at most every 5 minutes; changed words are written to their own rows.
+const MNH=['ID','Word','Reading','Meaning','Kind','Forms','First seen','Last seen','Sentence','Word in sentence','Source','Skipped','Counts by device','Updated'];
+const mnDev=()=>{let d='';try{d=localStorage.getItem(STORE+'-devid')||''}catch(e){}if(!d){d=Math.random().toString(36).slice(2,10);try{localStorage.setItem(STORE+'-devid',d)}catch(e){}}return d};
+const mnSum=nd=>Object.values(nd||{}).reduce((a,b)=>a+(+b||0),0);
+function mnNd(rec){if(!rec.nd)rec.nd={[mnDev()]:rec.n||0};return rec.nd}
+function mnTouch(rec){rec.u=Date.now();rec.ns=1}
+function mnBump(rec){const nd=mnNd(rec),me=mnDev();nd[me]=(nd[me]||0)+1;rec.n=mnSum(nd);mnTouch(rec)}
+function mnSntNew(){return MN.sntNew||(MN.sntNew=new Set())}
+const mnRow=r=>[r.id,r.w||'',r.r||'',r.m||'',r.cl||'',JSON.stringify(r.fs||[]),r.t0?new Date(r.t0).toISOString():'',r.t?new Date(r.t).toISOString():'',r.s||'',r.f||'',r.src||'',r.sk?1:'',JSON.stringify(mnNd(r)),r.u||0];
+function mnUnrow(x){let fs=[],nd={};try{fs=JSON.parse(x[5]||'[]')}catch(e){}try{nd=JSON.parse(x[12]||'{}')||{}}catch(e){}const T=v=>{if(!v)return 0;if(typeof v==='number')return v;const t=Date.parse(v);return isNaN(t)?0:t};
+  const r={id:+x[0],w:String(x[1]||''),r:String(x[2]||''),m:String(x[3]||''),cl:String(x[4]||''),fs,t0:T(x[6]),t:T(x[7]),s:String(x[8]||''),f:String(x[9]||''),src:String(x[10]||''),nd,u:+x[13]||0};
+  if(+x[11])r.sk=1;r.n=mnSum(nd);return r}
+let mnPullAt=0,mnRows=null,mnRowsId='';
+// Coming back to the app reads the tab again, so words counted on another device show up right away.
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')mnPullAt=0});
+async function mnSync(id){await mnLoad();const MK={tab:STORE+'-mntab',seen:STORE+'-seenrows-'};
+  if(ls.get(MK.tab)!==id){const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`),have=((r&&r.sheets)||[]).map(s=>s.properties&&s.properties.title),add=['Mining','Seen'].filter(t=>!have.includes(t));
+    if(add.length){await api(`${SHEETS}/${id}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:add.map(t=>({addSheet:{properties:{title:t,gridProperties:{frozenRowCount:1}}}}))})});
+      await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:add.map(t=>({range:t+'!A1',values:[t==='Mining'?MNH:['Sentences already counted']]}))})});ls.del(MK.seen+id)}
+    ls.set(MK.tab,id);mnRows=null}
+  // Sentences counted here but not on the sheet yet (marked 1 in this browser; 2 once sent).
+  if(!MN.sntScan){MN.sntScan=1;try{const db=await mnDb();await new Promise((ok,no)=>{const q=db.transaction('snt').objectStore('snt').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return ok();if(c.value!==2)mnSntNew().add(c.key);c.continue()};q.onerror=()=>no(q.error)})}catch(e){}}
+  const me=mnDev(),put=[],now=Date.now();let changed=false;
+  if(!mnRows||mnRowsId!==id||now-mnPullAt>5*60e3){const from=+ls.get(MK.seen+id)||0;
+    const r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Mining!A2:N&ranges=Seen!A${from+2}:A&valueRenderOption=UNFORMATTED_VALUE`);const [mv,sv]=r.valueRanges.map(v=>v.values||[]);
+    mnRows=new Map();mnRowsId=id;mnPullAt=now;
+    mv.forEach((x,i)=>{if(!x[0])return;const R=mnUnrow(x);if(!R.id)return;const row=i+2;let L=MN.w.get(R.id);
+      if(mnRows.has(R.id)){const A=MN.w.get(R.id);if(A){const nd=mnNd(A);for(const [d,c] of Object.entries(R.nd))if((+c||0)>(nd[d]||0)){nd[d]=+c;A.n=mnSum(nd);A.ns=1;put.push(A);changed=true}}return}
+      mnRows.set(R.id,row);
+      if(!L){MN.w.set(R.id,R);put.push(R);changed=true;return}
+      const nd=mnNd(L),was=JSON.stringify(nd);let mine=false;
+      for(const [d,c] of Object.entries(R.nd))if((+c||0)>(nd[d]||0))nd[d]=+c;
+      for(const [d,c] of Object.entries(nd))if(c>(+R.nd[d]||0))mine=true;
+      const took=R.u>(L.u||0);
+      if(took){for(const k of ['w','r','m','cl','fs','s','f','src','t'])if(R[k]!==undefined&&R[k]!=='')L[k]=R[k];if(R.sk)L.sk=1;else delete L.sk;L.u=R.u;if(L.ns&&!mine)delete L.ns}
+      else if((L.u||0)>R.u)mine=true;
+      L.t0=Math.min(L.t0||Infinity,R.t0||Infinity);if(!isFinite(L.t0))delete L.t0;
+      L.n=mnSum(nd);if(mine)L.ns=1;if(mine||JSON.stringify(nd)!==was||took){put.push(L);if(JSON.stringify(nd)!==was||took)changed=true}});
+    // Sentences other devices counted.
+    const got=[];sv.forEach(x=>String(x[0]||'').split(' ').forEach(h=>{if(h&&!MN.snt.has(h)){MN.snt.add(h);got.push(h)}}));
+    if(got.length)await mnIdb('snt','readwrite',o=>{got.forEach(h=>o.put(2,h))}).catch(()=>{});
+    ls.set(MK.seen+id,String(from+sv.length))}
+  // Words to write: changed here since the last write, or new here (no row yet). Words seen before this version get a row too.
+  const out=[...MN.w.values()].filter(r=>r.ns||!mnRows.has(r.id));
+  const upd=out.filter(r=>mnRows.has(r.id)),add=out.filter(r=>!mnRows.has(r.id));
+  for(let i=0;i<upd.length;i+=1000){const part=upd.slice(i,i+1000);
+    await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:part.map(r=>({range:`Mining!A${mnRows.get(r.id)}`,values:[mnRow(r)]}))})});
+    part.forEach(r=>{delete r.ns;put.push(r)})}
+  for(let i=0;i<add.length;i+=2000){const part=add.slice(i,i+2000);
+    const j=await api(`${SHEETS}/${id}/values/Mining!A1:N:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(mnRow)})});
+    const m=String(j&&j.updates&&j.updates.updatedRange||'').match(/!A(\d+)/),r0=m?+m[1]:0;part.forEach((r,k)=>{if(r0)mnRows.set(r.id,r0+k);delete r.ns;put.push(r)});if(!r0)mnRows=null}
+  const ns=[...mnSntNew()];
+  for(let i=0;i<ns.length;i+=3000){const part=ns.slice(i,i+3000);
+    await api(`${SHEETS}/${id}/values/Seen!A1:A:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:[[part.join(' ')]]})});
+    await mnIdb('snt','readwrite',o=>{part.forEach(h=>o.put(2,h))}).catch(()=>{});part.forEach(h=>MN.sntNew.delete(h))}
+  if(put.length){const u=[...new Set(put)];for(let i=0;i<u.length;i+=5000)await mnIdb('w','readwrite',o=>{u.slice(i,i+5000).forEach(r=>o.put(r))}).catch(()=>{})}
+  if(changed){MN.kw=null;try{mnKnownChanged()}catch(e){}try{mnDraw()}catch(e){}}}
 // ---------- Word colors and the study popup ----------
 // Like Jiten Reader: in the book reader, manga text and subtitle lines, each word is colored by where it stands in your cards
 // (not in your cards, new, learning, due). Known, acquired, suspended and blacklisted words and grammar stay plain.
@@ -9737,7 +9799,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
     const L=proj(st);
     const same=R&&JSON.stringify(L.days)===JSON.stringify(R.days)&&L.rs===JSON.stringify(R.rs)&&(!R.ss||L.ss===JSON.stringify(R.ss))&&L.lib===JSON.stringify({bc:R.bc,fin:R.fin})&&PK.every(k=>R.prof[k]===L.prof[k]);
     if(!same)await push(id);
-    ls.set(K.base,JSON.stringify(L));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct()}
+    ls.set(K.base,JSON.stringify(L));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct()}
   catch(e){inSync=false;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
   syncing=false;if(again){again=false;sync()}}
 
