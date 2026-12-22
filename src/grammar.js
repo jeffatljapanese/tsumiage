@@ -249,10 +249,16 @@ function gFormsView(){const c=gCf(),on=new Set(gForms());
   <section class="card"><h3 class="grh">Words</h3>${tys.map(([k,n])=>`<label class="chkrow"><input type="checkbox" data-gt="${k}" ${c.types.includes(k)?'checked':''}><span>${esc(n)}</span></label>`).join('')}
    <label class="chkrow"><input type="checkbox" id="grFuri" ${c.furi?'checked':''}><span>Show furigana</span></label>
    <p class="mute small">${gPool().length} word and form pairs to practice.</p></section>`}
-function gLessonsView(){const L=GL();const by={};GDRILLS.forEach((d,i)=>{(by[d.l]=by[d.l]||[]).push(i)});
+// All lessons: one fold per book, and inside it one fold per lesson. Every fold starts closed except the book and the lesson
+// of the next point to do (the same one Start offers on the Grammar page). A lesson's fold shows ✓ once every point in it is
+// done, or how many are done so far.
+const GBOOKS=[['Genki I',l=>l<=12],['Genki II',l=>l>=13&&l<=23],['Quartet I',l=>l>100&&l<107],['Quartet II',l=>l>=107]];
+function gLessonsView(){const L=GL(),by={},np=gNextPoint(),nl=np>=0?GDRILLS[np].l:-1;GDRILLS.forEach((d,i)=>{(by[d.l]=by[d.l]||[]).push(i)});
+  const ls=Object.keys(by).map(Number).sort((a,b)=>a-b),done=i=>!!L.g[gPid(i)];
+  const les=l=>{const n=by[l].filter(done).length,N=by[l].length;return`<details class="imgrp"${l===nl?' open':''}><summary><span>${esc(gLes(l))}</span><em class="${n>=N?'':'mute'}">${n>=N?'✓':n?n+'/'+N:''}</em></summary>
+   <div class="grles">${by[l].map(i=>`<button type="button" class="grpt" data-gp="${i}"><span>${gRuby(GDRILLS[i].t)}</span><em>${done(i)?'✓':''}</em></button>`).join('')}</div></details>`};
   return`<div class="grtop"><b>Grammar drills</b><button type="button" data-gg="home">Back</button></div>
-  ${Object.keys(by).map(l=>`<section class="card grles"><h3 class="grh">${gLes(+l)}${+l>=107?' <span class="mute small">Quartet II</span>':+l>100?' <span class="mute small">Quartet I</span>':+l>=13?' <span class="mute small">Genki II</span>':''}</h3>
-   ${by[l].map(i=>{const g=L.g[gPid(i)];return`<button type="button" class="grpt" data-gp="${i}"><span>${gRuby(GDRILLS[i].t)}</span><em>${g?'✓':''}</em></button>`}).join('')}</section>`).join('')}`}
+  <div class="grfold">${GBOOKS.map(([b,f])=>{const bl=ls.filter(f);if(!bl.length)return'';return`<details class="imlvl"${bl.includes(nl)?' open':''}><summary><b>${b}</b></summary>${bl.map(les).join('')}</details>`}).join('')}</div>`}
 // One drill set: the note, then each item, then a short summary. Missed items come back at the end.
 // Two ways through a set, picked on its first screen and remembered: type the missing part (Show choices gives the three
 // choices to tap instead), or build the whole sentence from tiles, with the two wrong choices as extra tiles.
