@@ -816,6 +816,11 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .grtile{min-height:48px;padding:4px 12px;font-size:19px;line-height:1.8;border:1px solid var(--line2);border-radius:10px;background:var(--card2)}
 .grbline .grtile{border-color:var(--pur);background:color-mix(in srgb,var(--pur) 14%,transparent)}
 .grtile rt{font-size:.55em;color:var(--mute)}
+@keyframes grpop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+@keyframes grglow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--grn) 50%,transparent)}100%{box-shadow:0 0 0 10px color-mix(in srgb,var(--grn) 0%,transparent)}}
+.grres.ok.grwin>b{display:inline-block;transform-origin:left center;animation:grpop .35s ease-out}
+.grfill.grwin,.grch button.ok.grwin{border-radius:6px;animation:grglow .6s ease-out}
+@media (prefers-reduced-motion:reduce){.grwin,.grwin>b{animation:none!important}}
 .grdtype{margin:14px 0 0}.grdtype .knlink{margin-top:4px}.grtip{color:var(--pur);margin:0 0 8px}
 .grnote{text-align:left;background:var(--card2);border-radius:10px;padding:10px 12px;line-height:1.9}
 .grnofuri rt{display:none}

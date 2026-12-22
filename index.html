@@ -840,6 +840,11 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .grtile{min-height:48px;padding:4px 12px;font-size:19px;line-height:1.8;border:1px solid var(--line2);border-radius:10px;background:var(--card2)}
 .grbline .grtile{border-color:var(--pur);background:color-mix(in srgb,var(--pur) 14%,transparent)}
 .grtile rt{font-size:.55em;color:var(--mute)}
+@keyframes grpop{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+@keyframes grglow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--grn) 50%,transparent)}100%{box-shadow:0 0 0 10px color-mix(in srgb,var(--grn) 0%,transparent)}}
+.grres.ok.grwin>b{display:inline-block;transform-origin:left center;animation:grpop .35s ease-out}
+.grfill.grwin,.grch button.ok.grwin{border-radius:6px;animation:grglow .6s ease-out}
+@media (prefers-reduced-motion:reduce){.grwin,.grwin>b{animation:none!important}}
 .grdtype{margin:14px 0 0}.grdtype .knlink{margin-top:4px}.grtip{color:var(--pur);margin:0 0 8px}
 .grnote{text-align:left;background:var(--card2);border-radius:10px;padding:10px 12px;line-height:1.9}
 .grnofuri rt{display:none}
@@ -1368,6 +1373,10 @@ body.ycbulking #p-words{padding-bottom:140px}
       <label class="chkrow"><input type="checkbox" id="srsO-kp"><span>Show kanji buttons on word cards</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-au"><span>Play the word when the answer shows</span></label>
       </details>
+      <details id="gWinFold" class="setfold"><summary><span>Grammar practice<small>Sound and animation for right answers</small></span></summary>
+        <label class="chkrow"><input type="checkbox" id="gSnd"><span>Play a soft chime when I get it right</span></label>
+        <label class="chkrow"><input type="checkbox" id="gAnim"><span>Show a small animation when I get it right</span></label>
+      </details>
       <details id="lookFold" class="setfold"><summary><span>Dictionary popup<small>Tap a word to look it up</small></span></summary>
         <label class="chkrow"><input type="checkbox" id="srsLook"><span>Look up a word when I tap it in books, manga and subtitles</span></label>
         <p class="mute small">Turn this off if you use Yomitan, Jiten Reader or another popup dictionary, so only one popup opens. Also turn it off if tapping to turn a manga page opens the dictionary.</p>
@@ -1521,7 +1530,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 265</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 266</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -6845,6 +6854,21 @@ function gIdle(){const t=st.timer;if(!t||!t.gr||!t.start)return;const last=Math.
   const end=Math.max(t.start,last+G_IDLE);t.acc+=end-t.start;t.start=0;t.gp=1;save();tLoop()}
 setInterval(gIdle,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)gIdle()});
 
+// ---------- A right answer: a soft chime and a small pop ----------
+// Both can be turned off in Settings > Study > Grammar practice. They're kept on this device, like the dictionary popup.
+// The chime is two short soft notes made in the browser (no sound file). The pop is the word "Right" growing in and the
+// answer glowing green once. Phones set to reduce motion get no pop.
+const gWinOn=k=>{try{return localStorage.getItem(STORE+'-g'+k)!=='0'}catch(e){return true}};
+let gAC=null;
+function gChime(){try{gAC=gAC||new (window.AudioContext||window.webkitAudioContext)();if(gAC.state==='suspended')gAC.resume();const t0=gAC.currentTime;
+  [[659.25,0],[987.77,.11]].forEach(([f,at])=>{const o=gAC.createOscillator(),g=gAC.createGain();o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(.12,t0+at+.015);g.gain.exponentialRampToValueAtTime(.001,t0+at+.35);
+    o.connect(g).connect(gAC.destination);o.start(t0+at);o.stop(t0+at+.4)})}catch(e){}}
+function gWin(){if(gWinOn('snd'))gChime();if(!gWinOn('anim'))return;
+  gBody().querySelectorAll('.grres.ok,.grfill,.grch button.ok').forEach(el=>el.classList.add('grwin'))}
+(()=>{[['gSnd','snd'],['gAnim','anim']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
+  c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(c.checked&&k==='snd')gChime()}})})();
+
 // ---------- Drawing ----------
 const gBody=()=>$('grBody');
 function grDraw(){const p=$('p-grammar');if(!p||p.hidden)return;const v=gV.v;let h='';
@@ -6963,7 +6987,7 @@ function gBuildCheck(){const D=gD;if(!D||D.pick!==null||D.mode!=='build')return;
 function gChoose(j){const D=gD;if(!D||D.pick!==null||D.k<0||D.k>=D.order.length)return;const it=D.items[D.order[D.k]];D.pick=j;gDrDone(D.ch[j]===it.a)}
 // A right answer the first time counts toward the score; a missed one comes back at the end of the set.
 function gDrDone(ok){const D=gD,idx=D.order[D.k];D.ok=ok;if(ok&&!D.miss.has(idx))D.first++;if(!ok&&!D.miss.has(idx)){D.miss.add(idx);D.order.push(idx)}
-  D.tip='';grDraw()}
+  D.tip='';grDraw();if(ok)gWin()}
 // What counts as typing the missing part: its kana, or with its kanji. Katakana typed as hiragana is fine.
 // じゃないです and くないです also take the ありません way of saying it.
 const gHira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
@@ -6991,7 +7015,7 @@ function gCheck(){const S=gS;if(!S||S.done)return;const i=$('grIn'),raw=(i?i.val
   const ok=!!v&&S.ans.all.has(v);const w=GW[S.wi];S.typed=v;S.ok=ok;S.done=true;
   S.ranuki=ok&&S.f==='pot'&&w.t==='ru'&&v.endsWith('れる')&&!v.endsWith('られる');
   S.n++;if(ok){S.right++;S.row++;const L=GL();if(S.row>(L.best||0))L.best=S.row}else{S.row=0;S.back.push({wi:S.wi,f:S.f,at:S.n+3+Math.floor(Math.random()*3)})}
-  gRecord(w,S.f,ok);grDraw()}
+  gRecord(w,S.f,ok);grDraw();if(ok)gWin()}
 
 // ---------- Events ----------
 (()=>{const p=$('p-grammar');if(!p)return;

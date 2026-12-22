@@ -175,6 +175,21 @@ function gIdle(){const t=st.timer;if(!t||!t.gr||!t.start)return;const last=Math.
   const end=Math.max(t.start,last+G_IDLE);t.acc+=end-t.start;t.start=0;t.gp=1;save();tLoop()}
 setInterval(gIdle,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)gIdle()});
 
+// ---------- A right answer: a soft chime and a small pop ----------
+// Both can be turned off in Settings > Study > Grammar practice. They're kept on this device, like the dictionary popup.
+// The chime is two short soft notes made in the browser (no sound file). The pop is the word "Right" growing in and the
+// answer glowing green once. Phones set to reduce motion get no pop.
+const gWinOn=k=>{try{return localStorage.getItem(STORE+'-g'+k)!=='0'}catch(e){return true}};
+let gAC=null;
+function gChime(){try{gAC=gAC||new (window.AudioContext||window.webkitAudioContext)();if(gAC.state==='suspended')gAC.resume();const t0=gAC.currentTime;
+  [[659.25,0],[987.77,.11]].forEach(([f,at])=>{const o=gAC.createOscillator(),g=gAC.createGain();o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(.12,t0+at+.015);g.gain.exponentialRampToValueAtTime(.001,t0+at+.35);
+    o.connect(g).connect(gAC.destination);o.start(t0+at);o.stop(t0+at+.4)})}catch(e){}}
+function gWin(){if(gWinOn('snd'))gChime();if(!gWinOn('anim'))return;
+  gBody().querySelectorAll('.grres.ok,.grfill,.grch button.ok').forEach(el=>el.classList.add('grwin'))}
+(()=>{[['gSnd','snd'],['gAnim','anim']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
+  c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(c.checked&&k==='snd')gChime()}})})();
+
 // ---------- Drawing ----------
 const gBody=()=>$('grBody');
 function grDraw(){const p=$('p-grammar');if(!p||p.hidden)return;const v=gV.v;let h='';
@@ -293,7 +308,7 @@ function gBuildCheck(){const D=gD;if(!D||D.pick!==null||D.mode!=='build')return;
 function gChoose(j){const D=gD;if(!D||D.pick!==null||D.k<0||D.k>=D.order.length)return;const it=D.items[D.order[D.k]];D.pick=j;gDrDone(D.ch[j]===it.a)}
 // A right answer the first time counts toward the score; a missed one comes back at the end of the set.
 function gDrDone(ok){const D=gD,idx=D.order[D.k];D.ok=ok;if(ok&&!D.miss.has(idx))D.first++;if(!ok&&!D.miss.has(idx)){D.miss.add(idx);D.order.push(idx)}
-  D.tip='';grDraw()}
+  D.tip='';grDraw();if(ok)gWin()}
 // What counts as typing the missing part: its kana, or with its kanji. Katakana typed as hiragana is fine.
 // じゃないです and くないです also take the ありません way of saying it.
 const gHira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
@@ -321,7 +336,7 @@ function gCheck(){const S=gS;if(!S||S.done)return;const i=$('grIn'),raw=(i?i.val
   const ok=!!v&&S.ans.all.has(v);const w=GW[S.wi];S.typed=v;S.ok=ok;S.done=true;
   S.ranuki=ok&&S.f==='pot'&&w.t==='ru'&&v.endsWith('れる')&&!v.endsWith('られる');
   S.n++;if(ok){S.right++;S.row++;const L=GL();if(S.row>(L.best||0))L.best=S.row}else{S.row=0;S.back.push({wi:S.wi,f:S.f,at:S.n+3+Math.floor(Math.random()*3)})}
-  gRecord(w,S.f,ok);grDraw()}
+  gRecord(w,S.f,ok);grDraw();if(ok)gWin()}
 
 // ---------- Events ----------
 (()=>{const p=$('p-grammar');if(!p)return;
