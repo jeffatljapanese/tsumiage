@@ -285,6 +285,11 @@ async function sttSegs(texts){const need=new Map();
     for(const it of cvSplit(t,look)){const at=t.indexOf(it.s,p);if(at<0)continue;for(let q=p;q<at;q++)one(q);
       const ps=sttPieces(it);if(ps)out.push(...ps);else for(let q=at;q<at+it.s.length;q++)one(q);p=at+it.s.length}
     for(let q=p;q<t.length;q++)one(q);return out})}
+// Long vowels written either way count as the same sound: こー = こう = こお, へー = へい = へえ, かー = かあ.
+const STT_V={};'あかさたなはまやらわがざだばぱぁゃゎ|いきしちにひみりぎじぢびぴぃ|うくすつぬふむゆるぐずづぶぷぅゅ|えけせてねへめれげぜでべぺぇ|おこそとのほもよろをごぞどぼぽぉょ'.split('|').forEach((r,v)=>{for(const c of r)STT_V[c]='aiueo'[v]});
+const STT_LONG={a:'あ',i:'い',u:'う',e:'い',o:'う'};
+function sttLong(ch){const out=ch.slice();for(let i=1;i<out.length;i++){const v=STT_V[out[i-1]];if(!v)continue;
+    if(out[i]==='ー'||v==='o'&&out[i]==='お'||v==='e'&&out[i]==='え')out[i]=STT_LONG[v]}return out}
 // Longest common run of sounds, so each sound in the sentence is either heard or not.
 function sttAlign(a,b){a=a.slice(0,240);b=b.slice(0,240);const n=a.length,m=b.length,L=Array.from({length:n+1},()=>new Int16Array(m+1));
   for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
@@ -294,12 +299,13 @@ const sttRuns=g=>g.reduce((n,x,i)=>n+(x.bad&&!(i&&g[i-1].bad)?1:0),0);
 // Marks each piece of the sentence (ms) and of what was heard (hs) that has a sound the other doesn't.
 async function sttDiff(it,text){const W=it.k==='w';if(!/[0-9０-９]/.test(it.j))text=sttNums(text);const got=await sttSegs(W?[text]:[text,it.j]),hs=got[0];
   const ms=W?[{s:it.j,k:sttNorm(it.r||it.j)}]:got[1];
-  const flat=g=>{const ch=[],own=[];g.forEach((x,i)=>{x.bad=0;for(const c of x.k){ch.push(c);own.push(i)}});return{ch,own}},A=flat(ms),B=flat(hs),al=sttAlign(A.ch,B.ch);
+  const flat=g=>{const ch=[],own=[];g.forEach((x,i)=>{x.bad=0;for(const c of x.k){ch.push(c);own.push(i)}});return{ch:sttLong(ch),own}},A=flat(ms),B=flat(hs),al=sttAlign(A.ch,B.ch);
   A.own.forEach((x,i)=>{if(i>=al.ma.length||!al.ma[i])ms[x].bad=1});B.own.forEach((x,i)=>{if(i>=al.mb.length||!al.mb[i])hs[x].bad=1});
   return{ms,hs,miss:sttRuns(ms),extra:sttRuns(hs),n:A.ch.length,ok:A.own.filter((x,i)=>i<al.ma.length&&al.ma[i]).length}}
 function sttHtml(segs,t,f){const at=f?t.indexOf(f):-1;let p=0;
-  return segs.map(g=>{const a=p;p+=g.s.length;let x=esc(g.s);if(!g.bad&&g.k)x=`<span class="shok">${x}</span>`;return at>=0&&a<at+f.length&&p>at?`<b>${x}</b>`:x}).join('')}
-// After a take: the sentence's parts that matched turn green, with one short line under it.
+  return segs.map(g=>{const a=p;p+=g.s.length;let x=esc(g.s);if(!g.bad&&g.k)x=`<span class="shok">${x}</span>`;return at>=0&&a<at+f.length&&p>at?`<b class="shtg">${x}</b>`:x}).join('')}
+// After a take: the sentence's parts that matched turn green (the target word too, which is plain when it didn't), with one
+// short line under it, and what was heard when something didn't match.
 function sttDraw(){if(!sh)return;const box=$('shH'),J=$('shJ');if(!box)return;const it=sh.items[sh.i],h=sh.heard[sh.i];
   if(J&&J.dataset.o!=null&&!(h&&h.ms)){J.innerHTML=J.dataset.o;delete J.dataset.o}
   if(!h||!it){box.innerHTML='';return}
@@ -307,4 +313,5 @@ function sttDraw(){if(!sh)return;const box=$('shH'),J=$('shJ');if(!box)return;co
   if(h.err){box.innerHTML=`<p class="mute small">${esc(h.err)}</p>`;return}
   if(!h.text||!h.ms){box.innerHTML='<p class="mute small">Couldn\'t make out words in that recording. Try again a little closer to the microphone.</p>';return}
   if(J){if(J.dataset.o==null)J.dataset.o=J.innerHTML;J.innerHTML=sttHtml(h.ms,it.j,it.k==='s'?it.f:'')}
-  box.innerHTML=`<p class="small">${h.ok>=h.n?'It all matched.':`${h.ok} of ${h.n} sounds matched.`}</p>`}
+  const all=h.ok>=h.n&&!h.extra;
+  box.innerHTML=`<p class="small">${h.ok>=h.n?'It all matched.':`${h.ok} of ${h.n} sounds matched.`}</p>`+(all?'':`<p class="mute small">Heard: <span lang="ja">${esc(h.text)}</span></p>`)}
