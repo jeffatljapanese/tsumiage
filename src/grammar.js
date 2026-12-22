@@ -3,6 +3,8 @@
 // missed forms come back sooner). That site is GPL-3.0, so nothing is copied from it: the word list, rules and code here
 // were written for Tsumiage. Forms are ordered by the Genki lesson that teaches them.
 // Progress lives in st.gramL and syncs with the profile. Practice time counts toward SRS and Grammar.
+// The Japanese shown (the word in Conjugation and its answer once checked, a drill's sentences and notes) is marked .tslook, so
+// a tap opens the dictionary popup (lookup.js). Tiles and choice buttons aren't marked: a tap on them picks. A blank stays a blank.
 
 // Words: reading in brackets after kanji | meaning | type. Types: ru, u, iku (行く), aru, suru, kuru, i, ii (いい), na.
 // A trailing * marks a verb that describes a state, so forms like let's, can and command are left out for it.
@@ -213,13 +215,13 @@ function gHome(){const c=gCf(),fs=gForms(),np=gNextPoint(),L=GL(),due=gDueKeys()
   <p class="mute small grcredit">Practice here runs the timer for SRS and Grammar. It pauses after a minute with no answer.</p>`}
 function gConjView(){const S=gS,w=GW[S.wi],F=GFORM[S.f],ans=S.ans,ty={ru:'ru-verb',u:'u-verb',iku:'u-verb',aru:'u-verb',suru:'irregular verb',kuru:'irregular verb',i:'い-adjective',ii:'い-adjective',na:'な-adjective'}[w.t];
   const res=S.done?`<div class="grres ${S.ok?'ok':'bad'}" aria-live="polite"><b>${S.ok?'Correct':'Not quite'}</b>
-    ${S.ok&&S.typed!==ans.kanji&&S.typed!==ans.main?`<span class="mute small">Also written ${esc(ans.kanji)}</span>`:''}
-    ${!S.ok?`<span class="grans" lang="ja">${esc(ans.kanji)}${ans.kanji!==ans.main?` <span class="mute">(${esc(ans.main)})</span>`:''}</span>`:''}
+    ${S.ok&&S.typed!==ans.kanji&&S.typed!==ans.main?`<span class="mute small">Also written <span class="tslook" lang="ja">${esc(ans.kanji)}</span></span>`:''}
+    ${!S.ok?`<span class="grans tslook" lang="ja">${esc(ans.kanji)}${ans.kanji!==ans.main?` <span class="mute">(${esc(ans.main)})</span>`:''}</span>`:''}
     ${S.ok&&S.ranuki?`<span class="mute small">Textbooks write ${esc(ans.kanji)}. Dropping ら is common in speech.</span>`:''}
     <span class="small">${esc(gRule(w,S.f))}</span></div>`:'';
   return`<div class="grtop"><span class="mute small">${S.right} right${S.row>1?` · ${S.row} in a row`:''}</span><button type="button" data-gc="stop">Stop</button></div>
    <section class="card grcard"><span class="grtype">${esc(ty)} · L${w.l}</span>
-    <div class="grword" lang="ja">${gRuby(w.f)}</div><p class="mute small grmean">${esc(w.m)}</p>
+    <div class="grword tslook" lang="ja">${gRuby(w.f)}</div><p class="mute small grmean">${esc(w.m)}</p>
     <p class="grform">${esc(F.n)}</p>
     <form id="grForm" autocomplete="off"><input id="grIn" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer" placeholder="Kana or romaji" ${S.done?'readonly':''} value="${esc(S.typed||'')}">
     <p id="grPrev" class="grprev" lang="ja" aria-hidden="true"></p>
@@ -277,7 +279,7 @@ function gDrGo(i,P,items,mode){
   gD={i,P,items,mode:mode||(GL().dm==='build'?'build':'type'),order:items.map((x,j)=>j).sort(()=>Math.random()-.5),k:-1,first:0,miss:new Set(),pick:null,ch:null,t:Date.now()};gV={v:'drill'};grDraw();scrollTo(0,0)}
 function gDrillView(){const D=gD,P=D.P;
   if(D.k<0)return`<div class="grtop"><span class="mute small">${P.l?'Lesson '+P.l:'Review'}</span><button type="button" data-gd="quit">Back</button></div>
-   <section class="card"><h2 class="grpth">${gRuby(P.t)}</h2><p>${gRuby(P.n)}</p><div class="grmode">${[['type','Type the missing part'],['build','Build the sentence']].map(([m,t])=>`<button type="button" class="${D.mode===m?'prim':''} knwide" data-gd="go" data-gm="${m}">${t}</button>`).join('')}</div>
+   <section class="card"><h2 class="grpth tslook">${gRuby(P.t)}</h2><p class="tslook">${gRuby(P.n)}</p><div class="grmode">${[['type','Type the missing part'],['build','Build the sentence']].map(([m,t])=>`<button type="button" class="${D.mode===m?'prim':''} knwide" data-gd="go" data-gm="${m}">${t}</button>`).join('')}</div>
    <p class="mute small kncenter">${D.items.length} sentences</p></section>`;
   if(D.k>=D.order.length){const n=D.items.length;return`<div class="grtop"><span class="mute small">${P.l?'Lesson '+P.l:'Review'}</span></div>
    <section class="card kncenter"><h2>Done</h2><p>${D.first} of ${n} right the first time.</p>
@@ -291,18 +293,18 @@ function gDrillView(){const D=gD,P=D.P;
     <button type="submit" class="prim knwide">Check</button><button type="button" class="knlink" data-gd="ch">Show choices</button></form>`:'';
   const ch=!typed&&(shown||D.showCh)?`<div class="grch">${D.ch.map((c,j)=>`<button type="button" data-gch="${j}" class="${shown?(c===it.a?'ok':j===D.pick?'bad':''):''}" ${shown?'disabled':''} lang="ja"><small>${j+1}</small><span>${gRuby(c)}</span></button>`).join('')}</div>`:'';
   return`<div class="grtop"><span class="mute small">${Math.min(D.k+1,D.order.length)} of ${D.order.length}</span><button type="button" data-gd="quit">Stop</button></div>
-   <section class="card grcard"><p class="grsent" lang="ja">${sent}</p><p class="mute small">${esc(it.e)}</p>
+   <section class="card grcard"><p class="grsent tslook" lang="ja">${sent}</p><p class="mute small">${esc(it.e)}</p>
    ${box}${ch}${res}
-   ${shown?`<p class="small grnote">${gRuby(it.n||P.n)}</p><button type="button" class="prim knwide" data-gd="on">Next</button>`:''}</section>
+   ${shown?`<p class="small grnote tslook">${gRuby(it.n||P.n)}</p><button type="button" class="prim knwide" data-gd="on">Next</button>`:''}</section>
    ${D.k===0&&!shown&&!D.showCh?'<p class="mute small kncenter">Romaji turns into kana as you type. Type は as ha, を as wo and へ as he.</p>':''}`}
 function gBuildView(D,P,it){const done=D.pick!==null;
   if(!D.tl){const ps=it.parts,have=new Set(ps.map(x=>x.t));D.tl=[...ps.map((x,j)=>({t:x.t,p:j})),...it.w.filter(x=>!have.has(x)).map(x=>({t:x,p:-1}))].sort(()=>Math.random()-.5);D.put=[]}
   const tile=(j,k)=>`<button type="button" class="grtile" ${k} lang="ja">${gRuby(D.tl[j].t)}</button>`;
   const head=`<div class="grtop"><span class="mute small">${Math.min(D.k+1,D.order.length)} of ${D.order.length}</span><button type="button" data-gd="quit">Stop</button></div>`;
   if(done){const full=gRuby(it.s).replace('＿',`<span class="grfill">${gRuby(it.a)}</span>`),built=D.put.map(j=>D.tl[j].t).join('');
-    return`${head}<section class="card grcard"><p class="grbe">${esc(it.e)}</p><p class="grsent" lang="ja">${full}</p>
+    return`${head}<section class="card grcard"><p class="grbe">${esc(it.e)}</p><p class="grsent tslook" lang="ja">${full}</p>
      <div class="grres ${D.ok?'ok':'bad'}" aria-live="polite"><b>${D.ok?'Right':'Not quite'}</b>${D.ok&&D.alt?'<span class="small">Your order works too. This is the one in the drill.</span>':''}${D.ok?'':`<span class="small">You built <span lang="ja">${gRuby(built)}</span></span>`}</div>
-     <p class="small grnote">${gRuby(it.n||P.n)}</p><button type="button" class="prim knwide" data-gd="on">Next</button></section>`}
+     <p class="small grnote tslook">${gRuby(it.n||P.n)}</p><button type="button" class="prim knwide" data-gd="on">Next</button></section>`}
   const need=it.parts.length,left=D.tl.map((x,j)=>j).filter(j=>!D.put.includes(j));
   return`${head}<section class="card grcard"><p class="grbe">${esc(it.e)}</p>
    <div class="grbline" aria-label="Your sentence">${D.put.length?D.put.map(j=>tile(j,`data-gbt="${j}" aria-label="Take back ${esc(gPlain(D.tl[j].t))}"`)).join(''):'<span class="mute small">Tap the tiles in order</span>'}</div>
