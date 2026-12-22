@@ -1539,7 +1539,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 290</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 291</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4205,7 +4205,7 @@ async function srsSave(c){c.u=Date.now();SR.cards.set(c.id,c);await sPutCards([c
 
 // Today's queue: cards in learning that are due, then reviews, then new cards up to the daily limit.
 // Reviews done today of cards that were already in review (learning steps don't count toward the daily review limit).
-const sRevToday=now=>{const t0=sMid(now);let n=0;for(const r of SR.revs.values())if(!r.undone&&!r.jt&&r.st===2&&r.t>=t0)n++;return n};
+const sRevToday=now=>{const t0=sMid(now);let n=0;for(const r of SR.revs.values())if(!r.undone&&!r.jt&&!r.ah&&r.st===2&&r.t>=t0)n++;return n};
 function srsCounts(now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>now)),t0=sMid(now),tk=key(today()),km=sKMap(),pr=sPref();
   const lrn=cs.filter(c=>(c.q.st===1||c.q.st===3)),rev=cs.filter(c=>c.q.st===2&&c.q.due<=now),nwToday=cs.filter(c=>c.q.first&&c.q.first>=t0).length,nw=cs.filter(c=>c.q.st===0),nwOpen=sNewList(cs,km);
   const left=Math.max(0,pr.nw-nwToday),rl=pr.mx?Math.max(0,pr.mx-sRevToday(now)):Infinity;
@@ -4247,7 +4247,7 @@ function srsReview(pq){if(sv)return;const el=document.createElement('div');el.id
   el.querySelector('.srvx').onclick=srsClose;$('srvU').onclick=sUndo;sSwipe($('srvC'));sNext()}
 function sNext(){if(!sv)return;dClose();const now=Date.now(),c=sv.pq?(sv.pq.shift()||null):srsNextCard(now,true),k=srsCounts(now);sv.card=c;sv.show=false;sv.seen=now;sv.fz=Math.random();
   sHead(k);
-  if(!c&&sv.pq){$('srvC').innerHTML=`<div class="srvdone"><b>Done</b><p class="mute">You practiced ${sv.n} card${sv.n===1?'':'s'}. Their schedules didn't change.</p></div>`;
+  if(!c&&sv.pq){$('srvC').innerHTML=`<div class="srvdone"><b>Done</b><p class="mute">You reviewed ${sv.n} card${sv.n===1?'':'s'} ahead.</p></div>`;
     $('srvF').innerHTML=`<button type="button" class="prim" id="srvEnd">Close</button>`;$('srvEnd').onclick=srsClose;return}
   if(!c){const later=sLive().filter(x=>!x.sus&&(x.q.st===1||x.q.st===3)).sort((a,b)=>a.q.due-b.q.due)[0];
     $('srvC').innerHTML=`<div class="srvdone"><b>${sv.n?'Done for now':'Nothing to review'}</b><p class="mute">${sv.n?`You reviewed ${sv.n} card${sv.n===1?'':'s'}.`:''}${later?` A card in learning comes back ${new Date(later.q.due).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`:k.revAll>k.rev?` You've reached today's review limit. ${k.revAll-k.rev} more wait until tomorrow.`:k.nwAll&&!k.nw?' You have reached today\'s new cards. You can change the number on the Words page.':''}</p></div>`;
@@ -4265,11 +4265,11 @@ function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>
 function sShow(quiet){if(!sv||!sv.card||sv.show)return;sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
   b.hidden=false;b.innerHTML=sBack(c);sBackWire(b,c,true);
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
-  $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}"><span class="iv">${sv.pq?'':sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${H[i]}</button>`).join('')}</div>${sKnBtn}</div>`;
+  $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${H[i]}</button>`).join('')}</div>${sKnBtn}</div>`;
   $('srvF').onclick=e=>{if(e.target.closest('#srvK')){sKnown();return}const x=e.target.closest('[data-g]');if(x)sGrade(+x.dataset.g)};
   if(!quiet&&sPref().au&&c.t!=='k')dSay(c.r||c.w)}
 // Header counts and the thin progress bar. Learning cards that are due count as due.
-function sHead(k){$('srvN').innerHTML=sv&&sv.pq?`Practice · <span class="g">${sv.pq.length+(sv.card?1:0)}</span> left`:`<span class="b">${k.nw}</span> new · ${k.lrnDue?`<span class="g">${k.lrnDue}</span> learning · `:''}<span class="g">${k.rev}</span> review${k.rev===1?'':'s'}`;
+function sHead(k){$('srvN').innerHTML=sv&&sv.pq?`Review ahead · <span class="g">${sv.pq.length+(sv.card?1:0)}</span> left`:`<span class="b">${k.nw}</span> new · ${k.lrnDue?`<span class="g">${k.lrnDue}</span> learning · `:''}<span class="g">${k.rev}</span> review${k.rev===1?'':'s'}`;
   const done=sv.n+sv.kn,left=k.nw+k.lrnDue+k.rev,p=done+left?done/(done+left):0;$('srvP').style.width=Math.round(p*1000)/10+'%'}
 // "Acquired": the student understands the word without study, so it leaves reviews (sus 2, like a Jiten Mastered word).
 // Acquired words are their own count on the Words page; they don't change the known-words number on Stats.
@@ -4293,14 +4293,19 @@ function sSwipe(el){let x0=0,y0=0,dx=0,on=false,drag=false,pid=null;const W=()=>
 // That click would land on the example sentence and open the dictionary, so the one click right after a flip is dropped.
 function sEatClick(){const t0=Date.now(),f=e=>{document.removeEventListener('click',f,true);if(Date.now()-t0<600){e.stopPropagation();e.preventDefault()}};
   document.addEventListener('click',f,true);setTimeout(()=>document.removeEventListener('click',f,true),700)}
-async function sGrade(g){if(!sv||!sv.card||!sv.show)return;if(sv.pq){if(g===1)sv.pq.push(sv.card);sv.n++;$('srvF').onclick=null;sNext();return}const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));
-  const r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:Math.min(120,Math.round((now-sv.seen)/1000)),sent:0};
-  c.q=fNext(c.q,g,now,sv.fz);c.u=now;SR.revs.set(r.id,r);sv.undo={before,r};sv.n++;$('srvU').disabled=false;$('srvF').onclick=null;
+// Review ahead (sv.pq) answers count like any review, as in Anki: the card's schedule moves (an early review grows its
+// interval a little less, since less time has passed) and the answer goes in the review log, so Stats and sync see it.
+// It's marked ah, so it doesn't use up Reviews a day, which is for cards that are due. A miss comes back at the end of the set.
+async function sGrade(g){if(!sv||!sv.card||!sv.show)return;const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));
+  const r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:Math.min(120,Math.round((now-sv.seen)/1000)),sent:0};if(sv.pq)r.ah=1;
+  c.q=fNext(c.q,g,now,sv.fz);c.u=now;SR.revs.set(r.id,r);sv.undo={before,r,again:!!(sv.pq&&g===1)};if(sv.undo.again)sv.pq.push(c);sv.n++;$('srvU').disabled=false;$('srvF').onclick=null;
   const m=$('srvM');m.hidden=true;if(sLeechNow(c,before.q)){c.sus=1;m.textContent=`You've forgotten ${c.w} ${c.q.lap} times, so it's suspended for now. It's under Leeches in Your cards, where you can edit it and bring it back.`;m.hidden=false}
   await sPutCards([c]);await sPutRevs([r]);srsChanged();sNext()}
-async function sUndo(){if(!sv||!sv.undo)return;const {before,r,known}=sv.undo;sv.undo=null;$('srvU').disabled=true;$('srvM').hidden=true;before.u=Date.now();SR.cards.set(before.id,before);
-  if(known){await sPutCards([before]);sv.kn=Math.max(0,sv.kn-1);srsChanged();
+async function sUndo(){if(!sv||!sv.undo)return;const {before,r,known,again}=sv.undo;sv.undo=null;$('srvU').disabled=true;$('srvM').hidden=true;before.u=Date.now();SR.cards.set(before.id,before);
+  if(known){if(sv.pq&&sv.card)sv.pq.unshift(sv.card);await sPutCards([before]);sv.kn=Math.max(0,sv.kn-1);srsChanged();
     sv.card=before;sv.show=false;sv.seen=Date.now();sHead(srsCounts());sFront(before);return}
+  // In Review ahead, the card already showing goes back to the front of the set, and a miss's repeat comes off the end.
+  if(sv.pq){if(sv.card)sv.pq.unshift(sv.card);if(again){const i=sv.pq.map(x=>x.id).lastIndexOf(before.id);if(i>=0)sv.pq.splice(i,1)}}
   SR.revs.delete(r.id);await sPutCards([before]);try{await sIdb('revs','readwrite',o=>o.delete(r.id))}catch(e){}
   // A review already on the sheet stays there; it's marked as undone so stats can skip it.
   if(r.sent){r.undone=1;r.sent=0;SR.revs.set(r.id,r);await sPutRevs([r])}sKPC.n=-1;
@@ -4539,12 +4544,12 @@ async function srsSync(id){await SR.ready;
     await api(`${SHEETS}/${id}/values:batchClear`,{method:'POST',body:JSON.stringify({ranges:[`Words!A${rows.length+2}:AB`]})})}
   // Reviews: read the rows added since last time, then add this device's new ones at the end.
   const newR=[];rv.forEach(x=>{if(!x[0])return;const k=String(x[0]),l=SR.revs.get(k);if(l){if(+x[7]){if(!l.undone||!l.sent){l.undone=1;l.sent=1;newR.push(l)}}else if(!l.sent&&!l.undone){l.sent=1;newR.push(l)}return}
-    const o={id:k,c:String(x[1]||''),w:String(x[2]||''),t:sMs(x[3]),g:+x[4]||0,st:SSTN.indexOf(String(x[5])),d:+x[6]||0,undone:+x[7]?1:0,sent:1};if(x[8]==='Jiten')o.jt=1;if(o.st<0&&!(o.jt&&(x[5]===''||x[5]==null)))o.st=0;SR.revs.set(k,o);newR.push(o)});
+    const o={id:k,c:String(x[1]||''),w:String(x[2]||''),t:sMs(x[3]),g:+x[4]||0,st:SSTN.indexOf(String(x[5])),d:+x[6]||0,undone:+x[7]?1:0,sent:1};if(x[8]==='Jiten')o.jt=1;else if(x[8]==='Review ahead')o.ah=1;if(o.st<0&&!(o.jt&&(x[5]===''||x[5]==null)))o.st=0;SR.revs.set(k,o);newR.push(o)});
   ls.set(SK2.rows+id,String(from+rv.length));
   const out=[...SR.revs.values()].filter(x=>!x.sent).sort((a,b)=>a.t-b.t);
   // Sent 5,000 at a time, so a big Jiten history goes in pieces and a piece that went stays marked as sent.
   for(let i=0;i<out.length;i+=5000){const part=out.slice(i,i+5000);
-    await api(`${SHEETS}/${id}/values/Reviews!A1:I:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(x=>[x.id,x.c,x.w,sIso(x.t),x.g,x.st>=0?SSTN[x.st]||'new':'',x.d||0,x.undone?1:'',x.jt?'Jiten':''])})});
+    await api(`${SHEETS}/${id}/values/Reviews!A1:I:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(x=>[x.id,x.c,x.w,sIso(x.t),x.g,x.st>=0?SSTN[x.st]||'new':'',x.d||0,x.undone?1:'',x.jt?'Jiten':x.ah?'Review ahead':''])})});
     part.forEach(x=>{x.sent=1});await sPutRevs(part);newR.push(...part)}
   if(newR.length)await sPutRevs(newR);if(jtMove)ls.set(SJT,id);if(got.length||newR.length){sPaceC=null;srsChanged()}}
 // ---------- Your cards: the card browser (v225) ----------
@@ -4805,10 +4810,10 @@ async function sFitGo(){const btn=$('srsFit'),out=$('srsFitSt'),say=t=>out.textC
   catch(e){say('Fitting stopped. Nothing changed.')}finally{btn.disabled=false}}
 
 const sDaysTxt=d=>d<60?Math.round(d)+' days':d<730?Math.round(d/30.4)+' months':(Math.round(d/365*10)/10)+' years';
-// ----- Review ahead (was Study more): review cards early without changing their schedules -----
+// ----- Review ahead (was Study more): review cards early. Answers count like any review (sGrade in srs.js). -----
 function srsMore(){const ds=sDecks(),tags=ycAllTags();
   const sh=lsheet(`<h3>Review ahead<button class="x" data-close aria-label="Close">×</button></h3>
-    <p class="mute small">Practice cards before they're due. Your answers here don't change when cards come back.</p>
+    <p class="mute small">Review cards before they're due. Your answers count like any review: they set when each card comes back.</p>
     <label class="srsl">Deck<select id="smDk"><option value="">All decks</option>${ds.map(d=>`<option value="${esc(d.k)}">${esc(sDeckName(d.k))}</option>`).join('')}</select></label>
     ${tags.length?`<label class="srsl">Tag<select id="smTg"><option value="">Any tag</option>${tags.map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>`:''}
     <label class="srsl">Which cards<select id="smWh"><option value="soon">Due in the next 7 days</option><option value="miss">Forgotten in the last 7 days</option><option value="any">Any card in reviews</option></select></label>
