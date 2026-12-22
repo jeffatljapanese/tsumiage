@@ -46,7 +46,9 @@ const gkN=l=>GKI(l).length+1;
 function GKL(){if(!st.genkiL||typeof st.genkiL!=='object')st.genkiL={};const g=st.genkiL;if(!g.c||typeof g.c!=='object')g.c={};return g}
 const gkDr=l=>GDRILLS.map((d,i)=>d.l===l?i:-1).filter(i=>i>=0);
 function gkDrills(l){const L=GL(),ix=gkDr(l);return{ix,done:ix.filter(i=>L.g[gPid(i)]).length}}
-function gkCount(l){const c=GKL().c[l]||{},d=gkDrills(l);return GKI(l).filter(x=>c[x.id]).length+(d.done>=d.ix.length?1:0)}
+// The lesson's grammar is done once its mixed set is done (or, from before the mixed set, every point's own set).
+function gkGramOK(l){const d=gkDrills(l);return!!GL().gx[l]||d.done>=d.ix.length}
+function gkCount(l){const c=GKL().c[l]||{};return GKI(l).filter(x=>c[x.id]).length+(gkGramOK(l)?1:0)}
 const gkMock=lv=>(st.mock||[]).filter(x=>x.lv===lv).sort((a,b)=>a.d<b.d?1:-1)[0]||null;
 // The lesson to show first: the one the student last worked on, or the next one once it's all done.
 function gkCur(){const g=GKL();let l=+g.cur||0;if(!l){const t=Object.keys(g.c).map(Number).filter(n=>n>=1&&n<=23);l=t.length?Math.max(...t):1}
@@ -64,12 +66,13 @@ function gkListView(){const row=l=>{const n=gkCount(l),N=gkN(l);return`<button t
   const ms=l=>{const M=GKM[l],r=gkMock(M.lv);return`<button type="button" class="grpt gkrow gkms" data-gk="m${l}"><span>Mock JLPT ${M.lv}</span><em>${r?'✓':''}</em></button>`};
   const book=(a,b,t)=>`<section class="card grles"><h3 class="grh">${t}</h3>${Array.from({length:b-a+1},(_,i)=>row(a+i)).join('')}${ms(b)}</section>`;
   return`<div class="grtop"><b>Genki chapters</b><button type="button" data-gg="home">Back</button></div>${book(1,12,'Genki I')}${book(13,23,'Genki II')}`}
-function gkLessonView(l){const T=GKT[l-1],c=GKL().c[l]||{},d=gkDrills(l),dOK=d.done>=d.ix.length;
+function gkLessonView(l){const T=GKT[l-1],c=GKL().c[l]||{},dOK=gkGramOK(l),xr=GL().gr[l];
   const row=x=>{const on=!!c[x.id],link=x.u||'';
     return`<div class="gkitem${on?' on':''}"><label class="chkrow"><input type="checkbox" data-gkc="${x.id}" ${on?'checked':''}><span>${esc(x.n)}${x.s?`<small class="mute" lang="ja">${esc(x.s)}</small>`:''}</span></label>${link?`<a class="gkgo" href="${link}" target="_blank" rel="noopener" data-out="${x.c||1}" data-on="${esc(x.on||x.n)}">${x.a}</a>`:''}</div>`};
   return`<div class="grtop"><span class="mute small">Lesson ${l} · ${gkBook(l)}</span><button type="button" data-gg="genki">Back</button></div>
   <section class="card"><h2 class="grpth" lang="ja">${gRuby(T[0])}</h2><p class="mute small">${esc(T[1])}</p>
-   <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':d.done+'/'+d.ix.length}</span><span>Grammar drills<small class="mute">In this tab</small></span></div><button type="button" class="gkgo" data-gk="d${l}">${dOK?'Again':'Start'}</button></div>
+   <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':''}</span><span>Grammar drills<small class="mute">This lesson's grammar, mixed</small></span></div><button type="button" class="gkgo" data-gk="d${l}">${dOK?'Again':'Start'}</button></div>
+   ${l>=2?`<div class="gkitem gkx"><div class="chkrow"><span class="gkauto" aria-hidden="true">★</span><span>Extra credit<small class="mute">Review lessons 1 to ${l}${xr?` · best ${xr.b} of ${xr.n||10}`:''}</small></span></div><button type="button" class="gkgo" data-gk="x${l}">Start</button></div>`:''}
    ${GKI(l).map(row).join('')}
    <p class="mute small gkfoot">Your teacher gives you the workbook. The chapter review is in the ATLJapanese Discord.</p></section>
   ${GKM[l]?`<button type="button" class="prim knwide" data-gk="m${l}">Next: mock JLPT ${GKM[l].lv}</button>`:l<23?`<button type="button" class="knlink" data-gk="l${l+1}">Lesson ${l+1}</button>`:''}`}
@@ -91,6 +94,7 @@ function gkAfterMock(){if(gV&&gV.v==='gkm')grDraw()}
     if(t==='l'){GKL().cur=l;save();go({v:'gk',l})}
     else if(t==='m')go({v:'gkm',l});
     else if(t==='s')mockOpen(GKM[l].lv);
-    else if(t==='d'){const d=gkDrills(l),L=GL(),i=d.ix.find(j=>!L.g[gPid(j)]);gStartPoint(i!=null?i:d.ix[0]);gD.back={v:'gk',l}}});
+    else if(t==='d'){gStartMix('les',l);gD.back={v:'gk',l}}
+    else if(t==='x'){gStartMix('rev',l);gD.back={v:'gk',l}}});
   p.addEventListener('change',e=>{const x=e.target;if(!x.dataset||!x.dataset.gkc||!gV||gV.v!=='gk')return;const g=GKL(),l=gV.l,c=g.c[l]||(g.c[l]={});
     if(x.checked)c[x.dataset.gkc]=key(today());else delete c[x.dataset.gkc];if(!Object.keys(c).length)delete g.c[l];g.cur=l;save();grDraw()})})();

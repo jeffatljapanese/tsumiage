@@ -145,7 +145,7 @@ function gToKana(s,end){s=s.normalize('NFKC').replace(/[‘’ʼ`]/g,"'").toLowe
   return o}
 
 // ---------- State ----------
-const GL=()=>{const L=st.gramL||(st.gramL={});L.c=L.c||{};L.g=L.g||{};L.cf=L.cf||{};return L};
+const GL=()=>{const L=st.gramL||(st.gramL={});L.c=L.c||{};L.g=L.g||{};L.gx=L.gx||{};L.gr=L.gr||{};L.cf=L.cf||{};return L};
 const gCf=()=>Object.assign({up:3,forms:null,types:['ru','u','irr','i','na'],furi:true},GL().cf);
 const gTypeOf=w=>/^(suru|kuru|iku|aru)$/.test(w.t)?'irr':w.t==='ii'?'i':w.t;
 function gForms(){const c=gCf();return c.forms?c.forms.filter(f=>GFORM[f]):GFORMS.filter(f=>f.l<=c.up&&f.l<99).map(f=>f.id)}
@@ -227,7 +227,18 @@ function gParts(s0,a){const ps=[];s0.split('/').forEach(c=>{const b=c.indexOf('�
     const pre=c.slice(0,b),post=c.slice(b+1);const pun=x=>/^[「」。、？！?!]+$/.test(x),pr=pre&&!pun(pre),po=post&&!pun(post);
     if(pr)ps.push({t:pre,glue:1});ps.push({t:a,ans:1,gb:!!pr,ga:!!po});if(po)ps.push({t:post,glue:-1})});
   const L=ps[ps.length-1],m=!/」$/.test(L.t)&&L.t.match(/[。？！?!]+$/);if(m){L.t=L.t.slice(0,-m[0].length);if(!L.t)ps.pop()}return ps}
-function gStartPoint(i,mode){const P=GDRILLS[i];const items=P.q.trim().split('\n').map(x=>{const[s0,a,w,e]=x.split('|');return{s:s0.replace(/\//g,''),a,w:w.split('/').map(y=>y.trim()),e,parts:gParts(s0,a)}});
+// A point's sentences. Each carries its point's note, so a mixed set shows the right note after each answer.
+function gItems(i){const P=GDRILLS[i];return P.q.trim().split('\n').map(x=>{const[s0,a,w,e]=x.split('|');return{s:s0.replace(/\//g,''),a,w:w.split('/').map(y=>y.trim()),e,parts:gParts(s0,a),n:P.n,pi:i}})}
+function gStartPoint(i,mode){gDrGo(i,GDRILLS[i],gItems(i),mode)}
+// Mixed sets. les: every sentence from one Genki lesson, shuffled, so the grammar point doesn't give the answer away.
+// rev: extra credit from lesson 2 on, 10 sentences from lessons 1 to l, spread across the lessons.
+function gStartMix(kind,l,mode){const ix=GDRILLS.map((d,i)=>(kind==='les'?d.l===l:d.l<=l)?i:-1).filter(i=>i>=0);let items,P;
+  if(kind==='les'){items=ix.flatMap(gItems);P={l,t:`Lesson ${l} grammar, mixed`,n:`All ${items.length} sentences from this lesson in one set, in any order: ${ix.map(i=>GDRILLS[i].t).join(', ')}.`}}
+  else{const by={};ix.forEach(i=>{const L=GDRILLS[i].l;(by[L]=by[L]||[]).push(...gItems(i))});const ls=Object.values(by).map(a=>a.sort(()=>Math.random()-.5));items=[];
+    for(let r=0;items.length<10&&ls.some(a=>a.length);r++)ls.sort(()=>Math.random()-.5).forEach(a=>{if(items.length<10&&a.length)items.push(a.pop())});
+    P={l,t:`Extra credit: lessons 1 to ${l}`,n:`10 sentences mixed from every lesson so far. It's extra, so it doesn't count toward the lesson.`}}
+  gDrGo(-1,P,items,mode);gD.mix=kind;gD.ml=l}
+function gDrGo(i,P,items,mode){
   gD={i,P,items,mode:mode||(GL().dm==='build'?'build':'type'),order:items.map((x,j)=>j).sort(()=>Math.random()-.5),k:-1,first:0,miss:new Set(),pick:null,ch:null,t:Date.now()};gV={v:'drill'};grDraw();scrollTo(0,0)}
 function gDrillView(){const D=gD,P=D.P;
   if(D.k<0)return`<div class="grtop"><span class="mute small">Lesson ${P.l}</span><button type="button" data-gd="quit">Back</button></div>
@@ -235,7 +246,7 @@ function gDrillView(){const D=gD,P=D.P;
    <p class="mute small kncenter">${D.items.length} sentences</p></section>`;
   if(D.k>=D.order.length){const n=D.items.length;return`<div class="grtop"><span class="mute small">Lesson ${P.l}</span></div>
    <section class="card kncenter"><h2>Done</h2><p>${D.first} of ${n} right the first time.</p>
-   <div class="knbtns"><button type="button" class="prim" data-gd="next">${(D.back?gkNextIn(D):gNextPoint())>=0?'Next point':D.back?'Back to lesson':'Done'}</button><button type="button" data-gd="again">Again</button></div></section>`}
+   <div class="knbtns"><button type="button" class="prim" data-gd="next">${D.mix?'Back to lesson':(D.back?gkNextIn(D):gNextPoint())>=0?'Next point':D.back?'Back to lesson':'Done'}</button><button type="button" data-gd="again">Again</button></div></section>`}
   const it=D.items[D.order[D.k]];if(D.mode==='build')return gBuildView(D,P,it);if(!D.ch)D.ch=[it.a,...it.w].sort(()=>Math.random()-.5);
   const shown=D.pick!==null,sent=gRuby(it.s).replace('＿',shown?`<span class="grfill">${gRuby(it.a)}</span>`:'<span class="grblank">＿＿</span>');
   // Type it: the student types the missing part. Show choices swaps the box for the three choices, as a hint.
@@ -247,7 +258,7 @@ function gDrillView(){const D=gD,P=D.P;
   return`<div class="grtop"><span class="mute small">${Math.min(D.k+1,D.order.length)} of ${D.order.length}</span><button type="button" data-gd="quit">Stop</button></div>
    <section class="card grcard"><p class="grsent" lang="ja">${sent}</p><p class="mute small">${esc(it.e)}</p>
    ${box}${ch}${res}
-   ${shown?`<p class="small grnote">${gRuby(P.n)}</p><button type="button" class="prim knwide" data-gd="on">Next</button>`:''}</section>
+   ${shown?`<p class="small grnote">${gRuby(it.n||P.n)}</p><button type="button" class="prim knwide" data-gd="on">Next</button>`:''}</section>
    ${D.k===0&&!shown&&!D.showCh?'<p class="mute small kncenter">Romaji turns into kana as you type. Type は as ha, を as wo and へ as he.</p>':''}`}
 function gBuildView(D,P,it){const done=D.pick!==null;
   if(!D.tl){const ps=it.parts,have=new Set(ps.map(x=>x.t));D.tl=[...ps.map((x,j)=>({t:x.t,p:j})),...it.w.filter(x=>!have.has(x)).map(x=>({t:x,p:-1}))].sort(()=>Math.random()-.5);D.put=[]}
@@ -256,7 +267,7 @@ function gBuildView(D,P,it){const done=D.pick!==null;
   if(done){const full=gRuby(it.s).replace('＿',`<span class="grfill">${gRuby(it.a)}</span>`),built=D.put.map(j=>D.tl[j].t).join('');
     return`${head}<section class="card grcard"><p class="grbe">${esc(it.e)}</p><p class="grsent" lang="ja">${full}</p>
      <div class="grres ${D.ok?'ok':'bad'}" aria-live="polite"><b>${D.ok?'Right':'Not quite'}</b>${D.ok&&D.alt?'<span class="small">Your order works too. This is the one in the drill.</span>':''}${D.ok?'':`<span class="small">You built <span lang="ja">${gRuby(built)}</span></span>`}</div>
-     <p class="small grnote">${gRuby(P.n)}</p><button type="button" class="prim knwide" data-gd="on">Next</button></section>`}
+     <p class="small grnote">${gRuby(it.n||P.n)}</p><button type="button" class="prim knwide" data-gd="on">Next</button></section>`}
   const need=it.parts.length,left=D.tl.map((x,j)=>j).filter(j=>!D.put.includes(j));
   return`${head}<section class="card grcard"><p class="grbe">${esc(it.e)}</p>
    <div class="grbline" aria-label="Your sentence">${D.put.length?D.put.map(j=>tile(j,`data-gbt="${j}" aria-label="Take back ${esc(gPlain(D.tl[j].t))}"`)).join(''):'<span class="mute small">Tap the tiles in order</span>'}</div>
@@ -290,7 +301,7 @@ function gDrType(){const D=gD;if(!D||D.pick!==null||D.k<0||D.k>=D.order.length)r
     if(v===snd&&snd!==gKana(it.a)){D.tip=`That's the sound. Type ${/を/.test(it.a)?'を as wo':/へ/.test(it.a)?'へ as he':'は as ha'}.`;grDraw();return}}
   D.pick='t';D.typed=v;gDrDone(ok.has(v))}
 function gDrFocus(){const i=$('grIn');if(i)i.focus({preventScroll:true});else{const b=gBody().querySelector('[data-gd=on]');if(b)b.focus({preventScroll:true})}}
-function gOn(){const D=gD;D.k++;D.pick=null;D.ch=null;D.showCh=false;D.typed='';D.tip='';D.tl=null;D.put=[];D.alt=false;if(D.k>=D.order.length){const L=GL(),id=gPid(D.i),b=L.g[id];L.g[id]={d:key(today()),b:Math.max(b?b.b:0,D.first)};save()}grDraw();scrollTo(0,0)}
+function gOn(){const D=gD;D.k++;D.pick=null;D.ch=null;D.showCh=false;D.typed='';D.tip='';D.tl=null;D.put=[];D.alt=false;if(D.k>=D.order.length){const L=GL(),T=D.mix==='les'?L.gx:D.mix==='rev'?L.gr:L.g,id=D.mix?D.ml:gPid(D.i),b=T[id];T[id]={d:key(today()),b:Math.max(b?b.b:0,D.first),n:D.items.length};save()}grDraw();scrollTo(0,0)}
 
 function gNewItem(){const S=gS,it=gNext();if(!it){gV={v:'forms'};banner('Pick at least one form and one kind of word.');grDraw();return}
   S.wi=it[0];S.f=it[1];S.lastW=it[0];S.ans=gAnswers(GW[S.wi],S.f);S.done=false;S.typed='';S.ok=false;S.ranuki=false;S.t=Date.now();grDraw()}
@@ -316,7 +327,7 @@ function gCheck(){const S=gS;if(!S||S.done)return;const i=$('grIn'),raw=(i?i.val
     const ch=t.closest('[data-gch]');if(ch){gChoose(+ch.dataset.gch);return}
     const gd=t.closest('[data-gd]');if(gd){const a=gd.dataset.gd;
       if(a==='go'){const m=gd.dataset.gm;if(m){gD.mode=m;GL().dm=m;save()}gD.k=0;gD.t=Date.now();grDraw()}else if(a==='bchk')gBuildCheck();else if(a==='on')gOn();else if(a==='ch'){gD.showCh=true;gD.tip='';grDraw()}else if(a==='quit'){const bk=gD.back;gD=null;go(bk||{v:'home'})}
-      else if(a==='again')gStartPoint(gD.i,gD.mode);else if(a==='next'){const bk=gD.back,md=gD.mode,np=bk?gkNextIn(gD):gNextPoint();if(np>=0){gStartPoint(np,md);gD.back=bk}else{gD=null;go(bk||{v:'home'})}}}});
+      else if(a==='again'){const bk=gD.back;if(gD.mix)gStartMix(gD.mix,gD.ml,gD.mode);else gStartPoint(gD.i,gD.mode);gD.back=bk}else if(a==='next'){const bk=gD.back,md=gD.mode,np=gD.mix?-1:bk?gkNextIn(gD):gNextPoint();if(np>=0){gStartPoint(np,md);gD.back=bk}else{gD=null;go(bk||{v:'home'})}}}});
   p.addEventListener('submit',e=>{if(e.target.id==='grForm'){e.preventDefault();if(gV.v==='drill')gDrType();else gCheck()}});
   // Phone keyboards build each word before they hand it over, so changing the box while they type can garble it.
   // Once a keyboard does that, the box keeps your letters and the kana show just under it. Check reads them as kana.
