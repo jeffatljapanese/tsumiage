@@ -18,9 +18,10 @@ function qsMiss(t){lsheet(`<h3>${esc(t.t)} isn't on this device<button class="x"
 function qsItems(){const out=[];
   // Kana, only while it's still on the student's Study menu.
   if(!st.kana&&subOn('kana')){const q=kQuick();if(q)out.push({id:'kana',t:q.t,s:q.s})}
-  // Reviews only in the title; cards still learning and new cards on the line under it.
+  // Reviews only in the title, with the same time estimate as the SRS card's button (all of today's cards, at your pace);
+  // cards still learning and new cards on the line under it.
   try{const k=srsCounts(),n=k.rev+k.lrnDue+k.nw,o=[k.lrnDue?`${k.lrnDue} learning`:'',k.nw?`${k.nw} new`:''].filter(Boolean).join(' · ');
-    if(n)out.push({id:'srs',t:k.rev?`Review ${k.rev} card${k.rev===1?'':'s'}`:`Study ${k.lrnDue+k.nw} card${k.lrnDue+k.nw===1?'':'s'}`,s:o})}catch(e){}
+    if(n)out.push({id:'srs',t:(k.rev?`Review ${k.rev} card${k.rev===1?'':'s'}`:`Study ${n} card${n===1?'':'s'}`)+` · about ${sMinutes(n)}`,s:o})}catch(e){}
   const i=st.bc.findIndex(x=>!x.st);
   if(i>=0){const x=st.bc[i],el=$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`);
     // "Keep reading" only when the tap opens the title's file. With no file it only times it, so the label says so.
