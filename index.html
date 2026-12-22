@@ -1539,7 +1539,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 285</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 286</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -3475,6 +3475,34 @@ const SUBS=STORE+'-subs';
 const subAll=()=>{try{return JSON.parse(localStorage.getItem(SUBS)||'{}')}catch(e){return{}}};
 function subSave(v,o){const a=subAll();if(o)a[v]=Object.assign(o,{at:Date.now()});else delete a[v];const k=Object.keys(a);if(k.length>8)k.sort((p,q)=>a[p].at-a[q].at).slice(0,k.length-8).forEach(z=>delete a[z]);
   try{localStorage.setItem(SUBS,JSON.stringify(a))}catch(e){try{localStorage.setItem(SUBS,JSON.stringify({[v]:a[v]}))}catch(e2){}}}
+// Subtitle files sync on the sheet's Subtitles tab, one row per video: the video, when the file was added or changed, its name,
+// then the file in pieces of up to 45,000 characters (a sheet cell holds 50,000). Each sync reads only the first two columns and
+// fetches a whole row only when that video's file changed on another device. A file removed on one device is removed on the others.
+const SUBB=STORE+'-subbase-';
+async function subFileSync(id){if(ls.get(STORE+'-subtab')!==id){const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`),have=((r&&r.sheets)||[]).map(s=>s.properties&&s.properties.title);
+    if(!have.includes('Subtitles')){await api(`${SHEETS}/${id}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:[{addSheet:{properties:{title:'Subtitles',gridProperties:{frozenRowCount:1,columnCount:30}}}}]})});
+      await api(`${SHEETS}/${id}/values/Subtitles!A1?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[['Video','Changed','File','Subtitles (in pieces)']]})});ls.del(SUBB+id)}
+    ls.set(STORE+'-subtab',id)}
+  const r=await api(`${SHEETS}/${id}/values/Subtitles!A2:B?valueRenderOption=UNFORMATTED_VALUE`),rv=(r&&r.values)||[];
+  const R={},row={};rv.forEach((x,i)=>{if(x[0]){R[String(x[0])]=+x[1]||0;row[String(x[0])]=i+2}});
+  let B={};try{B=JSON.parse(ls.get(SUBB+id)||'{}')||{}}catch(e){}
+  const a=subAll(),L={};for(const v in a)L[v]=+a[v].at||0;
+  const take=[],drop=[];let push=false;
+  for(const v of new Set([...Object.keys(L),...Object.keys(B),...Object.keys(R)])){const l=L[v],b=B[v],rr=R[v];
+    if(l!==undefined&&l!==b){if(rr!==l)push=true}
+    else if(l!==undefined){if(rr===undefined)drop.push(v);else if(rr!==l)take.push(v)}
+    else if(rr!==undefined){if(b===undefined||rr!==b)take.push(v);else push=true}}
+  let ch=false;
+  for(const v of drop){delete a[v];ch=true}
+  if(take.length){const g=await api(`${SHEETS}/${id}/values:batchGet?${take.map(v=>'ranges='+encodeURIComponent(`Subtitles!A${row[v]}:AD${row[v]}`)).join('&')}&valueRenderOption=UNFORMATTED_VALUE`);
+    (g.valueRanges||[]).forEach((x,i)=>{const y=(x.values||[])[0]||[];try{const o=JSON.parse(y.slice(3).join(''));if(o&&Array.isArray(o.cues)){o.at=+y[1]||Date.now();a[take[i]]=o;ch=true}}catch(e){}})}
+  const k=Object.keys(a);if(k.length>8){k.sort((p,q)=>a[p].at-a[q].at).slice(0,k.length-8).forEach(z=>delete a[z]);push=true;ch=true}
+  if(ch){try{localStorage.setItem(SUBS,JSON.stringify(a))}catch(e){}if(yt){yt.vid='';try{subTick(true)}catch(e){}}}
+  if(push){const rows=Object.entries(a).sort((p,q)=>q[1].at-p[1].at).map(([v,o])=>{const j=JSON.stringify(Object.assign({},o,{at:undefined})),p=[];for(let i=0;i<j.length;i+=45000)p.push(j.slice(i,i+45000));
+      return p.length>26?null:[v,o.at,o.name||'',...p]}).filter(Boolean);
+    await api(`${SHEETS}/${id}/values:batchClear`,{method:'POST',body:JSON.stringify({ranges:['Subtitles!A2:AD']})});
+    if(rows.length)await api(`${SHEETS}/${id}/values/Subtitles!A2?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:rows})})}
+  const nb={};for(const v in a)nb[v]=+a[v].at||0;ls.set(SUBB+id,JSON.stringify(nb))}
 const subTime=s=>{const m=String(s).trim().match(/^(?:(\d+):)?(\d+):(\d+)(?:[.,](\d+))?/);return m?(+m[1]||0)*3600+(+m[2])*60+(+m[3])+(m[4]?+('0.'+m[4]):0):NaN};
 function subParse(txt){txt=String(txt).replace(/^﻿/,'').replace(/\r/g,'');const out=[];
   if(/^Dialogue:/m.test(txt)){for(const l of txt.split('\n')){if(!/^Dialogue:/.test(l))continue;const f=l.slice(9).split(',');if(f.length<10)continue;
@@ -9799,7 +9827,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
     const L=proj(st);
     const same=R&&JSON.stringify(L.days)===JSON.stringify(R.days)&&L.rs===JSON.stringify(R.rs)&&(!R.ss||L.ss===JSON.stringify(R.ss))&&L.lib===JSON.stringify({bc:R.bc,fin:R.fin})&&PK.every(k=>R.prof[k]===L.prof[k]);
     if(!same)await push(id);
-    ls.set(K.base,JSON.stringify(L));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct()}
+    ls.set(K.base,JSON.stringify(L));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct()}
   catch(e){inSync=false;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
   syncing=false;if(again){again=false;sync()}}
 
