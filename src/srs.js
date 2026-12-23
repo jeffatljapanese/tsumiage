@@ -231,7 +231,7 @@ function sNext(){if(!sv)return;dClose();const now=Date.now(),c=sv.pq?(sv.pq.shif
   sFront(c)}
 function sFront(c){const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
   $('srvC').innerHTML=`<div>${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${c.s?`<div class="srvs" lang="ja">${sHl(c.s,c.f,c.w)}</div>`:''}<div class="srvback" id="srvB" hidden></div>`;
-  $('srvF').innerHTML=`<div class="srvfw"><button type="button" class="prim srvshow" id="srvS">Show answer</button>${sKnBtn}</div>`;$('srvS').onclick=()=>sShow();$('srvK').onclick=sKnown;
+  $('srvF').innerHTML=`<div class="srvfw"><button type="button" class="prim srvshow" id="srvS">Show answer</button>${sKnBtns(c)}</div>`;$('srvS').onclick=()=>sShow();$('srvK').onclick=()=>sKnown();if($('srvBl'))$('srvBl').onclick=sBlack;
   if(sPref().tb)setTimeout(()=>{try{if(sv&&sv.card===c)tbAhead([c,...sUpcoming(5).filter(x=>x!==c)])}catch(e){}},50)}
 // The next cards a review session will likely show, for fetching their example sentences ahead of time.
 function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>now)),k=srsCounts(now);
@@ -241,8 +241,8 @@ function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>
 function sShow(quiet){if(!sv||!sv.card||sv.show)return;sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
   b.hidden=false;b.innerHTML=sBack(c);sBackWire(b,c,true);
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
-  $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${H[i]}</button>`).join('')}</div>${sKnBtn}</div>`;
-  $('srvF').onclick=e=>{if(e.target.closest('#srvK')){sKnown();return}const x=e.target.closest('[data-g]');if(x)sGrade(+x.dataset.g)};
+  $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
+  $('srvF').onclick=e=>{if(e.target.closest('#srvK')){sKnown();return}if(e.target.closest('#srvBl')){sBlack();return}const x=e.target.closest('[data-g]');if(x)sGrade(+x.dataset.g)};
   if(!quiet&&sPref().au&&c.t!=='k')dSay(c.r||c.w)}
 // Header counts and the thin progress bar. Learning cards that are due count as due.
 function sHead(k){$('srvN').innerHTML=sv&&sv.pq?`Review ahead · <span class="g">${sv.pq.length+(sv.card?1:0)}</span> left`:`<span class="b">${k.nw}</span> new · ${k.lrnDue?`<span class="g">${k.lrnDue}</span> learning · `:''}<span class="g">${k.rev}</span> review${k.rev===1?'':'s'}`;
@@ -250,10 +250,15 @@ function sHead(k){$('srvN').innerHTML=sv&&sv.pq?`Review ahead · <span class="g"
 // "Acquired": the student understands the word without study, so it leaves reviews (sus 2, like a Jiten Mastered word).
 // Acquired words are their own count on the Words page; they don't change the known-words number on Stats.
 const sKnBtn='<button type="button" class="srvkn" id="srvK" title="Acquire: you understand it without studying it, so it leaves your reviews.">Acquire</button>';
+// Blacklist, like Jiten's: a word you never want to study (a name, a word from a bad subtitle). It leaves reviews, isn't counted
+// in your stats and isn't colored or suggested for mining (sus 3, as for words blacklisted in Jiten). Word cards only. Undo brings it back.
+const sKnBtns=c=>`<div class="srvkr">${sKnBtn}${c&&c.t!=='k'?'<button type="button" class="srvkn" id="srvBl" title="Blacklist: you never want to study this word. It leaves your reviews and your stats.">Blacklist</button>':''}</div>`;
 // A card's source shows only when it was mined from something you read or watched, not for Jiten or word list imports.
 const sMined=c=>!!(c&&c.src&&c.src!=='Jiten'&&!c.wl&&!/^Genki L\d/.test(c.src));
-async function sKnown(){if(!sv||!sv.card)return;const c=sv.card,before=JSON.parse(JSON.stringify(c));c.sus=2;c.u=Date.now();
-  sv.undo={before,known:1};sv.kn++;$('srvU').disabled=false;$('srvF').onclick=null;await sPutCards([c]);srsChanged();sNext()}
+async function sKnown(bl){if(!sv||!sv.card)return;const c=sv.card,before=JSON.parse(JSON.stringify(c));c.sus=bl?3:2;c.u=Date.now();
+  sv.undo={before,known:1};sv.kn++;$('srvU').disabled=false;$('srvF').onclick=null;await sPutCards([c]);srsChanged();sNext();
+  if(bl){const m=$('srvM');m.textContent=`Blacklisted ${c.w}. Undo brings it back.`;m.hidden=false}}
+const sBlack=()=>sKnown(true);
 // Swipe the answer side: left for Again, right for Good. Tap the card (not a word to look up) to show the answer.
 function sSwipe(el){let x0=0,y0=0,dx=0,on=false,drag=false,pid=null;const W=()=>Math.max(60,Math.min(110,el.clientWidth*.28));
   const skip=t=>t.closest('button,a,input,textarea,select,label,summary,.srvs,.tslook,.srvtb,.srvkj,.srvan,.srvcw,.kjchip');
@@ -352,13 +357,13 @@ function srsEdit(id,inReview){const c=SR.cards.get(id);if(!c)return;dClose();
     <label class="srsl">${c.t==='k'?'Kanji':'Word'}<input id="seW" data-nofocus lang="ja" value="${esc(c.w)}"></label><label class="srsl">Reading<input id="seR" lang="ja" value="${esc(c.r)}"></label>
     <label class="srsl">Meaning<textarea id="seM" rows="3">${esc(c.m)}</textarea></label>${c.t==='k'&&!c.s?'':`<label class="srsl">Sentence<textarea id="seS" lang="ja" rows="2">${esc(c.s)}</textarea></label>`}
     <label class="srsl">Notes (a mnemonic, a hint)<textarea id="seN" rows="2">${esc(c.n||'')}</textarea></label>
-    <p class="mute small">${c.sus===2?'Acquired: it stays out of your reviews.':c.q.st===0?'New, not studied yet.':`Reviewed ${c.q.reps} time${c.q.reps===1?'':'s'}, forgotten ${c.q.lap}. ${c.q.st===2?'Next review '+new Date(c.q.due).toLocaleDateString()+'.':'In learning.'}`}${sMined(c)?' Mined from '+esc(c.src)+'.':''}${' Deck: '+esc(sDeckName(sDeckOfC(c)))+'.'}${sLeech(c)?' This card is a leech.':''}</p>
+    <p class="mute small">${c.sus===3?'Blacklisted: it stays out of your reviews and your stats.':c.sus===2?'Acquired: it stays out of your reviews.':c.q.st===0?'New, not studied yet.':`Reviewed ${c.q.reps} time${c.q.reps===1?'':'s'}, forgotten ${c.q.lap}. ${c.q.st===2?'Next review '+new Date(c.q.due).toLocaleDateString()+'.':'In learning.'}`}${sMined(c)?' Mined from '+esc(c.src)+'.':''}${' Deck: '+esc(sDeckName(sDeckOfC(c)))+'.'}${sLeech(c)?' This card is a leech.':''}</p>
     ${sHist(c)}
-    <div class="srsrow"><button type="button" class="prim" id="seOk">Save</button><button type="button" id="seSus">${c.sus===3?'Take off blacklist':c.sus===2?'Unacquire':c.sus?'Unsuspend':'Suspend'}</button>${c.sus?'':'<button type="button" id="seKn" title="You understand it without studying it, so it leaves your reviews.">Acquire</button>'}<button type="button" id="seRe">Start over</button><button type="button" class="danger" id="seDel">Delete</button></div>`);
+    <div class="srsrow"><button type="button" class="prim" id="seOk">Save</button><button type="button" id="seSus">${c.sus===3?'Take off blacklist':c.sus===2?'Unacquire':c.sus?'Unsuspend':'Suspend'}</button>${c.sus?'':'<button type="button" id="seKn" title="You understand it without studying it, so it leaves your reviews.">Acquire</button>'}${c.sus||c.t==='k'?'':'<button type="button" id="seBl" title="You never want to study this word. It leaves your reviews and your stats.">Blacklist</button>'}<button type="button" id="seRe">Start over</button><button type="button" class="danger" id="seDel">Delete</button></div>`);
   const E=s=>sh.el.querySelector(s),done=async()=>{await srsSave(c);sh.close();if(inReview&&sv&&sv.card&&sv.card.id===c.id){if(c.x||c.sus)sNext();else{sv.show=false;sShow(1)}}};
   E('#seOk').onclick=()=>{c.w=E('#seW').value.trim()||c.w;c.r=E('#seR').value.trim();c.m=E('#seM').value.trim();if(E('#seS'))c.s=E('#seS').value.trim();c.n=E('#seN').value.trim();done()};
   E('#seSus').onclick=()=>{c.sus=c.sus?0:1;done()};
-  const kn=E('#seKn');if(kn)kn.onclick=()=>{c.sus=2;done()};
+  const kn=E('#seKn');if(kn)kn.onclick=()=>{c.sus=2;done()};const bl=E('#seBl');if(bl)bl.onclick=()=>{c.sus=3;done()};
   E('#seRe').onclick=()=>{if(confirm('Start this card over as a new card?')){c.q=sQ0();done()}};
   E('#seDel').onclick=()=>{if(confirm(`Delete the card for ${c.w}?`)){c.x=1;done()}}}
 
