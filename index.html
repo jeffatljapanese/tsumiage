@@ -1044,6 +1044,8 @@ body.ycbulking #p-words{padding-bottom:140px}
 div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>button{flex:1 1 40%;min-height:44px;font-size:15px}
 .srvsa{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0}
 .srvmeta{display:flex;align-items:baseline;justify-content:center;gap:12px;font-size:13px;color:var(--mute)}.srvfq{font-variant-numeric:tabular-nums}
+.srvm.list{width:min(560px,100%);text-align:left}.srvsn{margin:0;padding-left:26px}.srvsn li{margin:3px 0;line-height:1.45}.srvsn li::marker{color:var(--mute)}.srvsn i{color:var(--mute);font-size:13px;font-style:normal}
+.srvtg{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--card2);color:var(--mute);vertical-align:2px}
 .srsfit{border-top:1px solid var(--line);margin:12px 0;padding-top:10px}.srsfit p{margin:4px 0 8px}.srsfit .srsrow{margin-top:6px}
 .fcbars{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:10px}.fcbars i{flex:1;min-height:2px;background:var(--pur);opacity:.75;border-radius:2px 2px 0 0}.fcbars i:first-child{opacity:1}
 .fcax{display:flex;justify-content:space-between;margin-top:4px}
@@ -1562,7 +1564,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 314</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 315</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4387,10 +4389,17 @@ async function sEntry(c){const k=c.seq+'|'+c.w+'|'+c.r;if(sEC.has(k))return sEC.
   try{if(c.seq)e=(await dBySeq([c.seq])).get(c.seq)||null}catch(x){}
   if(!e)try{const es=await dGet(c.w),rd=dHira(c.r||'');e=es.find(x=>x[1].some(f=>f[0]===c.w)&&(!rd||x[2].some(r=>dHira(r[0])===rd)))||es.find(x=>x[1].some(f=>f[0]===c.w))||es.find(x=>!x[1].length&&x[2].some(r=>r[0]===c.w))||null}catch(x){}
   sEC.set(k,e);return e}
-// The answer side's dictionary extras, filled in once the entry has loaded: Jiten's frequency rank (the same number as the dictionary box).
+// The answer side's dictionary extras, filled in once the entry has loaded: the part of speech, Jiten's frequency rank (the same number
+// as the dictionary box) and the meanings with their tags.
 async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;try{if(!MN.jt)await jtFreq()}catch(x){}if(!b.isConnected)return;
-  const meta=b.querySelector('.srvmeta'),r=jtRank(e[0]);
-  if(meta&&r){meta.innerHTML=`<span class="srvfq" title="Jiten frequency rank (CC BY-SA 4.0)">#${r.toLocaleString()}</span>`;meta.hidden=false}}
+  const meta=b.querySelector('.srvmeta'),r=jtRank(e[0]),v=dView({e,form:c.w}),pos=v.senses[0]?dPosTxt(v.senses[0][0]):'';
+  if(meta&&(r||pos)){meta.innerHTML=`${pos?`<span class="srvpos">${esc(pos)}</span>`:''}${r?`<span class="srvfq" title="Jiten frequency rank (CC BY-SA 4.0)">#${r.toLocaleString()}</span>`:''}`;meta.hidden=false}
+  // The meanings as a numbered list with their tags, when the card's meaning is still the dictionary's own text.
+  // A meaning you wrote or edited stays as you wrote it.
+  const mEl=b.querySelector('.srvm'),n=x=>String(x||'').replace(/\s+/g,' ').trim();
+  if(mEl&&v.senses.length&&(!c.m||[dMeaning(v),dMeaning({senses:e[3]})].some(x=>n(x)===n(c.m)))){let last=v.senses[0][0];
+    mEl.innerHTML=`<ol class="srvsn">${v.senses.slice(0,5).map(s=>{const pt=s[0]!==last?dPosTxt(s[0]):'';last=s[0];
+      const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}</li>`}).join('')}</ol>`;mEl.classList.add('list')}}
 
 // A card's review history, newest first, with its schedule. Shown in the edit sheet.
 function sHist(c){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.values()].filter(r=>r.c===c.id&&!r.undone).sort((a,b)=>b.t-a.t),q=c.q,dt=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
