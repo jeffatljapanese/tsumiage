@@ -1,0 +1,26 @@
+# One-off: downloads Jiten's global frequency list (CC BY-SA 4.0, https://jiten.moe/frequency-dictionaries) through its
+# documented API and commits it to this branch only, so it can be compared with dict/freq.json. Runs on pushes to this
+# branch; main and the live site are not touched.
+name: Jiten frequency fetch
+on:
+  push:
+    branches: [freq-jiten-data]
+    paths: ['.github/workflows/jiten-freq-fetch.yml']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download
+        run: |
+          mkdir -p jiten
+          curl -sSL -o jiten/global.csv "https://api.jiten.moe/api/frequency-list/download?downloadType=csv"
+          sleep 10
+          curl -sSL -o jiten/global-yomitan.zip "https://api.jiten.moe/api/frequency-list/download?downloadType=yomitan"
+          ls -l jiten; file jiten/*; head -5 jiten/global.csv || true; wc -l jiten/global.csv || true
+      - name: Commit to this branch
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add jiten && git commit -m "Jiten global frequency list (CC BY-SA 4.0), for comparison only" && git push origin HEAD:freq-jiten-data
