@@ -306,14 +306,24 @@ function sBack(c){const pr=sPref();
       ${c.n?`<div class="srvnote">${esc(c.n)}</div>`:''}
       <div class="srvsrc mute small"><button type="button" class="lnk" data-kj="${esc(c.w)}">Stroke order and more</button> · <button type="button" class="lnk" data-ed>Edit card</button></div>`}
   const ks=[...new Set([...c.w])].filter(ch=>/[\u3400-\u4dbf\u4e00-\u9fff]/.test(ch));
-  return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvm">${esc(c.m)}</div>${c.s?`<div class="srvsa"><button type="button" class="dlsay" data-say="${esc(c.s)}" aria-label="Play the sentence">▶</button><span class="mute small">Sentence</span></div>`:''}${c.n?`<div class="srvnote">${esc(c.n)}</div>`:''}
+  return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.s?`<div class="srvsa"><button type="button" class="dlsay" data-say="${esc(c.s)}" aria-label="Play the sentence">▶</button><span class="mute small">Sentence</span></div>`:''}${c.n?`<div class="srvnote">${esc(c.n)}</div>`:''}
     ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${kjChips(ks)}</div>`:''}
     ${pr.tb?(c.s?'<details class="srvtbd"><summary>Tatoeba example</summary><div class="srvtb"></div></details>':'<div class="srvtb"></div>'):''}
     <div class="srvsrc mute small">${sMined(c)?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
 function sBackWire(b,c,inReview){b.onclick=e=>{const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
-    if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};const tb=b.querySelector('.srvtb');if(!tb)return;
+    if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k')sFill(b,c);const tb=b.querySelector('.srvtb');if(!tb)return;
   // A card with your own sentence keeps Tatoeba folded, and looks it up only when you open it.
   const fold=tb.closest('details');if(!fold){tbBox(tb,c);return}fold.ontoggle=()=>{if(fold.open&&!tb.firstChild)tbBox(tb,c)}}
+// A word card's dictionary entry: by its JMdict id, or else by the word and its reading. Kept for the session, not on the card.
+const sEC=new Map();
+async function sEntry(c){const k=c.seq+'|'+c.w+'|'+c.r;if(sEC.has(k))return sEC.get(k);let e=null;
+  try{if(c.seq)e=(await dBySeq([c.seq])).get(c.seq)||null}catch(x){}
+  if(!e)try{const es=await dGet(c.w),rd=dHira(c.r||'');e=es.find(x=>x[1].some(f=>f[0]===c.w)&&(!rd||x[2].some(r=>dHira(r[0])===rd)))||es.find(x=>x[1].some(f=>f[0]===c.w))||es.find(x=>!x[1].length&&x[2].some(r=>r[0]===c.w))||null}catch(x){}
+  sEC.set(k,e);return e}
+// The answer side's dictionary extras, filled in once the entry has loaded: Jiten's frequency rank (the same number as the dictionary box).
+async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;try{if(!MN.jt)await jtFreq()}catch(x){}if(!b.isConnected)return;
+  const meta=b.querySelector('.srvmeta'),r=jtRank(e[0]);
+  if(meta&&r){meta.innerHTML=`<span class="srvfq" title="Jiten frequency rank (CC BY-SA 4.0)">#${r.toLocaleString()}</span>`;meta.hidden=false}}
 
 // A card's review history, newest first, with its schedule. Shown in the edit sheet.
 function sHist(c){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.values()].filter(r=>r.c===c.id&&!r.undone).sort((a,b)=>b.t-a.t),q=c.q,dt=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
