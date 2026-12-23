@@ -34,6 +34,10 @@ async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false
   for(const it of loose){if(!it.n)continue;
     const kind=it.k==='b'?'book':'manga',same=st.bc.filter(x=>KIND(x.y)===kind&&!lnFile(x,all,dl)&&rdCould(x,it)),exact=st.bc.find(x=>lnowKey(x.t)===lnowKey(it.n));
     if(exact){await rdLink(it,exact.t);ch=true;continue}
+    // Several volumes of one series added together (Berserk v01 to v05) get one question for the whole set.
+    if(!lnSkip.has(it.id)){const sk=n=>lnowKey(rdSeries(n)),set=loose.filter(o=>o.n&&o.k===it.k&&!lnSkip.has(o.id)&&sk(o.n)===sk(it.n)&&!st.bc.some(x=>lnowKey(x.t)===lnowKey(o.n)));
+      if(set.length>1){const cand=st.bc.filter(x=>KIND(x.y)===kind&&!lnFile(x,all,dl)&&set.some(o=>rdCould(x,o)));
+        if(cand.length){set.forEach(o=>lnSkip.add(o.id));lnAsking=true;rdAskSet(set,cand);return}}}
     if(same.length&&!lnSkip.has(it.id)){lnSkip.add(it.id);lnAsking=true;rdAsk(it,same);return}
     st.bc.unshift({t:it.n.slice(0,120),y:it.k==='b'?'Novel':'Manga',v:0,r:0});await rdLink(it,st.bc[0].t);ch=true}
   if(ch){save();refresh()}}
@@ -48,6 +52,17 @@ function rdAsk(it,same){const cand=same.slice().sort((a,b)=>{let p=0,q=0;try{p=q
     <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(tyl(x.y))}</small></button>`).join('')}<button type="button" data-ak="new">Its own card<small>Adds ${esc(it.n)} to Now</small></button></div>`,
     async(e,close)=>{const b=e.target.closest('[data-ak]');if(!b)return;close();lnAsking=false;
       if(b.dataset.ak==='new'){st.bc.unshift({t:it.n.slice(0,120),y:it.k==='b'?'Novel':'Manga',v:0,r:0});await rdLink(it,st.bc[0].t)}else{const x=cand[+b.dataset.ak];if(x)await rdLink(it,x.t)}
+      save();refresh()},()=>{lnAsking=false})}
+// One question for several volumes. Picking a card puts one volume on it (the volume with its number, or else the first) and gives
+// the rest their own cards; Their own cards gives every volume one. Closing it does the same as Their own cards, next time Titles draws.
+function rdAskSet(set,same){const vs=set.slice().sort((a,b)=>rdNum(a.n)-rdNum(b.n)),first=vs[0],cand=same.slice().sort((a,b)=>(isVolT(a.t)?0:1)-(isVolT(b.t)?0:1)).slice(0,6),
+    on=x=>vs.find(o=>isVolT(x.t)&&rdCould(x,o))||first,own=o=>({t:o.n.slice(0,120),y:o.k==='b'?'Novel':'Manga',v:0,r:0});
+  lsheet(`<h3>Which title are these ${vs.length} volumes?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${esc(first.n)} to ${esc(vs[vs.length-1].n)}</p>
+    <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(on(x).n)} goes on it. The other ${vs.length-1===1?'volume gets its':vs.length-1+' volumes get their'} own ${vs.length-1===1?'card':'cards'}.</small></button>`).join('')}<button type="button" data-ak="new">Their own cards<small>Adds ${vs.length} cards to Now, one for each volume</small></button></div>`,
+    async(e,close)=>{const b=e.target.closest('[data-ak]');if(!b)return;close();lnAsking=false;const x=b.dataset.ak==='new'?null:cand[+b.dataset.ak],put=x?on(x):null;
+      if(x)await rdLink(put,x.t);
+      // New cards go in volume order, first volume on top.
+      for(const o of vs.slice().reverse()){if(o===put)continue;st.bc.unshift(own(o));await rdLink(o,st.bc[0].t)}
       save();refresh()},()=>{lnAsking=false})}
 // Books saved before covers were kept get theirs here, one at a time, then the list redraws.
 let rdCovRun=false;
