@@ -195,7 +195,7 @@ function drvSignAsk(then){lsheet(`<h3>Sign in with Google<button class="x" data-
 // ----- The Add a file sheet, and the class library -----
 // + Add > Read a file opens this sheet. It's the one place to add a file.
 const rdAddSheet=()=>lsheet(`<h3>Add a file<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">It gets a card in Now and opens in Tsumiage.</p><p class="lfmt" style="margin:2px 0 0">EPUB · CBZ · ZIP · mokuro</p>${clGet()?'<button type="button" class="rdlib" id="afLib"><span><b>Class library</b><small>Books and manga from Jeff</small></span></button>':''}<div class="afbtns"><button type="button" id="afDrv">My Google Drive</button><button type="button" id="afDev">This device</button></div><p class="mute small" style="margin:8px 0 0">Files from ${clGet()?'the Class library and ':''}Google Drive show on all your devices. Files from this device stay on it. For manga text, pick each volume's .mokuro file with it.</p>`,
-  (e,close)=>{const t=e.target.closest('button');if(!t)return;if(t.id==='afDrv'){close();drvPick()}else if(t.id==='afDev'){close();rHome()}else if(t.id==='afLib'){close();const c=clGet();if(c)drvPick({parent:c.id})}});
+  (e,close)=>{const t=e.target.closest('button');if(!t)return;if(t.id==='afDrv'){close();drvPick()}else if(t.id==='afDev'){close();rDevPick()}else if(t.id==='afLib'){close();const c=clGet();if(c)drvPick({parent:c.id})}});
 // Jeff picks the folder in Settings. Tsumiage's Worker keeps it, so every student's app gets it after they sign in.
 const CL_KEY=STORE+'-clib';let clAt=0,clBusy=false;
 function clGet(){try{const o=JSON.parse(localStorage.getItem(CL_KEY));return o&&o.id?o:null}catch(e){return null}}

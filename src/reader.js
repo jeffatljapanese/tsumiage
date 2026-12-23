@@ -154,52 +154,35 @@ async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.i
   $('rDir').onclick=()=>{const at=rd.leaves.find(el=>+el.dataset.c>=rd.pos);rd.pref.v=!rd.pref.v;rd.reb=true;rPrefSet(rd.pref);sc.classList.toggle('v',rd.pref.v);$('rDir').textContent=rd.pref.v?'横書き':'縦書き';$('rDir').title=rd.pref.v?'Switch to horizontal text':'Switch to vertical text';if(at)at.scrollIntoView({block:'start',inline:'start'})};
   $('rLink').onchange=e=>{let v=e.target.value;if(v==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Novel',v:0,r:0});v=t;refresh();banner(`Added ${t} to Reading now.`)}m.link=v||null;m.nolink=!v;rMetaPut(m).catch(()=>{});$('rLink').innerHTML=rLinkOpts(m,'Reading only')};
   rStatus()}
-async function rHome(){const list=(await rMetaAll().catch(()=>[])).sort((a,b)=>(b.opened||0)-(a.opened||0)),mlist=(await mMetaAll().catch(()=>[])).sort((a,b)=>(b.opened||0)-(a.opened||0));
-  const row=m=>{const pct=m.total?Math.min(100,Math.floor((m.pos||0)/m.total*100)):0,sp=m.sec>=600?Math.round(m.ch/(m.sec/60)):0;
-    return `<div class="rbk"><div><b>${esc(tagless(m.title||m.name))}</b><br><span class="mute small">${pct}% read${m.sec?' · '+hm(m.sec/60)+' in the reader':''}${sp?' · about '+sp.toLocaleString()+' characters per minute':''}</span></div><span><button type="button" data-ro="${esc(m.id)}">Read</button><button type="button" class="x" data-rdel="${esc(m.id)}" aria-label="Remove from this browser">×</button></span></div>`};
-  // One button takes every kind of file (EPUB, CBZ, ZIP, page images, .mokuro). Phones hide files the accept list doesn't name,
-  // so it lists the comic-book types too, and application/octet-stream for pickers that don't know .cbz.
-  const ACC='.epub,.cbz,.zip,.mokuro,application/epub+zip,application/zip,application/x-zip-compressed,application/x-cbz,application/vnd.comicbook+zip,application/octet-stream,image/jpeg,image/png,image/webp,image/gif,image/avif';
-  const sh=lsheet(`<h3>Add a book or manga<button class="x" data-close aria-label="Close">×</button></h3>
-    <p class="mute small" style="margin:0 0 10px">Open an EPUB, a CBZ or ZIP, or a manga's page images (JPG, PNG or WebP). For a manga with a .mokuro file, include it too and every page gets text right away. Files stay in this browser and aren't uploaded anywhere.</p>
-    <span style="display:flex;gap:8px;flex-wrap:wrap"><label class="btnlink prim" style="display:inline-flex;align-items:center;cursor:pointer">Open files<input type="file" id="aFile" accept="${ACC}" multiple hidden></label>
-    <label class="btnlink" style="display:inline-flex;align-items:center;cursor:pointer">Open a folder<input type="file" id="mDir" webkitdirectory multiple hidden></label></span>
-    <p id="aErr" class="small" role="status" style="color:var(--red);margin:8px 0 0"></p>
-    <p class="mute small" style="margin:10px 0">Reading time logs while you read. After 5 minutes with no scrolling or mouse movement it pauses and takes off the last 3 minutes, in case you stepped away. Tap a word to look it up and add it to your cards. In a manga without a .mokuro file, use Scan all pages first.</p>
-    <details style="margin:0 0 12px"><summary>Using Jiten Reader? Set it up once</summary>
-      <p class="small" style="margin:8px 0">So Jiten Reader colors and looks up words here without pressing Alt+P: open Jiten Reader's settings, find the <b>Extra Meta</b> box, paste this in, and save. If you added this site under Additional hosts, remove it from there.</p>
-      <pre id="jrMeta" style="white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0 0 8px">[{&quot;host&quot;:&quot;tsumiage.atljapanese.com&quot;,&quot;auto&quot;:true,&quot;allFrames&quot;:false,&quot;parseVisibleObserver&quot;:true,&quot;addedObserver&quot;:{&quot;notifyFor&quot;:&quot;#rTxt > .rch, .mblk&quot;,&quot;checkNested&quot;:&quot;.mpg&quot;}}]</pre><button type="button" id="jrCopy">Copy</button> <span id="jrMsg" class="mute small"></span></details>
-    ${list.length?`<h4 style="margin:14px 0 4px">Books</h4>`:''}<div id="rList">${list.map(row).join('')}</div>
-    ${mlist.length?`<h4 style="margin:14px 0 4px">Manga</h4>`:''}<div id="mList">${mlist.map(mRow).join('')}</div>`,
-    async(e,close)=>{const o=e.target.closest('[data-ro]'),d=e.target.closest('[data-rdel]'),mo=e.target.closest('[data-mo]'),md=e.target.closest('[data-mdel2]');
-      if(mo){close();const m=mlist.find(x=>x.id===mo.dataset.mo);if(m){m.opened=Date.now();await mMetaPut(m).catch(()=>{})}mOpen(mo.dataset.mo)}
-      if(md&&confirm('Remove this manga from this browser? Your logged time stays.')){await mDel(md.dataset.mdel2);md.closest('.rbk').remove()}
-      if(o){close();const m=list.find(x=>x.id===o.dataset.ro);if(m){m.opened=Date.now();await rMetaPut(m).catch(()=>{})}rOpen(o.dataset.ro)}
-      if(d&&confirm('Remove this book from this browser? Your logged time stays.')){await rDel(d.dataset.rdel);d.closest('.rbk').remove()}});
-  sh.el.querySelector('#jrCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(sh.el.querySelector('#jrMeta').textContent);ok=true}catch(e){}sh.el.querySelector('#jrMsg').textContent=ok?'Copied.':'Select the text above and copy it.'};
-  const err=()=>sh.el.querySelector('#aErr');
-  const addBook=async f=>{err().textContent='';
-    try{const buf=await f.arrayBuffer(),bk=await rEpub(buf),id=f.name+'|'+f.size,old=list.find(x=>x.id===id);
-      const m=old||{id,name:f.name,title:bk.title||f.name.replace(/\.epub$/i,''),pos:0,total:0,sec:0,ch:0};m.opened=Date.now();await rCovFill(m,bk);
-      await rFilePut({id,buf});await rMetaPut(m);sh.close();rOpen(id)}
-    catch(x){err().textContent=x&&x.name==='QuotaExceededError'?'This browser is out of room for books. Remove one and try again.':(x.message||'That file could not be opened.')}};
-  const mPick=async fs=>{const err=sh.el.querySelector('#aErr');err.textContent='';
-    let zf=fs.find(f=>/\.(cbz|zip)$/i.test(f.name));const mf=fs.find(f=>/\.mokuro$/i.test(f.name)),ims=fs.filter(f=>MIMG.test(f.name)).sort((a,b)=>mNat(a.webkitRelativePath||a.name,b.webkitRelativePath||b.name));
-    if(!zf&&ims.length){const dir=(ims[0].webkitRelativePath||'').split('/').slice(-2,-1)[0];err.textContent='Packing '+ims.length+' pages…';
-      // Loose pages are named by what their names share (すうとタイちゃん_1.jpg, _2.jpg… make すうとタイちゃん).
-      const pre=ims.map(f=>f.name.replace(/\.[^.]+$/,'')).reduce((a,b)=>{let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(0,i)}).replace(/[\s_\-.(（0-9０-９]*$/,'');
-      zf=new File([await mZip(ims)],(mf?mf.name.replace(/\.mokuro$/i,''):dir||(pre.length>1?pre:ims[0].name.replace(/\.[^.]+$/,'')))+'.cbz');err.textContent=''}
-    if(!zf){err.textContent='Pick a CBZ or ZIP, or the page images (and the .mokuro file too, if you have one).';return}
-    try{const buf=await zf.arrayBuffer(),z=await rUnzip(buf),names=mNames(z);if(!names.length)throw new Error('No page images were found in that file.');
-      let mk=null;if(mf){try{mk=JSON.parse(await mf.text())}catch(x){throw new Error("That .mokuro file couldn't be read.")}}else mk=await mkInZip(z);
-      const id=zf.name+'|'+zf.size,old=mlist.find(x=>x.id===id),m=old||{id,name:zf.name,title:(mk&&(mk.volume||mk.title))||zf.name.replace(/\.(cbz|zip)$/i,''),page:0,pages:names.length,sec:0,ch:0,ocr:{}};
-      if(mk)m.mk=mk;m.opened=Date.now();if(!m.cov)m.cov=await rdCover(z,names[0])||'';await mFilePut({id,buf});await mMetaPut(m);sh.close();mOpen(id);
-      if(!/\.(cbz|zip)$/i.test((fs.find(f=>/\.(cbz|zip)$/i.test(f.name))||{}).name||''))banner(`Added ${names.length} ${names.length===1?'page':'pages'}.`)}
-    catch(x){err.textContent=x&&x.name==='QuotaExceededError'?'This browser is out of room. Remove a book or manga and try again.':(x.message||'That file could not be opened.')}};
-  // EPUBs open as books; anything else (CBZ, ZIP, pages, .mokuro) as one manga volume.
-  const pick=e=>{const fs=[...e.target.files];if(!fs.length)return;const ep=fs.find(f=>/\.epub$/i.test(f.name));if(ep)return addBook(ep);
-    if(!fs.some(f=>/\.(cbz|zip)$/i.test(f.name)||MIMG.test(f.name))){err().textContent="That isn't a file the app can open. Pick an EPUB, a CBZ or ZIP, or page images.";return}mPick(fs)};
-  sh.el.querySelector('#aFile').onchange=pick;sh.el.querySelector('#mDir').onchange=pick}
+// One chooser takes every kind of file (EPUB, CBZ, ZIP, page images, .mokuro). Phones hide files the accept list doesn't name,
+// so it lists the comic-book types too, and application/octet-stream for pickers that don't know .cbz.
+const R_ACC='.epub,.cbz,.zip,.mokuro,application/epub+zip,application/zip,application/x-zip-compressed,application/x-cbz,application/vnd.comicbook+zip,application/octet-stream,image/jpeg,image/png,image/webp,image/gif,image/avif';
+// This device (in + Add > Read a file, and on a card's Add file) opens the device's file chooser straight away. Settings > Files on
+// this device has Open a folder, for a folder of page images, and the Jiten Reader setup. Files stay in this browser.
+function rDevPick(dir){let i=$(dir?'rDevDir':'rDevIn');if(!i){i=document.createElement('input');i.type='file';i.id=dir?'rDevDir':'rDevIn';i.multiple=true;i.hidden=true;
+    if(dir)i.webkitdirectory=true;else i.accept=R_ACC;i.onchange=()=>{const fs=[...i.files];i.value='';if(fs.length)rFilesIn(fs)};document.body.append(i)}
+  i.click()}
+// EPUBs open as books; anything else (CBZ, ZIP, pages, .mokuro) as one manga volume. It gets a card in Now when Titles draws, and opens in the reader.
+async function rFilesIn(fs){const bad=t=>banner(t,true),go=()=>{try{if(!$('settings').hidden)closeSettings()}catch(e){}};
+  const ep=fs.find(f=>/\.epub$/i.test(f.name));
+  if(ep){try{const list=await rMetaAll().catch(()=>[]),buf=await ep.arrayBuffer(),bk=await rEpub(buf),id=ep.name+'|'+ep.size,old=list.find(x=>x.id===id);
+      const m=old||{id,name:ep.name,title:bk.title||ep.name.replace(/\.epub$/i,''),pos:0,total:0,sec:0,ch:0};m.opened=Date.now();await rCovFill(m,bk);
+      await rFilePut({id,buf});await rMetaPut(m);go();rOpen(id)}
+    catch(x){bad(x&&x.name==='QuotaExceededError'?'This browser is out of room for books. Remove one and try again.':(x.message||'That file could not be opened.'))}return}
+  if(!fs.some(f=>/\.(cbz|zip)$/i.test(f.name)||MIMG.test(f.name))){bad("That isn't a file the app can open. Pick an EPUB, a CBZ or ZIP, or page images.");return}
+  let zf=fs.find(f=>/\.(cbz|zip)$/i.test(f.name));const mf=fs.find(f=>/\.mokuro$/i.test(f.name)),ims=fs.filter(f=>MIMG.test(f.name)).sort((a,b)=>mNat(a.webkitRelativePath||a.name,b.webkitRelativePath||b.name));
+  if(!zf&&ims.length){const dir=(ims[0].webkitRelativePath||'').split('/').slice(-2,-1)[0];banner('Packing '+ims.length+' pages…');
+    // Loose pages are named by what their names share (すうとタイちゃん_1.jpg, _2.jpg… make すうとタイちゃん).
+    const pre=ims.map(f=>f.name.replace(/\.[^.]+$/,'')).reduce((a,b)=>{let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(0,i)}).replace(/[\s_\-.(（0-9０-９]*$/,'');
+    zf=new File([await mZip(ims)],(mf?mf.name.replace(/\.mokuro$/i,''):dir||(pre.length>1?pre:ims[0].name.replace(/\.[^.]+$/,'')))+'.cbz');banner('')}
+  try{const mlist=await mMetaAll().catch(()=>[]),buf=await zf.arrayBuffer(),z=await rUnzip(buf),names=mNames(z);if(!names.length)throw new Error('No page images were found in that file.');
+    let mk=null;if(mf){try{mk=JSON.parse(await mf.text())}catch(x){throw new Error("That .mokuro file couldn't be read.")}}else mk=await mkInZip(z);
+    const id=zf.name+'|'+zf.size,old=mlist.find(x=>x.id===id),m=old||{id,name:zf.name,title:(mk&&(mk.volume||mk.title))||zf.name.replace(/\.(cbz|zip)$/i,''),page:0,pages:names.length,sec:0,ch:0,ocr:{}};
+    if(mk)m.mk=mk;m.opened=Date.now();if(!m.cov)m.cov=await rdCover(z,names[0])||'';await mFilePut({id,buf});await mMetaPut(m);go();mOpen(id);
+    if(!/\.(cbz|zip)$/i.test((fs.find(f=>/\.(cbz|zip)$/i.test(f.name))||{}).name||''))banner(`Added ${names.length} ${names.length===1?'page':'pages'}.`)}
+  catch(x){bad(x&&x.name==='QuotaExceededError'?'This browser is out of room. Remove a book or manga and try again.':(x.message||'That file could not be opened.'))}}
+if($('rdDirBtn'))$('rdDirBtn').onclick=()=>rDevPick(true);
+if($('jrCopy'))$('jrCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('jrMeta').textContent);ok=true}catch(e){}$('jrMsg').textContent=ok?'Copied.':'Select the text above and copy it.'};
 
 window.addEventListener('pagehide',()=>{if(rd){rCommit(true);rPosWrite(true);rMetaPut(rd.meta).catch(()=>{})}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(rd){rsNote(rd);rPosWrite(true)}if(mg){rsNote(mg);mPosWrite(true)}}});
