@@ -56,7 +56,18 @@ async function drvApi(u){const r=await fetch(u,{headers:{Authorization:'Bearer '
   if(r.status===404||r.status===403)throw new Error("Google Drive won't share that with the app anymore. Pick it again with the Google Drive button.");if(!r.ok)throw new Error('Google Drive said '+r.status+'. Try again in a moment.');return r}
 const drvBlob=async id=>(await drvApi('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media&supportsAllDrives=true')).blob();
 // Download a Drive file with progress shown on its row, then save it like a file added by hand.
-async function drvFetch(e,row){const say=t=>{if(row)rdNote(row,t)};
+// Downloads in progress, by Drive file id. A download keeps going when you leave Titles; its card shows how far it is whenever
+// it's drawn again, and another tap on Read doesn't start the file over.
+const drvDl=new Map();
+function drvDlRows(id){return[...document.querySelectorAll('[data-rd="d:'+id+'"]')].map(b=>b.closest('.lni,.rdrow')).filter(Boolean)}
+function drvDlSay(id,msg){const d=drvDl.get(id);if(d)d.msg=msg;drvDlRows(id).forEach(r=>rdNote(r,msg))}
+function drvDlDraw(){for(const [id,d] of drvDl)drvDlSay(id,d.msg)}
+// A download that finishes after you moved on says so in a note with Read, instead of opening the reader over what you're doing.
+function dlReady(msg,go){let el=$('dlBar');if(!el){el=document.createElement('div');el.id='dlBar';el.className='undobar';el.setAttribute('role','status');document.body.append(el)}
+  el.innerHTML='<span></span><button type="button" data-go>Read</button>';el.querySelector('span').textContent=msg;noteX(el,()=>{el.hidden=true;clearTimeout(el._t)});
+  el.querySelector('[data-go]').onclick=()=>{el.hidden=true;clearTimeout(el._t);go()};el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},30000)}
+const curPanel=()=>{const p=document.querySelector('.panel:not([hidden])');return p?p.id:''};
+async function drvFetch(e,row){const say=t=>drvDlSay(e.i,t);
   say('Downloading…');const r=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(e.i)+'?alt=media',{headers:{Authorization:'Bearer '+tok.t}});
   if(r.status===401){tok=null;throw{auth:true}}if(r.status===404||r.status===403)throw new Error("Google Drive won't share that file with the app anymore. Pick it again with the Google Drive button.");
   if(!r.ok)throw new Error('Google Drive said '+r.status+'. Try again in a moment.');
@@ -81,11 +92,16 @@ async function rdOpen(id,btn){const row=btn&&btn.closest('.lni,.rdrow'),k=id.sli
     // A .mokuro picked after the volume was downloaded: fetch it now so this copy gets its text.
     if(loc&&e.k==='m'&&e.mk&&!loc.mk&&tokenOk()){try{loc.mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}
     if(loc){loc.opened=Date.now();await(e.k==='b'?rMetaPut(loc):mMetaPut(loc)).catch(()=>{});e.k==='b'?rOpen(loc.id):mOpen(loc.id);return}
+    // Already downloading: show how far it is, and let it carry on.
+    if(drvDl.has(e.i)){drvDlSay(e.i,drvDl.get(e.i).msg);if(!row)banner(drvDl.get(e.i).msg);return}
     if(!tokenOk()){try{await requestToken(false)}catch(x){banner('Sign in with Google to download this from your Drive.',true);return}}
-    btn&&(btn.disabled=true);try{const lid=await drvFetch(e,row);if(row)row.querySelectorAll('.rdnote').forEach(n=>n.remove());e.k==='b'?rOpen(lid):mOpen(lid)}
-    catch(x){const msg=x&&x.auth?'Your Google sign-in expired. Tap Read again to reconnect.':x&&x.name==='QuotaExceededError'?'This device is out of room. Remove a volume you finished and try again.':(x&&x.message)||'That file could not be downloaded.';
-      if(row)rdNote(row,msg);else banner(msg,true)}
-    finally{btn&&(btn.disabled=false)}return}
+    const from=curPanel(),open=lid=>e.k==='b'?rOpen(lid):mOpen(lid);drvDl.set(e.i,{msg:'Downloading…'});
+    try{const lid=await drvFetch(e,row);drvDl.delete(e.i);drvDlRows(e.i).forEach(r=>r.querySelectorAll('.rdnote').forEach(n=>n.remove()));
+      // Still where you tapped Read, with nothing else open: it opens. Moved on: a note says it's ready.
+      if(curPanel()===from&&!rd&&!mg&&!document.querySelector('.lscrim'))open(lid);else dlReady(tagless(e.n.replace(RD_EXT,''))+' is downloaded.',()=>open(lid))}
+    catch(x){drvDl.delete(e.i);const msg=x&&x.auth?'Your Google sign-in expired. Tap Read again to reconnect.':x&&x.name==='QuotaExceededError'?'This device is out of room. Remove a volume you finished and try again.':(x&&x.message)||'That file could not be downloaded.';
+      const rows=drvDlRows(e.i);rows.forEach(r=>rdNote(r,msg));if(!rows.length||curPanel()!==from)banner(msg,true)}
+    return}
   // An Aozora story or Wikipedia article goes through its own opener, which fetches it again if the saved copy doesn't open.
   if(k==='b'&&/^az:/.test(key)&&typeof azOpen==='function'&&imFind(key.slice(3))){azOpen(key.slice(3),btn);return}
   if(k==='b'&&/^wp:/.test(key)&&typeof wpOpen==='function'){wpOpen(key.slice(3));return}
