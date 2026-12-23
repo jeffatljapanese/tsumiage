@@ -810,7 +810,7 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .cvline{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0 0}
 /* Grammar tab: conjugation practice and grammar drills */
 #grBody{max-width:640px;margin:0 auto}
-.grtop{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.grtop button{min-height:40px}
+.grtop{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.grtop button{min-height:40px}.grtopb{display:flex;gap:8px}
 .grtop .grx{min-width:44px;min-height:44px;padding:0;font-size:24px;line-height:1;border-radius:50%;background:transparent;border-color:transparent;color:var(--mute)}.grtop .grx:hover,.grtop .grx:focus-visible{color:var(--ink);background:var(--card)}
 body.grfs .top,body.grfs #subnav{display:none!important}body.grfs .runbar{top:calc(env(safe-area-inset-top) + 8px)}body.grfs .wrap{padding-top:calc(env(safe-area-inset-top) + 14px)}
 .grcard{text-align:center}
@@ -1545,7 +1545,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 304</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 305</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -7749,14 +7749,17 @@ function gConjView(){const S=gS,w=GW[S.wi],F=GFORM[S.f],ans=S.ans,ty={ru:'ru-ver
 function gFormsView(){const c=gCf(),on=new Set(gForms());
   const grp=(p,title)=>`<h3 class="grh">${title}</h3><div class="grforms">${GFORMS.filter(f=>f.p===p).map(f=>`<label class="chkrow"><input type="checkbox" data-gf="${f.id}" ${on.has(f.id)?'checked':''}><span>${esc(f.n)}${f.na?' <span class="mute">(な only)</span>':''}</span><em class="mute">${f.l<99?'L'+f.l:'Extra'}</em></label>`).join('')}</div>`;
   const tys=[['ru','ru-verbs'],['u','u-verbs'],['irr','する, くる, 行く, ある'],['i','い-adjectives'],['na','な-adjectives']];
-  return`<div class="grtop"><b>Forms</b><button type="button" class="prim" data-gg="home">Done</button></div>
+  // Start is here too (at the top and under the list), so a student can begin right after picking a lesson or forms.
+  const n=gPool().length,go=w=>`<button type="button" class="prim${w?' knwide':''}" data-gg="conj" ${n?'':'disabled'}>Start</button>`;
+  return`<div class="grtop"><b>Forms</b><span class="grtopb"><button type="button" data-gg="home">Done</button>${go(0)}</span></div>
   <section class="card"><label class="grup">Up to Genki lesson <select id="grUp">${GLESSONS.map(n=>`<option value="${n}" ${!c.forms&&c.up===n?'selected':''}>${n}</option>`).join('')}${c.forms?'<option selected>Your own pick</option>':''}</select></label>
    <p class="mute small">This picks every word and form Genki has taught by that lesson. You can also tick forms one by one.</p>
    <div class="grunall"><button type="button" data-gu="forms" ${on.size?'':'disabled'}>Uncheck all</button></div>
    ${grp('v','Verbs')}${grp('a','Adjectives')}</section>
   <section class="card"><h3 class="grh">Words</h3>${tys.map(([k,n])=>`<label class="chkrow"><input type="checkbox" data-gt="${k}" ${c.types.includes(k)?'checked':''}><span>${esc(n)}</span></label>`).join('')}
    <label class="chkrow"><input type="checkbox" id="grFuri" ${c.furi?'checked':''}><span>Show furigana</span></label>
-   <p class="mute small">${gPool().length} word and form pairs to practice.</p></section>`}
+   <p class="mute small">${n} word and form pairs to practice.</p></section>
+  ${go(1)}`}
 // All lessons: one fold per book, and inside it one fold per lesson. Every fold starts closed except the book and the lesson
 // of the next point to do (the same one Start offers on the Grammar page). A lesson's fold shows ✓ once every point in it is
 // done, or how many are done so far.

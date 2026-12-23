@@ -242,14 +242,17 @@ function gConjView(){const S=gS,w=GW[S.wi],F=GFORM[S.f],ans=S.ans,ty={ru:'ru-ver
 function gFormsView(){const c=gCf(),on=new Set(gForms());
   const grp=(p,title)=>`<h3 class="grh">${title}</h3><div class="grforms">${GFORMS.filter(f=>f.p===p).map(f=>`<label class="chkrow"><input type="checkbox" data-gf="${f.id}" ${on.has(f.id)?'checked':''}><span>${esc(f.n)}${f.na?' <span class="mute">(な only)</span>':''}</span><em class="mute">${f.l<99?'L'+f.l:'Extra'}</em></label>`).join('')}</div>`;
   const tys=[['ru','ru-verbs'],['u','u-verbs'],['irr','する, くる, 行く, ある'],['i','い-adjectives'],['na','な-adjectives']];
-  return`<div class="grtop"><b>Forms</b><button type="button" class="prim" data-gg="home">Done</button></div>
+  // Start is here too (at the top and under the list), so a student can begin right after picking a lesson or forms.
+  const n=gPool().length,go=w=>`<button type="button" class="prim${w?' knwide':''}" data-gg="conj" ${n?'':'disabled'}>Start</button>`;
+  return`<div class="grtop"><b>Forms</b><span class="grtopb"><button type="button" data-gg="home">Done</button>${go(0)}</span></div>
   <section class="card"><label class="grup">Up to Genki lesson <select id="grUp">${GLESSONS.map(n=>`<option value="${n}" ${!c.forms&&c.up===n?'selected':''}>${n}</option>`).join('')}${c.forms?'<option selected>Your own pick</option>':''}</select></label>
    <p class="mute small">This picks every word and form Genki has taught by that lesson. You can also tick forms one by one.</p>
    <div class="grunall"><button type="button" data-gu="forms" ${on.size?'':'disabled'}>Uncheck all</button></div>
    ${grp('v','Verbs')}${grp('a','Adjectives')}</section>
   <section class="card"><h3 class="grh">Words</h3>${tys.map(([k,n])=>`<label class="chkrow"><input type="checkbox" data-gt="${k}" ${c.types.includes(k)?'checked':''}><span>${esc(n)}</span></label>`).join('')}
    <label class="chkrow"><input type="checkbox" id="grFuri" ${c.furi?'checked':''}><span>Show furigana</span></label>
-   <p class="mute small">${gPool().length} word and form pairs to practice.</p></section>`}
+   <p class="mute small">${n} word and form pairs to practice.</p></section>
+  ${go(1)}`}
 // All lessons: one fold per book, and inside it one fold per lesson. Every fold starts closed except the book and the lesson
 // of the next point to do (the same one Start offers on the Grammar page). A lesson's fold shows ✓ once every point in it is
 // done, or how many are done so far.
