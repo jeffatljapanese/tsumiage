@@ -19,6 +19,10 @@ freq.json ranks JMdict entries by how often they turn up in Japanese text, for t
 with tools/freq.py from wordfreq's Japanese word list (https://github.com/rspeer/wordfreq, data under CC BY-SA 4.0), and marks
 made-in-Japan English loanwords (wasei-eigo) from the jamdict-data copy of JMdict. freq.json is shared under CC BY-SA 4.0.
 
+jiten.json holds the number shown on the dictionary card: each JMdict entry's rank in Jiten's overall frequency list
+(https://jiten.moe/frequency-dictionaries, by Jiten, data under CC BY-SA 4.0), up to rank 100,000. It is built with
+tools/jiten_freq.py from Jiten's Yomitan download, and is shared under CC BY-SA 4.0. The mining rules don't use it.
+
 kwords.json lists, for each kanji, up to 20 of the most frequent words that use it (word and reading), for the kanji page and
 kanji cards. It is built with tools/kanjiwords.py from the JMdict files in b/ and the order in freq.json, and is shared under
 CC BY-SA 4.0.

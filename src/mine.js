@@ -14,11 +14,15 @@ async function mnIdb(s,mode,fn){const db=await mnDb();return new Promise((ok,no)
 function mnLoad(){return MN.ready||(MN.ready=(async()=>{try{(await mnIdb('w','readonly',o=>o.getAll())||[]).forEach(r=>MN.w.set(r.id,r));(await mnIdb('snt','readonly',o=>o.getAllKeys())||[]).forEach(k=>MN.snt.add(k))}catch(e){}})())}
 // Word ranks: entry id to its place in the frequency list. Saved in this browser after the first download.
 function mnFreq(){return MN.fqP||(MN.fqP=(async()=>{let j=null;try{j=await mnIdb('meta','readonly',o=>o.get('freq'))}catch(e){}
-  if(!j||j.v!==4){const r=await fetch('dict/freq.json');if(!r.ok)throw new Error('freq '+r.status);j={v:4,d:await r.json()};mnIdb('meta','readwrite',o=>o.put(j,'freq')).catch(()=>{})}
+  if(!j||j.v!==5){const r=await fetch('dict/freq.json');if(!r.ok)throw new Error('freq '+r.status);j={v:5,d:await r.json()};mnIdb('meta','readwrite',o=>o.put(j,'freq')).catch(()=>{})}
   const m=new Map();j.d.r.forEach((s,i)=>m.set(s,i+1));MN.fq=m;MN.wasei=new Set(j.d.w||[]);return m})().catch(e=>{MN.fqP=null;throw e}))}
-// Mining and the reader's word splits go by the top 35,000, as before the list grew to every word with a count (v312);
-// the dictionary card shows the full rank.
-const MN_TOP=35000,mnRankAll=seq=>MN.fq?MN.fq.get(seq)||0:0,mnRank=seq=>{const r=mnRankAll(seq);return r<=MN_TOP?r:0};
+const mnRank=seq=>MN.fq?MN.fq.get(seq)||0:0;
+// The number on the dictionary card is Jiten's rank (dict/jiten.json, tools/jiten_freq.py), so it matches jiten.moe.
+// Mining doesn't use it. Saved in this browser after the first download, like freq.json.
+function jtFreq(){return MN.jtP||(MN.jtP=(async()=>{let j=null;try{j=await mnIdb('meta','readonly',o=>o.get('jiten'))}catch(e){}
+  if(!j||j.v!==1){const r=await fetch('dict/jiten.json');if(!r.ok)throw new Error('jiten '+r.status);j={v:1,d:await r.json()};mnIdb('meta','readwrite',o=>o.put(j,'jiten')).catch(()=>{})}
+  const m=new Map();let n=0;j.d.r.forEach((s,i)=>{n+=j.d.d[i];m.set(s,n)});MN.jt=m;return m})().catch(e=>{MN.jtP=null;throw e}))}
+const jtRank=seq=>MN.jt?MN.jt.get(seq)||0:0;
 // Known words: everything in your cards, mastered and Jiten words included.
 function mnKw(){if(MN.kw)return MN.kw;const s=new Set();for(const c of SR.cards.values())if(!c.x&&c.t!=='k')s.add(c.w);return MN.kw=s}
 function mnKnownN(){return Math.max(st.words||0,mnKw().size)}

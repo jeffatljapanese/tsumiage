@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WF = wordfreq.get_frequency_dict('ja')
 G = {'u': 'わいえおっ', 'k': 'かきけこい', 'g': 'がぎげごい', 's': 'さしせそし', 't': 'たちてとっ', 'n': 'なにねのん', 'b': 'ばびべぼん',
      'm': 'まみめもん', 'r': 'らりれろっ'}
-KEEP = 80000  # every entry wordfreq has a count for (about 59,000 with wordfreq 3.1)
+KEEP = 35000
 # Particles, endings and other grammar written in kana (て, ます, たい) keep their whole count.
 GRAMMAR = {'prt', 'aux', 'aux-v', 'aux-adj', 'cop', 'conj', 'suf', 'n-suf', 'pref', 'ctr', 'cop-da', 'exp'}
 
