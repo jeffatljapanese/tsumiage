@@ -1580,7 +1580,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 332</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 333</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -3034,6 +3034,8 @@ async function drvFetch(e,row){const say=t=>drvDlSay(e.i,t);
   if(r.status===401){tok=null;throw{auth:true}}if(r.status===404||r.status===403)throw new Error("Google Drive won't share that file with the app anymore. Pick it again with the Google Drive button.");
   if(!r.ok)throw new Error('Google Drive said '+r.status+'. Try again in a moment.');
   const tot=+r.headers.get('content-length')||e.z||0;let buf;
+  // A file this big can't be held in a browser's memory (it fails with "Array buffer allocation failed"), so stop before reading it.
+  if(tot>VOL_MAX){try{r.body&&r.body.cancel()}catch(x){}throw new Error(`${tagless(e.n.replace(RD_EXT,''))} is ${mb(tot)}, too big to download whole in the app. One CBZ per volume works.`)}
   if(r.body&&r.body.getReader){const rd_=r.body.getReader(),parts=[];let n=0,lastT=0;for(;;){const {done,value}=await rd_.read();if(done)break;parts.push(value);n+=value.length;
       if(Date.now()-lastT>300){lastT=Date.now();say(tot?`Downloading ${Math.min(99,Math.floor(n/tot*100))}% of ${mb(tot)}`:`Downloading ${mb(n)}`)}}
     const u=new Uint8Array(n);let o=0;for(const p of parts){u.set(p,o);o+=p.length}buf=u.buffer}
@@ -3060,6 +3062,8 @@ async function rdVolSave(e,j,v,z){let vk=null;try{vk=JSON.parse(new TextDecoder(
 // So the app first reads only the ZIP's table of contents (its last bytes, then the list of files, ZIP64 included for files over 4 GB),
 // asks which volumes to keep, and downloads just those volumes' bytes, one volume at a time. Each volume is saved as soon as it's in,
 // so a reload costs one volume at most. The volumes picked are kept on the Drive entry (e.keep, e.vt), which syncs to other devices.
+// The most the app downloads into memory at once, for one file or one volume.
+const VOL_MAX=1.5e9;
 const DRV_MEDIA=id=>'https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media&supportsAllDrives=true';
 async function drvRange(e,a,b,prog){const ac=typeof AbortController!=='undefined'?new AbortController():null;
   const r=await fetch(DRV_MEDIA(e.i),{headers:{Authorization:'Bearer '+tok.t,Range:'bytes='+a+'-'+(b-1)},signal:ac&&ac.signal});
@@ -3087,9 +3091,14 @@ async function drvZipIndex(e){let size=+e.z||0;if(!size){try{size=+(await(await 
 // Downloads the bytes of one volume (its pages and .mokuro) and returns a reader like rUnzip's for them.
 async function drvVolZip(e,ix,v,prog){const want=new Set(v.names.concat(v.mk?[v.mk]:[])),by=ix.ents.slice().sort((a,b)=>a.o-b.o),end=new Map();
   by.forEach((x,i)=>end.set(x,i+1<by.length?by[i+1].o:ix.cd));const mine=by.filter(x=>want.has(x.n));if(!mine.length)throw new Error('No page images were found in that volume.');
-  const a=mine[0].o,b=Math.max(...mine.map(x=>end.get(x))),u=await drvRange(e,a,b,n=>prog&&prog(n,b-a)),dv=new DataView(u.buffer),map=new Map(mine.map(x=>[x.n,x]));
-  const get=async name=>{const x=map.get(name);if(!x)return null;const h=x.o-a;if(dv.getUint32(h,true)!==0x04034b50)throw new Error('That ZIP file looks damaged.');
-    const s=h+30+dv.getUint16(h+26,true)+dv.getUint16(h+28,true),d=u.subarray(s,s+x.cs);if(x.m===0)return d.slice();
+  // A volume's files can sit in more than one place in the ZIP (some tools put every .mokuro file together, apart from the pages),
+  // so each stretch of the volume's own files is fetched on its own, never the other volumes' bytes between them.
+  const runs=[];for(const x of mine){const r=runs[runs.length-1];if(r&&x.o-r.b<1048576)r.b=Math.max(r.b,end.get(x));else runs.push({a:x.o,b:end.get(x)})}
+  const tot=runs.reduce((t,r)=>t+r.b-r.a,0);if(runs.some(r=>r.b-r.a>VOL_MAX))throw new Error(v.base+' is too big to download in the app.');
+  let done=0;for(const r of runs){r.u=await drvRange(e,r.a,r.b,n=>prog&&prog(done+n,tot));r.dv=new DataView(r.u.buffer);done+=r.b-r.a}
+  const map=new Map(mine.map(x=>[x.n,x]));
+  const get=async name=>{const x=map.get(name);if(!x)return null;const r=runs.find(r=>x.o>=r.a&&x.o<r.b),u=r.u,dv=r.dv,h=x.o-r.a;if(dv.getUint32(h,true)!==0x04034b50)throw new Error('That ZIP file looks damaged.');
+    const s=h+30+dv.getUint16(h+26,true)+dv.getUint16(h+28,true),d=u.subarray(s,s+x.cs);if(x.m===0)return d;// saving copies it once; no extra copy here
     return new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())};
   return{get,names:[...want]}}
 // Which volumes to keep: a tick for each, Keep N volumes. Closing it keeps nothing new. done(list of volume numbers, or null).
@@ -3124,7 +3133,7 @@ async function rdSerOpen(e,row,from,list){const vl=list.filter(m=>m.drv===e.i&&m
     const msg=x&&x.auth?'Your Google sign-in expired. Tap Read again to reconnect.':(x&&x.message)||'That file could not be read.';if(row)rdNote(row,msg);else banner(msg,true);return true}
   if(row)row.querySelectorAll('.rdnote').forEach(n=>n.remove());if(!ix)return false;
   const z0={names:ix.ents.map(x=>x.n)},vols=mVols(z0,mNames(z0));
-  if(!vols){if(ix.size>1.5e9){const msg=`${tagless(e.n)} is ${mb(ix.size)}, too big to open in the app. One CBZ per volume works.`;if(row)rdNote(row,msg);else banner(msg,true);return true}return false}
+  if(!vols){if(ix.size>VOL_MAX){const msg=`${tagless(e.n)} is ${mb(ix.size)}, too big to open in the app. One CBZ per volume works.`;if(row)rdNote(row,msg);else banner(msg,true);return true}return false}
   const vt=vols.map(v=>v.base.slice(0,120));if(JSON.stringify(e.vt)!==JSON.stringify(vt)){e.vt=vt;save()}
   if(!Array.isArray(e.keep)||!e.keep.length){rdKeepSheet(tagless(e.n.replace(RD_EXT,'')),vt,[],keep=>{if(!keep)return;e.keep=keep;save();rdSerGet(e,ix,vols,curPanel(),row)});return true}
   rdSerGet(e,ix,vols,from,row);return true}
