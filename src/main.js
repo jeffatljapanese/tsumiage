@@ -124,9 +124,21 @@ function tShow(){const ms=tElapsed(),s=Math.floor(ms/1000),h=Math.floor(s/3600),
 function tLoop(){clearInterval(tick);if(tEl().start)tick=setInterval(tShow,1000);tShow();try{qsDraw()}catch(e){}try{outDraw()}catch(e){}}
 $('tGo').onclick=()=>{if(st.timer&&st.timer.pod&&pod){pod.a.paused?pod.a.play().catch(()=>{}):pod.a.pause();return}const t=tEl();if(t.start){t.acc+=Date.now()-t.start;t.start=0}else t.start=Date.now();t.cat=tcat;st.timer=t;save();tLoop()};
 segs.forEach(b=>b.onclick=()=>{setCat(b.dataset.cat);if(st.timer){st.timer.cat=tcat;save()}});
-$('tStop').onclick=()=>{if(st.timer&&st.timer.pod&&pod){pod.a.pause();podSave();$('status').textContent='Saved your listening time.';return}const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl().t;ssNext={d:key(today()),start:Date.now()-tElapsed(),n:tEl().n,src:tEl().src};st.timer=null;tLoop();
-  if(mins<1){ssNext=null;save();$('status').textContent='Less than a minute, so nothing was added.';return}
-  setDate(today());const id=['f0','f1','f2'][cat],cur=toMin($(id).value);if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o){$('fT').value=o.value;ttlShow()}}$(id).value=hm((isNaN(cur)?0:cur)+mins);$('form').requestSubmit?$('form').requestSubmit():$('form').dispatchEvent(new Event('submit',{cancelable:true}))};
+// Stop and save. A timer started without a title asks which title the time was for, when titles are in Now (SRS and
+// Grammar time never asks). The timer is paused, not cleared, while the question is open, so leaving the app then loses
+// nothing; closing the question saves the time with no title. tAfter runs once the time is saved (the top bar's Save uses it).
+let tAfter=null;
+$('tStop').onclick=()=>{if(st.timer&&st.timer.pod&&pod){pod.a.pause();podSave();$('status').textContent='Saved your listening time.';return}
+  const t=tEl(),mins=Math.round(tElapsed()/60000),cat=+t.cat,L=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st);
+  if(mins>=1&&st.timer&&!t.t&&cat!==0&&L.length){if(t.start){t.acc+=Date.now()-t.start;t.start=0}save();tLoop();tAsk(L,mins,cat);return}
+  tDone()};
+function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;if(st.timer){if(x)st.timer.t=x;tDone()}};
+  lsheet(`<h3>Which title was this for?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 10px">${hm(mins)} of ${['SRS and Grammar','Listening','Reading'][cat]}</p>
+    <div class="lopt">${L.map(([b,i])=>`<button type="button" data-ti="${i}">${esc(b.t)}<small>${esc(tyl(b.y))}</small></button>`).join('')}<button type="button" data-ti="">No specific title<small>Saves the time to the day only</small></button></div>`,
+    (e,close)=>{const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(st.bc[+b.dataset.ti]||{}).t||'';fin(x);close()},()=>fin(''))}
+function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl().t,after=tAfter;tAfter=null;ssNext={d:key(today()),start:Date.now()-tElapsed(),n:tEl().n,src:tEl().src};st.timer=null;tLoop();
+  if(mins<1){ssNext=null;save();$('status').textContent='Less than a minute, so nothing was added.';if(after)after(mins,cat,tt);return}
+  setDate(today());const id=['f0','f1','f2'][cat],cur=toMin($(id).value);$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();$(id).value=hm((isNaN(cur)?0:cur)+mins);$('form').requestSubmit?$('form').requestSubmit():$('form').dispatchEvent(new Event('submit',{cancelable:true}));if(after)after(mins,cat,tt)}
 // A blank or 0 daily or weekly goal turns it off (stored as 0). Missing (older saves, older sheets) still means the default.
 const dGoal=()=>{const g=st.goal;return g==null?30:+g||0},wGoalH=()=>{const g=st.wgoal;return g==null?2.5:+g||0};
 function goal(){const g=dGoal(),s=series(),last=s[s.length-1]||{lis:0,read:0,srs:0},mn=tot(last);

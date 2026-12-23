@@ -43,9 +43,10 @@ function outSheet(u,cat,name){const was=outOn(),h=outHost(u),site=OUT_SITE[h]||h
 function outPause(){const t=st.timer;if(!t||t.pod)return;if(t.start){t.acc+=Date.now()-t.start;t.start=0}else t.start=Date.now();save();tLoop();outDraw()}
 function outSave(){if(!st.timer)return;const m=Math.round((st.timer.acc+(st.timer.start?Date.now()-st.timer.start:0))/60000),c=+st.timer.cat,nm=st.timer.n||st.timer.t||'';
   if(outWin)outMsg={m:m<1?'Nothing added':'Saved '+outMin(m),l:(OUT_CAT[c]||'Listening')+(nm?' · '+nm:''),until:Date.now()+2500};
-  const lk=st.timer.t&&st.bc.some(b=>b.t===st.timer.t&&!b.st)?st.timer.t:'',d=key(today());
-  $('tStop').click();outPend=null;savedNote({m,cat:c,to:lk,from:lk?'':nm,undo:()=>ssBack(d,c,m,lk)});
-  outDraw()}
+  const d=key(today());
+  // The note comes once the time is saved, after the title question if the timer had no title.
+  tAfter=(m2,c2,t2)=>{const lk=t2&&st.bc.some(b=>b.t===t2&&!b.st)?t2:'';savedNote({m:m2,cat:c2,to:lk,from:lk?'':nm,undo:()=>ssBack(d,c2,m2,lk)});outDraw()};
+  $('tStop').click();outPend=null;outDraw()}
 // The small window. It shares this page's code, so it reads the same timer.
 async function outPop(){if(outWin){outDraw();return}
   try{const w=await documentPictureInPicture.requestWindow({width:280,height:150});outWin=w;outBuild(w);
