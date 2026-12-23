@@ -347,6 +347,7 @@ function sBack(c){const pr=sPref();
   return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.s?`<div class="srvsa"><button type="button" class="dlsay" data-say="${esc(c.s)}" aria-label="Play the sentence">▶</button><span class="mute small">Sentence</span></div>`:''}${c.n?`<div class="srvnote">${esc(c.n)}</div>`:''}
     ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div>`:''}<div class="srvcmp" hidden></div>
     ${pr.tb?(c.s?'<details class="srvtbd"><summary>Tatoeba example</summary><div class="srvtb"></div></details>':'<div class="srvtb"></div>'):''}
+    <div class="srvseen" hidden></div>
     <div class="srvsrc mute small">${sMined(c)?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
 // The kanji in a word card, each with its meaning, strokes and JLPT level (KANJIDIC2; levels from Kanjium, unofficial).
 // Plain buttons until the kanji data has loaded; a tap opens the kanji's page either way.
@@ -397,6 +398,11 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
       const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}${sa(s)}</li>`}).join('')}</ol>`;mEl.classList.add('list')}
   // A meaning you wrote keeps its text, with the entry's links on one line under it.
   else if(mEl&&X&&X.length)mEl.insertAdjacentHTML('afterend',`<div class="srvsa2">See also ${[...new Set(X.map(x=>x[1]))].slice(0,6).map(sXrHtml).join(' ')}</div>`);
+  // Where you've met the word in Tsumiage's readers and subtitles, most first, like Jiten's list (counted by title since v323).
+  const sn=b.querySelector('.srvseen');if(sn)mnLoad().then(()=>{const ts=mnTitles(MN.w.get(e[0]));if(!ts.length||!sn.isConnected)return;
+    const row=x=>`<span class="srvst"><span class="mute">×${x[1]}</span> ${esc(x[0])}</span>`;
+    sn.innerHTML=`<span class="mute small">Seen in</span><span class="srvsts">${ts.slice(0,3).map(row).join('')}</span>${ts.length>3?`<button type="button" class="lnk small" data-seenall>View all ${ts.length}</button>`:''}`;sn.hidden=false;
+    const all=sn.querySelector('[data-seenall]');if(all)all.onclick=ev=>{ev.stopPropagation();sn.querySelector('.srvsts').innerHTML=ts.map(row).join('');all.remove()}}).catch(()=>{});
   const cp=b.querySelector('.srvcmp');if(cp)sParts(c.w).then(ps=>{if(!ps||!cp.isConnected)return;
     cp.innerHTML=`<span class="mute small">Composed of</span><span class="srvcps">${ps.map(x=>`<span class="srvcp"><span class="tslook" lang="ja">${x.ruby}</span> <span class="srvcg">${esc(x.g)}</span></span>`).join('')}</span>`;cp.hidden=false}).catch(()=>{})}
 

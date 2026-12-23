@@ -106,7 +106,7 @@ async function mnScan1(el,count,src){if(!el.isConnected)return;await mnLoad();aw
     if(fresh){MN.snt.add(h);snt.push(h);mnSntNew().add(h);const once=new Set();
       for(const [p,len,it] of toks){const e=it.e;if(once.has(e[0]))continue;once.add(e[0]);let rec=MN.w.get(e[0]);
         if(!rec){const v=dView(it),cl=mnClass(e,v.w);if(cl==='g')continue;rec={id:e[0],n:0,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),cl,fs:mnForms(e),t0:Date.now()};MN.w.set(e[0],rec)}
-        mnBump(rec);rec.t=Date.now();if(rec.n===3){MN.redo=true;if(mnGood(rec,cut))MN.fresh.add(rec.id)}if(s.length<=120||!rec.s){rec.s=s.slice(0,200);rec.f=s0.substr(p,len)}
+        mnBump(rec,src);rec.t=Date.now();if(rec.n===3){MN.redo=true;if(mnGood(rec,cut))MN.fresh.add(rec.id)}if(s.length<=120||!rec.s){rec.s=s.slice(0,200);rec.f=s0.substr(p,len)}
         rec.src=src||rec.src||'';put.push(rec)}}}
   const gram=(it,rec)=>(rec?rec.cl:mnClass(it.e,dView(it).w))==='g';
   if(span&&el.isConnected){const w=[];for(const [at,toks] of all)for(const [p,len,it] of toks)if(!gram(it,MN.w.get(it.e[0])))w.push([at+p,len]);wcWrap(map,w);map=mnText(el).map}
@@ -188,17 +188,28 @@ async function mnDraw(){const box=$('mnList');if(!box)return;const pr=mnPref();$
 // fingerprints, many to a cell), so a sentence read on the phone isn't counted again on the tablet. Each device keeps its own count
 // of each word (nd), and a word's count is their sum: two devices counting at once never lose each other's counts. Skips and the
 // example sentence go by the newer change. The whole tab is read when the app comes back on screen, and otherwise at most every 5 minutes; changed words are written to their own rows.
-const MNH=['ID','Word','Reading','Meaning','Kind','Forms','First seen','Last seen','Sentence','Word in sentence','Source','Skipped','Counts by device','Updated'];
+const MNH=['ID','Word','Reading','Meaning','Kind','Forms','First seen','Last seen','Sentence','Word in sentence','Source','Skipped','Counts by device','Updated','Counts by title'];
 const mnDev=()=>{let d='';try{d=localStorage.getItem(STORE+'-devid')||''}catch(e){}if(!d){d=Math.random().toString(36).slice(2,10);try{localStorage.setItem(STORE+'-devid',d)}catch(e){}}return d};
 const mnSum=nd=>Object.values(nd||{}).reduce((a,b)=>a+(+b||0),0);
 function mnNd(rec){if(!rec.nd)rec.nd={[mnDev()]:rec.n||0};return rec.nd}
 function mnTouch(rec){rec.u=Date.now();rec.ns=1}
-function mnBump(rec){const nd=mnNd(rec),me=mnDev();nd[me]=(nd[me]||0)+1;rec.n=mnSum(nd);mnTouch(rec)}
+function mnBump(rec,src){const nd=mnNd(rec),me=mnDev();nd[me]=(nd[me]||0)+1;rec.n=mnSum(nd);if(src)mnTitleBump(rec,me,src);mnTouch(rec)}
+// Counts by title, for "seen in" on word cards: each device keeps its own count for each title (td), and a title's count is
+// their sum, as for the word's own count. Started in v323, so earlier meetings aren't split by title. Up to 30 titles a device.
+function mnTitleBump(rec,me,src){src=String(src).slice(0,120);const td=rec.td||(rec.td={}),m=td[me]||(td[me]={});m[src]=(m[src]||0)+1;
+  const ks=Object.keys(m);if(ks.length>30){ks.sort((a,b)=>m[a]-m[b]);for(const k of ks.slice(0,ks.length-30))if(k!==src)delete m[k]}}
+function mnTitles(rec){const o={};for(const m of Object.values((rec&&rec.td)||{}))for(const [t,c] of Object.entries(m||{}))o[t]=(o[t]||0)+(+c||0);
+  return Object.entries(o).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
 function mnSntNew(){return MN.sntNew||(MN.sntNew=new Set())}
-const mnRow=r=>[r.id,r.w||'',r.r||'',r.m||'',r.cl||'',JSON.stringify(r.fs||[]),r.t0?new Date(r.t0).toISOString():'',r.t?new Date(r.t).toISOString():'',r.s||'',r.f||'',r.src||'',r.sk?1:'',JSON.stringify(mnNd(r)),r.u||0];
-function mnUnrow(x){let fs=[],nd={};try{fs=JSON.parse(x[5]||'[]')}catch(e){}try{nd=JSON.parse(x[12]||'{}')||{}}catch(e){}const T=v=>{if(!v)return 0;if(typeof v==='number')return v;const t=Date.parse(v);return isNaN(t)?0:t};
+const mnRow=r=>[r.id,r.w||'',r.r||'',r.m||'',r.cl||'',JSON.stringify(r.fs||[]),r.t0?new Date(r.t0).toISOString():'',r.t?new Date(r.t).toISOString():'',r.s||'',r.f||'',r.src||'',r.sk?1:'',JSON.stringify(mnNd(r)),r.u||0,r.td?JSON.stringify(r.td):''];
+function mnUnrow(x){let fs=[],nd={};try{fs=JSON.parse(x[5]||'[]')}catch(e){}try{nd=JSON.parse(x[12]||'{}')||{}}catch(e){}let td=null;try{td=x[14]?JSON.parse(x[14]):null}catch(e){}const T=v=>{if(!v)return 0;if(typeof v==='number')return v;const t=Date.parse(v);return isNaN(t)?0:t};
   const r={id:+x[0],w:String(x[1]||''),r:String(x[2]||''),m:String(x[3]||''),cl:String(x[4]||''),fs,t0:T(x[6]),t:T(x[7]),s:String(x[8]||''),f:String(x[9]||''),src:String(x[10]||''),nd,u:+x[13]||0};
-  if(+x[11])r.sk=1;r.n=mnSum(nd);return r}
+  if(td&&typeof td==='object')r.td=td;if(+x[11])r.sk=1;r.n=mnSum(nd);return r}
+// Merge another device's title counts in: per device and title, the larger count. Returns whether anything changed.
+function mnTdMerge(L,td){if(!td||typeof td!=='object')return false;let ch=false;for(const [d,m] of Object.entries(td)){if(!m||typeof m!=='object')continue;const mine=(L.td||(L.td={}))[d]||(L.td[d]={});
+  for(const [t,c] of Object.entries(m))if((+c||0)>(mine[t]||0)){mine[t]=+c;ch=true}}return ch}
+// Whether this browser has title counts the sheet's row lacks, so the row needs writing.
+function mnTdAhead(td,R){for(const [d,m] of Object.entries(td||{}))for(const [t,c] of Object.entries(m||{}))if(c>(+((R||{})[d]||{})[t]||0))return true;return false}
 let mnPullAt=0,mnRows=null,mnRowsId='';
 // Coming back to the app reads the tab again, so words counted on another device show up right away.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')mnPullAt=0});
@@ -207,24 +218,27 @@ async function mnSync(id){await mnLoad();const MK={tab:STORE+'-mntab',seen:STORE
     if(add.length){await api(`${SHEETS}/${id}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:add.map(t=>({addSheet:{properties:{title:t,gridProperties:{frozenRowCount:1}}}}))})});
       await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:add.map(t=>({range:t+'!A1',values:[t==='Mining'?MNH:['Sentences already counted']]}))})});ls.del(MK.seen+id)}
     ls.set(MK.tab,id);mnRows=null}
+  // Sheets made before v323 have 14 headings; the Counts by title column gets its heading once.
+  if(ls.get(STORE+'-mnhdr-'+id)!=='15'){await api(`${SHEETS}/${id}/values/Mining!O1?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[['Counts by title']]})});ls.set(STORE+'-mnhdr-'+id,'15')}
   // Sentences counted here but not on the sheet yet (marked 1 in this browser; 2 once sent).
   if(!MN.sntScan){MN.sntScan=1;try{const db=await mnDb();await new Promise((ok,no)=>{const q=db.transaction('snt').objectStore('snt').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return ok();if(c.value!==2)mnSntNew().add(c.key);c.continue()};q.onerror=()=>no(q.error)})}catch(e){}}
   const me=mnDev(),put=[],now=Date.now();let changed=false;
   if(!mnRows||mnRowsId!==id||now-mnPullAt>5*60e3){const from=+ls.get(MK.seen+id)||0;
-    const r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Mining!A2:N&ranges=Seen!A${from+2}:A&valueRenderOption=UNFORMATTED_VALUE`);const [mv,sv]=r.valueRanges.map(v=>v.values||[]);
+    const r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Mining!A2:O&ranges=Seen!A${from+2}:A&valueRenderOption=UNFORMATTED_VALUE`);const [mv,sv]=r.valueRanges.map(v=>v.values||[]);
     mnRows=new Map();mnRowsId=id;mnPullAt=now;
     mv.forEach((x,i)=>{if(!x[0])return;const R=mnUnrow(x);if(!R.id)return;const row=i+2;let L=MN.w.get(R.id);
-      if(mnRows.has(R.id)){const A=MN.w.get(R.id);if(A){const nd=mnNd(A);for(const [d,c] of Object.entries(R.nd))if((+c||0)>(nd[d]||0)){nd[d]=+c;A.n=mnSum(nd);A.ns=1;put.push(A);changed=true}}return}
+      if(mnRows.has(R.id)){const A=MN.w.get(R.id);if(A){const nd=mnNd(A);for(const [d,c] of Object.entries(R.nd))if((+c||0)>(nd[d]||0)){nd[d]=+c;A.n=mnSum(nd);A.ns=1;put.push(A);changed=true}if(mnTdMerge(A,R.td)){A.ns=1;put.push(A)}}return}
       mnRows.set(R.id,row);
       if(!L){MN.w.set(R.id,R);put.push(R);changed=true;return}
       const nd=mnNd(L),was=JSON.stringify(nd);let mine=false;
       for(const [d,c] of Object.entries(R.nd))if((+c||0)>(nd[d]||0))nd[d]=+c;
       for(const [d,c] of Object.entries(nd))if(c>(+R.nd[d]||0))mine=true;
+      const tdWas=JSON.stringify(L.td||null);mnTdMerge(L,R.td);if(mnTdAhead(L.td,R.td))mine=true;const tdCh=JSON.stringify(L.td||null)!==tdWas;
       const took=R.u>(L.u||0);
       if(took){for(const k of ['w','r','m','cl','fs','s','f','src','t'])if(R[k]!==undefined&&R[k]!=='')L[k]=R[k];if(R.sk)L.sk=1;else delete L.sk;L.u=R.u;if(L.ns&&!mine)delete L.ns}
       else if((L.u||0)>R.u)mine=true;
       L.t0=Math.min(L.t0||Infinity,R.t0||Infinity);if(!isFinite(L.t0))delete L.t0;
-      L.n=mnSum(nd);if(mine)L.ns=1;if(mine||JSON.stringify(nd)!==was||took){put.push(L);if(JSON.stringify(nd)!==was||took)changed=true}});
+      L.n=mnSum(nd);if(mine)L.ns=1;if(mine||tdCh||JSON.stringify(nd)!==was||took){put.push(L);if(JSON.stringify(nd)!==was||took)changed=true}});
     // Sentences other devices counted.
     const got=[];sv.forEach(x=>String(x[0]||'').split(' ').forEach(h=>{if(h&&!MN.snt.has(h)){MN.snt.add(h);got.push(h)}}));
     if(got.length)await mnIdb('snt','readwrite',o=>{got.forEach(h=>o.put(2,h))}).catch(()=>{});
@@ -236,7 +250,7 @@ async function mnSync(id){await mnLoad();const MK={tab:STORE+'-mntab',seen:STORE
     await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:part.map(r=>({range:`Mining!A${mnRows.get(r.id)}`,values:[mnRow(r)]}))})});
     part.forEach(r=>{delete r.ns;put.push(r)})}
   for(let i=0;i<add.length;i+=2000){const part=add.slice(i,i+2000);
-    const j=await api(`${SHEETS}/${id}/values/Mining!A1:N:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(mnRow)})});
+    const j=await api(`${SHEETS}/${id}/values/Mining!A1:O:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(mnRow)})});
     const m=String(j&&j.updates&&j.updates.updatedRange||'').match(/!A(\d+)/),r0=m?+m[1]:0;part.forEach((r,k)=>{if(r0)mnRows.set(r.id,r0+k);delete r.ns;put.push(r)});if(!r0)mnRows=null}
   const ns=[...mnSntNew()];
   for(let i=0;i<ns.length;i+=3000){const part=ns.slice(i,i+3000);
