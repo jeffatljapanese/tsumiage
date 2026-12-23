@@ -485,6 +485,12 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   const boxShow=async(q,n,kv)=>{const out=$('srsRes');let res=null;try{res=await dLookup(q)}catch(x){out.innerHTML='<p class="mute small">The dictionary couldn\'t load. Check your connection.</p>';return}if(n!==ln)return;
     out.innerHTML=kv?`<p class="mute small dlrom">Looking up <span lang="ja">${esc(kv)}</span></p>`:'';if(!res){out.innerHTML=`<p class="mute small">No match${kv?' for <span lang="ja">'+esc(kv)+'</span>':''}. Type the word in Japanese (kana or kanji) or in romaji.</p>`;return}const el=dShow(res,null,out);el.classList.add('inline');dPop=null};
   wrow.onclick=e=>{const b=e.target.closest('[data-dw]');if(!b)return;wrow.querySelectorAll('[data-dw]').forEach(x=>x.classList.toggle('on',x===b));boxShow(b.dataset.dw,ln,null)};
+  // Tapping back into the box selects what's in it, so the next word types over it. A second tap, once the box is in
+  // use, places the cursor as usual. Done after the tap ends, since phones move the cursor on the tap itself.
+  {const q=$('srsQ');let fresh=false;const all=()=>{if(document.activeElement===q&&q.value)q.select()};
+    q.addEventListener('pointerdown',()=>{fresh=document.activeElement!==q});
+    q.addEventListener('click',()=>{if(fresh){fresh=false;all()}});
+    q.addEventListener('focus',()=>setTimeout(()=>{if(!fresh)all()},0))}
   $('srsQ').oninput=e=>{clearTimeout(lt2);lt2=setTimeout(async()=>{const v=e.target.value.trim(),n=++ln,out=$('srsRes');wrow.hidden=true;wrow.innerHTML='';$('srsTr').hidden=true;if(!v){out.innerHTML='';return}
     const kv=dRomaji(v);await boxShow(kv||v,n,kv);if(n!==ln||kv)return;
     let ws=[];try{ws=(await dSplitText(v)).filter(it=>it.s)}catch(x){}if(n!==ln||ws.length<2)return;
