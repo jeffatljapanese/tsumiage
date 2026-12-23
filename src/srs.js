@@ -345,7 +345,7 @@ function sBack(c){const pr=sPref();
       <div class="srvsrc mute small"><button type="button" class="lnk" data-kj="${esc(c.w)}">Stroke order and more</button> · <button type="button" class="lnk" data-ed>Edit card</button></div>`}
   const ks=[...new Set([...c.w])].filter(ch=>/[\u3400-\u4dbf\u4e00-\u9fff]/.test(ch));
   return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.s?`<div class="srvsa"><button type="button" class="dlsay" data-say="${esc(c.s)}" aria-label="Play the sentence">▶</button><span class="mute small">Sentence</span></div>`:''}${c.n?`<div class="srvnote">${esc(c.n)}</div>`:''}
-    ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div>`:''}
+    ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div>`:''}<div class="srvcmp" hidden></div>
     ${pr.tb?(c.s?'<details class="srvtbd"><summary>Tatoeba example</summary><div class="srvtb"></div></details>':'<div class="srvtb"></div>'):''}
     <div class="srvsrc mute small">${sMined(c)?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
 // The kanji in a word card, each with its meaning, strokes and JLPT level (KANJIDIC2; levels from Kanjium, unofficial).
@@ -362,6 +362,20 @@ async function sEntry(c){const k=c.seq+'|'+c.w+'|'+c.r;if(sEC.has(k))return sEC.
   try{if(c.seq)e=(await dBySeq([c.seq])).get(c.seq)||null}catch(x){}
   if(!e)try{const es=await dGet(c.w),rd=dHira(c.r||'');e=es.find(x=>x[1].some(f=>f[0]===c.w)&&(!rd||x[2].some(r=>dHira(r[0])===rd)))||es.find(x=>x[1].some(f=>f[0]===c.w))||es.find(x=>!x[1].length&&x[2].some(r=>r[0]===c.w))||null}catch(x){}
   sEC.set(k,e);return e}
+// Composed of: a word with kanji, split into the fewest dictionary words that spell it exactly (お祝い: お + 祝い), each with its
+// first meaning. A part in plain hiragana must be a prefix or suffix (お, ご, さん), so 見つける doesn't split into 見 + つける.
+// Words that don't split into dictionary words show nothing.
+async function sParts(w){if(!sKj.test(w)||[...w].length<2||[...w].length>10)return null;const n=w.length,pick=new Map();
+  const best=async(a,b)=>{const k=a+'|'+b;if(pick.has(k))return pick.get(k);const sub=w.slice(a,b);let r=null;
+    try{const es=(await dGet(sub)).filter(e=>e[1].some(x=>x[0]===sub)||e[2].some(x=>x[0]===sub)),af=e=>[...dPos(e)].some(x=>MNAF.has(x)),gr=e=>[...dPos(e)].every(x=>MNG.has(x));
+      const ok=es.filter(e=>!gr(e)&&(!/^[ぁ-ゖー]+$/.test(sub)||af(e)));
+      const sc=e=>(af(e)?(a===0&&[...dPos(e)].some(x=>/pref/.test(x))||b===n&&[...dPos(e)].some(x=>/suf/.test(x))?0:5):0)+(e[1].some(x=>x[1])||e[2].some(x=>x[1])?0:2)+(e[1].some(x=>x[0]===sub)?0:1);
+      r=ok.sort((x,y)=>sc(x)-sc(y))[0]||null}catch(e){}pick.set(k,r);return r};
+  const P=new Array(n+1).fill(null);P[0]=[];
+  for(let a=0;a<n;a++){if(!P[a])continue;for(let b=n;b>a;b--){if(a===0&&b===n)continue;if(P[b]&&P[b].length<=P[a].length+1)continue;const e=await best(a,b);if(e)P[b]=[...P[a],[a,b,e]]}}
+  if(!P[n]||P[n].length<2||P[n].length>4)return null;
+  return P[n].map(([a,b,e])=>{const sub=w.slice(a,b),v=dView({e,form:sub}),segs=sKj.test(sub)?sAlign(sub,v.r):null,g=String((v.senses[0]||e[3][0])[2]).split('; ').slice(0,2).join('; ');
+    return{w:sub,g,ruby:segs?segs.map(x=>x.r&&dHira(x.r)!==x.t?`<ruby>${esc(x.t)}<rt>${esc(x.r)}</rt></ruby>`:esc(x.t)).join(''):esc(sub)}})}
 // The answer side's dictionary extras, filled in once the entry has loaded: the part of speech, Jiten's frequency rank (the same number
 // as the dictionary box) and the meanings with their tags.
 async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;try{if(!MN.jt)await jtFreq()}catch(x){}if(!b.isConnected)return;
@@ -372,7 +386,9 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
   const mEl=b.querySelector('.srvm'),n=x=>String(x||'').replace(/\s+/g,' ').trim();
   if(mEl&&v.senses.length&&(!c.m||[dMeaning(v),dMeaning({senses:e[3]})].some(x=>n(x)===n(c.m)))){let last=v.senses[0][0];
     mEl.innerHTML=`<ol class="srvsn">${v.senses.slice(0,5).map(s=>{const pt=s[0]!==last?dPosTxt(s[0]):'';last=s[0];
-      const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}</li>`}).join('')}</ol>`;mEl.classList.add('list')}}
+      const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}</li>`}).join('')}</ol>`;mEl.classList.add('list')}
+  const cp=b.querySelector('.srvcmp');if(cp)sParts(c.w).then(ps=>{if(!ps||!cp.isConnected)return;
+    cp.innerHTML=`<span class="mute small">Composed of</span><span class="srvcps">${ps.map(x=>`<span class="srvcp"><span class="tslook" lang="ja">${x.ruby}</span> <span class="srvcg">${esc(x.g)}</span></span>`).join('')}</span>`;cp.hidden=false}).catch(()=>{})}
 
 // A card's review history, newest first, with its schedule. Shown in the edit sheet.
 function sHist(c){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.values()].filter(r=>r.c===c.id&&!r.undone).sort((a,b)=>b.t-a.t),q=c.q,dt=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
