@@ -1191,7 +1191,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
 </section>
 
 <section class="panel" id="p-library" hidden>
-  <div class="ltop"><h2>Titles <span class="jp">作品</span></h2><span class="ltopb"><button type="button" id="flAdd" hidden>Add a list</button><button type="button" class="prim" id="libAdd">+ Add</button></span></div>
+  <div class="ltop"><h2>Titles <span class="jp">作品</span></h2><span class="ltopb"><button type="button" class="prim" id="libAdd">+ Add</button></span></div>
   <div class="lseg lmode" id="lmode" role="tablist" aria-label="Which titles"><button type="button" role="tab" data-mode="now" aria-selected="true">Now <span class="jp">途中</span></button><button type="button" role="tab" data-mode="fin" aria-selected="false">Finished <span class="jp">完了</span></button></div>
   <div id="lm-now"><div id="lnow" class="lnow"></div></div>
   <div id="lm-fin" hidden>
@@ -1580,7 +1580,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 330</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 331</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2248,7 +2248,7 @@ function drawLYear(){const ys=anyYears();if(!ys.length){$('lv-year').innerHTML='
 let lyTxt='';
 function copyOld(t){const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;opacity:0;top:0';document.body.append(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}x.remove();return ok}
 if($('lyCopy'))$('lyCopy').onclick=()=>{const say=ok=>{$('shareMsg').textContent=ok?'Copied your year. Paste it in Discord.':'Could not copy. Your browser blocked it.'};(navigator.clipboard?navigator.clipboard.writeText(lyTxt):Promise.reject()).then(()=>say(true),()=>say(copyOld(lyTxt)))}
-function libDraw(){$('lm-now').hidden=libMode!=='now';if($('flAdd'))$('flAdd').hidden=libMode!=='fin';$('lm-fin').hidden=libMode!=='fin';document.querySelectorAll('#lmode button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===libMode));drawShelf();if(libMode==='fin')try{drawLStats()}catch(e){}}
+function libDraw(){$('lm-now').hidden=libMode!=='now';$('lm-fin').hidden=libMode!=='fin';document.querySelectorAll('#lmode button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===libMode));drawShelf();if(libMode==='fin')try{drawLStats()}catch(e){}}
 document.querySelectorAll('#lmode button').forEach(b=>b.onclick=()=>{libMode=b.dataset.mode;libSave();libDraw()});
 $('lv-year').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){libYear=b.dataset.y;drawLYear()}});
 // ---------- search ----------
@@ -2279,13 +2279,13 @@ const ATY=[['all','All'],['manga','Manga'],['book','Books'],['anime','Anime seri
 const ATYOK={manga:['Manga'],book:['Novel','Graded reader'],anime:['Anime'],movie:['Movie'],show:['Drama'],game:['Game'],web:['YouTube','Podcast']},ATYDEF={manga:'Manga',book:'Novel',anime:'Anime',movie:'Movie',show:'Drama',game:'Game',web:'YouTube'};
 let atyPick='all';try{atyPick=localStorage.getItem(STORE+'-aty')||'all'}catch(e){}
 // + Add is one sheet: search for a title to track (time logged to something read or watched anywhere), or, under it, read a file
-// in Tsumiage (it gets a card in Now too). The file row hides while a search shows results.
+// in Tsumiage (it gets a card in Now too), and last, add finished titles as a list. Both hide while a search shows results.
 $('libAdd').onclick=()=>libAddSearch({files:true});
-function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'}<button class="x" data-close aria-label="Close">×</button></h3><div class="lchips" id="aty" style="margin:0 0 10px">${ATY.map(([k,l])=>`<button data-ty="${k}" aria-pressed="${k===atyPick}">${l}</button>`).join('')}</div><input id="lq" placeholder="Search manga, books, anime, movies, dorama, games, podcasts" autocomplete="off" aria-label="Search for a title"><p class="mute small" style="margin:6px 0 0">For a YouTube channel, paste a link to one of its videos.</p><div id="lrs" aria-live="polite"></div><button class="textbtn" id="lman" style="margin-top:10px;color:var(--pur)">Can't find it? Add it yourself</button>${o.files?rdFileRow():''}`,
-  (e,close)=>{if(o.files&&rdFileGo(e.target.closest('button'),close))return;const tb=e.target.closest('[data-ty]');if(tb){atyPick=tb.dataset.ty;try{localStorage.setItem(STORE+'-aty',atyPick)}catch(e){}sh.el.querySelectorAll('[data-ty]').forEach(b=>b.setAttribute('aria-pressed',b===tb));sh.el.querySelector('#lq').focus();return run()}
+function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'}<button class="x" data-close aria-label="Close">×</button></h3><div class="lchips" id="aty" style="margin:0 0 10px">${ATY.map(([k,l])=>`<button data-ty="${k}" aria-pressed="${k===atyPick}">${l}</button>`).join('')}</div><input id="lq" placeholder="Search manga, books, anime, movies, dorama, games, podcasts" autocomplete="off" aria-label="Search for a title"><p class="mute small" style="margin:6px 0 0">For a YouTube channel, paste a link to one of its videos.</p><div id="lrs" aria-live="polite"></div><button class="textbtn" id="lman" style="margin-top:10px;color:var(--pur)">Can't find it? Add it yourself</button>${o.files?rdFileRow()+'<button type="button" class="textbtn" id="lfin" style="margin-top:14px;color:var(--pur)">Add finished titles as a list</button>':''}`,
+  (e,close)=>{if(o.files&&rdFileGo(e.target.closest('button'),close))return;if(e.target.id==='lfin'){close();return flOpen()}const tb=e.target.closest('[data-ty]');if(tb){atyPick=tb.dataset.ty;try{localStorage.setItem(STORE+'-aty',atyPick)}catch(e){}sh.el.querySelectorAll('[data-ty]').forEach(b=>b.setAttribute('aria-pressed',b===tb));sh.el.querySelector('#lq').focus();return run()}
     if(e.target.id==='lman'){close();return addPick({t:sh.el.querySelector('#lq').value.trim(),y:ATYDEF[atyPick]||'Manga',src:'',manual:true})}const b=e.target.closest('.lres');if(b){close();addPick(hits[+b.dataset.i])}});
   let hits=[],tm,seq=0;const rs=sh.el.querySelector('#lrs');
-  const run=async()=>{const q=sh.el.querySelector('#lq').value.trim(),my=++seq,lf=sh.el.querySelector('#lfiles');if(lf)lf.hidden=q.length>=2;if(q.length<2){rs.innerHTML='';hits=[];return}rs.innerHTML='<p class="mute small">Searching…</p>';
+  const run=async()=>{const q=sh.el.querySelector('#lq').value.trim(),my=++seq,lf=sh.el.querySelector('#lfiles'),lfin=sh.el.querySelector('#lfin');if(lf)lf.hidden=q.length>=2;if(lfin)lfin.hidden=q.length>=2;if(q.length<2){rs.innerHTML='';hits=[];return}rs.innerHTML='<p class="mute small">Searching…</p>';
     const yt=/(?:youtube\.com\/|youtu\.be\/)/i.test(q);const f=atyPick,on=(...ks)=>f==='all'||ks.includes(f),z=()=>[];
     const parts=yt?[await ytLookup(q).catch(z)]:await Promise.all([
       on('manga','book')?alSearch(q,f==='all'?null:'MANGA').catch(z):on('anime','movie')?alSearch(q,'ANIME').catch(z):[],
@@ -8764,7 +8764,7 @@ function rpOpen(p0){const o=rpPref();if(p0)o.p=p0;const chips=(list,k)=>list.map
   const go=()=>rpDraw(sh.el.querySelector('canvas'),o);(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go);go()}
 $('rpOpen2').onclick=()=>rpOpen('w');
 // ---------- Finished list: add many finished titles at once ----------
-// Used as step 2 of first-run setup and from Titles > Finished > Add a list.
+// Used as step 2 of first-run setup and from + Add on Titles (Add finished titles as a list).
 // One title per line, with a year after it if known ("君の名は。 2019"); no year means "Date unknown".
 // Each title is looked up for its length (AniList, Google Books, Apple TV), and the student picks which ones count toward totals.
 // Pages go on the shelf entry (m.p), so they count in "pages in finished books". Time goes into st.pre (hours from before Tsumiage),
@@ -8841,7 +8841,6 @@ function flSave(L){let n=0,mins=0,pages=0;const today_=key(today());L.forEach(r=
   banner(`Added ${n} ${n===1?'title':'titles'} to your shelf`+(pages||mins?`, counting ${[pages?pages.toLocaleString()+' pages':'',mins?flHrs(mins):''].filter(Boolean).join(' and ')}.`:'.'));return n}
 function flOpen(){const sh=lsheet(`<h3>Add finished titles<button class="x" data-close aria-label="Close">×</button></h3><div id="flBox"></div>`,()=>{});
   flBox(sh.el.querySelector('#flBox'),{solo:true,done:n=>{if(n){sh.close();try{confetti(center(),60,1.2)}catch(e){}}}});setTimeout(()=>{const t=sh.el.querySelector('#flTa');if(t)t.focus()},40)}
-if($('flAdd'))$('flAdd').onclick=flOpen;
 // ---------- Tour: one short card at a time, pointing at each part of the app ----------
 // Today offers it once after first-run setup (the line under the next-step button), and Take the tour at the bottom of Settings starts it anytime. Skip or × ends it anytime; Esc too, and the arrow keys move between stops.
 // Each stop opens its tab, then lights up one thing there. A stop whose thing isn't on screen (hidden for this student) points at its tab button instead.

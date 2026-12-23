@@ -1,5 +1,5 @@
 // ---------- Finished list: add many finished titles at once ----------
-// Used as step 2 of first-run setup and from Titles > Finished > Add a list.
+// Used as step 2 of first-run setup and from + Add on Titles (Add finished titles as a list).
 // One title per line, with a year after it if known ("君の名は。 2019"); no year means "Date unknown".
 // Each title is looked up for its length (AniList, Google Books, Apple TV), and the student picks which ones count toward totals.
 // Pages go on the shelf entry (m.p), so they count in "pages in finished books". Time goes into st.pre (hours from before Tsumiage),
@@ -76,4 +76,3 @@ function flSave(L){let n=0,mins=0,pages=0;const today_=key(today());L.forEach(r=
   banner(`Added ${n} ${n===1?'title':'titles'} to your shelf`+(pages||mins?`, counting ${[pages?pages.toLocaleString()+' pages':'',mins?flHrs(mins):''].filter(Boolean).join(' and ')}.`:'.'));return n}
 function flOpen(){const sh=lsheet(`<h3>Add finished titles<button class="x" data-close aria-label="Close">×</button></h3><div id="flBox"></div>`,()=>{});
   flBox(sh.el.querySelector('#flBox'),{solo:true,done:n=>{if(n){sh.close();try{confetti(center(),60,1.2)}catch(e){}}}});setTimeout(()=>{const t=sh.el.querySelector('#flTa');if(t)t.focus()},40)}
-if($('flAdd'))$('flAdd').onclick=flOpen;
