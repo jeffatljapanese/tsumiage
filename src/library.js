@@ -194,7 +194,7 @@ $('lnow').onchange=e=>{const t=e.target.closest('[data-pg]');if(!t)return;const 
 // Undo for finishing, removing, holding or dropping: a bar at the bottom for 10 seconds that puts the library back how it was.
 function libSnap(){return JSON.stringify({bc:st.bc,fin:st.finished})}
 function undoBar(msg,snap,extra){let el=$('undoBar');if(!el){el=document.createElement('div');el.id='undoBar';el.className='undobar';el.setAttribute('role','status');document.body.append(el)}
-  el.innerHTML=`<span></span>${extra?`<button type="button" data-x>${esc(extra[0])}</button>`:''}<button type="button" data-u>Undo</button>`;if(extra)el.querySelector('[data-x]').onclick=()=>{el.hidden=true;extra[1]()};el.querySelector('span').textContent=msg;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},10000);
+  el.innerHTML=`<span></span>${extra?`<button type="button" data-x>${esc(extra[0])}</button>`:''}<button type="button" data-u>Undo</button>`;noteX(el,()=>{el.hidden=true;clearTimeout(el._t)});if(extra)el.querySelector('[data-x]').onclick=()=>{el.hidden=true;extra[1]()};el.querySelector('span').textContent=msg;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},10000);
   el.querySelector('[data-u]').onclick=()=>{const o=JSON.parse(snap);st.bc=o.bc;st.finished=o.fin;el.hidden=true;banner('');refresh()}}
 // Edit sheet: changes save as you make them. Switching what you track by clears the numbers, since 241 pages isn't 241 volumes.
 function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`),fid=fb&&fb.dataset.rd;

@@ -88,7 +88,7 @@ function savedNote(o){document.querySelectorAll('.svnote').forEach(e=>e.remove()
   const fade=ms=>{clearTimeout(el._a);clearTimeout(el._b);el._a=setTimeout(()=>el.classList.add('out'),ms);el._b=setTimeout(()=>el.remove(),ms+700)};
   if(m>0&&o.undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';
     b.onclick=()=>{b.remove();o.undo();sp.textContent=`Took the ${m>=60?hm(m)+' hr':m+' min'} back off.`;fade(2000)};el.append(b)}
-  document.body.append(el);fade(m>0&&o.undo?6000:3500)}
+  noteX(el,()=>{clearTimeout(el._a);clearTimeout(el._b);el.remove()});document.body.append(el);fade(m>0&&o.undo?6000:3500)}
 // Speed shows after 3 minutes of logged time, since the first minutes swing a lot. It is characters moved past, per logged minute.
 function rStatus(){if(!rd)return;const ch=rd.chs,pg=Math.round(rd.pgA),pct=rd.meta.total?Math.min(100,Math.floor(rd.pos/rd.meta.total*100)):0,sp=rd.sec>=180?Math.round(ch/(rd.sec/60)):0;
   rRecPill(rd,$('rRec'));$('rPg').style.width=pct+'%';

@@ -69,7 +69,13 @@ input:focus{border-color:var(--pur)}
 @media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols .wide{grid-column:1/-1}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.6vw,24px)}
 .stack>*+*{margin-top:16px}
-.banner{display:none;margin-bottom:16px;padding:12px 16px;border-radius:10px;border:1px solid var(--grn);background:#0f2418;color:#dcfce7}.banner.on{display:block}
+.banner{display:none;margin-bottom:16px;padding:12px 16px;border-radius:10px;border:1px solid var(--grn);background:#0f2418;color:#dcfce7}.banner.on{display:flex;align-items:flex-start;gap:8px}.banner .bnt{flex:1;min-width:0}
+/* × on a note: quiet, round, easy to hit */
+.notex{flex:none;align-self:flex-start;min-width:32px;min-height:32px!important;width:32px;padding:0!important;margin:-6px -6px -6px 0;border:0!important;border-radius:50%;background:transparent!important;color:inherit!important;opacity:.6;font-size:20px;font-weight:400!important;line-height:1}
+.notex:hover,.notex:focus-visible{opacity:1}
+.banner,.undobar,.svnote,.toast{touch-action:pan-y}
+/* On the floating notes the × sits in the top right corner, so the text and buttons keep their places */
+.undobar,.svnote:not(.mnnote),.toast{padding-right:44px!important}.undobar .notex,.svnote .notex,.toast .notex{position:absolute;top:4px;right:4px;margin:0}
 /* today hero */
 .hero{display:grid;gap:20px;align-items:center;grid-template-columns:minmax(0,1fr);background:linear-gradient(180deg,#151a3a 0%,var(--card) 70%);border-color:#2d3570}
 @media(min-width:620px){.hero{grid-template-columns:auto minmax(0,1fr)}}
@@ -1547,7 +1553,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 307</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 308</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2034,7 +2040,7 @@ $('lnow').onchange=e=>{const t=e.target.closest('[data-pg]');if(!t)return;const 
 // Undo for finishing, removing, holding or dropping: a bar at the bottom for 10 seconds that puts the library back how it was.
 function libSnap(){return JSON.stringify({bc:st.bc,fin:st.finished})}
 function undoBar(msg,snap,extra){let el=$('undoBar');if(!el){el=document.createElement('div');el.id='undoBar';el.className='undobar';el.setAttribute('role','status');document.body.append(el)}
-  el.innerHTML=`<span></span>${extra?`<button type="button" data-x>${esc(extra[0])}</button>`:''}<button type="button" data-u>Undo</button>`;if(extra)el.querySelector('[data-x]').onclick=()=>{el.hidden=true;extra[1]()};el.querySelector('span').textContent=msg;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},10000);
+  el.innerHTML=`<span></span>${extra?`<button type="button" data-x>${esc(extra[0])}</button>`:''}<button type="button" data-u>Undo</button>`;noteX(el,()=>{el.hidden=true;clearTimeout(el._t)});if(extra)el.querySelector('[data-x]').onclick=()=>{el.hidden=true;extra[1]()};el.querySelector('span').textContent=msg;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},10000);
   el.querySelector('[data-u]').onclick=()=>{const o=JSON.parse(snap);st.bc=o.bc;st.finished=o.fin;el.hidden=true;banner('');refresh()}}
 // Edit sheet: changes save as you make them. Switching what you track by clears the numbers, since 241 pages isn't 241 volumes.
 function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`),fid=fb&&fb.dataset.rd;
@@ -2437,7 +2443,7 @@ function savedNote(o){document.querySelectorAll('.svnote').forEach(e=>e.remove()
   const fade=ms=>{clearTimeout(el._a);clearTimeout(el._b);el._a=setTimeout(()=>el.classList.add('out'),ms);el._b=setTimeout(()=>el.remove(),ms+700)};
   if(m>0&&o.undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';
     b.onclick=()=>{b.remove();o.undo();sp.textContent=`Took the ${m>=60?hm(m)+' hr':m+' min'} back off.`;fade(2000)};el.append(b)}
-  document.body.append(el);fade(m>0&&o.undo?6000:3500)}
+  noteX(el,()=>{clearTimeout(el._a);clearTimeout(el._b);el.remove()});document.body.append(el);fade(m>0&&o.undo?6000:3500)}
 // Speed shows after 3 minutes of logged time, since the first minutes swing a lot. It is characters moved past, per logged minute.
 function rStatus(){if(!rd)return;const ch=rd.chs,pg=Math.round(rd.pgA),pct=rd.meta.total?Math.min(100,Math.floor(rd.pos/rd.meta.total*100)):0,sp=rd.sec>=180?Math.round(ch/(rd.sec/60)):0;
   rRecPill(rd,$('rRec'));$('rPg').style.width=pct+'%';
@@ -5174,7 +5180,7 @@ function mnAfter(){if(!mnPref().on)return;MN.q=MN.q.then(()=>{const n=[...MN.fre
   document.querySelectorAll('.mnnote').forEach(x=>x.remove());const el=document.createElement('div');el.className='svnote mnnote';el.setAttribute('role','status');
   el.innerHTML=`<span>${n} new word${n===1?'':'s'} ready to mine</span><button type="button" class="prim">See them</button><button type="button" class="x" aria-label="Close">×</button>`;
   const go=()=>{clearTimeout(t);el.remove()},t=setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),700)},12000);
-  el.querySelector('.prim').onclick=()=>{go();show('words');const f=$('mnFold');if(f)f.open=true;setTimeout(()=>{const c=$('mnCard');if(c)c.scrollIntoView({block:'start',behavior:'smooth'})},50)};el.querySelector('.x').onclick=go;
+  el.querySelector('.prim').onclick=()=>{go();show('words');const f=$('mnFold');if(f)f.open=true;setTimeout(()=>{const c=$('mnCard');if(c)c.scrollIntoView({block:'start',behavior:'smooth'})},50)};el.querySelector('.x').onclick=go;noteSwipe(el,go);
   document.body.append(el)}).catch(()=>{})}
 // After cards change: the known-word list is rebuilt and words now known lose their underline.
 function mnKnownChanged(){MN.kw=null;if(!MN.marks.length)return;const gone=new Set();for(const [,id] of MN.marks){const rec=MN.w.get(id);if(rec&&!mnGood(rec))gone.add(id)}gone.forEach(mnUnmark);try{if(!$('p-words').hidden)mnDraw()}catch(e){}}
@@ -8851,7 +8857,15 @@ $('nKanji').onchange=()=>{st.kanji=Math.max(0,parseInt($('nKanji').value.replace
   $('thStyle').onclick=e=>{const b=e.target.closest('[data-ts]');if(b)set(NM(b.dataset.ts,lastT))};
   $('thTime').onclick=e=>{const b=e.target.closest('[data-tt]');if(!b)return;lastT=b.dataset.tt;set(NM(TS(cur()),lastT))}}
 $('pathSet').onchange=()=>{st.noPath=!$('pathSet').checked;refresh()};
-function banner(t,bad){const b=$('banner');b.textContent=t||'';b.classList.toggle('on',!!t);b.classList.toggle('bad',!!bad)}
+// Notes can be closed: each has a × (noteX), and on a touch screen a sideways swipe closes it too (noteSwipe).
+function noteX(el,close){const b=document.createElement('button');b.type='button';b.className='notex';b.setAttribute('aria-label','Close');b.title='Close';b.textContent='×';b.onclick=e=>{e.stopPropagation();close()};el.append(b);noteSwipe(el,close);return b}
+function noteSwipe(el,close){if(el._sw)return;el._sw=1;let x0=null,dx=0;const reset=()=>{x0=null;el.style.translate='';el.style.opacity=''};
+  el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.target.closest('button,a,input'))return;x0=e.clientX;dx=0});
+  el.addEventListener('pointermove',e=>{if(x0===null)return;dx=e.clientX-x0;el.style.translate=dx+'px 0';el.style.opacity=String(Math.max(.2,1-Math.abs(dx)/240))});
+  el.addEventListener('pointerup',()=>{if(x0===null)return;const far=Math.abs(dx)>70;reset();if(far)close()});el.addEventListener('pointercancel',reset)}
+// The note at the top of the page stays until it's closed or another note replaces it.
+function banner(t,bad){const b=$('banner');let s=b.querySelector('.bnt');if(!s){b.textContent='';s=document.createElement('span');s.className='bnt';b.append(s);noteX(b,()=>banner(''))}
+  s.textContent=t||'';b.classList.toggle('on',!!t);b.classList.toggle('bad',!!bad)}
 function months(){const s=series(),out=[];const by=new Map();
   s.forEach(x=>{const k=x.d.getFullYear()+'-'+x.d.getMonth();if(!by.has(k))by.set(k,{d:new Date(x.d.getFullYear(),x.d.getMonth(),1),imm:0,srs:0,days:0});const m=by.get(k);m.imm+=(x.lis+x.read)/60;m.srs+=x.srs/60;if(x.lis+x.read>0)m.days++});
   by.forEach(m=>out.push(m));return out}
@@ -9980,7 +9994,7 @@ let upWait=null,upBack=Date.now(),upT=0;
 function upBusy(){try{return !!(sv||rd||sc||sh||yt||syncing||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim'))}catch(e){return true}}
 function upTry(){if(!upWait||document.visibilityState!=='visible'||Date.now()-upBack>20000)return;clearTimeout(upT);if(upBusy()){upT=setTimeout(upTry,2000);return}upWait.postMessage('skip')}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(reg=>{
-  const ask=w=>{upWait=w;$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{w.postMessage('skip')};upTry()};
+  const ask=w=>{upWait=w;$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{w.postMessage('skip')};if(!$('toast').querySelector('.notex'))noteX($('toast'),()=>{$('toast').hidden=true});upTry()};
   if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
   reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){upBack=Date.now();upTry();reg.update().catch(()=>{})}})}).catch(()=>{});

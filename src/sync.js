@@ -247,7 +247,7 @@ let upWait=null,upBack=Date.now(),upT=0;
 function upBusy(){try{return !!(sv||rd||sc||sh||yt||syncing||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim'))}catch(e){return true}}
 function upTry(){if(!upWait||document.visibilityState!=='visible'||Date.now()-upBack>20000)return;clearTimeout(upT);if(upBusy()){upT=setTimeout(upTry,2000);return}upWait.postMessage('skip')}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(reg=>{
-  const ask=w=>{upWait=w;$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{w.postMessage('skip')};upTry()};
+  const ask=w=>{upWait=w;$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{w.postMessage('skip')};if(!$('toast').querySelector('.notex'))noteX($('toast'),()=>{$('toast').hidden=true});upTry()};
   if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
   reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){upBack=Date.now();upTry();reg.update().catch(()=>{})}})}).catch(()=>{});

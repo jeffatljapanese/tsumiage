@@ -204,7 +204,15 @@ $('nKanji').onchange=()=>{st.kanji=Math.max(0,parseInt($('nKanji').value.replace
   $('thStyle').onclick=e=>{const b=e.target.closest('[data-ts]');if(b)set(NM(b.dataset.ts,lastT))};
   $('thTime').onclick=e=>{const b=e.target.closest('[data-tt]');if(!b)return;lastT=b.dataset.tt;set(NM(TS(cur()),lastT))}}
 $('pathSet').onchange=()=>{st.noPath=!$('pathSet').checked;refresh()};
-function banner(t,bad){const b=$('banner');b.textContent=t||'';b.classList.toggle('on',!!t);b.classList.toggle('bad',!!bad)}
+// Notes can be closed: each has a × (noteX), and on a touch screen a sideways swipe closes it too (noteSwipe).
+function noteX(el,close){const b=document.createElement('button');b.type='button';b.className='notex';b.setAttribute('aria-label','Close');b.title='Close';b.textContent='×';b.onclick=e=>{e.stopPropagation();close()};el.append(b);noteSwipe(el,close);return b}
+function noteSwipe(el,close){if(el._sw)return;el._sw=1;let x0=null,dx=0;const reset=()=>{x0=null;el.style.translate='';el.style.opacity=''};
+  el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.target.closest('button,a,input'))return;x0=e.clientX;dx=0});
+  el.addEventListener('pointermove',e=>{if(x0===null)return;dx=e.clientX-x0;el.style.translate=dx+'px 0';el.style.opacity=String(Math.max(.2,1-Math.abs(dx)/240))});
+  el.addEventListener('pointerup',()=>{if(x0===null)return;const far=Math.abs(dx)>70;reset();if(far)close()});el.addEventListener('pointercancel',reset)}
+// The note at the top of the page stays until it's closed or another note replaces it.
+function banner(t,bad){const b=$('banner');let s=b.querySelector('.bnt');if(!s){b.textContent='';s=document.createElement('span');s.className='bnt';b.append(s);noteX(b,()=>banner(''))}
+  s.textContent=t||'';b.classList.toggle('on',!!t);b.classList.toggle('bad',!!bad)}
 /*CHARTS*/
 let imp=null,impJ=null,impWords=0,impHist=null,impKanji=0,impKHist=null;
 // Jiten backup: known words, kanji counted from known words' written forms, and optionally past review time for history.
