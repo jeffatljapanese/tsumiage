@@ -193,9 +193,10 @@ function drvSignAsk(then){lsheet(`<h3>Sign in with Google<button class="x" data-
   async(e,close)=>{if(e.target.id!=='dsGo')return;close();try{await requestToken(true)}catch(x){signErr(x);return}$('welcome').hidden=true;sync();then()})}
 
 // ----- The Add a file sheet, and the class library -----
-// + Add > Read a file opens this sheet. It's the one place to add a file.
-const rdAddSheet=()=>lsheet(`<h3>Add a file<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">It gets a card in Now and opens in Tsumiage.</p><p class="lfmt" style="margin:2px 0 0">EPUB · CBZ · ZIP · mokuro</p>${clGet()?'<button type="button" class="rdlib" id="afLib"><span><b>Class library</b><small>Books and manga from Jeff</small></span></button>':''}<div class="afbtns"><button type="button" id="afDrv">My Google Drive</button><button type="button" id="afDev">This device</button></div><p class="mute small" style="margin:8px 0 0">Files from ${clGet()?'the Class library and ':''}Google Drive show on all your devices. Files from this device stay on it. For manga text, pick each volume's .mokuro file with it.</p>`,
-  (e,close)=>{const t=e.target.closest('button');if(!t)return;if(t.id==='afDrv'){close();drvPick()}else if(t.id==='afDev'){close();rDevPick()}else if(t.id==='afLib'){close();const c=clGet();if(c)drvPick({parent:c.id})}});
+// The file row at the bottom of + Add: Class library (when Jeff has set one), My Google Drive, This device. Each file gets a card in Now and opens in Tsumiage.
+const rdFileRow=()=>`<div id="lfiles"><p class="mute small" style="margin:16px 0 0"><b>Or read a file</b> in Tsumiage</p><p class="lfmt" style="margin:2px 0 0">EPUB · CBZ · ZIP · mokuro</p><div class="afbtns afb3">${clGet()?'<button type="button" id="afLib">Class library</button>':''}<button type="button" id="afDrv">My Google Drive</button><button type="button" id="afDev">This device</button></div><p class="mute small" style="margin:4px 0 0">For manga text, pick each volume's .mokuro file with it.</p></div>`;
+// Runs a file row button; true if it was one. The chooser opens in the same tap, which phones need.
+function rdFileGo(t,close){if(!t||!/^af(Lib|Drv|Dev)$/.test(t.id))return false;close();if(t.id==='afDrv')drvPick();else if(t.id==='afDev')rDevPick();else{const c=clGet();if(c)drvPick({parent:c.id})}return true}
 // Jeff picks the folder in Settings. Tsumiage's Worker keeps it, so every student's app gets it after they sign in.
 const CL_KEY=STORE+'-clib';let clAt=0,clBusy=false;
 function clGet(){try{const o=JSON.parse(localStorage.getItem(CL_KEY));return o&&o.id?o:null}catch(e){return null}}
@@ -205,8 +206,8 @@ async function clLoad(force){let ok=false;try{ok=cloudOk()&&tokenOk()}catch(e){}
   try{const j=await cloud('/library');clPut(j.lib)}catch(e){if(!(e&&e.auth))clAt=0}clBusy=false;clDraw()}
 // Settings > Class library (Jeff only, in the same section as the class leaderboard).
 function clSetDraw(){if(!$('clSetNote'))return;const c=clGet();$('clClear').hidden=!c;$('clPick').textContent=c?'Choose another folder':'Choose a folder';
-  $('clSetNote').textContent=c?`Students see Class library under + Add > Read a file, which opens ${c.name?'"'+c.name+'"':'your folder'}. Share the folder with each student in Google Drive too, since the app only opens what they can see.`
-    :'Choose the Google Drive folder with books and manga for your students. They see it under + Add > Read a file. Share the folder with each student in Google Drive too.'}
+  $('clSetNote').textContent=c?`Students see Class library under + Add, which opens ${c.name?'"'+c.name+'"':'your folder'}. Share the folder with each student in Google Drive too, since the app only opens what they can see.`
+    :'Choose the Google Drive folder with books and manga for your students. They see it under + Add. Share the folder with each student in Google Drive too.'}
 function clSay(t){$('clSt').textContent=t||''}
 async function clSet(o){clSay('Saving…');try{const j=await cloud('/library',{method:'POST',body:JSON.stringify(o||{})});clPut(j.lib);clAt=Date.now();clSay(j.lib?'Saved. Students see it the next time they open Titles.':'Removed.')}
   catch(e){clSay(e&&e.auth?'Your Google sign-in expired. Try again.':"Couldn't save it. Check your connection and try again.")}clDraw()}
