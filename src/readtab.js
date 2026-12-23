@@ -9,7 +9,7 @@ function rdSeries(t){let s=String(t||'').replace(/\.(cbz|zip|epub)$/i,'').replac
 const rdNum=t=>{const m=String(t||'').replace(/\.(cbz|zip|epub)$/i,'').match(/(\d+(?:\.\d+)?)\D*$/);return m?+m[1]:0};
 function drvList(){return Array.isArray(st.drv)?st.drv:(st.drv=[])}
 // Called by the readers once a file's fingerprint is known, so the Drive entry carries it to other devices.
-function drvNote(m,pages){if(!m||!m.drv)return;const e=drvList().find(x=>x.i===m.drv);if(!e)return;let ch=false;
+function drvNote(m,pages){if(!m||!m.drv||m.vol)return;const e=drvList().find(x=>x.i===m.drv);if(!e)return;let ch=false;
   if(m.fp&&e.f!==m.fp){e.f=m.fp;ch=true}if(pages&&e.p!==pages){e.p=pages;ch=true}if(ch)save()}
 async function rdCover(z,name){try{const d=await z.get(name);if(!d)return null;const bm=await createImageBitmap(new Blob([d]));const w=150,h=Math.round(bm.height*w/bm.width),c=document.createElement('canvas');
   c.width=w;c.height=Math.min(h,240);c.getContext('2d').drawImage(bm,0,0,w,h);bm.close&&bm.close();return c.toDataURL('image/jpeg',.7)}catch(e){return null}}
@@ -99,23 +99,46 @@ async function drvFetch(e,row){const say=t=>drvDlSay(e.i,t);
   say('Opening…');const id='drv:'+e.i;
   if(e.k==='b'){const bk=await rEpub(buf);const m={id,name:e.n,title:bk.title||e.n.replace(RD_EXT,''),pos:0,total:0,sec:0,ch:0,drv:e.i,opened:Date.now()};await rCovFill(m,bk);await rFilePut({id,buf});await rMetaPut(m)}
   else{const z=await rUnzip(buf),names=mNames(z);if(!names.length)throw new Error('No page images were found in that file.');
+    // A whole series in one ZIP: each volume is saved on its own, with its own text, and its reading time counts toward the series card.
+    // The ZIP itself isn't kept, so it takes no extra room.
+    const vols=mVols(z,names);if(vols){
+      for(const [j,v] of vols.entries()){say(`Getting volume ${j+1} of ${vols.length} ready…`);let vk=null;try{vk=JSON.parse(new TextDecoder().decode(await z.get(v.mk)))}catch(x){}
+        const pages=[];for(const n of v.names){const d=await z.get(n);pages.push({name:n.split('/').pop(),arrayBuffer:async()=>d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength)})}
+        const vid=id+'#'+(j+1),t=String((vk&&vk.volume)||v.base).slice(0,120),m={id:vid,name:e.n,title:t,page:0,pages:v.names.length,sec:0,ch:0,ocr:{},drv:e.i,vol:j+1,opened:Date.now()-j,...(e.t?{link:e.t}:{}),cov:await rdCover(z,v.names[0])||''};
+        if(vk)m.mk=vk;await mFilePut({id:vid,buf:await(await mZip(pages)).arrayBuffer()});await mMetaPut(m)}
+      return id+'#1'}
     let mk=null;if(e.mk){say('Getting the .mokuro file…');try{mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}if(!mk)mk=await mkInZip(z);
     const m={id,name:e.n,title:(mk&&(mk.volume||mk.title))||e.n.replace(RD_EXT,''),page:0,pages:names.length,sec:0,ch:0,ocr:{},drv:e.i,opened:Date.now(),cov:await rdCover(z,names[0])||''};if(mk)m.mk=mk;await mFilePut({id,buf});await mMetaPut(m)}
   return id}
+// Volumes in a series ZIP: folders of pages that each have their own .mokuro file, which is how mokuro lays out a series
+// (第1巻/ with 第1巻.mokuro beside it, or the .mokuro inside the folder). A ZIP with fewer than two of those opens as one volume, as before,
+// so a single volume with a folder per chapter isn't split.
+function mVols(z,names){const dir=n=>n.includes('/')?n.slice(0,n.lastIndexOf('/')):'',by=new Map();for(const n of names){const d=dir(n);if(!by.has(d))by.set(d,[]);by.get(d).push(n)}
+  if(by.size<2)return null;const mks=(z.names||[]).filter(n=>/\.mokuro$/i.test(n)&&!/(^|\/)(__MACOSX|\.)/.test(n));
+  const vs=[...by.keys()].sort(mNat).map(d=>({d,names:by.get(d),base:d.split('/').pop(),mk:mks.find(m=>m.replace(/\.mokuro$/i,'')===d)||mks.find(m=>dir(m)===d)||null}));
+  return vs.filter(v=>v.mk).length>=2?vs:null}
+// A series ZIP's volumes, from its title card: pick one to read.
+function rdVolSheet(e,l){l=l.slice().sort((a,b)=>a.vol-b.vol);const last=l.slice().sort((a,b)=>(b.opened||0)-(a.opened||0))[0];
+  lsheet(`<h3>${esc(tagless(e.n.replace(RD_EXT,'')))}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${l.length} volumes</p>
+    <div class="lopt">${l.map(m=>`<button type="button" data-vo="${esc(m.id)}"${m===last&&(m.page||m.sec)?' class="prim"':''}>${esc(tagless(m.title||''))}<small>${m.page||m.sec?`Page ${(m.page||0)+1} of ${m.pages}`:`${m.pages} pages`}${m.mk?' · has text':''}</small></button>`).join('')}</div>`,
+    async(ev,close)=>{const b=ev.target.closest('[data-vo]');if(!b)return;close();const m=l.find(x=>x.id===b.dataset.vo);if(m){m.opened=Date.now();await mMetaPut(m).catch(()=>{})}mOpen(b.dataset.vo)})}
+// A volume of a series ZIP (drv:<file>#2) goes through its Drive file, which opens the list of volumes.
+const rdVolId=id=>{const v=/^m:drv:(.+)#\d+$/.exec(id);return v?'d:'+v[1]:id};
 // A .mokuro file packed inside the CBZ or ZIP, next to the pages.
 async function mkInZip(z){const n=(z.names||[]).find(n=>/\.mokuro$/i.test(n)&&!/(^|\/)(__MACOSX|\.)/.test(n));if(!n)return null;try{return JSON.parse(new TextDecoder().decode(await z.get(n)))}catch(e){return null}}
 
 // A download's progress or problem shows under its title card at full width.
 function rdNote(row,msg){let n=row.querySelector('.rdnote');if(!n){n=document.createElement('div');n.className='rdnote';n.setAttribute('role','status');row.appendChild(n)}n.textContent=msg}
-async function rdOpen(id,btn){const row=btn&&btn.closest('.lni,.rdrow'),k=id.slice(0,1),key=id.slice(2);
+async function rdOpen(id,btn){id=rdVolId(id);const row=btn&&btn.closest('.lni,.rdrow'),k=id.slice(0,1),key=id.slice(2);
   if(k==='d'){const e=drvList().find(x=>x.i===key);if(!e)return;const list=await(e.k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),loc=list.find(m=>m.drv===e.i)||(e.f&&list.find(m=>!m.drv&&m.fp===e.f));
+    {const vl=list.filter(m=>m.drv===e.i&&m.vol);if(vl.length){rdVolSheet(e,vl);return}}
     // A .mokuro picked after the volume was downloaded: fetch it now so this copy gets its text.
     if(loc&&e.k==='m'&&e.mk&&!loc.mk&&tokenOk()){try{loc.mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}
     if(loc){loc.opened=Date.now();await(e.k==='b'?rMetaPut(loc):mMetaPut(loc)).catch(()=>{});e.k==='b'?rOpen(loc.id):mOpen(loc.id);return}
     // Already downloading: show how far it is, and let it carry on.
     if(drvDl.has(e.i)){drvDlSay(e.i,drvDl.get(e.i).msg);if(!row)banner(drvDl.get(e.i).msg);return}
     if(!tokenOk()){try{await requestToken(false)}catch(x){banner('Sign in with Google to download this from your Drive.',true);return}}
-    const from=curPanel(),open=lid=>e.k==='b'?rOpen(lid):mOpen(lid);drvDl.set(e.i,{msg:'Downloading…'});
+    const from=curPanel(),open=async lid=>{if(e.k==='m'&&/#\d+$/.test(lid)){rdVolSheet(e,(await mMetaAll()).filter(m=>m.drv===e.i&&m.vol));return}e.k==='b'?rOpen(lid):mOpen(lid)};drvDl.set(e.i,{msg:'Downloading…'});
     try{const lid=await drvFetch(e,row);drvDl.delete(e.i);drvDlRows(e.i).forEach(r=>r.querySelectorAll('.rdnote').forEach(n=>n.remove()));
       // Still where you tapped Read, with nothing else open: it opens. Moved on: a note says it's ready.
       if(curPanel()===from&&!rd&&!mg&&!document.querySelector('.lscrim'))open(lid);else dlReady(tagless(e.n.replace(RD_EXT,''))+' is downloaded.',()=>open(lid))}
@@ -128,8 +151,9 @@ async function rdOpen(id,btn){const row=btn&&btn.closest('.lni,.rdrow'),k=id.sli
   const list=await(k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),m=list.find(x=>x.id===key);if(m){m.opened=Date.now();await(k==='b'?rMetaPut(m):mMetaPut(m)).catch(()=>{})}k==='b'?rOpen(key):mOpen(key)}
 
 // Takes a file off its title: a Drive volume leaves the list on every device (the file stays in Drive), and the copy on this device is deleted.
-async function rdDrop(id){const k=id.slice(0,1),key=id.slice(2);
+async function rdDrop(id){id=rdVolId(id);const k=id.slice(0,1),key=id.slice(2);
   if(k==='d'){const e=drvList().find(x=>x.i===key);if(!e)return;const list=await(e.k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),loc=list.find(m=>m.drv===e.i)||(e.f&&list.find(m=>!m.drv&&m.fp===e.f));
+    for(const m of list.filter(m=>m.drv===e.i&&m.vol))await mDel(m.id).catch(()=>{});
     if(loc)await(e.k==='b'?rDel(loc.id):mDel(loc.id)).catch(()=>{});st.drv=drvList().filter(x=>x.i!==key);save();return}
   await(k==='b'?rDel(key):mDel(key)).catch(()=>{})}
 
