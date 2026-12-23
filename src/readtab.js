@@ -21,6 +21,8 @@ const mb=n=>n?(n/1048576>=100?Math.round(n/1048576):(n/1048576).toFixed(1))+' MB
 let lnAsking=false;const lnSkip=new Set();
 async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false);
   const [ml,bl]=await Promise.all([mMetaAll().catch(()=>[]),rMetaAll().catch(()=>[]),cvReady()]),dl=drvList();
+  // Two draws can start together (opening Titles, then a save): if the other one is already asking, this one waits for the answer.
+  if(lnAsking)return;
   // Drive folders of loose pages aren't offered anymore (Google only lets the app see pages picked one by one), so old ones go.
   if(dl.some(e=>e.g)){st.drv=dl.filter(e=>!e.g);save();return refresh()}
   const all=bl.map(m=>({m,k:'b'})).concat(ml.map(m=>({m,k:'m'}))),titles=st.bc.concat(st.finished.map(f=>({t:f[2],y:f[1]}))),taken=new Set();
@@ -30,11 +32,14 @@ async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false
   for(const h of all){const m=h.m;if(m.drv||/^(az|wp):/.test(m.id)||m.link==='-'||taken.has(h.k+':'+m.id)||m.fp&&dl.some(e=>e.f===m.fp))continue;loose.push({id:h.k+':'+m.id,m,k:h.k,n:tagless(m.title||m.name||'')})}
   rdCovs(bl);let ch=false;
   for(const it of loose){if(!it.n)continue;
-    const kind=it.k==='b'?'book':'manga',same=st.bc.filter(x=>KIND(x.y)===kind&&!lnFile(x,all,dl)),exact=st.bc.find(x=>lnowKey(x.t)===lnowKey(it.n));
+    const kind=it.k==='b'?'book':'manga',same=st.bc.filter(x=>KIND(x.y)===kind&&!lnFile(x,all,dl)&&rdCould(x,it)),exact=st.bc.find(x=>lnowKey(x.t)===lnowKey(it.n));
     if(exact){await rdLink(it,exact.t);ch=true;continue}
     if(same.length&&!lnSkip.has(it.id)){lnSkip.add(it.id);lnAsking=true;rdAsk(it,same);return}
     st.bc.unshift({t:it.n.slice(0,120),y:it.k==='b'?'Novel':'Manga',v:0,r:0});await rdLink(it,st.bc[0].t);ch=true}
   if(ch){save();refresh()}}
+// A card that names one volume (ベルセルク 04) is only offered a file with the same volume number. A file with no number,
+// like a whole series in one ZIP, or another volume's number, isn't asked about it.
+function rdCould(x,it){if(!isVolT(x.t))return true;const v=volOf(tagless(x.t).replace(RD_EXT,'')),f=isVolT(it.n)?volOf(it.n):null;return v!=null&&f!=null&&v===f}
 // Ties a file to a title, so its card shows Read.
 async function rdLink(it,t){if(it.e){it.e.t=t;save();return}it.m.link=t;await(it.k==='b'?rMetaPut(it.m):mMetaPut(it.m)).catch(()=>{})}
 // Which title is this file? Titles in Now of the same kind with no file yet, most likely first, or a card of its own.
