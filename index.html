@@ -1545,7 +1545,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 305</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 306</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -7783,7 +7783,14 @@ function gParts(s0,a){const ps=[];s0.split('/').forEach(c=>{const b=c.indexOf('�
   const L=ps[ps.length-1],m=!/」$/.test(L.t)&&L.t.match(/[。？！?!]+$/);if(m){L.t=L.t.slice(0,-m[0].length);if(!L.t)ps.pop()}return ps}
 // A point's sentences. Each carries its point's note, so a mixed set shows the right note after each answer.
 function gItems(i){const P=GDRILLS[i];return P.q.trim().split('\n').map((x,qi)=>{const[s0,a,w,e]=x.split('|');return{s:s0.replace(/\//g,''),a,w:w.split('/').map(y=>y.trim()),e,parts:gParts(s0,a),n:P.n,pi:i,qi}})}
-function gStartPoint(i,mode){gDrGo(i,GDRILLS[i],gItems(i),mode)}
+// A point's set also has 2 sentences from earlier points, so the blank can't be filled just by knowing the set's topic: you
+// have to tell which grammar fits. They come from 2 different points among the 8 closest before it that you've done (any of
+// those 8 before you've done 2), one sentence each, shuffled in. The very first point has nothing before it, so it stays 5.
+// Each sentence keeps its own answer, choices and note; the set's score counts all of them.
+const G_MIXN=2,G_NEAR=8;
+function gEarlier(i){const L=GL(),bef=GDRILLS.map((d,j)=>j).filter(j=>j<i),done=bef.filter(j=>L.g[gPid(j)]),pool=(done.length>=G_MIXN?done:bef).slice(-G_NEAR).sort(()=>Math.random()-.5);
+  return pool.slice(0,G_MIXN).map(j=>{const a=gItems(j);return a[Math.floor(Math.random()*a.length)]})}
+function gStartPoint(i,mode){const own=gItems(i),ex=gEarlier(i);gDrGo(i,GDRILLS[i],own.concat(ex),mode);gD.own=own.length;gD.ex=ex.length;grDraw()}
 // Mixed sets. les: every sentence from one Genki lesson, shuffled, so the grammar point doesn't give the answer away.
 // rev: extra credit from lesson 2 on, 10 sentences from lessons 1 to l, spread across the lessons. Quartet's extra credit
 // stays inside Quartet (lessons 1 to l there).
@@ -7809,7 +7816,7 @@ function gDrGo(i,P,items,mode){
 function gDrillView(){const D=gD,P=D.P;
   if(D.k<0)return`<div class="grtop"><span class="mute small">${P.l?gLes(P.l):'Review'}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>
    <section class="card"><h2 class="grpth tslook">${gRuby(P.t)}</h2><p class="tslook">${gRuby(P.n)}</p><div class="grmode">${[['type','Type the missing part'],['build','Build the sentence']].map(([m,t])=>`<button type="button" class="${D.mode===m?'prim':''} knwide" data-gd="go" data-gm="${m}">${t}</button>`).join('')}</div>
-   <p class="mute small kncenter">${D.items.length} sentences</p></section>`;
+   <p class="mute small kncenter">${D.ex?`${D.own} sentences on this point and ${D.ex} from earlier points, mixed`:`${D.items.length} sentences`}</p></section>`;
   if(D.k>=D.order.length){const n=D.items.length;return`<div class="grtop"><span class="mute small">${P.l?gLes(P.l):'Review'}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>
    <section class="card kncenter"><h2>Done</h2><p>${D.first} of ${n} right the first time.</p>
    <div class="knbtns"><button type="button" class="prim" data-gd="next">${D.mix==='due'?'Done':D.mix?'Back to lesson':(D.back?gkNextIn(D):gNextPoint())>=0?'Next point':D.back?'Back to lesson':'Done'}</button>${D.mix==='due'?'':'<button type="button" data-gd="again">Again</button>'}</div></section>`}
