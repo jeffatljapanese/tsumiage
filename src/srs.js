@@ -378,7 +378,15 @@ async function sParts(w){if(!sKj.test(w)||[...w].length<2||[...w].length>10)retu
     return{w:sub,g,ruby:segs?segs.map(x=>x.r&&dHira(x.r)!==x.t?`<ruby>${esc(x.t)}<rt>${esc(x.r)}</rt></ruby>`:esc(x.t)).join(''):esc(sub)}})}
 // The answer side's dictionary extras, filled in once the entry has loaded: the part of speech, Jiten's frequency rank (the same number
 // as the dictionary box) and the meanings with their tags.
-async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;try{if(!MN.jt)await jtFreq()}catch(x){}if(!b.isConnected)return;
+// JMdict's "See also" links for each sense (dict/xref.json, tools/xref.py), loaded once and saved in this browser like the dictionary.
+let SXR=null,sxrP=null;const SXRV='x1';
+function sXref(){if(SXR)return Promise.resolve(SXR);return sxrP||(sxrP=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('xref'));if(v&&v.v===SXRV)d=v.d}catch(e){}
+  if(!d){const r=await fetch('dict/xref.json');if(!r.ok)throw new Error('xref '+r.status);d=(await r.json()).x;dIdb('readwrite',o=>o.put({v:SXRV,d},'xref')).catch(()=>{})}
+  SXR=d;return d})().catch(e=>{sxrP=null;throw e}))}
+// "祝い・1" is 祝い, sense 1; "祝い・いわい" names the reading too. Shown as the word with its sense number, tap to look it up.
+const sXrHtml=t=>{const p=String(t).split('・'),k=/^\d+$/.test(p[p.length-1])?p.pop():'';return `<span class="srvxr"><span class="tslook" lang="ja">${esc(p[0])}</span>${k?`<sup>${esc(k)}</sup>`:''}</span>`};
+async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;try{if(!MN.jt)await jtFreq()}catch(x){}let X=null;try{X=(await sXref())[e[0]]||null}catch(x){}if(!b.isConnected)return;
+  const sa=s=>{const i=e[3].indexOf(s),l=X?X.filter(x=>x[0]===i):[];return l.length?`<div class="srvsa2">See also ${l.map(x=>sXrHtml(x[1])).join(' ')}</div>`:''};
   const meta=b.querySelector('.srvmeta'),r=jtRank(e[0]),v=dView({e,form:c.w}),pos=v.senses[0]?dPosTxt(v.senses[0][0]):'';
   if(meta&&(r||pos)){meta.innerHTML=`${pos?`<span class="srvpos">${esc(pos)}</span>`:''}${r?`<span class="srvfq" title="Jiten frequency rank (CC BY-SA 4.0)">#${r.toLocaleString()}</span>`:''}`;meta.hidden=false}
   // The meanings as a numbered list with their tags, when the card's meaning is still the dictionary's own text.
@@ -386,7 +394,9 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
   const mEl=b.querySelector('.srvm'),n=x=>String(x||'').replace(/\s+/g,' ').trim();
   if(mEl&&v.senses.length&&(!c.m||[dMeaning(v),dMeaning({senses:e[3]})].some(x=>n(x)===n(c.m)))){let last=v.senses[0][0];
     mEl.innerHTML=`<ol class="srvsn">${v.senses.slice(0,5).map(s=>{const pt=s[0]!==last?dPosTxt(s[0]):'';last=s[0];
-      const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}</li>`}).join('')}</ol>`;mEl.classList.add('list')}
+      const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}${sa(s)}</li>`}).join('')}</ol>`;mEl.classList.add('list')}
+  // A meaning you wrote keeps its text, with the entry's links on one line under it.
+  else if(mEl&&X&&X.length)mEl.insertAdjacentHTML('afterend',`<div class="srvsa2">See also ${[...new Set(X.map(x=>x[1]))].slice(0,6).map(sXrHtml).join(' ')}</div>`);
   const cp=b.querySelector('.srvcmp');if(cp)sParts(c.w).then(ps=>{if(!ps||!cp.isConnected)return;
     cp.innerHTML=`<span class="mute small">Composed of</span><span class="srvcps">${ps.map(x=>`<span class="srvcp"><span class="tslook" lang="ja">${x.ruby}</span> <span class="srvcg">${esc(x.g)}</span></span>`).join('')}</span>`;cp.hidden=false}).catch(()=>{})}
 

@@ -26,3 +26,6 @@ tools/jiten_freq.py from Jiten's Yomitan download, and is shared under CC BY-SA 
 kwords.json lists, for each kanji, up to 20 of the most frequent words that use it (word and reading), for the kanji page and
 kanji cards. It is built with tools/kanjiwords.py from the JMdict files in b/ and the order in freq.json, and is shared under
 CC BY-SA 4.0.
+
+xref.json holds JMdict's cross-references ("See also") for each sense, built with tools/xref.py from the same jamdict-data copy
+as b/, so sense numbers line up. It is shared under CC BY-SA 4.0 too.
