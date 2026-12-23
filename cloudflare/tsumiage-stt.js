@@ -6,6 +6,7 @@
 //   TAKE_CAP       checks per student per day (default 100)
 //   DAY_MINUTES    audio minutes for everyone together per day (default 150; the free tier is about 214)
 //   ORIGINS        comma-separated sites allowed to call this (default https://tsumiage.atljapanese.com)
+//   TR_CAP         sentence translations per student per day (default 200)
 // Bindings: Workers AI named AI, and a D1 database named DB (the one for page reading works; these tables are separate).
 //
 // The app sends the student's Google sign-in token and the take as a 16 kHz mono WAV file (the app converts it, so any
@@ -13,6 +14,10 @@
 // to an account, and rows older than yesterday are deleted. Past any limit it answers 429 and the app says so.
 
 const MODEL='@cf/openai/whisper-large-v3-turbo';
+// /tr: the Dictionary box's Translate. One Japanese sentence (up to 300 characters) in, English out, from a Workers AI
+// language model. Like speech, nothing is kept: only a per-student count for the day, under the same scrambled id.
+const TR_MODEL='@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const TR_SYS='You translate Japanese into natural English for a learner. Reply with the English translation only: no notes, no romaji, no quotes.';
 const DAY=()=>new Date().toISOString().slice(0,10);
 const list=s=>String(s||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
 const CID='913414363085-ae9r9j5vkg98ajqen56l8uiifr7gufe8.apps.googleusercontent.com';
@@ -22,7 +27,8 @@ const GHOSTS=['ご視聴ありがとうございました','ご視聴ありが�
 
 async function setup(env){await env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS stt_who (who TEXT, day TEXT, n INTEGER, PRIMARY KEY (who, day))'),
-  env.DB.prepare('CREATE TABLE IF NOT EXISTS stt_day (day TEXT PRIMARY KEY, secs REAL, n INTEGER)')])}
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS stt_day (day TEXT PRIMARY KEY, secs REAL, n INTEGER)'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS tr_who (who TEXT, day TEXT, n INTEGER, PRIMARY KEY (who, day))')])}
 
 async function who(req,env,fx){const m=(req.headers.get('Authorization')||'').match(/^Bearer (.+)$/);if(!m)return null;const tok=m[1],c=seen.get(tok);
   if(c&&c.until>Date.now())return c.email;
@@ -62,6 +68,17 @@ export async function handle(req,env,fx=fetch){const h=cors(req,env),J=(o,s=200)
   const email=await who(req,env,fx);if(!email)return J({err:'signin'},401);
   await setup(env);const id=await scramble(email,DAY()),c=await counts(env,id);
   if(url.pathname==='/status')return J({used:c.used,cap:c.cap,dayMinutes:Math.round(c.daySecs/60),dayCap:c.dayCap/60});
+  if(url.pathname==='/tr'&&req.method==='POST'){
+    let body={};try{body=await req.json()}catch(e){}const text=String(body.text||'').replace(/\s+/g,' ').trim();
+    if(!text||text.length>300||!/[\u3040-\u30ff\u3400-\u9fff]/.test(text))return J({err:'text'},400);
+    const day=DAY(),r=await env.DB.prepare('SELECT n FROM tr_who WHERE who=? AND day=?').bind(id,day).first(),used=r?r.n:0,cap=+env.TR_CAP||200;
+    if(used>=cap)return J({err:'cap',used,cap},429);
+    let out;try{out=await env.AI.run(TR_MODEL,{messages:[{role:'system',content:TR_SYS},{role:'user',content:text}],max_tokens:300,temperature:0.2})}
+    catch(e){const m=String(e&&e.message||e);return /limit|quota|neuron|capacity|4006/i.test(m)?J({err:'day'},429):J({err:'tr'},502)}
+    const en=String(out&&out.response||'').trim().replace(/^["“]|["”]$/g,'');if(!en)return J({err:'tr'},502);
+    await env.DB.batch([env.DB.prepare('INSERT INTO tr_who (who, day, n) VALUES (?, ?, 1) ON CONFLICT(who, day) DO UPDATE SET n=n+1').bind(id,day),
+      env.DB.prepare("DELETE FROM tr_who WHERE day < date(?, '-1 day')").bind(day)]);
+    return J({en,used:used+1,cap})}
   if(url.pathname==='/stt'&&req.method==='POST'){
     if(c.used>=c.cap)return J({err:'cap',used:c.used,cap:c.cap},429);
     if(c.daySecs>=c.dayCap)return J({err:'day'},429);

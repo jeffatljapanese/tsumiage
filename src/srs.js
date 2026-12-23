@@ -485,10 +485,25 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   const boxShow=async(q,n,kv)=>{const out=$('srsRes');let res=null;try{res=await dLookup(q)}catch(x){out.innerHTML='<p class="mute small">The dictionary couldn\'t load. Check your connection.</p>';return}if(n!==ln)return;
     out.innerHTML=kv?`<p class="mute small dlrom">Looking up <span lang="ja">${esc(kv)}</span></p>`:'';if(!res){out.innerHTML=`<p class="mute small">No match${kv?' for <span lang="ja">'+esc(kv)+'</span>':''}. Type the word in Japanese (kana or kanji) or in romaji.</p>`;return}const el=dShow(res,null,out);el.classList.add('inline');dPop=null};
   wrow.onclick=e=>{const b=e.target.closest('[data-dw]');if(!b)return;wrow.querySelectorAll('[data-dw]').forEach(x=>x.classList.toggle('on',x===b));boxShow(b.dataset.dw,ln,null)};
-  $('srsQ').oninput=e=>{clearTimeout(lt2);lt2=setTimeout(async()=>{const v=e.target.value.trim(),n=++ln,out=$('srsRes');wrow.hidden=true;wrow.innerHTML='';if(!v){out.innerHTML='';return}
+  $('srsQ').oninput=e=>{clearTimeout(lt2);lt2=setTimeout(async()=>{const v=e.target.value.trim(),n=++ln,out=$('srsRes');wrow.hidden=true;wrow.innerHTML='';$('srsTr').hidden=true;if(!v){out.innerHTML='';return}
     const kv=dRomaji(v);await boxShow(kv||v,n,kv);if(n!==ln||kv)return;
     let ws=[];try{ws=(await dSplitText(v)).filter(it=>it.s)}catch(x){}if(n!==ln||ws.length<2)return;
-    wrow.innerHTML=ws.map((it,i)=>`<button type="button" class="dw${cvSkip(it.e,it.s)?' dwq':''}${i===0&&v.startsWith(it.s)?' on':''}" data-dw="${esc(it.s)}">${esc(it.s)}</button>`).join('');wrow.hidden=false},300)};
+    wrow.innerHTML=ws.map((it,i)=>`<button type="button" class="dw${cvSkip(it.e,it.s)?' dwq':''}${i===0&&v.startsWith(it.s)?' on':''}" data-dw="${esc(it.s)}">${esc(it.s)}</button>`).join('');wrow.hidden=false;trShow(v)},300)};
+  // Translate: a sentence (two words or more) gets a Translate link. Only a tap sends it, to the speech-check service's /tr
+  // (Cloudflare Workers AI), signed in with Google like the shadowing check. Answers are kept for this visit.
+  const trBox=$('srsTr'),trOut=$('srsTrOut'),trMem=new Map();let trText='';
+  const trSay=(h,cls)=>{trOut.innerHTML=h;trOut.className=cls||''};
+  function trShow(v){trText=v;trBox.hidden=false;$('srsTrGo').hidden=false;trSay('');const m=trMem.get(v);if(m){$('srsTrGo').hidden=true;trPut(m)}}
+  const trPut=en=>trSay(`<p class="dtren" lang="en">${esc(en)}</p><p class="mute small">Machine translation. It can be wrong.</p>`);
+  $('srsTrGo').onclick=async()=>{const v=trText;if(!v)return;
+    if(!navigator.onLine){trSay('<p class="mute small">Translate needs an internet connection.</p>');return}
+    if(!tokenOk()){trSay(`<p class="mute small">${everSigned()?'Reconnect to Google under Sync to translate.':'Sign in with Google under Settings, Sync to translate.'}</p>`);return}
+    $('srsTrGo').hidden=true;trSay('<p class="mute small">Translating…</p>');
+    let msg="Translate didn't answer this time. Tap to try again.";
+    try{const r=await fetch(sttBase()+'/tr',{method:'POST',headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'},body:JSON.stringify({text:v})});let j={};try{j=await r.json()}catch(e){}
+      if(r.status===200&&j.en){trMem.set(v,j.en);if(trText===v)trPut(j.en);return}
+      msg=r.status===401?'Reconnect to Google under Sync to translate.':j.err==='cap'?"You've used today's translations. They come back tomorrow.":j.err==='day'?'Translations are full for today. They come back tomorrow.':j.err==='text'?'Translate takes up to 300 characters of Japanese.':msg}catch(e){}
+    if(trText!==v)return;$('srsTrGo').hidden=false;trSay(`<p class="mute small">${msg}</p>`)};
   $('srsNw').onchange=e=>{const v=Math.max(0,Math.min(200,Math.round(+e.target.value||0)));st.srs=Object.assign({},st.srs,{nw:v});save();srsDraw();srsBadge()};
   $('srsMx').onchange=e=>{const v=Math.max(0,Math.min(9999,Math.round(+e.target.value||0)));sDkSet({mx:v})};
   $('srsLc').onchange=async e=>{const v=Math.max(0,Math.min(99,Math.round(+e.target.value||0))),was=sPref().lc||0;sDkSet({lc:v});await sLeechResched(was,v);srsDraw();srsBadge()};
