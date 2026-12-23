@@ -619,6 +619,7 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .srvfw>.srvg,.srvfw>.srvshow{width:100%}
 .srvkn{background:transparent;border:0;color:var(--mute);font-size:14px;min-height:36px;padding:0 16px;text-decoration:underline;text-underline-offset:3px}
 .srvkr{display:flex;justify-content:center;gap:4px}
+.srvi1{display:inline-block;font-size:12px;font-weight:600;line-height:1.5;padding:0 7px;border-radius:999px;color:var(--grn);border:1px solid var(--grn);vertical-align:3px;user-select:none}
 .srvp{height:3px;background:var(--line)}
 .srvp i{display:block;height:100%;width:0;background:var(--grn);transition:width .3s}
 .srvc{touch-action:pan-y;transition:transform .2s}
@@ -1566,7 +1567,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 318</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 319</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4303,7 +4304,17 @@ function sNext(){if(!sv)return;dClose();const now=Date.now(),c=sv.pq?(sv.pq.shif
 function sFront(c){const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
   $('srvC').innerHTML=`<div>${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${c.s?`<div class="srvs" lang="ja">${sHl(c.s,c.f,c.w)}</div>`:''}<div class="srvback" id="srvB" hidden></div>`;
   $('srvF').innerHTML=`<div class="srvfw"><button type="button" class="prim srvshow" id="srvS">Show answer</button>${sKnBtns(c)}</div>`;$('srvS').onclick=()=>sShow();$('srvK').onclick=()=>sKnown();if($('srvBl'))$('srvBl').onclick=sBlack;
-  if(sPref().tb)setTimeout(()=>{try{if(sv&&sv.card===c)tbAhead([c,...sUpcoming(5).filter(x=>x!==c)])}catch(e){}},50)}
+  if(sPref().tb)setTimeout(()=>{try{if(sv&&sv.card===c)tbAhead([c,...sUpcoming(5).filter(x=>x!==c)])}catch(e){}},50)
+  if(c.s&&c.t!=='k')sI1(c).then(y=>{const el=sv&&sv.card===c&&$('srvC').querySelector('.srvs');if(y&&el&&!el.querySelector('.srvi1'))el.insertAdjacentHTML('beforeend',' <span class="srvi1" lang="en" title="Every other word in this sentence is one you know">i+1</span>')}).catch(()=>{})}
+// i+1, as on Jiten: the card's word is the only word in its sentence you don't know yet. Known: a word card you've studied,
+// acquired or blacklisted (or, when you have far fewer cards than known words, the most common words, as in mining).
+// Grammar words (particles, endings) don't count, and neither do names and anything else the dictionary doesn't have.
+async function sI1(c){const at=c.s.indexOf(c.f&&c.s.includes(c.f)?c.f:c.w);if(at<0)return false;const tl=(c.f&&c.s.includes(c.f)?c.f:c.w).length;
+  const known=new Set();for(const x of sLive())if(x.t!=='k'&&(x.sus>=2||x.q.st>0))known.add(x.w);const fl=mnFloor();
+  const toks=await mnTok(c.s);if(!toks.some(([p,l])=>p<at+tl&&p+l>at))return false;
+  for(const [p,l,it] of toks){if(p<at+tl&&p+l>at)continue;const e=it.e;if([...dPos(e)].every(x=>MNG.has(x)))continue;
+    if(mnForms(e).some(f=>known.has(f)))continue;const r=mnRank(e[0]);if(fl&&r&&r<=fl)continue;return false}
+  return true}
 // The next cards a review session will likely show, for fetching their example sentences ahead of time.
 function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>now)),k=srsCounts(now);
   const l=cs.filter(c=>(c.q.st===1||c.q.st===3)&&c.q.due<=now+5*SMIN).sort((a,b)=>a.q.due-b.q.due);
