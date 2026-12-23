@@ -620,6 +620,7 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .srvkn{background:transparent;border:0;color:var(--mute);font-size:14px;min-height:36px;padding:0 16px;text-decoration:underline;text-underline-offset:3px}
 .srvkr{display:flex;justify-content:center;gap:4px}
 .srvi1{display:inline-block;font-size:12px;font-weight:600;line-height:1.5;padding:0 7px;border-radius:999px;color:var(--grn);border:1px solid var(--grn);vertical-align:3px;user-select:none}
+.srvs rt{font-size:.5em;color:var(--mute);font-weight:400}.srvs:has(ruby){line-height:2.1}.srvs b rt{color:var(--pur)}
 .srvp{height:3px;background:var(--line)}
 .srvp i{display:block;height:100%;width:0;background:var(--grn);transition:width .3s}
 .srvc{touch-action:pan-y;transition:transform .2s}
@@ -1567,7 +1568,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 319</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 320</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4305,7 +4306,28 @@ function sFront(c){const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':''
   $('srvC').innerHTML=`<div>${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${c.s?`<div class="srvs" lang="ja">${sHl(c.s,c.f,c.w)}</div>`:''}<div class="srvback" id="srvB" hidden></div>`;
   $('srvF').innerHTML=`<div class="srvfw"><button type="button" class="prim srvshow" id="srvS">Show answer</button>${sKnBtns(c)}</div>`;$('srvS').onclick=()=>sShow();$('srvK').onclick=()=>sKnown();if($('srvBl'))$('srvBl').onclick=sBlack;
   if(sPref().tb)setTimeout(()=>{try{if(sv&&sv.card===c)tbAhead([c,...sUpcoming(5).filter(x=>x!==c)])}catch(e){}},50)
-  if(c.s&&c.t!=='k')sI1(c).then(y=>{const el=sv&&sv.card===c&&$('srvC').querySelector('.srvs');if(y&&el&&!el.querySelector('.srvi1'))el.insertAdjacentHTML('beforeend',' <span class="srvi1" lang="en" title="Every other word in this sentence is one you know">i+1</span>')}).catch(()=>{})}
+  if(c.s&&c.t!=='k')sSent(c,false)}
+// The card's sentence, redrawn once its words have been looked up: furigana over the kanji, and the i+1 tag.
+// On the front the card's own word has no furigana, so it doesn't give the answer away; it gets it when the answer shows.
+async function sSent(c,show){let html=null,y=false;try{[html,y]=await Promise.all([sFuri(c,show).catch(()=>null),sI1(c).catch(()=>false)])}catch(e){}
+  const el=sv&&sv.card===c&&$('srvC').querySelector('.srvs');if(!el)return;if(html)el.innerHTML=html;
+  if(y&&!el.querySelector('.srvi1'))el.insertAdjacentHTML('beforeend',' <span class="srvi1" lang="en" title="Every other word in this sentence is one you know">i+1</span>')}
+// Furigana: the sentence is split into words the same way as in mining, and each word's kanji get the reading of the
+// dictionary entry it matched (a best guess: 私 could be わたし or わたくし; names get none).
+const sKj=/[\p{Script=Han}々〆ヶ]/u;
+function sAlign(f,r){const runs=f.match(/[\p{Script=Han}々〆ヶ]+|[^\p{Script=Han}々〆ヶ]+/gu)||[];if(!runs.some(x=>sKj.test(x)))return null;
+  const m=new RegExp('^'+runs.map(x=>sKj.test(x)?'(.+?)':dHira(x).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')+'$','u').exec(dHira(r));if(!m)return null;
+  let i=1,at=0;return runs.map(x=>{const o={at,t:x,r:sKj.test(x)?m[i++]:null};at+=x.length;return o})}
+async function sFuri(c,show){const s=c.s,t=c.f&&s.includes(c.f)?c.f:s.includes(c.w)?c.w:'',ti=t?s.indexOf(t):-1,te=ti+t.length,toks=await mnTok(s),units=[];
+  const pf=(a,b)=>{let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return i};
+  for(const [p,l,it0] of toks){const span=s.substr(p,l);if(!sKj.test(span))continue;let it=it0;
+    // For a conjugated word, the entry that keeps more of the word's spelling wins (開けて is 開ける, not 開く).
+    if(it.why&&it.why.length)try{const res=await dLookup(span),all=((res&&(res.all||res.items))||[]).filter(x=>x.len===l);for(const x of all)if(pf(span,dView(x).w)>pf(span,dView(it).w))it=x}catch(e){}
+    const v=dView(it),f=v.w,segs=sAlign(f,v.r);if(!segs)continue;const pre=pf(span,f);
+    for(const g of segs)if(g.r&&g.at+g.t.length<=pre&&dHira(g.r)!==g.t)units.push({a:p+g.at,b:p+g.at+g.t.length,r:g.r})}
+  // Text from a to b, with the furigana units inside it (a unit that crosses the bold word's edge gets none).
+  const part=(a,b,rt)=>{let o='',i=a;for(const u of units){if(u.a<i||u.b>b)continue;o+=esc(s.slice(i,u.a))+(rt?`<ruby>${esc(s.slice(u.a,u.b))}<rt>${esc(u.r)}</rt></ruby>`:esc(s.slice(u.a,u.b)));i=u.b}return o+esc(s.slice(i,b))};
+  return ti<0?part(0,s.length,1):part(0,ti,1)+'<b>'+part(ti,te,show)+'</b>'+part(te,s.length,1)}
 // i+1, as on Jiten: the card's word is the only word in its sentence you don't know yet. Known: a word card you've studied,
 // acquired or blacklisted (or, when you have far fewer cards than known words, the most common words, as in mining).
 // Grammar words (particles, endings) don't count, and neither do names and anything else the dictionary doesn't have.
@@ -4321,7 +4343,7 @@ function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>
   const r=k.rev?sRevOrder(cs.filter(c=>c.q.st===2&&c.q.due<=now),now,k).slice(0,k.rev):[];
   return [...l,...r,...k.nwOpen.slice(0,k.nw)].filter(c=>c.t!=='k').slice(0,n)}
 function sShow(quiet){if(!sv||!sv.card||sv.show)return;sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
-  b.hidden=false;b.innerHTML=sBack(c);sBackWire(b,c,true);
+  b.hidden=false;b.innerHTML=sBack(c);sBackWire(b,c,true);if(c.s&&c.t!=='k')sSent(c,true);
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
   $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
   $('srvF').onclick=e=>{if(e.target.closest('#srvK')){sKnown();return}if(e.target.closest('#srvBl')){sBlack();return}const x=e.target.closest('[data-g]');if(x)sGrade(+x.dataset.g)};
