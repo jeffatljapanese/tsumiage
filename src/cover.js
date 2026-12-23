@@ -29,6 +29,12 @@ function cvSplit(s,got){const N=s.length,opt=new Array(N);
     if(b+1.5<best[i+1]){best[i+1]=b+1.5;back[i+1]=null}
     for(const o of opt[i]||[]){const j=i+o.it.len;if(j<=N&&b+o.c<best[j]){best[j]=b+o.c;back[j]=o.it}}}
   const out=[];for(let j=N;j>0;){const it=back[j];if(it){out.push(it);j-=it.len}else j--}return out.reverse()}
+// One text split into words, for the dictionary box's word row: the entries it needs are fetched first.
+async function dSplitText(s){const need=new Map();
+  for(let i=0;i<s.length;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+12),12);if(!P)continue;
+    for(const [,cs] of P)for(const c of cs){const f=dHira(c.w),b=dBucket(dKey(c.w));let x=need.get(b);if(!x)need.set(b,x=new Set());x.add(f)}}
+  const have=new Map();await Promise.all([...need.keys()].map(async b=>{let m=null;try{m=await dShard(b)}catch(e){}if(m)for(const f of need.get(b)){const v=m.get(f);if(v)have.set(f,v)}}));
+  return cvSplit(s,w=>have.get(dHira(w)))}
 // Grammar, not counted: words whose main use is a particle, auxiliary, the copula or a number, and set phrases written all in kana (かもしれない, ことがある). A set phrase is one whose first meaning JMdict marks exp.
 const cvSkip=(e,surf)=>{return String(e[3][0]&&e[3][0][0]||'').split(',').some(x=>CV_SKIP.has(x))||cvKana(surf)&&cvExp(e)};
 const cvExp=e=>String(e[3][0]&&e[3][0][0]||'').split(',').includes('exp');

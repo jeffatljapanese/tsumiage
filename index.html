@@ -73,6 +73,11 @@ input:focus{border-color:var(--pur)}
 /* × on a note: quiet, round, easy to hit */
 .notex{flex:none;align-self:flex-start;min-width:32px;min-height:32px!important;width:32px;padding:0!important;margin:-6px -6px -6px 0;border:0!important;border-radius:50%;background:transparent!important;color:inherit!important;opacity:.6;font-size:20px;font-weight:400!important;line-height:1}
 .notex:hover,.notex:focus-visible{opacity:1}
+/* Dictionary box: the words of the text, one tap each */
+.dwords{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}.dwords[hidden]{display:none}
+.dwords .dw{min-height:36px;padding:2px 12px;font-size:17px;border-radius:999px;background:var(--card);border:1px solid var(--line2);color:var(--ink)}
+.dwords .dw.dwq{color:var(--mute);border-color:var(--line);font-size:15px}
+.dwords .dw.on{border-color:var(--pur);color:var(--pur);font-weight:600}
 .banner,.undobar,.svnote,.toast{touch-action:pan-y}
 /* On the floating notes the × sits in the top right corner, so the text and buttons keep their places */
 .undobar,.svnote:not(.mnnote),.toast{padding-right:44px!important}.undobar .notex,.svnote .notex,.toast .notex{position:absolute;top:4px;right:4px;margin:0}
@@ -1366,6 +1371,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
   <div class="wcard dictcard">
     <div class="shead"><h2 id="dictTitle">Dictionary <span class="jp">辞書</span></h2><button type="button" class="x" id="dictClose" aria-label="Close dictionary">×</button></div>
     <input id="srsQ" type="search" lang="ja" placeholder="食べた, たべる, taberu" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Look up a word">
+    <div id="srsWords" class="dwords" lang="ja" hidden></div>
     <div id="srsRes"></div>
   </div>
 </div>
@@ -1553,7 +1559,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 308</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 309</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4537,9 +4543,16 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   const dOpen=()=>{$('dictOv').hidden=false;const q=$('srsQ');q.focus();q.select()},dShut=()=>{$('dictOv').hidden=true;dClose()};
   $('dictBtn').onclick=dOpen;$('dictClose').onclick=dShut;$('dictOv').addEventListener('click',e=>{if(bgTap(e,$('dictOv')))dShut()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dictOv').hidden&&!document.querySelector('.lscrim')){e.stopImmediatePropagation();if(dPop)dClose();else dShut()}});
-  let lt2,ln=0;$('srsQ').oninput=e=>{clearTimeout(lt2);lt2=setTimeout(async()=>{const v=e.target.value.trim(),n=++ln,out=$('srsRes');if(!v){out.innerHTML='';return}
-    const kv=dRomaji(v);let res=null;try{res=await dLookup(kv||v)}catch(x){out.innerHTML='<p class="mute small">The dictionary couldn\'t load. Check your connection.</p>';return}if(n!==ln)return;
-    out.innerHTML=kv?`<p class="mute small dlrom">Looking up <span lang="ja">${esc(kv)}</span></p>`:'';if(!res){out.innerHTML=`<p class="mute small">No match${kv?' for <span lang="ja">'+esc(kv)+'</span>':''}. Type the word in Japanese (kana or kanji) or in romaji.</p>`;return}const el=dShow(res,null,out);el.classList.add('inline');dPop=null},300)};
+  // Text in Japanese with more than one word also gets a row of its words under the box (the same split as reading stats
+  // and shadowing, conjugations undone). A tap on a word shows its entry; particles and other grammar words are quieter.
+  let lt2,ln=0;const wrow=$('srsWords');
+  const boxShow=async(q,n,kv)=>{const out=$('srsRes');let res=null;try{res=await dLookup(q)}catch(x){out.innerHTML='<p class="mute small">The dictionary couldn\'t load. Check your connection.</p>';return}if(n!==ln)return;
+    out.innerHTML=kv?`<p class="mute small dlrom">Looking up <span lang="ja">${esc(kv)}</span></p>`:'';if(!res){out.innerHTML=`<p class="mute small">No match${kv?' for <span lang="ja">'+esc(kv)+'</span>':''}. Type the word in Japanese (kana or kanji) or in romaji.</p>`;return}const el=dShow(res,null,out);el.classList.add('inline');dPop=null};
+  wrow.onclick=e=>{const b=e.target.closest('[data-dw]');if(!b)return;wrow.querySelectorAll('[data-dw]').forEach(x=>x.classList.toggle('on',x===b));boxShow(b.dataset.dw,ln,null)};
+  $('srsQ').oninput=e=>{clearTimeout(lt2);lt2=setTimeout(async()=>{const v=e.target.value.trim(),n=++ln,out=$('srsRes');wrow.hidden=true;wrow.innerHTML='';if(!v){out.innerHTML='';return}
+    const kv=dRomaji(v);await boxShow(kv||v,n,kv);if(n!==ln||kv)return;
+    let ws=[];try{ws=(await dSplitText(v)).filter(it=>it.s)}catch(x){}if(n!==ln||ws.length<2)return;
+    wrow.innerHTML=ws.map((it,i)=>`<button type="button" class="dw${cvSkip(it.e,it.s)?' dwq':''}${i===0&&v.startsWith(it.s)?' on':''}" data-dw="${esc(it.s)}">${esc(it.s)}</button>`).join('');wrow.hidden=false},300)};
   $('srsNw').onchange=e=>{const v=Math.max(0,Math.min(200,Math.round(+e.target.value||0)));st.srs=Object.assign({},st.srs,{nw:v});save();srsDraw();srsBadge()};
   $('srsMx').onchange=e=>{const v=Math.max(0,Math.min(9999,Math.round(+e.target.value||0)));sDkSet({mx:v})};
   $('srsLc').onchange=async e=>{const v=Math.max(0,Math.min(99,Math.round(+e.target.value||0))),was=sPref().lc||0;sDkSet({lc:v});await sLeechResched(was,v);srsDraw();srsBadge()};
@@ -5436,6 +5449,12 @@ function cvSplit(s,got){const N=s.length,opt=new Array(N);
     if(b+1.5<best[i+1]){best[i+1]=b+1.5;back[i+1]=null}
     for(const o of opt[i]||[]){const j=i+o.it.len;if(j<=N&&b+o.c<best[j]){best[j]=b+o.c;back[j]=o.it}}}
   const out=[];for(let j=N;j>0;){const it=back[j];if(it){out.push(it);j-=it.len}else j--}return out.reverse()}
+// One text split into words, for the dictionary box's word row: the entries it needs are fetched first.
+async function dSplitText(s){const need=new Map();
+  for(let i=0;i<s.length;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+12),12);if(!P)continue;
+    for(const [,cs] of P)for(const c of cs){const f=dHira(c.w),b=dBucket(dKey(c.w));let x=need.get(b);if(!x)need.set(b,x=new Set());x.add(f)}}
+  const have=new Map();await Promise.all([...need.keys()].map(async b=>{let m=null;try{m=await dShard(b)}catch(e){}if(m)for(const f of need.get(b)){const v=m.get(f);if(v)have.set(f,v)}}));
+  return cvSplit(s,w=>have.get(dHira(w)))}
 // Grammar, not counted: words whose main use is a particle, auxiliary, the copula or a number, and set phrases written all in kana (かもしれない, ことがある). A set phrase is one whose first meaning JMdict marks exp.
 const cvSkip=(e,surf)=>{return String(e[3][0]&&e[3][0][0]||'').split(',').some(x=>CV_SKIP.has(x))||cvKana(surf)&&cvExp(e)};
 const cvExp=e=>String(e[3][0]&&e[3][0][0]||'').split(',').includes('exp');
