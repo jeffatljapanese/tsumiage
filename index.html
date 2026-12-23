@@ -1561,7 +1561,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 311</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 312</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -5112,9 +5112,11 @@ async function mnIdb(s,mode,fn){const db=await mnDb();return new Promise((ok,no)
 function mnLoad(){return MN.ready||(MN.ready=(async()=>{try{(await mnIdb('w','readonly',o=>o.getAll())||[]).forEach(r=>MN.w.set(r.id,r));(await mnIdb('snt','readonly',o=>o.getAllKeys())||[]).forEach(k=>MN.snt.add(k))}catch(e){}})())}
 // Word ranks: entry id to its place in the frequency list. Saved in this browser after the first download.
 function mnFreq(){return MN.fqP||(MN.fqP=(async()=>{let j=null;try{j=await mnIdb('meta','readonly',o=>o.get('freq'))}catch(e){}
-  if(!j||j.v!==3){const r=await fetch('dict/freq.json');if(!r.ok)throw new Error('freq '+r.status);j={v:3,d:await r.json()};mnIdb('meta','readwrite',o=>o.put(j,'freq')).catch(()=>{})}
+  if(!j||j.v!==4){const r=await fetch('dict/freq.json');if(!r.ok)throw new Error('freq '+r.status);j={v:4,d:await r.json()};mnIdb('meta','readwrite',o=>o.put(j,'freq')).catch(()=>{})}
   const m=new Map();j.d.r.forEach((s,i)=>m.set(s,i+1));MN.fq=m;MN.wasei=new Set(j.d.w||[]);return m})().catch(e=>{MN.fqP=null;throw e}))}
-const mnRank=seq=>MN.fq?MN.fq.get(seq)||0:0;
+// Mining and the reader's word splits go by the top 35,000, as before the list grew to every word with a count (v312);
+// the dictionary card shows the full rank.
+const MN_TOP=35000,mnRankAll=seq=>MN.fq?MN.fq.get(seq)||0:0,mnRank=seq=>{const r=mnRankAll(seq);return r<=MN_TOP?r:0};
 // Known words: everything in your cards, mastered and Jiten words included.
 function mnKw(){if(MN.kw)return MN.kw;const s=new Set();for(const c of SR.cards.values())if(!c.x&&c.t!=='k')s.add(c.w);return MN.kw=s}
 function mnKnownN(){return Math.max(st.words||0,mnKw().size)}
@@ -5404,7 +5406,7 @@ function dBeside(el,A,y,W,H){const m=10,ph=W<640;if(ph)el.classList.add('tight')
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
   const views=res.items.map(it=>Object.assign(dView(it),{why:it.why,sv:it.sv,it}));let ix=0,more=false,note='';
   const card=v=>wcCard(v.seq,v.w)||srsFind(v.w,v.r);
-  const draw=()=>{const v=views[ix],c=card(v),k=wcStat(c),r=mnRank(v.seq),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
+  const draw=()=>{const v=views[ix],c=card(v),k=wcStat(c),r=mnRankAll(v.seq),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
     const pr=(x,on)=>`aria-pressed="${on?'true':'false'}"`;
     // After a tap, Also lists only other dictionary entries for the same text, not shorter pieces of it.
     const alt=views.map((x,i)=>i).filter(i=>i!==ix&&(!ctx||views[i].it.len===views[0].it.len));
@@ -5421,7 +5423,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
         ${note?`<div class="dlnote" role="status">${esc(note)}</div>`:''}</div>
       <div class="dlf" lang="en">JMdict, CC BY-SA 4.0</div>`;note='';
     const mb=el.querySelector('.dlmn');if(mb&&!(ctx&&ctx.noMine))mnHint(mb,v.it,v,true,ctx).catch(()=>{})};
-  draw();if(!MN.fq)mnFreq().then(()=>{if(dPop===el)draw()}).catch(()=>{});
+  draw();if(!MN.fq)mnFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});
   (host||document.fullscreenElement||document.body).append(el);dPop=el;
   if(ctx&&ctx.x!=null){const W=innerWidth,H=innerHeight;if(ctx.avoid)dBeside(el,ctx.avoid,ctx.y,W,H);else if(W<640){el.classList.add('sheet')}else{const w=Math.min(420,W-16);el.style.width=w+'px';const r=el.getBoundingClientRect();
     let L=ctx.x+12,Tp=ctx.y+16;if(L+w>W-8)L=Math.max(8,ctx.x-w-12);if(Tp+r.height>H-8)Tp=Math.max(8,ctx.y-r.height-16);el.style.left=L+'px';el.style.top=Tp+'px'}}

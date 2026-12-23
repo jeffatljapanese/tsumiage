@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WF = wordfreq.get_frequency_dict('ja')
 G = {'u': 'わいえおっ', 'k': 'かきけこい', 'g': 'がぎげごい', 's': 'さしせそし', 't': 'たちてとっ', 'n': 'なにねのん', 'b': 'ばびべぼん',
      'm': 'まみめもん', 'r': 'らりれろっ'}
-KEEP = 35000
+KEEP = 80000  # every entry wordfreq has a count for (about 59,000 with wordfreq 3.1)
 # Particles, endings and other grammar written in kana (て, ます, たい) keep their whole count.
 GRAMMAR = {'prt', 'aux', 'aux-v', 'aux-adj', 'cop', 'conj', 'suf', 'n-suf', 'pref', 'ctr', 'cop-da', 'exp'}
 
@@ -81,6 +81,14 @@ def main():
             score.append((-tot, 0 if com else 1, seq))
     score.sort()
     ranked = [s[2] for s in score[:KEEP]]
+    # Entries the last run ranked keep their places (the app's mining rules and the numbers students have seen go by
+    # them); the rest follow in this run's order.
+    try:
+        old = json.load(open(os.path.join(ROOT, 'dict', 'freq.json'), encoding='utf-8')).get('r', [])
+    except Exception:
+        old = []
+    have = set(old)
+    ranked = (old + [s for s in ranked if s not in have])[:KEEP]
     db = sys.argv[1] if len(sys.argv) > 1 else None
     # Without the JMdict database, keep the loanword list from the last run.
     try:
