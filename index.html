@@ -329,7 +329,7 @@ body.haspod{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
 .lres:hover,.lres:focus-visible{background:var(--card2)}.lres .lcv{width:46px}
 .lsrc{font-size:11px;border:1px solid var(--line2);border-radius:5px;padding:0 5px;color:var(--mute);margin-left:6px;font-weight:400}
 .lopt{display:flex;flex-direction:column;gap:8px;margin:12px 0}.lopt button{text-align:left;padding:10px 14px;min-height:52px}.lopt button[aria-pressed=true]{border-color:var(--pur);background:var(--ind)}
-.lopt small{display:block;color:var(--mute);font-weight:400;font-size:13px}.lfmt{display:block;color:var(--mute);opacity:.75;font-size:12px;letter-spacing:.02em}.lopt small.lfmt{font-size:12px;margin-top:2px}.lred{color:var(--red)}
+.lopt small{display:block;color:var(--mute);font-weight:400;font-size:13px}.lopt button.prim small{color:inherit;opacity:.9}.lfmt{display:block;color:var(--mute);opacity:.75;font-size:12px;letter-spacing:.02em}.lopt small.lfmt{font-size:12px;margin-top:2px}.lred{color:var(--red)}
 .lform2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lform2 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .obimp{min-height:36px;color:var(--pur)}
 .obnav{display:flex;gap:10px;margin-top:16px}.obnav button{flex:1;min-height:44px}.obnav .prim{flex:2}
@@ -1580,7 +1580,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 333</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 335</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -3147,7 +3147,7 @@ function mVols(z,names){const dir=n=>n.includes('/')?n.slice(0,n.lastIndexOf('/'
 // A series ZIP's volumes, from its title card: pick one to read.
 function rdVolSheet(e,l){l=l.slice().sort((a,b)=>a.vol-b.vol);const last=l.slice().sort((a,b)=>(b.opened||0)-(a.opened||0))[0];
   lsheet(`<h3>${esc(tagless(e.n.replace(RD_EXT,'')))}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${l.length} volumes</p>
-    <div class="lopt">${l.map(m=>`<button type="button" data-vo="${esc(m.id)}"${m===last&&(m.page||m.sec)?' class="prim"':''}>${esc(tagless(m.title||''))}<small>${m.page||m.sec?`Page ${(m.page||0)+1} of ${m.pages}`:`${m.pages} pages`}${m.mk?' · has text':''}</small></button>`).join('')}</div>${Array.isArray(e.vt)&&e.vt.length>1?'<button type="button" class="textbtn" id="vsCh" style="color:var(--pur)">Change volumes</button>':''}`,
+    <div class="lopt">${l.map(m=>`<button type="button" data-vo="${esc(m.id)}"${m===last&&(m.page||m.sec)?' class="prim"':''}>${esc(tagless(m.title||''))}<small>${m.page||m.sec?`Page ${(m.page||0)+1} of ${m.pages}`:`${m.pages} pages`}</small></button>`).join('')}</div>${Array.isArray(e.vt)&&e.vt.length>1?'<button type="button" class="textbtn" id="vsCh" style="color:var(--pur)">Change volumes</button>':''}`,
     async(ev,close)=>{if(ev.target.id==='vsCh'){close();rdKeepSheet(tagless(e.n.replace(RD_EXT,'')),e.vt,e.keep||l.map(m=>m.vol),async keep=>{if(!keep)return;e.keep=keep;save();
         for(const m of l)if(!keep.includes(m.vol))await mDel(m.id).catch(()=>{});refresh();rdOpen('d:'+e.i,null)});return}
       const b=ev.target.closest('[data-vo]');if(!b)return;close();const m=l.find(x=>x.id===b.dataset.vo);if(m){m.opened=Date.now();await mMetaPut(m).catch(()=>{})}mOpen(b.dataset.vo)})}
