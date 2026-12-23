@@ -1046,6 +1046,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
 .srvmeta{display:flex;align-items:baseline;justify-content:center;gap:12px;font-size:13px;color:var(--mute)}.srvfq{font-variant-numeric:tabular-nums}
 .srvm.list{width:min(560px,100%);text-align:left}.srvsn{margin:0;padding-left:26px}.srvsn li{margin:3px 0;line-height:1.45}.srvsn li::marker{color:var(--mute)}.srvsn i{color:var(--mute);font-size:13px;font-style:normal}
 .srvtg{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--card2);color:var(--mute);vertical-align:2px}
+.srvkjr{display:inline-flex;align-items:center;gap:8px;text-align:left;margin:2px 8px}.srvkjt{display:flex;flex-direction:column;font-size:14px;line-height:1.35}.srvkjt .mute{font-size:12px}
 .srsfit{border-top:1px solid var(--line);margin:12px 0;padding-top:10px}.srsfit p{margin:4px 0 8px}.srsfit .srsrow{margin-top:6px}
 .fcbars{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:10px}.fcbars i{flex:1;min-height:2px;background:var(--pur);opacity:.75;border-radius:2px 2px 0 0}.fcbars i:first-child{opacity:1}
 .fcax{display:flex;justify-content:space-between;margin-top:4px}
@@ -1403,7 +1404,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
       <p class="mute small">A kanji opens its words 3 days after you first study it, as long as it's out of learning by then. If you forget it later, its new words wait until you get it right again. Kanji you already know from your words can be marked known when you bring in cards from Jiten.</p>
       <label class="chkrow"><input type="checkbox" id="srsO-an"><span>Show an anchor word on kanji cards</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-tb"><span>Show a Tatoeba example sentence on word cards (folded away when the card has your own sentence)</span></label>
-      <label class="chkrow"><input type="checkbox" id="srsO-kp"><span>Show kanji buttons on word cards</span></label>
+      <label class="chkrow"><input type="checkbox" id="srsO-kp"><span>Show the kanji in word cards, with meaning, strokes and JLPT level</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-au"><span>Play the word when the answer shows</span></label>
       </details>
       <details id="gWinFold" class="setfold"><summary><span>Grammar practice<small>Sound and animation for right answers</small></span></summary>
@@ -1564,7 +1565,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 315</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 316</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4376,11 +4377,15 @@ function sBack(c){const pr=sPref();
       <div class="srvsrc mute small"><button type="button" class="lnk" data-kj="${esc(c.w)}">Stroke order and more</button> · <button type="button" class="lnk" data-ed>Edit card</button></div>`}
   const ks=[...new Set([...c.w])].filter(ch=>/[\u3400-\u4dbf\u4e00-\u9fff]/.test(ch));
   return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.s?`<div class="srvsa"><button type="button" class="dlsay" data-say="${esc(c.s)}" aria-label="Play the sentence">▶</button><span class="mute small">Sentence</span></div>`:''}${c.n?`<div class="srvnote">${esc(c.n)}</div>`:''}
-    ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${kjChips(ks)}</div>`:''}
+    ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div>`:''}
     ${pr.tb?(c.s?'<details class="srvtbd"><summary>Tatoeba example</summary><div class="srvtb"></div></details>':'<div class="srvtb"></div>'):''}
     <div class="srvsrc mute small">${sMined(c)?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
+// The kanji in a word card, each with its meaning, strokes and JLPT level (KANJIDIC2; levels from Kanjium, unofficial).
+// Plain buttons until the kanji data has loaded; a tap opens the kanji's page either way.
+function sKjRows(ks){if(!KJD)return kjChips(ks);return ks.map(k=>{const x=KJD[k];if(!x)return kjChips([k]);const m=String(x[7]||'').split('; ').slice(0,2).join('; ');
+  return `<span class="srvkjr">${kjChips([k])}<span class="srvkjt"><span>${esc(m)}</span><span class="mute">${[x[0]?x[0]+' strokes':'',x[10]?'JLPT N'+x[10]:''].filter(Boolean).join(' · ')}</span></span></span>`}).join('')}
 function sBackWire(b,c,inReview){b.onclick=e=>{const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
-    if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k')sFill(b,c);const tb=b.querySelector('.srvtb');if(!tb)return;
+    if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k'){sFill(b,c);const kj=b.querySelector('.srvkj');if(kj&&!KJD)kjLoad().then(()=>{if(!kj.isConnected)return;const ks=[...kj.querySelectorAll('[data-kj]')].map(x=>x.dataset.kj);kj.innerHTML='<span class="mute small">Kanji</span> '+sKjRows(ks)}).catch(()=>{})}const tb=b.querySelector('.srvtb');if(!tb)return;
   // A card with your own sentence keeps Tatoeba folded, and looks it up only when you open it.
   const fold=tb.closest('details');if(!fold){tbBox(tb,c);return}fold.ontoggle=()=>{if(fold.open&&!tb.firstChild)tbBox(tb,c)}}
 // A word card's dictionary entry: by its JMdict id, or else by the word and its reading. Kept for the session, not on the card.
