@@ -186,9 +186,9 @@ function signErr(e){if(e&&(e.type==='popup_closed'||e.error==='access_denied'))b
 // Uses Drive permissions on the app's own files, which drive.file allows.
 const TEACHER='jeffatljapanese@gmail.com',DRV='https://www.googleapis.com/drive/v3/files/';
 // Tsumiage's Cloudflare Worker (cloudflare/tsumiage.js): sharing with Jeff and the class leaderboard go through it. Empty hides those parts.
-// #cloud=https://... in the address uses another Worker, for testing.
+// #cloud=https://... in the address uses another Worker, for testing on localhost only: on the live site, a link like that could hand the person's Google sign-in to someone else.
 const CLOUD_URL='https://tsumiage.jeffdsalazar-f71.workers.dev';
-const cloudBase=()=>{const h=(location.hash.match(/cloud=([^&]+)/)||[])[1];return(h?decodeURIComponent(h):CLOUD_URL).replace(/\/+$/,'')};
+const cloudBase=()=>{const h=location.hostname==='localhost'&&(location.hash.match(/cloud=([^&]+)/)||[])[1];return(h?decodeURIComponent(h):CLOUD_URL).replace(/\/+$/,'')};
 async function cloud(path,opt={}){if(!tokenOk())throw{auth:true};
   const r=await fetch(cloudBase()+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'}}));let j={};try{j=await r.json()}catch(e){}
   if(r.status===401)throw{auth:true};if(!r.ok)throw new Error(r.status+' '+(j.err||''));return j}

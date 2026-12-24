@@ -239,7 +239,7 @@ async function shTake(r,mr){const b=new Blob(r.parts,{type:mr.mimeType||(r.parts
 // what was heard are both turned into kana with the dictionary, so 食べる and たべる count as the same. Needs Google sign-in,
 // because the Worker counts checks per student for its daily limit.
 const STT_URL='https://tsumiage-stt.jeffdsalazar-f71.workers.dev';
-const sttBase=()=>{const h=(location.hash.match(/stturl=([^&]+)/)||[])[1];return(h?decodeURIComponent(h):STT_URL).replace(/\/$/,'')};
+const sttBase=()=>{const h=location.hostname==='localhost'&&(location.hash.match(/stturl=([^&]+)/)||[])[1];return(h?decodeURIComponent(h):STT_URL).replace(/\/$/,'')};
 const sttSigned=()=>typeof everSigned==='function'&&everSigned()&&tokenOk();
 const sttOn=()=>!!sttBase()&&sttSigned();
 // Your take as 16 kHz mono WAV, the format speech-to-text reads best, turned up if it came out quiet. 30 seconds at most.
