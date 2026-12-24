@@ -144,7 +144,7 @@ async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.i
     if(e.type==='keydown'&&!typing&&!document.querySelector('.lscrim')&&(tg===document.body||$('rdr').contains(tg))&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const pg=rd.pref.v?sc.clientWidth*.9:sc.clientHeight*.9,f=['ArrowLeft','PageDown',' '].includes(e.key)?1:['ArrowRight','PageUp'].includes(e.key)?-1:0;
       if(f&&!(e.key===' '&&!rd.pref.v)&&tg.tagName!=='BUTTON'){e.preventDefault();rd.pref.v?sc.scrollBy({left:-f*pg}):sc.scrollBy({top:f*pg})}
       if(e.key==='f'||e.key==='F'){e.preventDefault();rFocus()}else if(e.key==='Escape'&&!dPop){if(wrap.classList.contains('focus'))rFocus(false);else rClose()}}
-    if(wrap.classList.contains('focus')&&(e.type==='mousemove'||e.type==='touchstart')&&mEdge(e)){wrap.classList.add('peek');clearTimeout(rd.pk);rd.pk=setTimeout(()=>{if(wrap.isConnected)wrap.classList.remove('peek')},2200)}
+    mPeek(wrap,rd,e);
     rd.last=Date.now();if(rd.idle){rd.idle=false;rStatus()}};
   ['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,rd.act,{passive:ev!=='keydown'}));
   rd.tick=setInterval(()=>{if(!rd)return;const live=document.visibilityState==='visible'&&!rd.held;if(live&&Date.now()-rd.last>RIDLE*1000){if(!rd.idle){rd.idle=true;rd.sec=Math.max(rd.done,rd.sec-RHOLD);rStatus()}return}
