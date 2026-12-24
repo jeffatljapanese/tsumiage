@@ -1616,7 +1616,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 398</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 399</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -3669,7 +3669,13 @@ const fnBases=(x,m)=>[fnBase(tagless(m.title||'')),isVolT(fnName(x.t))?fnBase(x.
 function fnSibs(x,m){const bs=fnBases(x,m),of=f=>{const s=fnSame(fnBase(f[2])),t=meta(f).s?fnSame(fnName(meta(f).s)):'';return bs.findIndex(b=>b===s||b===t)};
   return st.finished.filter(f=>f[1]===x.y&&fnNumOf(f[2])!=null&&fnBase(f[2])!==fnName(f[2])).map(f=>[of(f),f]).filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0]).map(([,f])=>f)}
 // The card this volume has already, from here or added as a title of its own, or null.
-function fnCard(x,m,kind){const r=fnRec(fnAll()[fnKey(x,m,kind)])[1],n=fnNum(m);return r&&st.finished.find(f=>f[1]===x.y&&f[2]===r)||n!=null&&fnSibs(x,m).find(f=>fnNumOf(f[2])===n)||null}
+function fnCard(x,m,kind){const r=fnRec(fnAll()[fnKey(x,m,kind)])[1],n=fnNum(m);return r&&st.finished.find(f=>f[1]===x.y&&f[2]===r)||n!=null&&fnSibs(x,m).find(f=>fnNumOf(f[2])===n)||fnByName(x,m,kind)}
+// A file whose name has no number of its own is matched by its name. Two different files can share a name (they count as two volumes),
+// so a card that's on record for another file stays that file's.
+function fnByName(x,m,kind){const own=tagless(m.title||'').replace(RD_EXT,'').trim(),n=fnNum(m);if(n!=null&&fnNumOf(own)===n)return null;
+  const t=fnTitle(x,m).t,nm=fnSame(own),cs=st.finished.filter(f=>f[1]===x.y&&(f[2]===t||nm&&fnSame(tagless(f[2]))===nm)),key=fnKey(x,m,kind),
+    took=Object.entries(fnAll()).filter(([k])=>k!==key&&!k.endsWith(fnFile(m))).map(([,v])=>fnRec(v)).filter(r=>r[1]&&cs.some(f=>f[2]===r[1]));
+  return cs.length>took.length&&(cs.find(f=>!took.some(r=>r[1]===f[2]&&r[0]===f[0]))||cs[0])||null}
 // The card's name is written like the volumes of this series already on the shelf (ベルセルク 3, so ベルセルク 4), or else as the series and the number.
 // A file whose name has no number of its own keeps its name.
 function fnTitle(x,m){const n=fnNum(m),own=tagless(m.title||'').replace(RD_EXT,'').trim(),nm=fnName(own),sib=fnSibs(x,m)[0],sr=isVolT(fnName(x.t))?fnBase(x.t):fnName(x.t);
