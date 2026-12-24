@@ -1616,7 +1616,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 401</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 402</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -8841,7 +8841,8 @@ function gPlacePut(D,k){const n=D.items.length,it=D.order.slice(0,n).map(j=>D.it
 function gPlace(key){const e=GSET()[key];if(!e||!e.i||e.z)return null;const pts={},at=p=>pts[p]||(pts[p]=GDRILLS[p]?gItems(p):[]);
   let items=e.i.split(' ').map(r=>{const[p,q]=r.split('.').map(Number);return at(p)[q]});if(items.some(x=>!x)||gHash(items)!==e.h)return null;
   const n=+key.slice(1),own=key[0]==='g'?[n]:key[0]==='l'?GDRILLS.map((d,i)=>d.l===n?i:-1).filter(i=>i>=0):[];
-  if(own.length&&items.filter(x=>own.includes(x.pi)).length!==own.reduce((a,p)=>a+at(p).length,0))return null;
+  // A lesson's set has every sentence of the lesson. A point's has 4 of its own, or all of them (the first point, and sets left before this).
+  if(own.length){const has=items.filter(x=>own.includes(x.pi)).length,all=own.reduce((a,p)=>a+at(p).length,0);if(key[0]==='g'?has<Math.min(G_OWN,all):has!==all)return null}
   if(key==='due'){const sr=GL().sr,t=gDay();items=items.filter((x,j)=>{const s=sr[x.pi+'.'+x.qi];return j<e.k||(s&&s.d<=t)})}
   const order=[...items.keys(),...e.x];return e.k<order.length?{items,order,k:e.k,first:e.f,miss:new Set(e.x),mode:e.m,seed:e.s,showCh:!!e.c}:null}
 const gLeft=key=>{const r=gPlace(key);return r?`${r.k+1} of ${r.order.length}`:''};
@@ -8957,14 +8958,16 @@ function gParts(s0,a){const ps=[];s0.split('/').forEach(c=>{const b=c.indexOf('�
   const L=ps[ps.length-1],m=!/」$/.test(L.t)&&L.t.match(/[。？！?!]+$/);if(m){L.t=L.t.slice(0,-m[0].length);if(!L.t)ps.pop()}return ps}
 // A point's sentences. Each carries its point's note, so a mixed set shows the right note after each answer.
 function gItems(i){const P=GDRILLS[i];return P.q.trim().split('\n').map((x,qi)=>{const[s0,a,w,e]=x.split('|');return{s:s0.replace(/\//g,''),a,w:w.split('/').map(y=>y.trim()),e,parts:gParts(s0,a),n:P.n,pi:i,qi}})}
-// A point's set also has 2 sentences from earlier points, so the blank can't be filled just by knowing the set's topic: you
-// have to tell which grammar fits. They come from 2 different points among the 8 closest before it that you've done (any of
-// those 8 before you've done 2), one sentence each, shuffled in. The very first point has nothing before it, so it stays 5.
-// Each sentence keeps its own answer, choices and note; the set's score counts all of them.
-const G_MIXN=2,G_NEAR=8;
-function gEarlier(i){const L=GL(),bef=GDRILLS.map((d,j)=>j).filter(j=>j<i),done=bef.filter(j=>L.g[gPid(j)]),pool=(done.length>=G_MIXN?done:bef).slice(-G_NEAR).sort(()=>Math.random()-.5);
-  return pool.slice(0,G_MIXN).map(j=>{const a=gItems(j);return a[Math.floor(Math.random()*a.length)]})}
-function gStartPoint(i,mode){const own=gItems(i),ex=gEarlier(i);gDrGo(i,GDRILLS[i],own.concat(ex),mode);gD.own=own.length;gD.ex=ex.length;grDraw()}
+// A point's set is 4 of its own sentences and 4 from earlier points, shuffled, so the set's topic doesn't give the answer
+// away: you have to tell which grammar fits. The earlier ones come from the 8 closest points before it that you've done (any of
+// those 8 before you've done 2), a sentence each from 4 of them, or more from each when there are fewer. The very first point
+// has nothing before it, so it keeps all of its own. Each sentence keeps its own answer, choices and note; the set's score
+// counts all of them. Own sentences left out of a set come first in the next one (gRest, until the app closes).
+const G_OWN=4,G_EX=4,G_NEAR=8,gRest={},gMix=a=>a.sort(()=>Math.random()-.5);
+function gEarlier(i){const L=GL(),bef=GDRILLS.map((d,j)=>j).filter(j=>j<i),done=bef.filter(j=>L.g[gPid(j)]),pts=gMix((done.length>1?done:bef).slice(-G_NEAR)).map(j=>gMix(gItems(j))),out=[];
+  while(out.length<G_EX&&pts.some(a=>a.length))pts.forEach(a=>{if(a.length&&out.length<G_EX)out.push(a.pop())});return out}
+function gOwnQ(i,n){const all=gMix(gItems(i)),was=gRest[i]||[];all.sort((a,b)=>was.includes(b.qi)-was.includes(a.qi));gRest[i]=all.slice(n).map(x=>x.qi);return all.slice(0,n)}
+function gStartPoint(i,mode){const ex=gEarlier(i),own=gOwnQ(i,ex.length?G_OWN:99);gDrGo(i,GDRILLS[i],own.concat(ex),mode);gD.own=own.length;gD.ex=ex.length;grDraw()}
 // Mixed sets. les: every sentence from one Genki lesson, shuffled, so the grammar point doesn't give the answer away.
 // rev: extra credit from lesson 2 on, 10 sentences from lessons 1 to l, spread across the lessons. Quartet's extra credit
 // stays inside Quartet (lessons 1 to l there).
