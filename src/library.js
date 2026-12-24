@@ -385,9 +385,60 @@ async function alSearch(q,type){const r=await fetch('https://graphql.anilist.co'
 async function wdSearch(q){const s=await(await fetch('https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=ja&uselang=ja&type=item&limit=7&search='+encodeURIComponent(q))).json();const ids=(s.search||[]).map(x=>x.id);if(!ids.length)return[];
   const e=await(await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=sitelinks|descriptions|labels&sitefilter=enwiki&languages=en|ja&ids='+ids.join('|'))).json();
   const out=[];for(const id of ids){const it=e.entities[id]||{},d=((it.descriptions||{}).en||{}).value||'',lab=((it.labels||{}).ja||{}).value||'';if(!lab)continue;
-    const y=/video game|visual novel/i.test(d)?'Game':/television|tv series|drama/i.test(d)?'Drama':/film|movie/i.test(d)?(/anime/i.test(d)?'Movie':'Movie'):/novel|book/i.test(d)?'Novel':null;if(!y)continue;
+    const y=/video game|visual novel/i.test(d)?'Game':/film|movie/i.test(d)?'Movie':/television|tv series|drama/i.test(d)?'Drama':/novel|book/i.test(d)?'Novel':null;if(!y)continue;
     out.push({id,t:lab,y,sub:d,en:((it.sitelinks||{}).enwiki||{}).title,src:'Wikipedia'})}
   await Promise.all(out.map(async o=>{if(!o.en)return;try{const p=await(await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(o.en))).json();o.c=p.thumbnail&&p.thumbnail.source}catch(e){}}));return out}
+// ---------- near matches ----------
+// Wikidata's lookup only finds the start of an exact name, and it files a film made from a novel under the novel. So the same
+// words also go to Wikipedia's own full-text search: the English one for romaji and English, the Japanese one for Japanese and
+// for romaji turned into kana. What each page is comes from its Japanese categories, and only pages whose name is close to
+// what was typed are kept.
+const NM_JA=/[\u3040-\u30ff\u4e00-\u9fff]/,NM_LV={};['アカサタナハマヤラワガザダバパャ','イキシチニヒミリギジビピィ','ウクスツヌフムユルグズブプュゥ','エケセテネヘメレゲゼデベペェ','オコソトノホモヨロゴゾドボポョォ'].forEach((r,i)=>[...r].forEach(c=>NM_LV[c]='アイウエオ'[i]));
+// A name as a bare key, so spelling differences drop out: punctuation, spaces, small kana marks, long vowels, は and わ, si and shi.
+const nmLat=s=>s.replace(/m(?=[bp])/g,'n').replace(/n'/g,'n').replace(/sy(?=[auo])/g,'sh').replace(/ty(?=[auo])|cch|tch/g,'ch').replace(/[zj]y|zi|di/g,x=>x[1]==='i'?'ji':'j').replace(/si/g,'shi').replace(/ti/g,'chi').replace(/tu/g,'tsu').replace(/dzu|du/g,'zu').replace(/hu/g,'fu').replace(/o[uo]+/g,'o').replace(/uu+/g,'u').replace(/aa+/g,'a').replace(/ii+/g,'i').replace(/ee+/g,'e');
+const nmBase=s=>String(s||'').normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').toLowerCase();
+const nmKey=s=>nmLat(dHira(nmBase(s)).replace(/[1-9](?![0-9])/g,(d,i,t)=>/[0-9]/.test(t[i-1]||'')?d:'一二三四五六七八九'[d-1]).replace(/[^\p{L}\p{N}']/gu,'').replace(/ー/g,'')).replace(/'/g,'').replace(/は/g,'わ').replace(/を/g,'お').replace(/づ/g,'ず').replace(/ぢ/g,'じ').replace(/([おこそとのほもよろごぞどぼぽょ])[うお]/g,'$1').replace(/([うくすつぬふむゆるぐずぶぷゅ])う/g,'$1').replace(/([あかさたなはまやらわがざだばぱゃ])あ/g,'$1').replace(/([いきしちにひみりぎじびぴ])い/g,'$1').replace(/([えけせてねへめれげぜでべぺ])え/g,'$1');
+function nmOff(a,b){if(a===b)return 0;if(Math.abs(a.length-b.length)>1)return 2;let i=0;while(i<a.length&&a[i]===b[i])i++;const x=a.slice(i),y=b.slice(i);return x.slice(1)===y.slice(1)||x.slice(1)===y||x===y.slice(1)?1:2}
+// How close a title is to the search: 3 the same name, 2 the search is part of it, 1 every word of the search is in it somewhere, 0 not close.
+function nmScore(q,names,lead){const k=nmKey(q),ka=!NM_JA.test(q)&&dRomaji(q),kk=ka?nmKey(ka):'',N=names.filter(Boolean),L=(lead||'').split(/[()（）;；:：]/),P=N.concat(L,L.map(x=>x.replace(/^.*[\u3040-\u30ff\u4e00-\u9fff][^,]*,/,''))).map(nmKey).filter(Boolean);if(!k)return 0;
+  if(P.some(p=>p===k||p===kk||k.length>6&&nmOff(p,k)<2))return 3;const all=nmKey(lead||''),has=x=>x&&x.length>2&&(P.some(p=>p.includes(x))||all.includes(x));if(has(k)||has(kk))return 2;
+  const ws=nmBase(q).split(/[^\p{L}\p{N}']+/u).filter(Boolean);if(ws.length<2)return 0;const T=nmBase(N.concat(lead||'').join(' ')).split(/[^\p{L}\p{N}']+/u).map(nmKey).filter(Boolean),tj=T.join('');
+  return ws.every(w=>{w=nmKey(w);return T.includes(w)||w.length>3&&tj.includes(w)||w.length>4&&T.some(t=>nmOff(t,w)<2)})?1:0}
+const nmBare=t=>String(t||'').replace(/\s*[(（][^)）]*(映画|ドラマ|小説|アニメ|漫画|ゲーム|曖昧さ回避|作品|film|series|novel|manga|TV|game|\d{4})[^)）]*[)）]\s*$/i,'').trim();
+// What a Japanese Wikipedia page covers, from its categories. One page often covers a novel and its film.
+function nmKinds(cats){const o={},yr=(k,c)=>{const m=c.match(/^(\d{4})年の/);(o[k]=o[k]||new Set());if(m)o[k].add(m[1])};
+  for(const c of cats){if(/監督|俳優|脚本家|プロデューサー|人物|会社|音楽|映画祭|映画賞|シリーズの|の登場|テレビ小説/.test(c))continue;
+    if(/映画(作品)?$/.test(c))yr('Movie',c);else if(/ドラマ(作品)?$|のテレビドラマ/.test(c))yr('Drama',c);else if(/小説$|小説作品$|ライトノベル$/.test(c))yr('Novel',c);else if(/ゲーム(ソフト|作品)?$|用ソフト$/.test(c))yr('Game',c)}return o}
+const NM_LBL={Movie:'Film',Drama:'Drama',Novel:'Novel',Game:'Game'},NM_EN={movie:'japanese film',show:'japanese drama',book:'japanese novel',game:'japanese game',all:'japanese'},NM_JP={movie:' 映画',show:' ドラマ',book:' 小説',game:' ゲーム',all:''};
+// The same name first, then Japanese works, then the shortest name (a film before its sequels).
+const nmSort=(a,b)=>(b.n>2)-(a.n>2)||b.jp-a.jp||nmKey(a.t).length-nmKey(b.t).length;
+async function nmApi(l,p){const r=await fetch(`https://${l}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&`+new URLSearchParams(p));if(!r.ok)throw new Error('wikipedia '+r.status);return(await r.json()).query||{}}
+const nmFind=(l,q,prop,o)=>nmApi(l,{generator:'search',gsrlimit:8,gsrsearch:q,prop:'extracts|pageprops|'+prop,ppprop:'wikibase_item',exintro:1,explaintext:1,exchars:300,exlimit:20,...o}).then(x=>(x.pages||[]).sort((a,b)=>a.index-b.index));
+const NM_CAT={cllimit:500,clshow:'!hidden'},NM_PIC={piprop:'thumbnail',pithumbsize:400,pilicense:'any'};
+async function nearSearch(q,f){const kind=NM_EN[f]?f:'all',out=new Map(),ja=NM_JA.test(q),same=new Set();
+  // A drama made from a manga can sit inside the manga's page with nothing there to say so. When a page with the same name turns up
+  // but not as the type picked, its Japanese title is looked up on Wikidata, which lists the drama on its own.
+  const end=async()=>{const ok=ATYOK[f]||[];if(!ja&&same.size&&ok.length&&![...out.values()].some(h=>h.n>2&&ok.includes(h.y))){const t=[...same][0];
+      for(const h of await wdSearch(t).catch(()=>[]))if(ok.includes(h.y)&&nmKey(h.t)===nmKey(t))out.set(nmKey(h.t)+h.y,{...h,wid:h.id,n:3,jp:true})}return[...out.values()].sort(nmSort)};
+  const put=(t,id,n,cats,lead,en,c)=>{if(t&&n>2)same.add(t);const K=nmKinds(cats);if(en){const w=(en.match(/\b(?:is|was) (?:an?|the) ([^.]*?)(?:directed|written|based|starring|by|produced|\.|$)/)||[])[1]||'';if(/\bfilm\b/.test(w))K.Movie=K.Movie||new Set();else if(/television (drama|series)|TV (drama|series)|dorama/i.test(w)&&!/anime/i.test(w))K.Drama=K.Drama||new Set();else if(/\bnovel/.test(w)&&!/visual/.test(w))K.Novel=K.Novel||new Set();else if(/video game|visual novel/.test(w))K.Game=K.Game||new Set()}
+    const jp=en?/Japanese/.test(en):/日本|松竹|東宝|東映|大映|日活|角川/.test(cats.join()+lead),ey=en&&(en.match(/\b(?:is|was) an? (\d{4})\b/)||[])[1];
+    for(const y in K){const ys=[...K[y]].sort(),k=(t?nmKey(t):id)+y;if(!ys.length&&ey&&y==='Movie')ys.push(ey);const o=out.get(k);if(o&&o.n>=n){o.c=o.c||c;continue}out.set(k,{wid:id,t,y,n,jp,c:c||(o&&o.c)||'',src:'Wikipedia',sub:[NM_LBL[y],ys.slice(0,3).join(', ')].filter(Boolean).join(' · ')})}};
+  const fromJa=ps=>ps.forEach(p=>{const lead=(p.extract||'').split(/は、|である|。/)[0].slice(0,120),t=nmBare(p.title),n=nmScore(q,[t],lead);if(n)put(t,(p.pageprops||{}).wikibase_item,n,(p.categories||[]).map(c=>c.title.replace(/^[^:]+:/,'')),p.extract||'','',(p.thumbnail||{}).source)});
+  if(ja){fromJa(await nmFind('ja',q+NM_JP[kind],'categories|pageimages',{...NM_CAT,...NM_PIC}));return end()}
+  const z=()=>[],hira=dRomaji(q),kata=hira&&q.trim().split(/\s+/).map(w=>(dRomaji(w)||'').replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)).replace(/([ァ-ヺ])([アイウオエ])/g,(m,a,b)=>NM_LV[a]===b?a+'ー':m)).join(' ');
+  const eq=q.trim().split(/\s+/).map(w=>/^[a-z]{2,}wa$/i.test(w)?`(${w} OR "${w.slice(0,-2)} wa")`:/^[a-z]+$/i.test(w)&&nmLat(w.toLowerCase())!==w.toLowerCase()&&/o[uo]|uu|aa|ii|sy|ty/i.test(w)?`(${w} OR ${nmLat(w.toLowerCase())})`:w).join(' ');
+  const [en,h,k]=await Promise.all([nmFind('en',eq+' '+NM_EN[kind],'langlinks|pageimages',{lllang:'ja',lllimit:20,...NM_PIC}).catch(z),...[hira,kata].map(x=>x?nmFind('ja',x+NM_JP[kind],'categories|pageimages',{...NM_CAT,...NM_PIC}).catch(z):[])]);
+  // English pages: the Japanese title is the linked page's, or the one in the first line. The Japanese page says what else it covers.
+  const E=en.map(p=>{const x=p.extract||'',lead=x.split(/ (?:is|was) (?:an?|the) /)[0].slice(0,250),m=lead.match(/[(;]\s*(?:Japanese:\s*)?([^,;()]*[\u3040-\u30ff\u4e00-\u9fff][^,;()]*)/),ll=((p.langlinks||[])[0]||{}).title||'',lt=ll.includes('#')?'':ll,own=m&&m[1].replace(/（[^）]*）/g,'').trim();return{p,x,own,lt:lt||!ll&&own,t:nmBare(lt)||own,n:nmScore(q,[nmBare(p.title),nmBare(lt),own],lead)}}).filter(e=>e.n&&(e.t&&NM_JA.test(e.t+(e.own||''))||!/Japan/.test(e.x)));
+  const J=E.some(e=>e.lt)?await nmApi('ja',{titles:E.map(e=>e.lt).filter(Boolean).join('|'),prop:'categories',...NM_CAT}).catch(()=>({})):{},go=t=>{for(const m of [...(J.normalized||[]),...(J.redirects||[])])if(m.from===t)t=m.to;return t};
+  E.forEach(e=>{const p=(J.pages||[]).find(x=>x.title===go(e.lt));put(e.t,(e.p.pageprops||{}).wikibase_item,e.n,((p||{}).categories||[]).map(c=>c.title.replace(/^[^:]+:/,'')),'',e.x,(e.p.thumbnail||{}).source)});
+  fromJa(h);fromJa(k);return end()}
+// Adds the near matches to what the other sources found: each goes above the first result that is less close to the search,
+// so a search that already works keeps its first results. Works from other countries go after the Japanese ones that match.
+function nmMerge(q,all,near){const w=new Map(near.map(h=>[h.wid+h.y,h]));all=all.map(h=>{const o=h.id&&w.get(h.id+h.y);return Object.assign(h,{n:Math.max(o?o.n:0,nmScore(q,[h.t,...(h.names||[])])),fo:!!o&&!o.jp},o&&!h.c&&o.c?{c:o.c}:{})});
+  const out=all.filter(h=>!h.fo),fo=all.filter(h=>h.fo);
+  for(const h of near){if(!h.t||all.some(a=>a.y===h.y&&(a.id&&a.id===h.wid||nmKey(a.t)===nmKey(h.t)&&(a.c||!h.c))))continue;if(!h.jp){fo.push(h);continue}const i=out.findIndex(a=>!near.includes(a)&&(a.n<Math.min(h.n,2)||a.n<h.n&&h.n>2));i<0?out.push(h):out.splice(i,0,h)}
+  let k=out.length;while(k&&!out[k-1].n)k--;out.splice(k,0,...fo);return out}
 // Movie and TV posters from the Apple TV / iTunes store in Japan (no key needed). Wikipedia's API leaves out most posters, since they aren't free images.
 async function itSearch(q,ent){const j=await(await fetch('https://itunes.apple.com/search?media='+(ent==='tvSeason'?'tvShow':'movie')+'&entity='+ent+'&limit=8&country=jp&lang=ja_jp&term='+encodeURIComponent(q))).json();
   return(j.results||[]).map(x=>({t:ent==='tvSeason'?x.collectionName:x.trackName,y:ent==='tvSeason'?'Drama':'Movie',c:(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.'),src:'Apple TV',sub:[ent==='tvSeason'?'TV':'Movie',(x.releaseDate||'').slice(0,4)].filter(Boolean).join(' · ')})).filter(x=>x.t&&x.c)}
@@ -414,20 +465,21 @@ function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'
   let hits=[],tm,seq=0;const rs=sh.el.querySelector('#lrs');
   const run=async()=>{const q=sh.el.querySelector('#lq').value.trim(),my=++seq,lf=sh.el.querySelector('#lfiles'),lfin=sh.el.querySelector('#lfin');if(lf)lf.hidden=q.length>=2;if(lfin)lfin.hidden=q.length>=2;if(q.length<2){rs.innerHTML='';hits=[];return}rs.innerHTML='<p class="mute small">Searching…</p>';
     const yt=/(?:youtube\.com\/|youtu\.be\/)/i.test(q);const f=atyPick,on=(...ks)=>f==='all'||ks.includes(f),z=()=>[];
+    const nearP=!yt&&on('book','movie','show','game')?nearSearch(q,f).catch(z):[];
     const parts=yt?[await ytLookup(q).catch(z)]:await Promise.all([
       on('manga','book')?alSearch(q,f==='all'?null:'MANGA').catch(z):on('anime','movie')?alSearch(q,'ANIME').catch(z):[],
       on('manga','book')?gbSearch(q).catch(z):[],on('web')?podSearch(q).catch(z):[],on('book','movie','show','game')?wdSearch(q).catch(z):[],
       on('movie')?itSearch(q,'movie').catch(z):[],on('show')?itSearch(q,'tvSeason').catch(z):[],on('game')?vnSearch(q).catch(z):[]]);
-    if(my!==seq)return;
+    const near=await nearP;if(my!==seq)return;
     // Romaji or English search: if any source found the Japanese title, look that up in Google Books too, so the Japanese edition shows.
     const JPS=/[\u3040-\u30ff\u4e00-\u9fff]/;if(!yt&&!JPS.test(q)&&on('manga','book')){const jt=[...new Set(parts.flat().map(h=>h.t).filter(t=>t&&JPS.test(t)))].slice(0,2);
       if(jt.length){const more=await Promise.all(jt.map(t=>gbSearch(t).catch(z)));if(my!==seq)return;parts.push(...more)}}
     let all=parts.flat();const seen=new Set();all=all.filter(h=>{const k=(h.t||'').replace(/\s+/g,'')+'|'+(h.isbn||h.src);if(seen.has(k))return false;seen.add(k);return true});
     // Japanese titles first, then titles that contain the words searched for, then the rest, keeping each source's own order.
     const qw=q.toLowerCase().split(/\s+/).filter(w=>w.length>2);const sc=h=>(JPS.test(h.t||'')?2:0)+(qw.some(w=>(h.t||'').toLowerCase().includes(w))?1:0);
-    all=all.map((h,i)=>[h,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(x=>x[0]);
+    all=all.map((h,i)=>[h,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(x=>x[0]);if(!yt)all=nmMerge(q,all,near);
     hits=all.filter(h=>f==='all'||(ATYOK[f]||[]).includes(h.y));
-    rs.innerHTML=hits.length?hits.map((h,i)=>`<button class="lres" data-i="${i}">${coverHTML(h.t,h.c)}<span><b>${esc(h.t)}</b><span class="lsrc">${h.src}</span><br><span class="mute small">${esc(h.sub||h.y)}</span></span></button>`).join(''):'<p class="mute small">Nothing found. Try the Japanese title, or add it yourself.</p>'};
+    rs.innerHTML=hits.length?hits.map((h,i)=>`<button class="lres" data-i="${i}">${coverHTML(h.t,h.c)}<span><b>${esc(h.t)}</b><span class="lsrc">${h.src}</span><br><span class="mute small">${esc(h.sub||h.y)}</span></span></button>`).join(''):`<p class="mute small">Nothing found${f==='all'?'':' under '+ATY.find(x=>x[0]===f)[1]}. ${!JPS.test(q)?'Try the Japanese title':f==='all'?'Check the spelling':'Try All'}, or add it yourself.</p>`};
   sh.el.querySelector('#lq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)}};
 function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga=h.y==='Manga'&&!h.one&&!h.manual;
   const sh=lsheet(`<h3>${h.manual?'Add it yourself':esc(h.t)}<button class="x" data-close aria-label="Close">×</button></h3>
