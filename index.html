@@ -1616,7 +1616,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 391</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 392</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2354,6 +2354,26 @@ function nmMerge(q,all,near){const w=new Map(near.map(h=>[h.wid+h.y,h]));all=all
   const out=all.filter(h=>!h.fo),fo=all.filter(h=>h.fo);
   for(const h of near){if(!h.t||all.some(a=>a.y===h.y&&(a.id&&a.id===h.wid||nmKey(a.t)===nmKey(h.t)&&(a.c||!h.c))))continue;if(!h.jp){fo.push(h);continue}const i=out.findIndex(a=>!near.includes(a)&&(a.n<Math.min(h.n,2)||a.n<h.n&&h.n>2));i<0?out.push(h):out.splice(i,0,h)}
   let k=out.length;while(k&&!out[k-1].n)k--;out.splice(k,0,...fo);return out}
+// ---------- IMDb links ----------
+// A pasted IMDb link holds a number for the title. Wikidata lists those numbers next to the Japanese titles, so the number is
+// looked up there. Nothing is sent to IMDb. An episode's link gives its series.
+const IM_RE=/(?:^|[^a-z0-9])(tt|nm|co|ls)(\d{7,10})(?!\d)/i,imIs=q=>/imdb\.com/i.test(q)||/^tt\d{7,10}$/i.test(q);
+const IM_FILM=['Q11424','Q20650540','Q202866','Q506240','Q24862','Q24869','Q93204','Q29168811'],IM_ANI=['Q63952888','Q100269041','Q220898','Q1047299'],IM_EP=['Q21191270','Q1983062','Q102364578'],IM_SEA=['Q3464665','Q100269041'];
+async function imdbFind(q){const m=q.match(IM_RE);if(!m||m[1].toLowerCase()!=='tt')return{msg:m&&/nm/i.test(m[1])?'That IMDb link is for a person. Paste the link to the film or show.':'Paste the link to the film or show\'s own IMDb page.'};
+  const wd=async p=>{const r=await fetch('https://www.wikidata.org/w/api.php?format=json&origin=*&'+new URLSearchParams(p));if(!r.ok)throw new Error('wikidata '+r.status);return r.json()};
+  const s=await wd({action:'query',list:'search',srsearch:'haswbstatement:P345=tt'+m[2],srlimit:3});let id=((s.query&&s.query.search||[])[0]||{}).title;
+  if(!id)return{msg:'Couldn\'t find that IMDb page. Search for the title instead, or add it yourself.'};
+  const val=(it,p)=>((it.claims||{})[p]||[]).filter(c=>c.rank!=='deprecated').map(c=>((c.mainsnak||{}).datavalue||{}).value).filter(Boolean);let it,k;
+  for(let i=0;i<3;i++){it=((await wd({action:'wbgetentities',ids:id,props:'labels|descriptions|sitelinks|claims',languages:'ja|en',sitefilter:'enwiki|jawiki'})).entities||{})[id]||{};k=val(it,'P31').map(v=>v.id);
+    const up=k.some(x=>IM_EP.includes(x)||IM_SEA.includes(x))&&(val(it,'P179')[0]||val(it,'P361')[0]);if(!up||!up.id)break;id=up.id}
+  const lab=(o,l)=>((it[o]||{})[l]||{}).value||'',site=l=>((it.sitelinks||{})[l]||{}).title||'',t=lab('labels','ja')||nmBare(site('jawiki'))||(val(it,'P1476').find(v=>v.language==='ja')||{}).text||lab('labels','en')||nmBare(site('enwiki'));
+  if(!t)return{msg:'Couldn\'t find that IMDb page. Search for the title instead, or add it yourself.'};
+  const d=lab('descriptions','en'),has=a=>k.some(x=>a.includes(x)),y=has(IM_ANI)?'Anime':has(IM_FILM)?'Movie':/video game|visual novel/i.test(d)?'Game':/\banime\b(?!.*\bfilm)/i.test(d)?'Anime':/\bfilm\b/i.test(d)?'Movie':'Drama';
+  // Posters: AniList for anime, Wikipedia for the rest, then Apple. Only a result with the same name is used.
+  const z=()=>[],same=a=>a.find(h=>h.y===y&&nmKey(h.t)===nmKey(t))||{},en=site('enwiki'),[al,wp,ap]=await Promise.all([y==='Anime'||y==='Movie'?alSearch(t,'ANIME').catch(z):[],
+    en?nmApi('en',{titles:en,prop:'pageimages',...NM_PIC}).then(x=>((((x.pages||[])[0]||{}).thumbnail)||{}).source||'').catch(()=>''):'',y==='Movie'?itSearch(t,'movie').catch(z):y==='Drama'?itSearch(t,'tvSeason').catch(z):[]]);
+  const a=same(al),yr=(((val(it,'P577')[0]||val(it,'P580')[0]||{}).time||'').match(/\d{4}/)||[])[0];
+  return{hit:{t,y,c:(y==='Anime'?a.c||wp:wp||a.c)||same(ap).c||'',src:'Wikipedia',eps:a.eps,sub:[{Movie:'Film',Drama:'Drama',Anime:'Anime',Game:'Game'}[y],yr].filter(Boolean).join(' · ')}}}
 // Movie and TV posters from the Apple TV / iTunes store in Japan (no key needed). Wikipedia's API leaves out most posters, since they aren't free images.
 async function itSearch(q,ent){const j=await(await fetch('https://itunes.apple.com/search?media='+(ent==='tvSeason'?'tvShow':'movie')+'&entity='+ent+'&limit=8&country=jp&lang=ja_jp&term='+encodeURIComponent(q))).json();
   return(j.results||[]).map(x=>({t:ent==='tvSeason'?x.collectionName:x.trackName,y:ent==='tvSeason'?'Drama':'Movie',c:(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.'),src:'Apple TV',sub:[ent==='tvSeason'?'TV':'Movie',(x.releaseDate||'').slice(0,4)].filter(Boolean).join(' · ')})).filter(x=>x.t&&x.c)}
@@ -2374,11 +2394,13 @@ let atyPick='all';try{atyPick=localStorage.getItem(STORE+'-aty')||'all'}catch(e)
 // + Add is one sheet: search for a title to track (time logged to something read or watched anywhere), or, under it, read a file
 // in Tsumiage (it gets a card in Now too), and last, add finished titles as a list. Both hide while a search shows results.
 $('libAdd').onclick=()=>libAddSearch({files:true});
-function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'}<button class="x" data-close aria-label="Close">×</button></h3><div class="lchips" id="aty" style="margin:0 0 10px">${ATY.map(([k,l])=>`<button data-ty="${k}" aria-pressed="${k===atyPick}">${l}</button>`).join('')}</div><input id="lq" placeholder="Search manga, books, anime, movies, dorama, games, podcasts" autocomplete="off" aria-label="Search for a title"><p class="mute small" style="margin:6px 0 0">For a YouTube channel, paste a link to one of its videos.</p><div id="lrs" aria-live="polite"></div><button class="textbtn" id="lman" style="margin-top:10px;color:var(--pur)">Can't find it? Add it yourself</button>${o.files?rdFileRow()+'<button type="button" class="textbtn" id="lfin" style="margin-top:14px;color:var(--pur)">Add finished titles as a list</button>':''}`,
+function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'}<button class="x" data-close aria-label="Close">×</button></h3><div class="lchips" id="aty" style="margin:0 0 10px">${ATY.map(([k,l])=>`<button data-ty="${k}" aria-pressed="${k===atyPick}">${l}</button>`).join('')}</div><input id="lq" placeholder="Search manga, books, anime, movies, dorama, games, podcasts" autocomplete="off" aria-label="Search for a title"><p class="mute small" style="margin:6px 0 0">For a YouTube channel, paste a link to one of its videos. For a film or show, an IMDb link works too.</p><div id="lrs" aria-live="polite"></div><button class="textbtn" id="lman" style="margin-top:10px;color:var(--pur)">Can't find it? Add it yourself</button>${o.files?rdFileRow()+'<button type="button" class="textbtn" id="lfin" style="margin-top:14px;color:var(--pur)">Add finished titles as a list</button>':''}`,
   (e,close)=>{if(o.files&&rdFileGo(e.target.closest('button'),close))return;if(e.target.id==='lfin'){close();return flOpen()}const tb=e.target.closest('[data-ty]');if(tb){atyPick=tb.dataset.ty;try{localStorage.setItem(STORE+'-aty',atyPick)}catch(e){}sh.el.querySelectorAll('[data-ty]').forEach(b=>b.setAttribute('aria-pressed',b===tb));sh.el.querySelector('#lq').focus();return run()}
-    if(e.target.id==='lman'){close();return addPick({t:sh.el.querySelector('#lq').value.trim(),y:ATYDEF[atyPick]||'Manga',src:'',manual:true})}const b=e.target.closest('.lres');if(b){close();addPick(hits[+b.dataset.i])}});
+    if(e.target.id==='lman'){close();const v=sh.el.querySelector('#lq').value.trim();return addPick({t:imIs(v)?'':v,y:ATYDEF[atyPick]||'Manga',src:'',manual:true})}const b=e.target.closest('.lres');if(b){close();addPick(hits[+b.dataset.i])}});
   let hits=[],tm,seq=0;const rs=sh.el.querySelector('#lrs');
+  const show=none=>{rs.innerHTML=hits.length?hits.map((h,i)=>`<button class="lres" data-i="${i}">${coverHTML(h.t,h.c)}<span><b>${esc(h.t)}</b><span class="lsrc">${h.src}</span><br><span class="mute small">${esc(h.sub||h.y)}</span></span></button>`).join(''):none};
   const run=async()=>{const q=sh.el.querySelector('#lq').value.trim(),my=++seq,lf=sh.el.querySelector('#lfiles'),lfin=sh.el.querySelector('#lfin');if(lf)lf.hidden=q.length>=2;if(lfin)lfin.hidden=q.length>=2;if(q.length<2){rs.innerHTML='';hits=[];return}rs.innerHTML='<p class="mute small">Searching…</p>';
+    const im=imIs(q);if(im){let r;try{r=await imdbFind(q)}catch(e){r={msg:'Couldn\'t look up that link. Check your connection and try again.'}}if(my!==seq)return;hits=r.hit?[r.hit]:[];return show(`<p class="mute small">${esc(r.msg||'')}</p>`)}
     const yt=/(?:youtube\.com\/|youtu\.be\/)/i.test(q);const f=atyPick,on=(...ks)=>f==='all'||ks.includes(f),z=()=>[];
     const nearP=!yt&&on('book','movie','show','game')?nearSearch(q,f).catch(z):[];
     const parts=yt?[await ytLookup(q).catch(z)]:await Promise.all([
@@ -2394,7 +2416,7 @@ function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'
     const qw=q.toLowerCase().split(/\s+/).filter(w=>w.length>2);const sc=h=>(JPS.test(h.t||'')?2:0)+(qw.some(w=>(h.t||'').toLowerCase().includes(w))?1:0);
     all=all.map((h,i)=>[h,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(x=>x[0]);if(!yt)all=nmMerge(q,all,near);
     hits=all.filter(h=>f==='all'||(ATYOK[f]||[]).includes(h.y));
-    rs.innerHTML=hits.length?hits.map((h,i)=>`<button class="lres" data-i="${i}">${coverHTML(h.t,h.c)}<span><b>${esc(h.t)}</b><span class="lsrc">${h.src}</span><br><span class="mute small">${esc(h.sub||h.y)}</span></span></button>`).join(''):`<p class="mute small">Nothing found${f==='all'?'':' under '+ATY.find(x=>x[0]===f)[1]}. ${!JPS.test(q)?'Try the Japanese title':f==='all'?'Check the spelling':'Try All'}, or add it yourself.</p>`};
+    show(`<p class="mute small">Nothing found${f==='all'?'':' under '+ATY.find(x=>x[0]===f)[1]}. ${!JPS.test(q)?'Try the Japanese title':f==='all'?'Check the spelling':'Try All'}, or add it yourself.</p>`)};
   sh.el.querySelector('#lq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)}};
 function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga=h.y==='Manga'&&!h.one&&!h.manual;
   const sh=lsheet(`<h3>${h.manual?'Add it yourself':esc(h.t)}<button class="x" data-close aria-label="Close">×</button></h3>
