@@ -206,11 +206,15 @@ function mFxOpen(el,ctx,back){const c=ctx.fix,fx=c.fx,[a,b,at]=mFxSpan(fx.ln,c.i
   const q=el.querySelector('input'),V=window.visualViewport,A=ctx.avoid,v=$('mView');
   // On a phone the keyboard takes the lower half of the screen. The box goes under the bubble in what's left, and a bubble low on the page is
   // lifted out from behind the keyboard while you type, so you can read it.
-  const place=()=>{if(!el.isConnected)return;el.style.maxHeight='none';if(innerWidth>=640&&(!V||V.height>innerHeight-120)){v.style.transform='';return}
-    const m=10,H=V?V.height:innerHeight,o=V?V.offsetTop:0,R=el.getBoundingClientRect(),h=R.height,side=R.left>=A.right||R.right<=A.left,low=side?A.bottom:A.bottom+m+h,up=Math.max(0,Math.min(low+m-o-H,A.top-o-m));
+  const place=()=>{if(!el.isConnected)return;const Z=dSee();if(!Z&&el._see)dPlace(el,ctx);el.style.maxHeight='none';if(!Z&&innerWidth>=640&&(!V||V.height>innerHeight-120)){v.style.transform='';return}
+    if(Z)return placeZ(Z);const m=10,H=V?V.height:innerHeight,o=V?V.offsetTop:0,R=el.getBoundingClientRect(),h=R.height,side=R.left>=A.right||R.right<=A.left,low=side?A.bottom:A.bottom+m+h,up=Math.max(0,Math.min(low+m-o-H,A.top-o-m));
     v.style.transform=up?`translateY(${-Math.round(up)}px)`:'';let y=side?A.top-up:A.bottom-up+m;if(!side&&y+h>o+H-m&&A.top-up-m-h>=o)y=A.top-up-m-h;y=Math.min(Math.max(o+m,y),o+H-h-m);Object.assign(el.style,{top:Math.round(y)+'px',bottom:'auto'})};
+  // The same with the page zoomed in by the browser: laid out for the part you see, above the keyboard.
+  const placeZ=Z=>{const m=10,S=el.style,B=dSeeAt(Z,A);S.transform='';S.transformOrigin='0 0';const h=el.getBoundingClientRect().height,w=parseFloat(S.width)||300,low=B.bottom+m+h,up=Math.max(0,Math.min(low+m-Z.H,B.top-m));
+    v.style.transform=up?`translateY(${-Math.round(up/Z.s)}px)`:'';let y=B.bottom-up+m;if(y+h>Z.H-m&&B.top-up-m-h>=0)y=B.top-up-m-h;y=Math.min(Math.max(m,y),Z.H-h-m);
+    el._see=Z.s;Object.assign(S,{left:Z.x+Math.min(Math.max(m,B.left+B.width/2-w/2),Math.max(m,Z.W-w-m))/Z.s+'px',top:Z.y+y/Z.s+'px',bottom:'auto',right:'auto',transform:`scale(${1/Z.s})`})};
   const end=()=>{el._fix=el._off=null;v.style.transform='';if(V)V.removeEventListener('resize',place),V.removeEventListener('scroll',place)};el._off=end;
-  el._fix=()=>{end();back();dBeside(el,A,ctx.y,innerWidth,innerHeight)};
+  el._fix=()=>{end();back();dPlace(el,ctx)};
   const done=async x=>{const n=await mFxSave(fx,a,b,x),e=n===null?null:mFxEl(fx);if(n===null)return el._fix&&el._fix();end();dClose();dLast=null;if(!e)return;const{t,map}=mnText(e);if(map[n])await dGo(dCut({full:t,all:map,blk:e},n),ctx.x,ctx.y,true)};
   q.onkeydown=e=>{if(mg)mg.last=Date.now();if(e.key!=='Escape')e.stopPropagation()};
   el.querySelector('form').onsubmit=e=>{e.preventDefault();done(q.value)};
@@ -228,7 +232,7 @@ document.addEventListener('mousedown',e=>{const u=e.detail===3&&e.button===0&&e.
   if(!(s+'')||e.target.closest('.dlk')||!s.anchorNode||!$('mView').contains(s.anchorNode))return;s.removeAllRanges();mg.selOff=!!e.target.closest('#mView')},true);
 function mFxNone(full,ctx){const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');
   const draw=()=>{el.innerHTML=`<button type="button" class="dlkx" aria-label="Close">×</button><div class="dlst" lang="en">No match for <b lang="ja">${esc(full.substr(ctx.fix.i,ctx.fix.len))}</b></div>${trOutH(el)}<div class="dlf" lang="en"><button type="button" class="lnk" data-fx="go">Fix text</button>${trLink(el,ctx)}</div>`};
-  draw();fsTop().append(el);dPop=el;dBeside(el,ctx.avoid,ctx.y,innerWidth,innerHeight);
+  draw();fsTop().append(el);dPop=el;el._ctx=ctx;dPlace(el,ctx);
   el.onclick=e=>{e.stopPropagation();if(e.target.closest('.dlkx'))dClose();else if(e.target.closest('[data-fx=go]'))mFxOpen(el,ctx,draw);else if(!el._fix&&e.target.closest('[data-tr]'))trTap(el,ctx,draw)}}
 // Corrections sync on the sheet's Fixes tab, one row each. Rows changed on another device since are taken in; newer ones here are written.
 const MFXH=['ID','Title','Page','Read as','Corrected to','Changed','Volume','Place'],mFxRow=f=>[f.id,f.ti||'',f.i+1,f.o,f.n,f.u,f.k,f.x+','+f.y];

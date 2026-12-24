@@ -70,6 +70,29 @@ function dBeside(el,A,y,W,H){const m=10,ph=W<640;if(ph)el.classList.add('tight')
   if(show<Math.min(h,120)){el.style.left=cx+'px';el.style.maxHeight=Math.round(H/2-2*m)+'px';if(y>H/2)el.style.top=m+'px';else el.style.bottom=m+'px';return}
   if(at==='r'||at==='l'){const t=Math.round(Math.min(Math.max(m,A.top),H-h-m));el.style.left=Math.round(at==='r'?A.right+m:A.left-m-w)+'px';el.style.top=t+'px';el.style.maxHeight=`min(${cap},${H-t-m}px)`}
   else{el.style.left=cx+'px';el.style.maxHeight=`min(${cap},${Math.round(R[at])}px)`;if(at==='b')el.style.top=Math.round(A.bottom+m)+'px';else el.style.bottom=Math.round(H-A.top+m)+'px'}}
+// While the browser's own zoom is on (a pinch outside full screen), a popup or sheet would grow with the page and run off the screen. So it is
+// laid out for the part of the page you see, as if that were the whole screen, and drawn smaller by the same amount: on screen it has its usual
+// size and all of it shows. dSee gives that part (null at normal size), and dSeeAt turns a box on the page into its place on the screen.
+function dSee(){const V=window.visualViewport;return V&&V.scale>1.01?{s:V.scale,x:V.offsetLeft,y:V.offsetTop,W:V.width*V.scale,H:V.height*V.scale}:null}
+const dSeeAt=(Z,b)=>({left:(b.left-Z.x)*Z.s,right:(b.right-Z.x)*Z.s,top:(b.top-Z.y)*Z.s,bottom:(b.bottom-Z.y)*Z.s,width:b.width*Z.s,x:b.x==null?null:(b.x-Z.x)*Z.s});
+// Puts the popup in its place: beside the bubble or subtitle line, at the bottom of a phone's screen, or by the pointer.
+function dPlace(el,ctx){if(!ctx||ctx.x==null)return;const Z=dSee(),S=el.style,W=Z?Z.W:innerWidth,H=Z?Z.H:innerHeight,x=Z?(ctx.x-Z.x)*Z.s:ctx.x,y=Z?(ctx.y-Z.y)*Z.s:ctx.y;
+  if(el._see)Object.assign(S,{transform:'',transformOrigin:'',left:'',right:'',top:'',bottom:'',width:''});el._up=false;
+  if(ctx.avoid)dBeside(el,Z?dSeeAt(Z,ctx.avoid):ctx.avoid,y,W,H);else if(W<640){el.classList.add('sheet');if(Z)Object.assign(S,{left:'0px',right:'auto',bottom:'0px',width:W+'px'})}else{const w=Math.min(420,W-16);S.maxHeight='';S.width=w+'px';const r=el.getBoundingClientRect();
+    let L=x+12,Tp=y+16;if(L+w>W-8)L=Math.max(8,x-w-12);if(Tp+r.height>H-8){el._up=true;Tp=Math.max(8,y-r.height-16)}S.left=L+'px';S.top=Tp+'px'}
+  el._see=Z?Z.s:0;if(!Z)return;const up=!parseFloat(S.top)&&S.bottom;let t=up?H-parseFloat(S.bottom):parseFloat(S.top);
+  // The page may have been moved since, with the bubble now out of sight.
+  if(ctx.avoid){const h=el.getBoundingClientRect().height,k=up?h:0;t=Math.max(8,Math.min(t-k,H-h-8))+k}
+  Object.assign(S,{left:Z.x+parseFloat(S.left)/Z.s+'px',top:Z.y+t/Z.s+'px',bottom:'auto',right:'auto',transformOrigin:'0 0',transform:`scale(${1/Z.s})`+(up?' translateY(-100%)':'')})}
+// A sheet over a reader or player (a kanji's page, Edit card): the same, with the shade reaching past the edges.
+function dSeeSheet(s){const Z=(mg||rd||yt||sc)&&dSee(),b=s.firstElementChild,S=s.style;if(!Z&&!s._see)return;s._see=Z?Z.s:0;if(b)b.style.maxHeight=Z?Math.round(Z.H*.92)+'px':'';
+  Object.assign(S,Z?{left:Z.x+'px',top:Z.y+'px',right:'auto',bottom:'auto',width:Z.W+'px',height:Z.H+'px',transformOrigin:'0 0',transform:`scale(${1/Z.s})`,boxShadow:'0 0 0 300vmax rgba(0,0,0,.6)'}:{left:'',top:'',right:'',bottom:'',width:'',height:'',transformOrigin:'',transform:'',boxShadow:''})}
+// Placed again once a pinch or a move of the zoomed page has settled. Two fingers on the popup or sheet itself mean you want that bigger, so
+// it's left alone until you zoom back out.
+(()=>{const V=window.visualViewport;if(!V||!V.addEventListener)return;let t=0;const keep=n=>{if(!n._big)return false;if(V.scale>(n._see||1)+.01)return true;n._big=false;return false};
+  const fit=()=>{const el=dPop;if(el&&!keep(el)&&!el._fix&&el._ctx&&(dSee()||el._see))dPlace(el,el._ctx);document.querySelectorAll('.lscrim:not([hidden])').forEach(s=>{if(!keep(s))dSeeSheet(s)})};
+  const go=()=>{clearTimeout(t);t=setTimeout(fit,120)};V.addEventListener('resize',go);V.addEventListener('scroll',go);
+  document.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;const n=[...e.touches].map(t=>t.target.closest&&t.target.closest('.dlk,.lscrim'));if(n[0]&&n[0]===n[1])n[0]._big=true},{passive:true})})();
 // What the popup shows for a word from Composed of. It lists three meanings, so the one the word has in this compound is among them.
 function dPartV(p){const v=dView({e:p.e,form:p.form}),x=p.sn?p.e[3][p.sn]:null;if(x&&v.senses.indexOf(x)>2)v.senses=[...v.senses.slice(0,2),x,...v.senses.slice(2).filter(s=>s!==x)];return v}
 // Add parts: the words in Composed of that have no card yet, in their plain form (負う for 負える). Words with any card (in reviews, acquired,
@@ -110,8 +133,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
   // For sheets opened from here (dPark) and the back button: draw again, how many ‹ steps there are, and take one.
   const up=()=>{const b=back.pop();undo=null;views=b.views;ix=b.ix;more=false;draw();el.scrollTop=0;dRoom(el,ctx)};
   el._draw=()=>{draw();dRoom(el,ctx)};el._deep=()=>back.length;el._back=()=>back.length?(up(),true):false;
-  if(ctx&&ctx.x!=null){const W=innerWidth,H=innerHeight;if(ctx.avoid)dBeside(el,ctx.avoid,ctx.y,W,H);else if(W<640){el.classList.add('sheet')}else{const w=Math.min(420,W-16);el.style.width=w+'px';const r=el.getBoundingClientRect();
-    let L=ctx.x+12,Tp=ctx.y+16;if(L+w>W-8)L=Math.max(8,ctx.x-w-12);if(Tp+r.height>H-8){el._up=true;Tp=Math.max(8,ctx.y-r.height-16)}el.style.left=L+'px';el.style.top=Tp+'px'}}
+  el._ctx=ctx;dPlace(el,ctx);
   el.onclick=async e=>{e.stopPropagation();if(e.target.closest('.dlkx'))return dClose();const s=e.target.closest('[data-say]');if(s)return dSay(s.dataset.say);
     const sw=e.target.closest('[data-shw]');if(sw){const v=views[ix];return shWBtnSet(sw,shToggleW({w:v.w,r:v.r,m:dMeaning(v),seq:v.seq}))}
     if(e.target.closest('[data-fx=go]'))return mFxOpen(el,ctx,draw);if(el._fix)return;if(e.target.closest('[data-tr]'))return trTap(el,ctx,draw);

@@ -197,7 +197,7 @@ const trOutH=el=>el._tr?`<div class="dltr" lang="en" role="status">${trHtml(el._
 async function trTap(el,ctx,draw){const put=r=>{if(!el.isConnected||el._fix&&!r.en)return;el._tr=r;if(el._fix)return;draw();dRoom(el,ctx);const o=el.querySelector('.dltr');if(o&&o.scrollIntoView)o.scrollIntoView({block:'nearest'})};
   const m=trMem.get(ctx.tr);if(!m)put({msg:'Translating…',on:!trStop()});const r=await trAsk(ctx.tr);put(Object.assign(r,{on:!!r.en}))}
 // Keeps a popup that got taller on the screen and off what was tapped: beside its bubble, or growing away from the pointer.
-function dRoom(el,ctx){if(!ctx||ctx.x==null)return;const W=innerWidth,H=innerHeight;if(ctx.avoid)return dBeside(el,ctx.avoid,ctx.y,W,H);if(el.classList.contains('sheet'))return;
+function dRoom(el,ctx){if(!ctx||ctx.x==null)return;const H=innerHeight;if(ctx.avoid||dSee()||el._see)return dPlace(el,ctx);if(el.classList.contains('sheet'))return;
   if(el._up){el.style.top='auto';el.style.bottom=Math.round(H-ctx.y+16)+'px';el.style.maxHeight=`min(70vh,520px,${Math.max(120,Math.round(ctx.y-24))}px)`}
   else el.style.maxHeight=`min(70vh,520px,${Math.max(120,Math.round(H-8-(parseFloat(el.style.top)||0)))}px)`}
 let dPop=null,dLast=null;
@@ -260,7 +260,7 @@ function dSrc(){try{if(rd)return rd.meta.title||rd.meta.name;if(mg)return mg.met
 // The popup itself, dShow, is in words.js.
 // The subtitle line's box, for a popup that stays clear of all its lines: above it, or below or beside it when there's more room (dBeside).
 // On a phone with the video at the top, the popup already opens at the bottom of the screen, away from the line.
-function dSubBox(el,x){const b=el.getBoundingClientRect();return innerWidth<640&&b.bottom<innerHeight*.4?null:{left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,x}}
+function dSubBox(el,x){const b=el.getBoundingClientRect(),Z=dSee();return (Z?Z.W:innerWidth)<640&&(Z?dSeeAt(Z,b).bottom<Z.H*.4:b.bottom<innerHeight*.4)?null:{left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,x}}
 function dOn(){try{return localStorage.getItem(STORE+'-look')!=='0'}catch(e){return true}}
 function dAt(x,y,ev){return dGo(dPoint(x,y),x,y,ev&&ev.type==='click')}
 async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const w=await dWord(p);if(w&&w.i!==p.i)p=dCut(p,w.i);const key0=p.map[0];if(dLast&&dLast.n===key0[0]&&dLast.o===key0[1]&&dPop)return true;
