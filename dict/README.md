@@ -23,7 +23,7 @@ jiten.json holds the number shown on the dictionary card: each JMdict entry's ra
 (https://jiten.moe/frequency-dictionaries, by Jiten, data under CC BY-SA 4.0), up to rank 100,000. It is built with
 tools/jiten_freq.py from Jiten's Yomitan download, and is shared under CC BY-SA 4.0. The mining rules don't use it.
 
-kwords.json lists, for each kanji, up to 20 of the most frequent words that use it (word and reading), for the kanji page and
+kwords.json lists, for each kanji, up to 20 of the most frequent words that use it (word, reading and a short meaning from JMdict), for the kanji page and
 kanji cards. It is built with tools/kanjiwords.py from the JMdict files in b/ and the order in freq.json, and is shared under
 CC BY-SA 4.0.
 

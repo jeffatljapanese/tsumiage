@@ -676,9 +676,9 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .srsl{display:block;font-size:14px;color:var(--mute);margin:10px 0}.srsl input,.srsl textarea{margin-top:4px;color:var(--ink)}
 .srsl textarea,#p-words textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--line2);border-radius:8px;background:#0a0a0a;padding:8px 12px;resize:vertical}
 .srvtag.k{color:var(--amb);border-color:var(--amb)}html:is([data-theme=day],[data-theme=paper]) .srvtag.k{color:#9a4a08;border-color:#9a4a08}.srvtags{display:flex;justify-content:center;gap:8px}.srvtags:empty{display:none}.srvw.kj{font-size:clamp(64px,16vw,112px);line-height:1.1}.kjrd{font-size:16px;color:var(--mute)}.kjrl{color:var(--ink);line-height:1.7;text-align:center}.kjrt{font-size:14px;color:var(--mute);margin-right:4px}.kjr1{white-space:nowrap;margin:0 3px}
-.srvcw{margin-top:10px}.srvcw:empty{display:none}.kjcws{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}
-.kjcw{display:inline-flex;align-items:baseline;gap:6px;min-height:36px;font-size:16px}.kjcw .kjwd{min-height:36px}.kjcr{font-size:13px;color:var(--mute)}
-.kjst{font-style:normal;font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--mute)}.kjst.k{border-color:var(--gG);color:var(--gG)}
+.srvcw{margin-top:10px}.srvcw:empty{display:none}.kjcws{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);column-gap:12px;margin-top:4px;text-align:left;width:min(480px,100%)}.srvcw .kjcws{margin:4px auto 0;grid-template-columns:max-content max-content minmax(0,auto);width:fit-content;max-width:min(480px,100%)}
+.kjcw{display:contents;font-size:16px}.kjcw>*{line-height:36px}.kjcm{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kjcww{white-space:nowrap}.kjcmw{display:flex;gap:8px;min-width:0}.kjcmw .kjst{flex:none}.kjcw .kjwd{min-height:36px}.kjcr{font-size:13px;color:var(--mute)}
+.kjst{align-self:center;line-height:1.5!important;font-style:normal;font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--mute)}.kjst.k{border-color:var(--gG);color:var(--gG)}
 .kjmore{margin-top:4px}.kjmore summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;display:flex;align-items:center}
 .srvan{font-size:16px;margin-top:6px}.srvan .srvanadd{font-size:15px;min-height:36px;margin-left:4px}.srvan .srvanin{margin-left:4px}.srvan b{font-size:20px;margin-right:6px}.srvkj{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
 .kjc{min-height:40px;min-width:40px;padding:0 10px;font-size:20px;border-radius:10px;background:var(--card2)}
@@ -1596,7 +1596,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 357</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 358</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4231,17 +4231,19 @@ function kjLoad(){if(KJD)return Promise.resolve(KJD);return kjP||(kjP=(async()=>
   if(!d){const r=await fetch('dict/kanji.json');if(!r.ok)throw new Error('kanji '+r.status);d=(await r.json()).k;dIdb('readwrite',o=>o.put({v:KJV,d},'kanji')).catch(()=>{})}
   KJD=d;return d})().catch(e=>{kjP=null;throw e}))}
 // The most frequent words that use each kanji, up to 20, from dict/kwords.json (tools/kanjiwords.py: JMdict words in wordfreq order).
-let KJW=null,kjwP=null;const KJWV='w1';
-function kjwLoad(){if(KJW)return Promise.resolve(KJW);return kjwP||(kjwP=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('kwords'));if(v&&v.v===KJWV)d=v.d}catch(e){}
-  if(!d){const r=await fetch('dict/kwords.json');if(!r.ok)throw new Error('kwords '+r.status);d=(await r.json()).k;dIdb('readwrite',o=>o.put({v:KJWV,d},'kwords')).catch(()=>{})}
-  KJW=d;return d})().catch(e=>{kjwP=null;throw e}))}
-const kjCommon=k=>(KJW&&KJW[k]?KJW[k].split(';'):[]).map(x=>{const i=x.indexOf(',');return{w:x.slice(0,i),r:x.slice(i+1)}});
+// Each word's short meaning comes with it ("m"), so the list never waits for a lookup and shows offline. If the new file can't be
+// fetched (offline after an update), the older copy on the device still shows the words, without meanings.
+let KJW=null,KJM={},kjwP=null;const KJWV='w2';
+function kjwLoad(){if(KJW)return Promise.resolve(KJW);return kjwP||(kjwP=(async()=>{let v=null;try{v=await dIdb('readonly',o=>o.get('kwords'))}catch(e){}
+  if(!v||v.v!==KJWV)try{const r=await fetch('dict/kwords.json?'+KJWV);if(!r.ok)throw new Error('kwords '+r.status);const j=await r.json();v={v:KJWV,d:j.k,m:j.m||{}};dIdb('readwrite',o=>o.put(v,'kwords')).catch(()=>{})}catch(e){if(!v||!v.d)throw e}
+  KJW=v.d;KJM=v.m||{};return KJW})().catch(e=>{kjwP=null;throw e}))}
+const kjCommon=k=>(KJW&&KJW[k]?KJW[k].split(';'):[]).filter(Boolean).map(x=>{const i=x.indexOf(',');return{w:x.slice(0,i),r:x.slice(i+1),m:KJM[x]||''}});
 // Your cards with this kanji: 'k' known, 'l' learning (blacklisted words left out).
 function kjMine(k){const m=new Map();for(const c of sLive())if(c.t!=='k'&&c.sus!==3&&c.w.includes(k)&&!m.has(c.w))m.set(c.w,kjKnown(c)?'k':'l');return m}
-// One common word: the word, its reading, and known or learning if it's in your cards. The kanji page opens it in the dictionary;
+// One common word on its own line: the word, its reading, a short meaning (cut with … when it doesn't fit) and known or learning if it's in your cards. The kanji page opens it in the dictionary;
 // the card back makes it tappable like any Japanese text.
 function kjCwItem(x,mine,page){const s=mine.get(x.w),w=page?`<button type="button" class="lnk kjwd" data-dw="${esc(x.w)}" lang="ja">${esc(x.w)}</button>`:`<span class="tslook" lang="ja">${esc(x.w)}</span>`;
-  return `<span class="kjcw">${w}${x.r&&x.r!==x.w?`<span class="kjcr" lang="ja">${esc(x.r)}</span>`:''}${s?`<i class="kjst ${s}">${s==='k'?'known':'learning'}</i>`:''}</span>`}
+  return `<span class="kjcw"><span class="kjcww">${w}</span><span class="kjcr" lang="ja">${x.r&&x.r!==x.w?esc(x.r):''}</span><span class="kjcmw"><span class="kjcm"${x.m?` title="${esc(x.m)}"`:''}>${esc(x.m)}</span>${s?`<i class="kjst ${s}">${s==='k'?'known':'learning'}</i>`:''}</span></span>`}
 // Card back: the first few common words (the anchor word left out, it shows above). Fills in once the list has loaded.
 function kjCwBack(k,skip){const box=`<div class="srvcw" data-cw="${esc(k)}" data-skip="${esc(skip||'')}"></div>`;
   kjwLoad().then(()=>document.querySelectorAll('.srvcw[data-cw]').forEach(el=>{if(el.dataset.done)return;el.dataset.done=1;

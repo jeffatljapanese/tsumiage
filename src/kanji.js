@@ -8,17 +8,19 @@ function kjLoad(){if(KJD)return Promise.resolve(KJD);return kjP||(kjP=(async()=>
   if(!d){const r=await fetch('dict/kanji.json');if(!r.ok)throw new Error('kanji '+r.status);d=(await r.json()).k;dIdb('readwrite',o=>o.put({v:KJV,d},'kanji')).catch(()=>{})}
   KJD=d;return d})().catch(e=>{kjP=null;throw e}))}
 // The most frequent words that use each kanji, up to 20, from dict/kwords.json (tools/kanjiwords.py: JMdict words in wordfreq order).
-let KJW=null,kjwP=null;const KJWV='w1';
-function kjwLoad(){if(KJW)return Promise.resolve(KJW);return kjwP||(kjwP=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('kwords'));if(v&&v.v===KJWV)d=v.d}catch(e){}
-  if(!d){const r=await fetch('dict/kwords.json');if(!r.ok)throw new Error('kwords '+r.status);d=(await r.json()).k;dIdb('readwrite',o=>o.put({v:KJWV,d},'kwords')).catch(()=>{})}
-  KJW=d;return d})().catch(e=>{kjwP=null;throw e}))}
-const kjCommon=k=>(KJW&&KJW[k]?KJW[k].split(';'):[]).map(x=>{const i=x.indexOf(',');return{w:x.slice(0,i),r:x.slice(i+1)}});
+// Each word's short meaning comes with it ("m"), so the list never waits for a lookup and shows offline. If the new file can't be
+// fetched (offline after an update), the older copy on the device still shows the words, without meanings.
+let KJW=null,KJM={},kjwP=null;const KJWV='w2';
+function kjwLoad(){if(KJW)return Promise.resolve(KJW);return kjwP||(kjwP=(async()=>{let v=null;try{v=await dIdb('readonly',o=>o.get('kwords'))}catch(e){}
+  if(!v||v.v!==KJWV)try{const r=await fetch('dict/kwords.json?'+KJWV);if(!r.ok)throw new Error('kwords '+r.status);const j=await r.json();v={v:KJWV,d:j.k,m:j.m||{}};dIdb('readwrite',o=>o.put(v,'kwords')).catch(()=>{})}catch(e){if(!v||!v.d)throw e}
+  KJW=v.d;KJM=v.m||{};return KJW})().catch(e=>{kjwP=null;throw e}))}
+const kjCommon=k=>(KJW&&KJW[k]?KJW[k].split(';'):[]).filter(Boolean).map(x=>{const i=x.indexOf(',');return{w:x.slice(0,i),r:x.slice(i+1),m:KJM[x]||''}});
 // Your cards with this kanji: 'k' known, 'l' learning (blacklisted words left out).
 function kjMine(k){const m=new Map();for(const c of sLive())if(c.t!=='k'&&c.sus!==3&&c.w.includes(k)&&!m.has(c.w))m.set(c.w,kjKnown(c)?'k':'l');return m}
-// One common word: the word, its reading, and known or learning if it's in your cards. The kanji page opens it in the dictionary;
+// One common word on its own line: the word, its reading, a short meaning (cut with … when it doesn't fit) and known or learning if it's in your cards. The kanji page opens it in the dictionary;
 // the card back makes it tappable like any Japanese text.
 function kjCwItem(x,mine,page){const s=mine.get(x.w),w=page?`<button type="button" class="lnk kjwd" data-dw="${esc(x.w)}" lang="ja">${esc(x.w)}</button>`:`<span class="tslook" lang="ja">${esc(x.w)}</span>`;
-  return `<span class="kjcw">${w}${x.r&&x.r!==x.w?`<span class="kjcr" lang="ja">${esc(x.r)}</span>`:''}${s?`<i class="kjst ${s}">${s==='k'?'known':'learning'}</i>`:''}</span>`}
+  return `<span class="kjcw"><span class="kjcww">${w}</span><span class="kjcr" lang="ja">${x.r&&x.r!==x.w?esc(x.r):''}</span><span class="kjcmw"><span class="kjcm"${x.m?` title="${esc(x.m)}"`:''}>${esc(x.m)}</span>${s?`<i class="kjst ${s}">${s==='k'?'known':'learning'}</i>`:''}</span></span>`}
 // Card back: the first few common words (the anchor word left out, it shows above). Fills in once the list has loaded.
 function kjCwBack(k,skip){const box=`<div class="srvcw" data-cw="${esc(k)}" data-skip="${esc(skip||'')}"></div>`;
   kjwLoad().then(()=>document.querySelectorAll('.srvcw[data-cw]').forEach(el=>{if(el.dataset.done)return;el.dataset.done=1;
