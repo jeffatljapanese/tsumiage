@@ -5,7 +5,7 @@ const JAL={'Your year':'1年のまとめ','Google Drive':'Googleドライブ','T
  'Today':'今日','Progress':'成長','Library':'作品','Charts':'グラフ',
  'Daily goal':'1日の目標','This week':'今週','Daily goal met':'今日の目標達成','No daily goal':'1日の目標なし','Nothing logged yet today':'今日はまだ記録なし','Clear':'クリア','min':'分','Weekly goal':'週の目標','hours':'時間',
  'Timer':'タイマー','Listening':'リスニング','Reading':'リーディング','SRS & Grammar':'SRS・文法','SRS and Grammar':'SRS・文法',
- 'Start it when your episode, chapter or reviews begin.':'エピソードや章、復習を始めたらスタート。','Start':'スタート','Pause':'一時停止','Resume':'再開','Stop and save':'止めて保存','Paused.':'一時停止中。','Running. It keeps counting if your screen locks.':'計測中。画面がロックされても止まりません。',
+ 'Start it when your episode, chapter or reviews begin.':'エピソードや章、復習を始めたらスタート。','Start':'スタート','Continue':'続ける','Pause':'一時停止','Resume':'再開','Stop and save':'止めて保存','Paused.':'一時停止中。','Running. It keeps counting if your screen locks.':'計測中。画面がロックされても止まりません。',
  'Add time':'時間を追加','Edit totals':'合計を編集','Time to add':'追加する時間','Minutes or hours: 45, 1:30 or 1.5h':'分か時間：45、1:30、1.5h','Optional':'任意','Save totals':'合計を保存','What you type here replaces the totals saved for this day.':'入力した時間がこの日の合計になります。','today':'今日','Daily goal, in minutes':'1日の目標（分）','Anime, dramas, movies, podcasts, YouTube':'アニメ、ドラマ、映画、ポッドキャスト、YouTube','Graded readers, manga, novels, games':'多読本、漫画、小説、ゲーム','Jiten reviews, Genki or Quartet study':'Jitenの復習、げんきやQuartetの勉強',
  "Which title was this time for?":'この時間はどの作品？','No specific title':'特になし','Now at':'今','Type 45, 1:30 or 1.5h':'45、1:30、1.5h のように入力',
  'Share your week':'今週を共有','Copies a short summary you can paste in Discord.':'Discordに貼れる短いまとめをコピーします。','Copy my week':'今週をコピー','Preview':'プレビュー',

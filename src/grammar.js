@@ -177,6 +177,42 @@ function gIdle(){const t=st.timer;if(!t||!t.gr||!t.start)return;const last=Math.
   const end=Math.max(t.start,last+G_IDLE);t.acc+=end-t.start;t.start=0;t.gp=1;save();tLoop()}
 setInterval(gIdle,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)gIdle()});
 
+// ---------- Your place in a drill set ----------
+// A set left partway opens again on the sentence you stopped on. Its place is saved with every answer, so ×, the phone's back
+// button, closing the app and an update all keep it. Each set keeps its own: g12 a grammar point, l3 a lesson's mixed set,
+// r3 its extra credit, due the sentences to review. Kept in st.gset, synced one set at a time, the newer place winning:
+// {t: when, m: type or build, i: the sentences in order as "point.line", x: the missed ones that come back at the end (places in i),
+// k: the next one, f: right the first time, s: seed for the order of choices and tiles, c: choices were showing, h: a check on the wording}.
+// A finished set leaves {t, z:1} for 30 days, so an older place on another device can't bring it back.
+const GSET=()=>st.gset&&typeof st.gset==='object'?st.gset:(st.gset={});
+const gKey=D=>D.mix==='due'?'due':D.mix==='les'?'l'+D.ml:D.mix==='rev'?'r'+D.ml:gPid(D.i);
+const gHash=a=>{let h=5381;for(const c of a.map(x=>x.s+'|'+x.a+'|'+x.w).join('\n'))h=((h*33)^c.codePointAt(0))>>>0;return h.toString(36)};
+function gSetTrim(o){const old=Date.now()-30*864e5,out={};let n=0;
+  const ks=Object.keys(o).filter(k=>o[k]&&typeof o[k]==='object'&&!(o[k].z&&o[k].t<old)).sort((a,b)=>o[b].t-o[a].t).filter(k=>(n+=JSON.stringify(o[k]).length+k.length+4)<4e4);
+  ks.sort().forEach(k=>out[k]=o[k]);return out}
+function mergeGset(a,b){const o=Object.assign({},a||{});for(const [k,v] of Object.entries(b||{}))if(v&&(!o[k]||(+v.t||0)>(+o[k].t||0)))o[k]=v;return gSetTrim(o)}
+function gPlacePut(D,k){const n=D.items.length,it=D.order.slice(0,n).map(j=>D.items[j]),e={t:Date.now(),m:D.mode,i:it.map(x=>x.pi+'.'+x.qi).join(' '),x:D.order.slice(n).map(j=>D.order.indexOf(j)),k,f:D.first,s:D.seed,h:gHash(it)};
+  if(D.showCh&&k===D.k)e.c=1;GSET()[gKey(D)]=e;st.gset=gSetTrim(st.gset)}
+// The set as it was left, or null when there's nothing to go back to. If a new version changed the set's sentences, it starts fresh.
+// Sentences to review that aren't due any more (reviewed on another device, say) are left out.
+function gPlace(key){const e=GSET()[key];if(!e||!e.i||e.z)return null;const pts={},at=p=>pts[p]||(pts[p]=GDRILLS[p]?gItems(p):[]);
+  let items=e.i.split(' ').map(r=>{const[p,q]=r.split('.').map(Number);return at(p)[q]});if(items.some(x=>!x)||gHash(items)!==e.h)return null;
+  const n=+key.slice(1),own=key[0]==='g'?[n]:key[0]==='l'?GDRILLS.map((d,i)=>d.l===n?i:-1).filter(i=>i>=0):[];
+  if(own.length&&items.filter(x=>own.includes(x.pi)).length!==own.reduce((a,p)=>a+at(p).length,0))return null;
+  if(key==='due'){const sr=GL().sr,t=gDay();items=items.filter((x,j)=>{const s=sr[x.pi+'.'+x.qi];return j<e.k||(s&&s.d<=t)})}
+  const order=[...items.keys(),...e.x];return e.k<order.length?{items,order,k:e.k,first:e.f,miss:new Set(e.x),mode:e.m,seed:e.s,showCh:!!e.c}:null}
+const gLeft=key=>{const r=gPlace(key);return r?`${r.k+1} of ${r.order.length}`:''};
+// Opens a set by its key: where it was left, or from its first screen. fresh starts it over; the old place goes once the first sentence is answered.
+function gOpen(key,bk,mode,fresh){const n=+key.slice(1),mix=key==='due'?'due':key[0]==='l'?'les':key[0]==='r'?'rev':'',r=fresh?null:gPlace(key);
+  if(r){gD=Object.assign(r,{i:mix?-1:n,P:mix?{l:n||0,t:'',n:''}:GDRILLS[n],pick:null,ch:null,put:[],re:true});if(mix){gD.mix=mix;gD.ml=n}gV={v:'drill'};grDraw();scrollTo(0,0)}
+  else if(mix==='due')gStartDue(mode);else if(mix)gStartMix(mix,n,mode);else gStartPoint(n,mode);
+  if(gD)gD.back=bk}
+// The same seed gives the same order, so the choices and tiles stand where they were.
+function gShuf(a,seed){a=a.slice();let s=seed>>>0;const rnd=()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// A place that came in from another device shows right away on the pages with Start buttons.
+function grPulled(){const p=$('p-grammar');if(p&&!p.hidden&&(gV.v==='home'||gV.v==='gk'))grDraw()}
+
 // ---------- A right answer: a soft chime and a small pop ----------
 // Both can be turned off in Settings > Study > Grammar practice. They're kept on this device, like the dictionary popup.
 // The chime is two short soft notes made in the browser (no sound file). The pop is the word "Right" growing in and the
@@ -199,7 +235,7 @@ function gWin(){if(gWinOn('snd'))gChime();if(!gWinOn('anim'))return;
 // under way (gTick). × ends the set, and so does the phone's back button (back.js).
 const gFsOn=()=>{const p=$('p-grammar');return !!p&&!p.hidden&&((gV.v==='drill'&&!!gD)||(gV.v==='conj'&&!!gS))};
 function gFsSync(){document.body.classList.toggle('grfs',gFsOn())}
-// Ends the set or Conjugation, the same as its × button.
+// Closes the set (its place is kept, see gPlacePut) or ends Conjugation, the same as its × button.
 function gFsEnd(){if(gV.v==='conj'){gS=null;gV={v:'home'}}else if(gD){const bk=gD.back;gD=null;gV=bk||{v:'home'}}else gV={v:'home'};grDraw();scrollTo(0,0)}
 
 // ---------- Drawing ----------
@@ -215,12 +251,13 @@ const gLes=l=>l>100?'Quartet lesson '+(l-100):'Lesson '+l;
 function gNextPoint(){const L=GL();return GDRILLS.findIndex((d,i)=>!L.g[gPid(i)])}
 function gHome(){const c=gCf(),fs=gForms(),np=gNextPoint(),L=GL(),due=gDueKeys().length,done=GDRILLS.filter((d,i)=>L.g[gPid(i)]).length;
   const P=np>=0?GDRILLS[np]:null;
+  const goB=(key,at)=>{const w=gLeft(key);return`<span class="grgo">${w?`<small class="mute">${w}</small>`:''}<button type="button" class="out" ${at}>${w?'Continue':'Start'}</button></span>`},dueL=gLeft('due');
   return gkHero()+qkHero()+`<section class="card grhero"><h2>Conjugation <span class="jp">活用</span></h2>
    <div class="knnext"><div><p class="mute small">Words and forms</p><h3>${c.forms?esc(fs.length+' forms you picked'):'Up to lesson '+c.up}</h3></div><button type="button" class="out" data-gg="conj">Start</button></div>
    <button type="button" class="knmore" data-gg="forms">Change lesson</button></section>
   <section class="card"><h2>Grammar drills <span class="jp">文型</span></h2>
-   ${due?`<div class="knnext"><div><p class="mute small">Review</p><h3>${due} sentence${due>1?'s':''} to review</h3></div><button type="button" class="out" data-gg="due">Start</button></div>`:''}
-   ${P?`<div class="knnext"><div><p class="mute small">Next · ${gLes(P.l)}</p><h3>${gRuby(P.t)}</h3></div><button type="button" class="out" data-gp="${np}">Start</button></div>`
+   ${due||dueL?`<div class="knnext"><div><p class="mute small">Review</p><h3>${due?`${due} sentence${due>1?'s':''} to review`:'Sentences to review'}</h3></div>${goB('due','data-gg="due"')}</div>`:''}
+   ${P?`<div class="knnext"><div><p class="mute small">Next · ${gLes(P.l)}</p><h3>${gRuby(P.t)}</h3></div>${goB(gPid(np),`data-gp="${np}"`)}</div>`
       :`<p class="small">You've done all ${GDRILLS.length}. Pick any to review.</p>`}
    <p class="mute small">${done} of ${GDRILLS.length} done</p>
    <button type="button" class="knmore" data-gg="lessons">All lessons</button></section>
@@ -261,7 +298,7 @@ const GBOOKS=[['Genki I',l=>l<=12],['Genki II',l=>l>=13&&l<=23],['Quartet I',l=>
 function gLessonsView(){const L=GL(),by={},np=gNextPoint(),nl=np>=0?GDRILLS[np].l:-1;GDRILLS.forEach((d,i)=>{(by[d.l]=by[d.l]||[]).push(i)});
   const ls=Object.keys(by).map(Number).sort((a,b)=>a-b),done=i=>!!L.g[gPid(i)];
   const les=l=>{const n=by[l].filter(done).length,N=by[l].length;return`<details class="imgrp"${l===nl?' open':''}><summary><span>${esc(gLes(l))}</span><em class="${n>=N?'':'mute'}">${n>=N?'✓':n?n+'/'+N:''}</em></summary>
-   <div class="grles">${by[l].map(i=>`<button type="button" class="grpt" data-gp="${i}"><span>${gRuby(GDRILLS[i].t)}</span><em>${done(i)?'✓':''}</em></button>`).join('')}</div></details>`};
+   <div class="grles">${by[l].map(i=>{const w=gLeft(gPid(i));return`<button type="button" class="grpt" data-gp="${i}"><span>${gRuby(GDRILLS[i].t)}</span>${w?`<small class="mute grlft">Continue ${w}</small>`:''}<em>${done(i)?'✓':''}</em></button>`}).join('')}</div></details>`};
   return`<div class="grtop"><b>Grammar drills</b><button type="button" data-gg="home">Back</button></div>
   <div class="grfold">${GBOOKS.map(([b,f])=>{const bl=ls.filter(f);if(!bl.length)return'';return`<details class="imlvl"${bl.includes(nl)?' open':''}><summary><b>${b}</b></summary>${bl.map(les).join('')}</details>`}).join('')}</div>`}
 // One drill set: the note, then each item, then a short summary. Missed items come back at the end.
@@ -302,11 +339,13 @@ function gDueKeys(){const L=GL(),t=gDay();return Object.keys(L.sr).filter(k=>L.s
 function gStartDue(mode){const items=gDueKeys().slice(0,15).map(k=>{const[p,q]=k.split('.').map(Number);return GDRILLS[p]?gItems(p)[q]:null}).filter(Boolean);
   if(!items.length)return;gDrGo(-1,{l:0,t:'Sentences to review',n:`${items.length} sentence${items.length>1?'s':''} you missed before. Each one you get right comes back later, after 3 days and then 7, until it sticks.`},items,mode);gD.mix='due'}
 function gSpace(it,ok){const L=GL(),k=it.pi+'.'+it.qi,e=L.sr[k],t=gDay();
-  if(gD.mix==='due'&&e){if(ok){if(e.s>=2)delete L.sr[k];else{e.s++;e.d=t+G_NEXT[e.s-1]}}else{e.s=0;e.d=t+1}}
+  if(gD.mix==='due'&&e&&e.d<=t){if(ok){if(e.s>=2)delete L.sr[k];else{e.s++;e.d=t+G_NEXT[e.s-1]}}else{e.s=0;e.d=t+1}}
   else if(!ok)L.sr[k]={s:0,d:t+1};
   const ks=Object.keys(L.sr);if(ks.length>500)ks.sort((a,b)=>L.sr[b].d-L.sr[a].d).slice(500).forEach(x=>delete L.sr[x])}
 function gDrGo(i,P,items,mode){
-  gD={i,P,items,mode:mode||(GL().dm==='build'?'build':'type'),order:items.map((x,j)=>j).sort(()=>Math.random()-.5),k:-1,first:0,miss:new Set(),pick:null,ch:null,t:Date.now()};gV={v:'drill'};grDraw();scrollTo(0,0)}
+  gD={i,P,items,mode:mode||(GL().dm==='build'?'build':'type'),order:items.map((x,j)=>j).sort(()=>Math.random()-.5),k:-1,first:0,seed:Math.floor(Math.random()*2**31),miss:new Set(),pick:null,ch:null,t:Date.now()};gV={v:'drill'};grDraw();scrollTo(0,0)}
+// × on a sentence. Once one is answered, closing keeps your place.
+const gX=D=>{const t=D.k>0||D.pick!==null?'Close. Your place is saved.':'Close';return`<button type="button" class="grx" data-gd="quit" aria-label="${t}" title="${t}">×</button>`};
 function gDrillView(){const D=gD,P=D.P;
   if(D.k<0)return`<div class="grtop"><span class="mute small">${P.l?gLes(P.l):'Review'}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>
    <section class="card"><h2 class="grpth tslook">${gRuby(P.t)}</h2><p class="tslook">${gRuby(P.n)}</p><div class="grmode">${[['type','Type the missing part'],['build','Build the sentence']].map(([m,t])=>`<button type="button" class="${D.mode===m?'prim':''} knwide" data-gd="go" data-gm="${m}">${t}</button>`).join('')}</div>
@@ -314,23 +353,25 @@ function gDrillView(){const D=gD,P=D.P;
   if(D.k>=D.order.length){const n=D.items.length;return`<div class="grtop"><span class="mute small">${P.l?gLes(P.l):'Review'}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>
    <section class="card kncenter"><h2>Done</h2><p>${D.first} of ${n} right the first time.</p>
    <div class="knbtns"><button type="button" class="prim" data-gd="next">${D.mix==='due'?'Done':D.mix?'Back to lesson':(D.back?gkNextIn(D):gNextPoint())>=0?'Next point':D.back?'Back to lesson':'Done'}</button>${D.mix==='due'?'':'<button type="button" data-gd="again">Again</button>'}</div></section>`}
-  const it=D.items[D.order[D.k]];if(D.mode==='build')return gBuildView(D,P,it);if(!D.ch)D.ch=[it.a,...it.w].sort(()=>Math.random()-.5);
-  const shown=D.pick!==null,sent=gRuby(it.s).replace('＿',shown?`<span class="grfill">${gRuby(it.a)}</span>`:'<span class="grblank">＿＿</span>');
+  const it=D.items[D.order[D.k]];if(D.mode==='build')return gBuildView(D,P,it);if(!D.ch)D.ch=gShuf([it.a,...it.w],D.seed+D.k);
+  const over=gOver(D),shown=D.pick!==null,sent=gRuby(it.s).replace('＿',shown?`<span class="grfill">${gRuby(it.a)}</span>`:'<span class="grblank">＿＿</span>');
   // Type it: the student types the missing part. Show choices swaps the box for the three choices, as a hint.
   const typed=D.pick==='t',res=typed?`<div class="grres ${D.ok?'ok':'bad'}" aria-live="polite"><b>${D.ok?'Right':'Not quite'}</b>${D.ok?'':`<span class="small">You typed <span lang="ja">${esc(D.typed||'nothing')}</span></span>`}</div>`:'';
   const box=!shown&&!D.showCh?`<form id="grForm" class="grdtype" autocomplete="off"><input id="grIn" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="The missing part" placeholder="Type the missing part">
     <p id="grPrev" class="grprev" lang="ja" aria-hidden="true"></p>${D.tip?`<p class="small grtip" aria-live="polite">${esc(D.tip)}</p>`:''}
     <button type="submit" class="prim knwide">Check</button><button type="button" class="knlink" data-gd="ch">Show choices</button></form>`:'';
   const ch=!typed&&(shown||D.showCh)?`<div class="grch">${D.ch.map((c,j)=>`<button type="button" data-gch="${j}" class="${shown?(c===it.a?'ok':j===D.pick?'bad':''):''}" ${shown?'disabled':''} lang="ja"><small>${j+1}</small><span>${gRuby(c)}</span></button>`).join('')}</div>`:'';
-  return`<div class="grtop"><span class="mute small">${Math.min(D.k+1,D.order.length)} of ${D.order.length}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>
+  return`<div class="grtop"><span class="mute small">${Math.min(D.k+1,D.order.length)} of ${D.order.length}</span>${gX(D)}</div>
    <section class="card grcard"><p class="grsent tslook" lang="ja">${sent}</p><p class="mute small">${esc(it.e)}</p>
    ${box}${ch}${res}
    ${shown?`<p class="small grnote tslook">${gRuby(it.n||P.n)}</p><button type="button" class="prim knwide" data-gd="on">Next</button>`:''}</section>
-   ${D.k===0&&!shown&&!D.showCh?'<p class="mute small kncenter">Romaji turns into kana as you type. Type は as ha, を as wo and へ as he.</p>':''}`}
+   ${D.k===0&&!shown&&!D.showCh?'<p class="mute small kncenter">Romaji turns into kana as you type. Type は as ha, を as wo and へ as he.</p>':''}${over}`}
+// On the sentence a set opened again on, a way to start the whole set over (not for sentences to review: those come from what's due).
+const gOver=D=>D.re&&D.mix!=='due'?'<button type="button" class="knlink" data-gd="over">Start this set over</button>':'';
 function gBuildView(D,P,it){const done=D.pick!==null;
-  if(!D.tl){const ps=it.parts,have=new Set(ps.map(x=>x.t));D.tl=[...ps.map((x,j)=>({t:x.t,p:j})),...it.w.filter(x=>!have.has(x)).map(x=>({t:x,p:-1}))].sort(()=>Math.random()-.5);D.put=[]}
+  if(!D.tl){const ps=it.parts,have=new Set(ps.map(x=>x.t));D.tl=[...ps.map((x,j)=>({t:x.t,p:j})),...it.w.filter(x=>!have.has(x)).map(x=>({t:x,p:-1}))];D.tl=gShuf(D.tl,D.seed+D.k);D.put=[]}
   const tile=(j,k)=>`<button type="button" class="grtile" ${k} lang="ja">${gRuby(D.tl[j].t)}</button>`;
-  const head=`<div class="grtop"><span class="mute small">${Math.min(D.k+1,D.order.length)} of ${D.order.length}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>`;
+  const head=`<div class="grtop"><span class="mute small">${Math.min(D.k+1,D.order.length)} of ${D.order.length}</span>${gX(D)}</div>`;
   if(done){const full=gRuby(it.s).replace('＿',`<span class="grfill">${gRuby(it.a)}</span>`),built=D.put.map(j=>D.tl[j].t).join('');
     return`${head}<section class="card grcard"><p class="grbe">${esc(it.e)}</p><p class="grsent tslook" lang="ja">${full}</p>
      <div class="grres ${D.ok?'ok':'bad'}" aria-live="polite"><b>${D.ok?'Right':'Not quite'}</b>${D.ok&&D.alt?'<span class="small">Your order works too. This is the one in the drill.</span>':''}${D.ok?'':`<span class="small">You built <span lang="ja">${gRuby(built)}</span></span>`}</div>
@@ -340,7 +381,7 @@ function gBuildView(D,P,it){const done=D.pick!==null;
    <div class="grbline" aria-label="Your sentence">${D.put.length?D.put.map(j=>tile(j,`data-gbt="${j}" aria-label="Take back ${esc(gPlain(D.tl[j].t))}"`)).join(''):'<span class="mute small">Tap the tiles in order</span>'}</div>
    <div class="grbpool">${left.map(j=>tile(j,`data-gbp="${j}"`)).join('')}</div>
    <button type="button" class="prim knwide" data-gd="bchk" ${D.put.length<need?'disabled':''}>Check</button></section>
-   ${D.k===0?`<p class="mute small kncenter">Two tiles don't belong. Tap a tile in your sentence to take it back.</p>`:''}`}
+   ${D.k===0?`<p class="mute small kncenter">Two tiles don't belong. Tap a tile in your sentence to take it back.</p>`:''}${gOver(D)}`}
 // Right: the drill's own order. Also right: the same tiles in another order, when the last tile stays last, pieces glued
 // to the blank stay next to it, and there's no quote in the sentence (Japanese lets you move the other parts around).
 function gBuildCheck(){const D=gD;if(!D||D.pick!==null||D.mode!=='build')return;const it=D.items[D.order[D.k]],ps=it.parts,put=D.put.map(j=>D.tl[j]);
@@ -352,7 +393,11 @@ function gBuildCheck(){const D=gD;if(!D||D.pick!==null||D.mode!=='build')return;
 function gChoose(j){const D=gD;if(!D||D.pick!==null||D.k<0||D.k>=D.order.length)return;const it=D.items[D.order[D.k]];D.pick=j;gDrDone(D.ch[j]===it.a)}
 // A right answer the first time counts toward the score; a missed one comes back at the end of the set.
 function gDrDone(ok){const D=gD,idx=D.order[D.k];D.ok=ok;if(!D.miss.has(idx))gSpace(D.items[idx],ok);if(ok&&!D.miss.has(idx))D.first++;if(!ok&&!D.miss.has(idx)){D.miss.add(idx);D.order.push(idx)}
-  D.tip='';grDraw();if(ok)gWin()}
+  D.re=false;if(D.k+1<D.order.length)gPlacePut(D,D.k+1);else gFinish(D);save();D.tip='';grDraw();if(ok)gWin()}
+// The last sentence is answered: the set counts as done, and its place is cleared.
+function gFinish(D){const L=GL(),k=gKey(D);if(D.mix!=='due'){const T=D.mix==='les'?L.gx:D.mix==='rev'?L.gr:L.g,id=D.mix?D.ml:gPid(D.i),b=T[id];T[id]={d:key(today()),b:Math.max(b?b.b:0,D.first),n:D.items.length}}
+  if(GSET()[k])st.gset[k]={t:Date.now(),z:1}}
+function gShowCh(){const D=gD;D.showCh=true;D.tip='';if(D.k>0){gPlacePut(D,D.k);save()}grDraw()}
 // What counts as typing the missing part: its kana, or with its kanji. Katakana typed as hiragana is fine.
 // じゃないです and くないです also take the ありません way of saying it.
 const gHira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
@@ -361,14 +406,14 @@ function gDrOK(a){const out=new Set([gPlain(a),gKana(a)].map(gHira));
     if(x.endsWith('くないです'))out.add(x.slice(0,-5)+'くありません')});return out}
 function gDrType(){const D=gD;if(!D||D.pick!==null||D.k<0||D.k>=D.order.length)return;const i=$('grIn'),it=D.items[D.order[D.k]];
   const raw=(i?i.value:'').normalize('NFC').replace(/[\s。．.、,「」？?！!]/g,'');
-  if(!raw){D.showCh=true;grDraw();return}
+  if(!raw){gShowCh();return}
   const ok=gDrOK(it.a),tries=gMacrons(raw).map(x=>gHira(gToKana(x,true))),v=tries.find(x=>ok.has(x))||tries[0]||'';
   // Typed the sound of は, を or へ (わ, お, え): say how to type it and let them try again.
   if(!ok.has(v)){const snd=gKana(it.a).replace(/は/g,'わ').replace(/を/g,'お').replace(/へ/g,'え');
     if(v===snd&&snd!==gKana(it.a)){D.tip=`That's the sound. Type ${/を/.test(it.a)?'を as wo':/へ/.test(it.a)?'へ as he':'は as ha'}.`;grDraw();return}}
   D.pick='t';D.typed=v;gDrDone(ok.has(v))}
 function gDrFocus(){const i=$('grIn');if(i)i.focus({preventScroll:true});else{const b=gBody().querySelector('[data-gd=on]');if(b)b.focus({preventScroll:true})}}
-function gOn(){const D=gD;D.k++;D.pick=null;D.ch=null;D.showCh=false;D.typed='';D.tip='';D.tl=null;D.put=[];D.alt=false;if(D.k>=D.order.length&&D.mix!=='due'){const L=GL(),T=D.mix==='les'?L.gx:D.mix==='rev'?L.gr:L.g,id=D.mix?D.ml:gPid(D.i),b=T[id];T[id]={d:key(today()),b:Math.max(b?b.b:0,D.first),n:D.items.length};save()}grDraw();scrollTo(0,0)}
+function gOn(){const D=gD;D.k++;D.pick=null;D.ch=null;D.showCh=false;D.typed='';D.tip='';D.tl=null;D.put=[];D.alt=false;grDraw();scrollTo(0,0)}
 
 function gNewItem(){const S=gS,it=gNext();if(!it){gV={v:'forms'};banner('Pick at least one form and one kind of word.');grDraw();return}
   S.wi=it[0];S.f=it[1];S.lastW=it[0];S.ans=gAnswers(GW[S.wi],S.f);S.done=false;S.typed='';S.ok=false;S.ranuki=false;S.t=Date.now();grDraw()}
@@ -386,17 +431,17 @@ function gCheck(){const S=gS;if(!S||S.done)return;const i=$('grIn'),raw=(i?i.val
 (()=>{const p=$('p-grammar');if(!p)return;
   const go=v=>{gV=v;grDraw();scrollTo(0,0)};
   p.addEventListener('click',e=>{const t=e.target;
-    const g=t.closest('[data-gg]');if(g){const v=g.dataset.gg;if(v==='due'){gStartDue();return}if(v==='conj'){gS={n:0,right:0,row:0,back:[],lastW:-1};gV={v:'conj'};gNewItem();scrollTo(0,0);return}go({v});return}
+    const g=t.closest('[data-gg]');if(g){const v=g.dataset.gg;if(v==='due'){gOpen('due');return}if(v==='conj'){gS={n:0,right:0,row:0,back:[],lastW:-1};gV={v:'conj'};gNewItem();scrollTo(0,0);return}go({v});return}
     // Uncheck all: clears every form box, so a student can tick just the ones to practice. Words stay as they are.
     if(t.closest('[data-gu]')){GL().cf=Object.assign(gCf(),{forms:[]});save();grDraw();return}
     const gc=t.closest('[data-gc]');if(gc){const a=gc.dataset.gc;if(a==='stop'){gS=null;go({v:'home'})}else if(a==='next')gNewItem();return}
-    const gp=t.closest('[data-gp]');if(gp){gStartPoint(+gp.dataset.gp);return}
+    const gp=t.closest('[data-gp]');if(gp){gOpen(gPid(+gp.dataset.gp));return}
     const bp=t.closest('[data-gbp]');if(bp&&gD&&gD.pick===null){gD.put.push(+bp.dataset.gbp);grDraw();return}
     const bt=t.closest('[data-gbt]');if(bt&&gD&&gD.pick===null){gD.put=gD.put.filter(j=>j!==+bt.dataset.gbt);grDraw();return}
     const ch=t.closest('[data-gch]');if(ch){gChoose(+ch.dataset.gch);return}
     const gd=t.closest('[data-gd]');if(gd){const a=gd.dataset.gd;
-      if(a==='go'){const m=gd.dataset.gm;if(m){gD.mode=m;GL().dm=m;save()}gD.k=0;gD.t=Date.now();grDraw()}else if(a==='bchk')gBuildCheck();else if(a==='on')gOn();else if(a==='ch'){gD.showCh=true;gD.tip='';grDraw()}else if(a==='quit'){const bk=gD.back;gD=null;go(bk||{v:'home'})}
-      else if(a==='again'){const bk=gD.back;if(gD.mix)gStartMix(gD.mix,gD.ml,gD.mode);else gStartPoint(gD.i,gD.mode);gD.back=bk}else if(a==='next'){const bk=gD.back,md=gD.mode,np=gD.mix?-1:bk?gkNextIn(gD):gNextPoint();if(np>=0){gStartPoint(np,md);gD.back=bk}else{gD=null;go(bk||{v:'home'})}}}});
+      if(a==='go'){const m=gd.dataset.gm;if(m){gD.mode=m;GL().dm=m;save()}gD.k=0;gD.t=Date.now();grDraw()}else if(a==='bchk')gBuildCheck();else if(a==='on')gOn();else if(a==='ch')gShowCh();else if(a==='quit'){const bk=gD.back;gD=null;go(bk||{v:'home'})}
+      else if(a==='again'||a==='over')gOpen(gKey(gD),gD.back,gD.mode,true);else if(a==='next'){const bk=gD.back,md=gD.mode,np=gD.mix?-1:bk?gkNextIn(gD):gNextPoint();if(np>=0)gOpen(gPid(np),bk,md);else{gD=null;go(bk||{v:'home'})}}}});
   // Activity in a drill or in Conjugation keeps the timer going (see gTick).
   const gAct=()=>{if((gV.v==='drill'&&gD&&gD.k>=0&&gD.k<gD.order.length)||(gV.v==='conj'&&gS))gTick()};
   p.addEventListener('click',()=>setTimeout(gAct,0));p.addEventListener('input',gAct);
