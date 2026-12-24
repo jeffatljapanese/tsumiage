@@ -219,7 +219,7 @@ function mFxOpen(el,ctx,back){const c=ctx.fix,fx=c.fx,[a,b,at]=mFxSpan(fx.ln,c.i
 // A tap on characters that aren't a dictionary word: just Fix text.
 function mFxNone(full,ctx){const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');
   const draw=()=>{el.innerHTML=`<button type="button" class="dlkx" aria-label="Close">×</button><div class="dlst" lang="en">No match for <b lang="ja">${esc(full.substr(ctx.fix.i,ctx.fix.len))}</b></div><div class="dlf" lang="en"><button type="button" class="lnk" data-fx="go">Fix text</button></div>`};
-  draw();(document.fullscreenElement||document.body).append(el);dPop=el;dBeside(el,ctx.avoid,ctx.y,innerWidth,innerHeight);
+  draw();fsTop().append(el);dPop=el;dBeside(el,ctx.avoid,ctx.y,innerWidth,innerHeight);
   el.onclick=e=>{e.stopPropagation();if(e.target.closest('.dlkx'))dClose();else if(e.target.closest('[data-fx=go]'))mFxOpen(el,ctx,draw)}}
 // Corrections sync on the sheet's Fixes tab, one row each. Rows changed on another device since are taken in; newer ones here are written.
 const MFXH=['ID','Title','Page','Read as','Corrected to','Changed','Volume','Place'],mFxRow=f=>[f.id,f.ti||'',f.i+1,f.o,f.n,f.u,f.k,f.x+','+f.y];
@@ -301,8 +301,9 @@ function mGo(d){if(mg.pref.scroll){const v=$('mView');v.scrollBy({left:(mg.pref.
 function mEdge(e){const t=e.touches&&e.touches[0],p=t||e,z=t?24:6;return p.clientY<=z||p.clientY>=innerHeight-1-z}
 function mPeek(wrap,h,e){if(!wrap.classList.contains('focus')||(e.type!=='mousemove'&&e.type!=='touchstart'))return;const on=wrap.classList.contains('peek'),hide=()=>{h.po=0;if(wrap.isConnected)wrap.classList.remove('peek')};
   if(mEdge(e)||on&&e.target.closest&&e.target.closest('.rbar,.rst')){h.po=0;wrap.classList.add('peek');clearTimeout(h.pk);h.pk=setTimeout(hide,2200)}else if(on&&!h.po){h.po=1;clearTimeout(h.pk);h.pk=setTimeout(hide,250)}}
+// The whole page goes full screen, not only the reader, so the word popup, the kanji page, sheets and notes show over it and look as they do in a window.
 function mFocus(on){const w=$('mgr');if(!w)return;on=on===undefined?!w.classList.contains('focus'):on;w.classList.toggle('focus',on);w.classList.remove('peek');$('mFull').setAttribute('aria-pressed',on);
-  if(on){mg.fsOn=false;if(w.requestFullscreen&&!document.fullscreenElement)w.requestFullscreen().then(()=>{if(mg)mg.fsOn=true}).catch(()=>{})}else{mg.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+  if(on){mg.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(mg)mg.fsOn=true}).catch(()=>{})}else{mg.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
   setTimeout(()=>{if(!mg)return;if(mg.pref.scroll){mKeep();document.querySelectorAll('#mView .mpg').forEach(x=>x._draw&&x._draw())}else mShow()},150);$('mView').focus()}
 function mStatus(){if(!mg)return;const sp=mg.sec>=60&&mg.ch?Math.round(mg.ch/(mg.sec/60)):0,last=mSpread().slice(-1)[0],pv=mg.viewed.size;
   rRecPill(mg,$('mRec'));$('mSt').textContent=(mg.idle?'Logging paused after 5 minutes with no activity, and those last 3 minutes were taken off. Press Resume to go on. · ':'')+(mg.ocrMsg?mg.ocrMsg+' · ':(!mg.pref.auto&&!mg.meta.mk&&!mg.hinted?(mg.hinted=1,'No .mokuro file, so turn on Scan all pages or drag boxes with Scan a box. · '):''))+
@@ -411,7 +412,7 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
     // With a mouse, a page turn waits a quarter second, in case the click is the first half of a double-click.
     clearTimeout(flip);if(!mouse)go();else if(e.detail<2)flip=setTimeout(go,250)});
   v.addEventListener('wheel',e=>{if(mg.zm)return;if(mg.pref.scroll){if(e.ctrlKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;e.preventDefault();const k=e.deltaMode===1?40:e.deltaMode===2?v.clientWidth:1;v.scrollBy({left:(mg.pref.rtl?-1:1)*e.deltaY*k});return}if(e.target.closest('.mblk'))return;e.preventDefault();if(Math.abs(e.deltaY)<20)return;clearTimeout(mg.wh);mg.wh=setTimeout(()=>mGo(e.deltaY>0?1:-1),60)},{passive:false});
-  mg.act=e=>{if(!mg)return;if(e.type==='keydown'&&$('mgr').contains(e.target)&&e.target.tagName!=='SELECT'){const fw=mg.pref.rtl?'ArrowLeft':'ArrowRight',bk=mg.pref.rtl?'ArrowRight':'ArrowLeft';
+  mg.act=e=>{if(!mg)return;if(e.type==='keydown'&&!document.querySelector('.lscrim:not([hidden])')&&$('mgr').contains(e.target)&&e.target.tagName!=='SELECT'){const fw=mg.pref.rtl?'ArrowLeft':'ArrowRight',bk=mg.pref.rtl?'ArrowRight':'ArrowLeft';
       if(e.key===fw||e.key==='PageDown'||e.key===' '){e.preventDefault();mGo(1)}else if(e.key===bk||e.key==='PageUp'){e.preventDefault();mGo(-1)}else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey)mFocus();else if(e.key==='Escape'){if(mg.zm)mZoomOff();else if(wrap.classList.contains('focus'))mFocus(false);else mClose()}}
     mPeek(wrap,mg,e);
     mg.last=Date.now();if(mg.idle){mg.idle=false;mStatus()}};

@@ -1596,7 +1596,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 362</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 363</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1943,9 +1943,11 @@ function isbn10(i){i=String(i||'').replace(/[^0-9X]/gi,'').toUpperCase();if(i.le
 const amz=i=>{const t=isbn10(i);return t?`https://m.media-amazon.com/images/P/${t}.09._SCLZZZZZZZ_.jpg`:null};
 function fixC(c){const m=String(c||'').match(/books\.google\.com\/books\/content\?vid=ISBN([0-9X]{10,13})/i);return m&&amz(m[1])||c}
 function coverHTML(t,c,lv,extra){c=fixC(c);return `<div class="lcv"><div class="lgen" style="background:hsl(${hue(t)} 36% 30%)"><span>${esc(t)}</span></div>${c?`<img src="${esc(c)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="window.__lcf&amp;&amp;__lcf(this.src);this.remove()" onload="if(this.naturalWidth<10||(this.naturalWidth===128&amp;&amp;this.naturalHeight===184&amp;&amp;this.src.includes('books.google'))){window.__lcf&amp;&amp;__lcf(this.src);this.remove()}">`:''}${LV&&lv?`<span class="llv">Lv ${lv}</span>`:''}${extra||''}</div>`}
+// Where a popup or sheet goes: the page, or the video when only that is full screen, since nothing outside it shows then.
+function fsTop(){const f=document.fullscreenElement;return f&&f!==document.documentElement?f:document.body}
 function lsheet(html,onclick,onclose){const s=document.createElement('div');s.className='lscrim';s.innerHTML=`<div class="lsheet" role="dialog" aria-modal="true">${html}</div>`;
   const close=()=>{s.remove();document.removeEventListener('keydown',esck);onclose&&onclose()},esck=e=>{if(e.key!=='Escape')return;const v=[...document.querySelectorAll('.lscrim:not([hidden])')];if(v[v.length-1]===s)close()};document.addEventListener('keydown',esck);
-  s.onclick=e=>{if(bgTap(e,s)||e.target.closest('[data-close]'))return close();if(e.target===s)return;onclick&&onclick(e,close)};s._close=close;document.body.append(s);const f=s.querySelector('input,button.prim');if(f&&f.tagName==='INPUT'&&!f.hasAttribute('data-nofocus'))setTimeout(()=>f.focus(),30);return{el:s,close}}
+  s.onclick=e=>{if(bgTap(e,s)||e.target.closest('[data-close]'))return close();if(e.target===s)return;onclick&&onclick(e,close)};s._close=close;fsTop().append(s);const f=s.querySelector('input,button.prim');if(f&&f.tagName==='INPUT'&&!f.hasAttribute('data-nofocus'))setTimeout(()=>f.focus(),30);return{el:s,close}}
 const lt=m=>{banner(m)};
 // ---------- now ----------
 // Logging time against a title: the "What was it?" picker under Add time. The time added counts toward the title (x.min), and "Now at" moves its progress.
@@ -2503,10 +2505,10 @@ function rPosCheck(){if(!rd||!rd.leaves.length)return;const P=posNewer(rd.meta,r
 async function rClose(){if(!rd)return;clearInterval(rd.tick);rCommit(true);rPosWrite(true);const m=rd.meta,s=rd.sec,added=Math.round(rd.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';
   m.sec=(m.sec||0)+s;m.ch=(m.ch||0)+rd.chs;rsNote(rd);
   await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const d=key(today());savedNote({m:added,cat:2,to:lk,from:lk?'':tagless(m.title||m.name||''),undo:()=>ssBack(d,2,added,lk)});mnAfter()}
-// Full screen (F): fills the screen and hides the bars. They come back when the pointer reaches the top or bottom edge.
+// Full screen (F): fills the screen (the whole page, so popups and sheets show over the reader) and hides the bars. They come back when the pointer reaches the top or bottom edge.
 function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.classList.contains('focus'):on;const at=rd.leaves.find(el=>+el.dataset.c>=rd.pos);
   w.classList.toggle('focus',on);w.classList.remove('peek');$('rFs').setAttribute('aria-pressed',on);rd.reb=true;
-  if(on){rd.fsOn=false;if(w.requestFullscreen&&!document.fullscreenElement)w.requestFullscreen().then(()=>{if(rd)rd.fsOn=true}).catch(()=>{})}else{rd.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+  if(on){rd.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(rd)rd.fsOn=true}).catch(()=>{})}else{rd.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
   setTimeout(()=>{if(rd&&at)at.scrollIntoView({block:'start',inline:'start'})},120);$('rScr').focus()}
 // Opening a saved book or manga puts its title in Now on the Titles tab if it isn't there (back from On hold or Dropped,
 // or added again), and the reader counts the time toward it. Not when the student picked "Reading only" for this file,
@@ -2805,7 +2807,7 @@ function mFxOpen(el,ctx,back){const c=ctx.fix,fx=c.fx,[a,b,at]=mFxSpan(fx.ln,c.i
 // A tap on characters that aren't a dictionary word: just Fix text.
 function mFxNone(full,ctx){const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');
   const draw=()=>{el.innerHTML=`<button type="button" class="dlkx" aria-label="Close">×</button><div class="dlst" lang="en">No match for <b lang="ja">${esc(full.substr(ctx.fix.i,ctx.fix.len))}</b></div><div class="dlf" lang="en"><button type="button" class="lnk" data-fx="go">Fix text</button></div>`};
-  draw();(document.fullscreenElement||document.body).append(el);dPop=el;dBeside(el,ctx.avoid,ctx.y,innerWidth,innerHeight);
+  draw();fsTop().append(el);dPop=el;dBeside(el,ctx.avoid,ctx.y,innerWidth,innerHeight);
   el.onclick=e=>{e.stopPropagation();if(e.target.closest('.dlkx'))dClose();else if(e.target.closest('[data-fx=go]'))mFxOpen(el,ctx,draw)}}
 // Corrections sync on the sheet's Fixes tab, one row each. Rows changed on another device since are taken in; newer ones here are written.
 const MFXH=['ID','Title','Page','Read as','Corrected to','Changed','Volume','Place'],mFxRow=f=>[f.id,f.ti||'',f.i+1,f.o,f.n,f.u,f.k,f.x+','+f.y];
@@ -2887,8 +2889,9 @@ function mGo(d){if(mg.pref.scroll){const v=$('mView');v.scrollBy({left:(mg.pref.
 function mEdge(e){const t=e.touches&&e.touches[0],p=t||e,z=t?24:6;return p.clientY<=z||p.clientY>=innerHeight-1-z}
 function mPeek(wrap,h,e){if(!wrap.classList.contains('focus')||(e.type!=='mousemove'&&e.type!=='touchstart'))return;const on=wrap.classList.contains('peek'),hide=()=>{h.po=0;if(wrap.isConnected)wrap.classList.remove('peek')};
   if(mEdge(e)||on&&e.target.closest&&e.target.closest('.rbar,.rst')){h.po=0;wrap.classList.add('peek');clearTimeout(h.pk);h.pk=setTimeout(hide,2200)}else if(on&&!h.po){h.po=1;clearTimeout(h.pk);h.pk=setTimeout(hide,250)}}
+// The whole page goes full screen, not only the reader, so the word popup, the kanji page, sheets and notes show over it and look as they do in a window.
 function mFocus(on){const w=$('mgr');if(!w)return;on=on===undefined?!w.classList.contains('focus'):on;w.classList.toggle('focus',on);w.classList.remove('peek');$('mFull').setAttribute('aria-pressed',on);
-  if(on){mg.fsOn=false;if(w.requestFullscreen&&!document.fullscreenElement)w.requestFullscreen().then(()=>{if(mg)mg.fsOn=true}).catch(()=>{})}else{mg.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+  if(on){mg.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(mg)mg.fsOn=true}).catch(()=>{})}else{mg.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
   setTimeout(()=>{if(!mg)return;if(mg.pref.scroll){mKeep();document.querySelectorAll('#mView .mpg').forEach(x=>x._draw&&x._draw())}else mShow()},150);$('mView').focus()}
 function mStatus(){if(!mg)return;const sp=mg.sec>=60&&mg.ch?Math.round(mg.ch/(mg.sec/60)):0,last=mSpread().slice(-1)[0],pv=mg.viewed.size;
   rRecPill(mg,$('mRec'));$('mSt').textContent=(mg.idle?'Logging paused after 5 minutes with no activity, and those last 3 minutes were taken off. Press Resume to go on. · ':'')+(mg.ocrMsg?mg.ocrMsg+' · ':(!mg.pref.auto&&!mg.meta.mk&&!mg.hinted?(mg.hinted=1,'No .mokuro file, so turn on Scan all pages or drag boxes with Scan a box. · '):''))+
@@ -2997,7 +3000,7 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
     // With a mouse, a page turn waits a quarter second, in case the click is the first half of a double-click.
     clearTimeout(flip);if(!mouse)go();else if(e.detail<2)flip=setTimeout(go,250)});
   v.addEventListener('wheel',e=>{if(mg.zm)return;if(mg.pref.scroll){if(e.ctrlKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;e.preventDefault();const k=e.deltaMode===1?40:e.deltaMode===2?v.clientWidth:1;v.scrollBy({left:(mg.pref.rtl?-1:1)*e.deltaY*k});return}if(e.target.closest('.mblk'))return;e.preventDefault();if(Math.abs(e.deltaY)<20)return;clearTimeout(mg.wh);mg.wh=setTimeout(()=>mGo(e.deltaY>0?1:-1),60)},{passive:false});
-  mg.act=e=>{if(!mg)return;if(e.type==='keydown'&&$('mgr').contains(e.target)&&e.target.tagName!=='SELECT'){const fw=mg.pref.rtl?'ArrowLeft':'ArrowRight',bk=mg.pref.rtl?'ArrowRight':'ArrowLeft';
+  mg.act=e=>{if(!mg)return;if(e.type==='keydown'&&!document.querySelector('.lscrim:not([hidden])')&&$('mgr').contains(e.target)&&e.target.tagName!=='SELECT'){const fw=mg.pref.rtl?'ArrowLeft':'ArrowRight',bk=mg.pref.rtl?'ArrowRight':'ArrowLeft';
       if(e.key===fw||e.key==='PageDown'||e.key===' '){e.preventDefault();mGo(1)}else if(e.key===bk||e.key==='PageUp'){e.preventDefault();mGo(-1)}else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey)mFocus();else if(e.key==='Escape'){if(mg.zm)mZoomOff();else if(wrap.classList.contains('focus'))mFocus(false);else mClose()}}
     mPeek(wrap,mg,e);
     mg.last=Date.now();if(mg.idle){mg.idle=false;mStatus()}};
@@ -5933,7 +5936,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
       <div class="dlf" lang="en">${ctx&&ctx.fix?'<button type="button" class="lnk" data-fx="go">Fix text</button>':''}JMdict, frequency from Jiten, CC BY-SA 4.0</div>`;note='';
     const mb=el.querySelector('.dlmn');if(mb&&!(ctx&&ctx.noMine))mnHint(mb,v.it,v,true,ctx).catch(()=>{})};
   draw();if(!MN.fq)mnFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});if(!MN.jt)jtFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});
-  (host||document.fullscreenElement||document.body).append(el);dPop=el;
+  (host||fsTop()).append(el);dPop=el;
   if(ctx&&ctx.x!=null){const W=innerWidth,H=innerHeight;if(ctx.avoid)dBeside(el,ctx.avoid,ctx.y,W,H);else if(W<640){el.classList.add('sheet')}else{const w=Math.min(420,W-16);el.style.width=w+'px';const r=el.getBoundingClientRect();
     let L=ctx.x+12,Tp=ctx.y+16;if(L+w>W-8)L=Math.max(8,ctx.x-w-12);if(Tp+r.height>H-8)Tp=Math.max(8,ctx.y-r.height-16);el.style.left=L+'px';el.style.top=Tp+'px'}}
   el.onclick=async e=>{e.stopPropagation();if(e.target.closest('.dlkx'))return dClose();const s=e.target.closest('[data-say]');if(s)return dSay(s.dataset.say);
