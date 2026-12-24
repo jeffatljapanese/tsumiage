@@ -425,7 +425,7 @@ async function sParts(w,r){r=dHira(r||'');if(!r||!sKj.test(w)||[...w].length<2||
     return{w:sub,g,e,h,ruby:segs?segs.map(x=>x.r&&dHira(x.r)!==x.t?`<ruby>${esc(x.t)}<rt>${esc(x.r)}</rt></ruby>`:esc(x.t)).join(''):esc(sub)}})}
 // The everyday words that are nearly always written in kana but sound like several others.
 const MKK={'する':'為る','なる':'成る','ない':'無い','ある':'有る','いる':'居る','くる':'来る','いく':'行く','みる':'見る','いう':'言う','できる':'出来る','やる':'遣る','もの':'物','こと':'事','うち':'内','ところ':'所','わけ':'訳'};
-// Made of, in the word popup: the words inside a compound or a phrase (手に負える: 手 + 負える). Compounds split the way Composed of splits them.
+// Composed of, in the word popup: the words inside a compound or a phrase (手に負える: 手 + 負える). Compounds split the way Composed of splits them.
 // A phrase also has particles between its words, which are left out, and words in some form (痛くない, from 痛い). The readings must still join
 // up to the phrase's own reading, and there must be at least two words. A word in kana counts only in a phrase, and only when it's clear which
 // word it is: another spelling of the phrase says so (気をつける, 気を付ける), or it's normally written in kana (する, なる, ない).

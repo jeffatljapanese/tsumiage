@@ -81,7 +81,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
       <div class="dlh">${back.length?`<button type="button" class="dlbk" data-bk lang="en" aria-label="Back to ${esc(back[back.length-1].views[back[back.length-1].ix].w)}">‹</button>`:''}<b class="dlw">${esc(v.w)}</b>${v.r!==v.w?`<span class="dlr">${esc(v.r)}</span>`:''}<button type="button" class="dlsay" data-say="${esc(v.r)}" aria-label="Say it">▶</button>${shWBtn(v.w,v.r)}</div>
       <div class="dlst" lang="en"><span class="dltag t-${k}">${DLK[k]||WCL[k]}</span>${dYou(c,k)?`<span class="dlyou">${dYou(c,k)}</span>`:''}${r?`<span class="dlfq" title="Jiten frequency rank: ${r.toLocaleString()}">#${r.toLocaleString()}</span>`:''}${why?`<span class="dlx">${esc(why)}</span>`:''}</div>
       <ol class="dls" lang="en">${v.senses.slice(0,3).map(s=>{const pt=dPosTxt(s[0]),mt=s[1].split(',').map(x=>DMISC[x]).filter(Boolean).join(', ');return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${mt?` <em class="dlm">${esc(mt)}</em>`:''}</li>`}).join('')}</ol>
-      ${v.mk&&v.mk.length?`<div class="dlmk"><span class="mute small" lang="en">${v.mk.from?'From':'Made of'}</span><span class="dlmks">${v.mk.map((p,i)=>`<button type="button" class="dlmp" data-mk="${i}"><b>${esc(p.w)}</b>${dHira(p.r)!==dHira(p.w)?` <span class="dlmr">${esc(p.r)}</span>`:''} <span class="dlmg" lang="en">${esc(p.g)}${p.fw?`, from <span lang="ja">${esc(p.fw)}</span>`:''}</span></button>`).join('')}</span></div>`:''}
+      ${v.mk&&v.mk.length?`<div class="dlmk"><span class="mute small" lang="en">${v.mk.from?'From':'Composed of'}</span><span class="dlmks">${v.mk.map((p,i)=>`<button type="button" class="dlmp" data-mk="${i}"><b>${esc(p.w)}</b>${dHira(p.r)!==dHira(p.w)?` <span class="dlmr">${esc(p.r)}</span>`:''} <span class="dlmg" lang="en">${esc(p.g)}${p.fw?`, from <span lang="ja">${esc(p.fw)}</span>`:''}</span></button>`).join('')}</span></div>`:''}
       ${kjAny(v.w)?`<div class="dlkj"><span class="mute small" lang="en">Kanji</span>${kjChips([...new Set([...v.w])].filter(ch=>kjAny(ch)))}</div>`:''}
       ${c?'':'<div class="dlmn" lang="en"></div>'}
       ${alt.length?`<div class="dlalt"><span class="mute small" lang="en">Also</span>${alt.map(i=>{const x=views[i],dup=views.filter(y=>y.w===x.w).length>1;return `<button type="button" class="lnk" data-v="${i}">${esc(x.w)}${dup&&x.r!==x.w?` <span class="small">${esc(x.r)}</span>`:''}</button>`}).join('')}</div>`:''}
@@ -90,7 +90,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
         ${c&&more?`<div class="dlrow"><button type="button" data-do="sus" ${pr(0,k==='sus')}>Suspend</button><button type="button" data-do="fg" title="Start this card over as new">Forget</button><button type="button" data-do="ed">Edit card</button></div>`:''}
         ${note?`<div class="dlnote" role="status">${esc(note)}</div>`:''}</div>
       ${trOutH(el)}<div class="dlf" lang="en">${ctx&&ctx.fix?'<button type="button" class="lnk" data-fx="go">Fix text</button>':''}${trLink(el,ctx)}JMdict, frequency from Jiten, CC BY-SA 4.0</div>`;note='';
-    // Made of (srs.js): looked up once for each word shown, then the popup is placed again with the row in it.
+    // Composed of (srs.js): looked up once for each word shown, then the popup is placed again with the row in it.
     if(!v.mk){v.mk=[];sMadeOf(v).then(m=>{if(!m||!m.length)return;v.mk=m;if(el.isConnected&&views[ix]===v&&!el._fix){draw();dRoom(el,ctx)}}).catch(()=>{})}
     const mb=el.querySelector('.dlmn');if(mb&&!(ctx&&ctx.noMine))mnHint(mb,v.it,v,true,ctx).catch(()=>{})};
   draw();if(!MN.fq)mnFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});if(!MN.jt)jtFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});
@@ -101,7 +101,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     const sw=e.target.closest('[data-shw]');if(sw){const v=views[ix];return shWBtnSet(sw,shToggleW({w:v.w,r:v.r,m:dMeaning(v),seq:v.seq}))}
     if(e.target.closest('[data-fx=go]'))return mFxOpen(el,ctx,draw);if(el._fix)return;if(e.target.closest('[data-tr]'))return trTap(el,ctx,draw);
     const kj=e.target.closest('[data-kj]');if(kj)return kjOpen(kj.dataset.kj);
-    // A word in Made of opens in this same popup, and ‹ goes back. The buttons then act on the word that's showing.
+    // A word in Composed of opens in this same popup, and ‹ goes back. The buttons then act on the word that's showing.
     const mk=e.target.closest('[data-mk]');if(mk){const p=views[ix].mk[+mk.dataset.mk];back.push({views,ix});views=[Object.assign(dView({e:p.e,form:p.form}),{why:[],it:{e:p.e,form:p.form,len:p.w.length,why:[]},f:p.w})];ix=0;more=false;draw();el.scrollTop=0;dRoom(el,ctx);const b=el.querySelector('.dlbk');if(b)b.focus({preventScroll:true});return}
     if(e.target.closest('[data-bk]')){const b=back.pop();views=b.views;ix=b.ix;more=false;draw();el.scrollTop=0;return dRoom(el,ctx)}
     const a=e.target.closest('[data-v]');if(a){ix=+a.dataset.v;more=false;return draw()}
