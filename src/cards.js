@@ -131,7 +131,7 @@ function ycInfo(id){const c=SR.cards.get(id);if(!c)return;const q=c.q,now=Date.n
     ['Difficulty',q.D?r1(q.D)+' of 10':''],['Recall now',rt],['Reviews',String(q.reps||0)],['Times forgotten',String(q.lap||0)],['Added',dt(c.a)],['First studied',dt(q.first)],['Last review',dt(q.last)],
     ['Deck',sDeckName(sDeckOfC(c))],['Tags',ycTags(c).join(', ')]].filter(x=>x[1]);
   const sh=lsheet(`<h3>${c.t==='k'?'Kanji card':'Card'}<button class="x" data-close aria-label="Close">×</button></h3>
-    <div class="ycprev"><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${c.s?`<div class="srvs" lang="ja">${sHl(c.s,c.f,c.w)}</div>`:''}<div class="ycback" id="ycBack">${sBack(c)}</div></div>
+    <div class="ycprev"><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c)}<div class="ycback" id="ycBack">${sBack(c)}</div></div>
     <div class="ycfacts">${rows.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
     ${sLeech(c)?'<p class="mute small">This card is a leech: you have forgotten it many times.</p>':''}
     ${sHist(c)}
