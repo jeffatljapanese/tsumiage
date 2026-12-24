@@ -267,7 +267,18 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub'))scPause();
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+// A popup opened by holding Shift and pointing is only a peek: it closes by itself once the mouse has left both the word and the popup.
+// The wait starts over while the mouse is on its way to the popup. A click inside the popup keeps it open like a clicked one.
+// (The YouTube line has its own version of this, ytPopWatch, which also starts the video again.)
+let dPkT=0;
+function dPeek(p,len){const el=dPop;if(!el)return;clearTimeout(dPkT);dPkT=0;const r=document.createRange();try{const z=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(z[0],z[1]+1)}catch(e){return}
+  el._pk=r;el._pd=1e9;el.addEventListener('pointerdown',()=>{el._pk=null;clearTimeout(dPkT);dPkT=0})}
+const dFar=(b,x,y)=>Math.hypot(Math.max(b.left-x,0,x-b.right),Math.max(b.top-y,0,y-b.bottom));
+function dPeekAt(x,y){const el=dPop;if(!el||!el._pk||el._fix)return;const d=dFar(el.getBoundingClientRect(),x,y),on=d<1||[...el._pk.getClientRects()].some(b=>dFar(b,x,y)<=6),to=d<el._pd-1;el._pd=d;
+  if(on||to){clearTimeout(dPkT);dPkT=0}if(!on&&!dPkT)dPkT=setTimeout(()=>{dPkT=0;if(dPop===el&&el._pk&&!el._fix){dClose();dLast=null}},450)}
+document.addEventListener('mousemove',e=>dPeekAt(e.clientX,e.clientY),{passive:true});
+document.addEventListener('mouseout',e=>{if(!e.relatedTarget&&dPop&&dPop._pk)dPeekAt(-999,-999)});
 // Taps: capture first, so the manga reader's page turn doesn't also happen. A tap off a word closes the popup.
 document.addEventListener('click',e=>{
   // While Fix text is open, a tap on the page doesn't turn it or throw away what's typed.

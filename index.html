@@ -1596,7 +1596,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 366</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 367</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2809,7 +2809,9 @@ function mFxOpen(el,ctx,back){const c=ctx.fix,fx=c.fx,[a,b,at]=mFxSpan(fx.ln,c.i
 // bubble. A click anywhere off the bubbles lets go of selected text (page pictures can't be selected, so the browser leaves it), and
 // does only that: it doesn't also turn the page.
 function mSelAll(b){const ls=b.querySelectorAll('.mln'),r=document.createRange(),s=getSelection();if(ls.length){r.setStart(ls[0],0);const z=ls[ls.length-1];r.setEnd(z,z.childNodes.length)}else r.selectNodeContents(b);s.removeAllRanges();s.addRange(r)}
-document.addEventListener('mousedown',e=>{if(!mg)return;mg.selOff=false;if(e.button!==0||mg.ocrMode||!e.target.closest)return;const b=e.target.closest('#mView .mblk'),s=getSelection();
+// A subtitle on two lines goes the same way: the browser would take only one of them.
+document.addEventListener('mousedown',e=>{const u=e.detail===3&&e.button===0&&e.target.closest&&e.target.closest('#ytSub,#scSub');if(u){e.preventDefault();const r=document.createRange();r.selectNodeContents(u);getSelection().removeAllRanges();getSelection().addRange(r);return}
+  if(!mg)return;mg.selOff=false;if(e.button!==0||mg.ocrMode||!e.target.closest)return;const b=e.target.closest('#mView .mblk'),s=getSelection();
   if(b){if(e.detail===3){e.preventDefault();mSelAll(b)}return}
   if(!(s+'')||e.target.closest('.dlk')||!s.anchorNode||!$('mView').contains(s.anchorNode))return;s.removeAllRanges();mg.selOff=!!e.target.closest('#mView')},true);
 function mFxNone(full,ctx){const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');
@@ -4245,7 +4247,18 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub'))scPause();
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+// A popup opened by holding Shift and pointing is only a peek: it closes by itself once the mouse has left both the word and the popup.
+// The wait starts over while the mouse is on its way to the popup. A click inside the popup keeps it open like a clicked one.
+// (The YouTube line has its own version of this, ytPopWatch, which also starts the video again.)
+let dPkT=0;
+function dPeek(p,len){const el=dPop;if(!el)return;clearTimeout(dPkT);dPkT=0;const r=document.createRange();try{const z=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(z[0],z[1]+1)}catch(e){return}
+  el._pk=r;el._pd=1e9;el.addEventListener('pointerdown',()=>{el._pk=null;clearTimeout(dPkT);dPkT=0})}
+const dFar=(b,x,y)=>Math.hypot(Math.max(b.left-x,0,x-b.right),Math.max(b.top-y,0,y-b.bottom));
+function dPeekAt(x,y){const el=dPop;if(!el||!el._pk||el._fix)return;const d=dFar(el.getBoundingClientRect(),x,y),on=d<1||[...el._pk.getClientRects()].some(b=>dFar(b,x,y)<=6),to=d<el._pd-1;el._pd=d;
+  if(on||to){clearTimeout(dPkT);dPkT=0}if(!on&&!dPkT)dPkT=setTimeout(()=>{dPkT=0;if(dPop===el&&el._pk&&!el._fix){dClose();dLast=null}},450)}
+document.addEventListener('mousemove',e=>dPeekAt(e.clientX,e.clientY),{passive:true});
+document.addEventListener('mouseout',e=>{if(!e.relatedTarget&&dPop&&dPop._pk)dPeekAt(-999,-999)});
 // Taps: capture first, so the manga reader's page turn doesn't also happen. A tap off a word closes the popup.
 document.addEventListener('click',e=>{
   // While Fix text is open, a tap on the page doesn't turn it or throw away what's typed.

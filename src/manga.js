@@ -221,7 +221,9 @@ function mFxOpen(el,ctx,back){const c=ctx.fix,fx=c.fx,[a,b,at]=mFxSpan(fx.ln,c.i
 // bubble. A click anywhere off the bubbles lets go of selected text (page pictures can't be selected, so the browser leaves it), and
 // does only that: it doesn't also turn the page.
 function mSelAll(b){const ls=b.querySelectorAll('.mln'),r=document.createRange(),s=getSelection();if(ls.length){r.setStart(ls[0],0);const z=ls[ls.length-1];r.setEnd(z,z.childNodes.length)}else r.selectNodeContents(b);s.removeAllRanges();s.addRange(r)}
-document.addEventListener('mousedown',e=>{if(!mg)return;mg.selOff=false;if(e.button!==0||mg.ocrMode||!e.target.closest)return;const b=e.target.closest('#mView .mblk'),s=getSelection();
+// A subtitle on two lines goes the same way: the browser would take only one of them.
+document.addEventListener('mousedown',e=>{const u=e.detail===3&&e.button===0&&e.target.closest&&e.target.closest('#ytSub,#scSub');if(u){e.preventDefault();const r=document.createRange();r.selectNodeContents(u);getSelection().removeAllRanges();getSelection().addRange(r);return}
+  if(!mg)return;mg.selOff=false;if(e.button!==0||mg.ocrMode||!e.target.closest)return;const b=e.target.closest('#mView .mblk'),s=getSelection();
   if(b){if(e.detail===3){e.preventDefault();mSelAll(b)}return}
   if(!(s+'')||e.target.closest('.dlk')||!s.anchorNode||!$('mView').contains(s.anchorNode))return;s.removeAllRanges();mg.selOff=!!e.target.closest('#mView')},true);
 function mFxNone(full,ctx){const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');
