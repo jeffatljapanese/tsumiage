@@ -240,17 +240,38 @@ async function sSent(c,show){let html=null,y=false;try{[html,y]=await Promise.al
   const el=sv&&sv.card===c&&$('srvC').querySelector('.srvs');if(!el)return;if(html)el.innerHTML=html;
   if(y&&!el.querySelector('.srvi1'))el.insertAdjacentHTML('beforeend',' <span class="srvi1" lang="en" title="Every other word in this sentence is one you know">i+1</span>')}
 // Furigana: the sentence is split into words the same way as in mining, and each word's kanji get the reading of the
-// dictionary entry it matched (a best guess: 私 could be わたし or わたくし; names get none).
+// dictionary entry it matched (a best guess: 私 could be わたし or わたくし; names get none, and neither does a kanji whose
+// reading can't be told from the word before it).
 const sKj=/[\p{Script=Han}々〆ヶ]/u;
 function sAlign(f,r){const runs=f.match(/[\p{Script=Han}々〆ヶ]+|[^\p{Script=Han}々〆ヶ]+/gu)||[];if(!runs.some(x=>sKj.test(x)))return null;
   const m=new RegExp('^'+runs.map(x=>sKj.test(x)?'(.+?)':dHira(x).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')+'$','u').exec(dHira(r));if(!m)return null;
   let i=1,at=0;return runs.map(x=>{const o={at,t:x,r:sKj.test(x)?m[i++]:null};at+=x.length;return o})}
-async function sFuri(c,show){const s=c.s,t=c.f&&s.includes(c.f)?c.f:s.includes(c.w)?c.w:'',ti=t?s.indexOf(t):-1,te=ti+t.length,toks=await mnTok(s),units=[];
+// Two neighbouring pieces that are one dictionary word get that word's reading (二人 is ふたり, 食べ方 is たべかた).
+async function sFuJoin(s,toks){try{if(!MN.jt)await jtFreq()}catch(e){}const out=[];for(const t of toks){const o=out[out.length-1],[p,l,it]=t;
+    if(o&&o[0]+o[1]===p&&sKj.test(s[p])&&(sKj.test(s[p-1])||o[2].why.includes('stem')))try{const n=o[1]+l,w=s.substr(o[0],n),res=await dLookup(w),x=((res&&(res.all||res.items))||[]).find(x=>x.len===n&&!x.why.length&&dView(x).w===w&&jtRank(x.e[0]));
+      if(x){out[out.length-1]=[o[0],n,x];continue}}catch(e){}
+    out.push(t)}return out}
+// One kanji right after a number or another word often has its own reading: 10人 にん, アメリカ人 じん, 三時 じ. Returns that
+// reading, '' for one that can't be told (会議中 ちゅう but 日本中 じゅう), which gets no furigana, or null for all others.
+const SFNUM={人:'にん',月:'がつ',年:'ねん',時:'じ',日:'にち',週:'しゅう',間:'かん',分:'',本:'',匹:'',杯:'',階:'',軒:'',足:'',家:'',方:'',行:'',手:'',目:'め',
+  '日1':'','日2':'か','日3':'か','日4':'か','日5':'か','日6':'か','日7':'か','日8':'か','日9':'か','日10':'か','日14':'か','日20':'か','日24':'か'},
+  SFSUF={人:'じん',方:'がた',都:'と',中:'',家:'',後:'ご',間:'かん',上:'じょう',下:'',内:'ない',外:'がい',側:'がわ',町:'',村:'',山:'',川:'',手:'',物:'',者:'しゃ',所:''};
+function sFuFix(s,p,k){if([...k].length!==1)return null;const nx=s.slice(0,p),n=/[0-9０-９]+$/.exec(nx),kn=/[一二三四五六七八九十百千何]+$/.exec(nx);
+  if(n||kn){const d=n?n[0].replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)):'';if(n&&k+d in SFNUM)return SFNUM[k+d];if(k in SFNUM)return SFNUM[k]}
+  if(k==='間'&&/[年月日週時分]$/.test(nx))return 'かん';
+  return /[\p{Script=Han}々ァ-ヺー]$/u.test(nx)&&k in SFSUF?SFSUF[k]:null}
+// 来る changes its reading with its ending: くる, きた, こない.
+const sKuru=x=>/^来(た|て|ま|そ|に|な[がさ]|ちゃ|とく)/.test(x)?'き':/^来(な|ら|よ|い|さ|ず|ぬ)/.test(x)?'こ':'く';
+async function sFuri(c,show){const s=c.s,t=c.f&&s.includes(c.f)?c.f:s.includes(c.w)?c.w:'',ti=t?s.indexOf(t):-1,te=ti+t.length,toks=await sFuJoin(s,await mnTok(s)),units=[];
   const pf=(a,b)=>{let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return i};
   for(const [p,l,it0] of toks){const span=s.substr(p,l);if(!sKj.test(span))continue;let it=it0;
-    // For a conjugated word, the entry that keeps more of the word's spelling wins (開けて is 開ける, not 開く).
-    if(it.why&&it.why.length)try{const res=await dLookup(span),all=((res&&(res.all||res.items))||[]).filter(x=>x.len===l);for(const x of all)if(pf(span,dView(x).w)>pf(span,dView(it).w))it=x}catch(e){}
-    const v=dView(it),f=v.w,segs=sAlign(f,v.r);if(!segs)continue;const pre=pf(span,f);
+    // (五時に is cut as 五 + 時に, so the kana after the kanji is left off first.)
+    const k1=/[0-9０-９一二三四五六七八九十百千何]$/.test(s.slice(0,p))&&/^.[にはもの]$/.test(span)?span[0]:span,fx=sFuFix(s,p,k1);if(fx!=null){if(fx)units.push({a:p,b:p+k1.length,r:fx});continue}
+    // For a conjugated word, the entry that keeps more of the word's spelling wins (開けて is 開ける, not 開く). Between words
+    // spelled the same (人 as ひと or じん, 行った from 行く or 行う), the one Jiten counts most often wins.
+    try{const res=await dLookup(span),all=((res&&(res.all||res.items))||[]).filter(x=>x.len===l),rk=x=>jtRank(x.e[0])||1e9;
+      for(const x of all){const a=pf(span,dView(x).w),b=pf(span,dView(it).w);if(a>b||a===b&&rk(x)<rk(it))it=x}}catch(e){}
+    const v=dView(it),f=v.w,segs=f==='来る'?[{at:0,t:'来',r:sKuru(span)}]:sAlign(f,v.r);if(!segs)continue;const pre=pf(span,f);
     for(const g of segs)if(g.r&&g.at+g.t.length<=pre&&dHira(g.r)!==g.t)units.push({a:p+g.at,b:p+g.at+g.t.length,r:g.r})}
   // Text from a to b, with the furigana units inside it (a unit that crosses the bold word's edge gets none).
   const part=(a,b,rt)=>{let o='',i=a;for(const u of units){if(u.a<i||u.b>b)continue;o+=esc(s.slice(i,u.a))+(rt?`<ruby>${esc(s.slice(u.a,u.b))}<rt>${esc(u.r)}</rt></ruby>`:esc(s.slice(u.a,u.b)));i=u.b}return o+esc(s.slice(i,b))};
