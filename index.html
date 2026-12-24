@@ -1616,7 +1616,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 387</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 388</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -3863,32 +3863,52 @@ async function ytOpen(o,name,addName){ytClose();const lg=lgNew(name,(st.bc.find(
     <div class="mute small ytnote"><span id="ytSubNote"></span> <details class="ytkeys"><summary>Options</summary><label class="mute small ythov"><input type="checkbox" id="ytHov" checked> Pause while I point at the line</label>
       <span class="mute small ytkeyl">Keys: Space play or pause · ← → 5 seconds · Shift ← → back or next line · R replay the line · L loop it · V hide the line · B black bar · Z X move the subtitles earlier or later · [ ] slower or faster · M mute · F full screen. Click outside the video first.</span></details></div>
       <button type="button" id="ytSubX" class="ytrm" hidden>Remove subtitles</button></div>`;
-  document.body.append(w);yt={lg,w,o,name,add:addName,fin0:JSON.stringify(st.finished),t:setInterval(ytTick,1000),sub:setInterval(subTick,200),kd:ytKey};
+  document.body.append(w);yt={lg,w,o,name,add:addName,fin0:JSON.stringify(st.finished),yp0:ypAll(),t:setInterval(ytTick,1000),sub:setInterval(subTick,200),kd:ytKey};
   $('ytX').onclick=()=>ytClose();$('ytRec').onclick=ytHold;$('ytFs').onclick=ytFull;$('ytFsX').onclick=ytFull;subBind();ybBind();subUi();document.addEventListener('keydown',ytKey);$('ytLink').onchange=e=>{const v=e.target.value;lg.save=v==='+vid';lg.link=lg.save?null:v||null;e.target.innerHTML=ytLinkOpts(lg)};
   try{const YT=await ytLoad();if(!yt||yt.w!==w)return;const pv={rel:0,playsinline:1,fs:0,iv_load_policy:3,hl:'ja',cc_lang_pref:'ja',cc_load_policy:1};if(o.list&&!o.v){pv.listType='playlist';pv.list=o.list}else if(o.list)pv.list=o.list;if(o.ids&&o.ids.length)pv.playlist=o.ids.join(',');
-    yt.p=new YT.Player('ytP',{width:'100%',height:'100%',videoId:o.v||undefined,playerVars:pv,events:{onReady:()=>{if(yt)yt.ready=true;ytSay();ycPost({type:'ping'})},onStateChange:e=>{lg.on=e.data===1||e.data===2&&!!yt&&!!(yt.hp||yt.lp);if(yt)yt.look=lg.on&&e.data!==1;if(e.data===1&&yt)yt.lp=false;if(e.data===0||e.data===2)lgCommit(lg,false);if(e.data===0){if(yt)yt.end=true;try{const v=yt.p.getVideoData().video_id;if(v){imDoneSet('ytv:'+v,true);imDoneUi('ytv:'+v,true)}}catch(_){}}ytSay()},onError:()=>{$('ytSt').textContent="YouTube can't play this here. The owner may have turned off playing on other sites. Use the YouTube button to watch it there."}}})}
+    yt.p=new YT.Player('ytP',{width:'100%',height:'100%',videoId:o.v||undefined,playerVars:pv,events:{onReady:()=>{if(yt)yt.ready=true;ytSay();ycPost({type:'ping'})},onStateChange:e=>{lg.on=e.data===1||e.data===2&&!!yt&&!!(yt.hp||yt.lp);if(yt)yt.look=lg.on&&e.data!==1;if(e.data===1&&yt)yt.lp=false;if(e.data===0||e.data===2)lgCommit(lg,false);if(e.data===0){try{const v=yt.p.getVideoData().video_id;if(v){if(yt&&yt.cur&&yt.cur.v===v)yt.cur.end=true;imDoneSet('ytv:'+v,true);imDoneUi('ytv:'+v,true)}}catch(_){}}ytSay()},onError:()=>{$('ytSt').textContent="YouTube can't play this here. The owner may have turned off playing on other sites. Use the YouTube button to watch it there."}}})}
   catch(e){$('ytSt').textContent="The YouTube player didn't load. Check your connection and try again."}}
 // The timer in the player's top bar counts while the video plays, and also while it's stopped for a word: pointing at the line
 // or an open lookup from the line. That pause counts for up to 3 minutes, so a popup left open doesn't run the timer on.
 function ytTick(){if(!yt)return;const lg=yt.lg;const c=yt.cur;if(c&&!c.ok){try{const d=yt.p.getVideoData();if(d&&d.video_id===c.v&&d.title){c.t=lg.name=d.title;c.ch=d.author||c.ch;c.ok=1;$('ytT').textContent=d.title}}catch(e){}}let s=-1;try{s=yt.p&&yt.p.getPlayerState?yt.p.getPlayerState():-1}catch(e){}
-  const look=s!==1&&(yt.hp&&yt.inSub||!!dPop&&dPop===yt.subPop&&dPop.isConnected);yt.lk=look?(yt.lk||0)+1:0;yt.look=look&&yt.lk<=180;lg.on=s===1||yt.look;let pos=null,rate=1;try{if(s===1){pos=yt.p.getCurrentTime();rate=yt.p.getPlaybackRate()||1}}catch(e){}lgTick(lg,pos,rate);ytSay()}
+  const look=s!==1&&(yt.hp&&yt.inSub||!!dPop&&dPop===yt.subPop&&dPop.isConnected);yt.lk=look?(yt.lk||0)+1:0;yt.look=look&&yt.lk<=180;lg.on=s===1||yt.look;let pos=null,rate=1;try{if(s===1){pos=yt.p.getCurrentTime();rate=yt.p.getPlaybackRate()||1}}catch(e){}lgTick(lg,pos,rate);if(c){if(s===1){let d=0;try{d=yt.p.getDuration()||0}catch(e){}ytSeen(c,pos,rate,d)}else c.pos=null}ytSay()}
 function ytSay(){if(!yt)return;recPill($('ytRec'),{sec:yt.lg.sec,on:yt.lg.on,verb:'watching',to:'Listening'});const el=$('ytSt');if(!el||/can't|didn't/.test(el.textContent)&&!yt.lg.on)return;
   // Only loading and errors show over the video. Pauses need no notice: the timer pill shows when it stops.
   if(yt.ready)el.textContent=''}
 // Pause on the timer pauses the video. While the video is stopped for a word, it stops that time from counting. Resume plays.
 function ytHold(){if(!yt||!yt.p)return;let s=-1;try{s=yt.p.getPlayerState()}catch(e){}try{if(s===1)yt.p.pauseVideo();else if(yt.look){yt.lk=999;yt.look=false;yt.lg.on=false}else yt.p.playVideo()}catch(e){}ytSay()}
-// Titles: a watched video is saved on its own, with its channel as the series, like a manga volume. The shelf groups a channel's videos.
-function ytLinkOpts(lg){const now=st.bc.filter(b=>!b.st);return `<option value="+vid"${lg.save?' selected':''}>Save this video to Titles</option><option value=""${!lg.save&&!lg.link?' selected':''}>Don't save to Titles</option>`+now.map(b=>`<option value="${esc(b.t)}"${!lg.save&&b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')}
+// Titles: a video you finish goes on the shelf on its own, with its channel as the series, like a manga volume. The shelf groups a channel's videos.
+// Finished means you got to the end, or near enough that only the outro was left (5% of the video, from 10 seconds to 2 minutes), and watched
+// at least half of it, so skipping to the end doesn't count. A video you stop partway keeps what you watched, so it can be finished another day.
+// Kept as {video: [which hundredths were watched, as hex, seconds, date]}. It syncs entry by entry (DEV in sync.js).
+const YPK=STORE+'-ytp',ypAll=()=>{try{return JSON.parse(localStorage.getItem(YPK)||'{}')||{}}catch(e){return{}}};
+function ypPut(o){const ks=Object.keys(o);if(ks.length>150)ks.sort((a,b)=>o[a][2]<o[b][2]?-1:1).slice(0,ks.length-150).forEach(k=>delete o[k]);try{localStorage.setItem(YPK,JSON.stringify(o))}catch(e){}}
+const ypHex=b=>{let h='';for(let i=0;i<100;i+=4)h+=(b[i]*8+b[i+1]*4+b[i+2]*2+b[i+3]).toString(16);return h},ypBits=h=>Array.from({length:100},(_,i)=>(parseInt(String(h||'')[i>>2]||'0',16)||0)>>(3-i%4)&1);
+const ytOutro=d=>Math.min(120,Math.max(5*d/100,Math.min(10,d/5)));
+// Once a second while it plays: which part of the video just went by. A jump isn't watching.
+function ytSeen(c,pos,rate,d){const now=Date.now(),was=c.pos,gap=c.at?(now-c.at)/1000:1;c.at=now;c.pos=pos;let id='';try{id=(yt.p.getVideoData()||{}).video_id}catch(e){}if(id&&id!==c.v||!(d>0)||pos==null)return;c.d=d;
+  if(was!=null&&pos>was&&pos-was<=gap*rate+2)for(let i=Math.floor(was/d*100);i<=Math.min(99,Math.floor(pos/d*100));i++)c.b[i]=1;
+  if(d-pos<=ytOutro(d))c.end=true}
+const ytFin=c=>!!c.end&&(c.d>0?c.b.reduce((p,x)=>p+x,0)>=50:yt.lg.sec-c.s0>=60);
+// The video's entry on the shelf. Its number isn't in the sheet, so on another device it's known by its picture's address, or its title and channel.
+const ytShelf=c=>st.finished.find(f=>{const m=meta(f);return f[1]==='YouTube'&&(m.v===c.v||String(m.c||'').includes('/vi/'+c.v+'/')||f[2]===c.t&&(m.s||'')===c.ch)});
+// Stopped partway: what was watched is kept. Also run when the page is closed or put away, so nothing is lost there.
+function ytKeep(){const c=yt&&yt.cur;if(!c||!yt.lg.save||ytShelf(c))return false;const sec=c.sec0+Math.round(yt.lg.sec-c.s0);if(sec<5||sec===c.sec0)return false;const a=ypAll();a[c.v]=[ypHex(c.b),sec,key(today())];ypPut(a);return true}
+addEventListener('pagehide',ytKeep);document.addEventListener('visibilitychange',()=>{if(document.hidden)ytKeep()});
+function ytLinkOpts(lg){const now=st.bc.filter(b=>!b.st);return `<option value="+vid"${lg.save?' selected':''}>Add to Titles when I finish it</option><option value=""${!lg.save&&!lg.link?' selected':''}>Don't add to Titles</option>`+now.map(b=>`<option value="${esc(b.t)}"${!lg.save&&b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')}
 // The video now in the player: its title goes on the bar and on the time it logs. The one before is saved to Titles first.
 function ytNow(v){let d={};try{d=yt.p.getVideoData()||{}}catch(e){}if(yt.cur&&yt.cur.v!==v)ytRec();const t=d.title||(yt.cur?'':yt.name)||'YouTube video';
-  lgCommit(yt.lg,false);yt.lg.name=t;yt.cur={v,t,ch:d.author||'',s0:yt.lg.sec,ok:!!d.title};yt.end=false;const b=$('ytT');if(b)b.textContent=t}
-function ytRec(){const c=yt&&yt.cur;if(!c||!yt.lg.save)return;const sec=yt.lg.sec-c.s0;if(sec<60&&!yt.end)return;const min=Math.max(1,Math.round(sec/60)),d=key(today());
-  const f=st.finished.find(f=>f[1]==='YouTube'&&meta(f).v===c.v);if(f){const m=meta(f);m.min=(m.min||0)+min;if(f[0]<d)f[0]=d;f[3]=m}
-  else{const m={v:c.v,min,c:'https://i.ytimg.com/vi/'+c.v+'/mqdefault.jpg'};if(c.ch)m.s=c.ch;st.finished.push([d,'YouTube',c.t,m])}
-  st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);c.s0=yt.lg.sec;yt.end=false;yt.saved=(yt.saved||0)+1;yt.savedT=c.t}
+  lgCommit(yt.lg,false);yt.lg.name=t;const k=ypAll()[v]||[];yt.cur={v,t,ch:d.author||'',s0:yt.lg.sec,ok:!!d.title,b:ypBits(k[0]),sec0:+k[1]||0};const b=$('ytT');if(b)b.textContent=t}
+// Leaving a video. Its minutes are in Listening either way. Finished: it goes on the shelf, with its time from other days too.
+// A video that's on the shelf already gets the new minutes, and the new date when it's finished again.
+function ytRec(){const c=yt&&yt.cur;if(!c||!yt.lg.save)return;const f=ytShelf(c),fin=ytFin(c),sec=yt.lg.sec-c.s0+(f?0:c.sec0),min=Math.round(sec/60),d=key(today());
+  if(!fin&&!f){ytKeep();return}
+  if(f){if(!fin&&min<1)return;const m=meta(f);m.min=(m.min||0)+min;if(fin&&f[0]<d)f[0]=d;f[3]=m;yt.dirty=true;if(!fin)return}
+  else{const m={v:c.v,min:Math.max(1,min),c:'https://i.ytimg.com/vi/'+c.v+'/mqdefault.jpg'};if(c.ch)m.s=c.ch;st.finished.push([d,'YouTube',c.t,m])}
+  st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);{const a=ypAll();if(a[c.v]){delete a[c.v];ypPut(a)}}yt.saved=(yt.saved||0)+1;yt.savedT=c.t}
 function ytClose(toScene){if(!yt)return;dictAway();clearInterval(yt.t);clearInterval(yt.sub);clearTimeout(yt.ot);if(yt.ro)yt.ro.disconnect();document.removeEventListener('keydown',yt.kd);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-  lgCommit(yt.lg,true);ytRec();const n=yt.saved,nt=yt.savedT,lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(n)refresh();
-  if(!toScene||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',undo:()=>{if(n)st.finished=JSON.parse(fin0);ssBack(d,lg.cat||1,m,lg.link)}});mnAfter()}
+  lgCommit(yt.lg,true);ytRec();const n=yt.saved,ch=n||yt.dirty,yp0=yt.yp0,nt=yt.savedT,lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(ch)refresh();else save();
+  if(!toScene||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});mnAfter()}
 // Player keys follow mpv's, with JitenMPV's line keys. YouTube's frame keeps the keyboard after a click on the video, so these work once the page has it back.
 function ytPaused(){try{return yt.p.getPlayerState()!==1}catch(e){return true}}
 function ytKey(e){if(!yt||!yt.p||!yt.p.getCurrentTime||e.metaKey||e.altKey||document.querySelector('.lscrim'))return;const tg=(e.target&&e.target.tagName)||'';
@@ -10770,7 +10790,7 @@ const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath'
 // Kept on each device on purpose: chime and animation (Grammar), the subtitle bar's spot (screen size), sign-in, keys for other
 // sites (WaniKani, Jiten), caches, and which tab was open.
 const DEV={done:{k:'-done'},tdk:{k:'-tdk'},eps:{k:'-eps'},scene:{k:'-scene'},rdr:{k:'-rdr'},mgr:{k:'-mgr'},rth:{k:'-rth'},shadow:{k:'-shadow'},
-  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'},vfin:{k:'-vfin'}};
+  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'},vfin:{k:'-vfin'},ytp:{k:'-ytp'}};
 const DEVN=Object.keys(DEV),PK=[...PROF,...DEVN.map(n=>'dev:'+n)],DEVK=new Map(DEVN.map(n=>[STORE+DEV[n].k,n]));
 const devIsObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function devGet(n){let raw=null;try{raw=localStorage.getItem(STORE+DEV[n].k)}catch(e){}if(raw==null)return null;let v=raw;
