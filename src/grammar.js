@@ -219,6 +219,21 @@ function gShuf(a,seed){a=a.slice();let s=seed>>>0;const rnd=()=>{s=(s+0x6D2B79F5
 // A place that came in from another device shows right away on the pages with Start buttons.
 function grPulled(){const p=$('p-grammar');if(p&&!p.hidden&&(gV.v==='home'||gV.v==='gk'))grDraw()}
 
+// ---------- Reset ----------
+// Settings > Study > Grammar practice. Clears grammar progress on every device (gramReset in sync.js) and nothing else: logged time, test
+// scores, cards and known words stay, and so do the settings for how drills work.
+function gRsAsk(){const L=GL(),n=o=>Object.keys(o||{}).length,sets=n(L.g)+n(L.gx)+n(L.gr),left=Object.values(st.gset||{}).filter(e=>e&&e.i&&!e.z).length,ticks=Object.values(GKL().c).reduce((a,c)=>a+n(c),0),rev=n(L.sr);
+  const li=[[sets,'finished drill set'],[left,'set left partway'],[rev,'sentence to review'],[ticks,'checkmark on lesson pages','checkmarks on lesson pages']].filter(x=>x[0]).map(([c,a,b])=>`${c.toLocaleString()} ${c===1?a:b||a.replace(/^(set|sentence|finished drill set)/,'$1s')}`);
+  if(n(L.c)||L.cf.up||L.cf.forms)li.push('Your Conjugation history, and the lesson or forms you picked');
+  if(!li.length){say('gRsSt','There is no grammar progress to reset.');return}say('gRsSt','');
+  const sh=lsheet(`<h3>Reset grammar?<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 6px">This clears${everSigned()?', on all your devices':''}:</p>
+    <ul style="margin:0 0 12px;padding-left:20px">${li.map(x=>`<li style="margin:4px 0">${x}</li>`).join('')}</ul>
+    <p class="mute small" style="margin:0">Your logged time, cards, known words and test scores stay. This can't be undone.</p>
+    <div class="obnav"><button type="button" data-close>Cancel</button><button type="button" class="danger" id="gRsDo">Reset</button></div>`,e=>{if(e.target.id!=='gRsDo')return;gramReset();grCleared();sh.close();say('gRsSt','Grammar reset.');setTimeout(()=>say('gRsSt',''),6000)})}
+$('gRsGo').onclick=gRsAsk;
+// Grammar was reset, here or on another device: its page shows that. A set or Conjugation that's open stays open.
+function grCleared(){if(gFsOn())return;gD=null;gS=null;if(gV.v==='drill'||gV.v==='conj')gV={v:'home'};grDraw()}
+
 // ---------- A right answer: a soft chime and a small pop ----------
 // Both can be turned off in Settings > Study > Grammar practice. They're kept on this device, like the dictionary popup.
 // The chime is two short soft notes made in the browser (no sound file). The pop is the word "Right" growing in and the

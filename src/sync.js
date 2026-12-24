@@ -218,6 +218,9 @@ const tabTurn=()=>new Promise(ok=>{if(!navigator.locks)return ok(()=>{});const c
 
 // R: the sheet, or another tab's copy. B: what both had before; without it, what this browser last synced.
 function merge(R,B,tab){if(!tab){B=B||baseProj();tabIn()}const L=proj(st);
+  // Grammar was reset on one side: the same goes for the other, and for what both had (gramCut).
+  {const z=Math.max(gramAt(L.prof),gramAt(R.prof));if(z){const cut=X=>Object.assign({},X,{prof:gramCut(X.prof,z)}),l=gramCut(L.prof,z);R=cut(R);B=cut(B);
+    if(gramAt(L.prof)<z)setTimeout(()=>{try{grCleared()}catch(e){}},0);GRMK.forEach(k=>{if(l[k]!==L.prof[k])st[k]=JSON.parse(L.prof[k]=l[k])})}}
   const days=Object.assign({},R.days),ssl=JSON.parse(L.ss),ssb=JSON.parse(B.ss),ssm=R.ss?ssNorm(mergeList(ssl,ssb,R.ss,x=>x[0],ssBoth)):null;
   // Minutes that changed on both sides: the sessions from both, each counted once by its id, plus any time that has no session.
   // A sheet without a Sessions tab yet goes by the totals. pick chooses the sessions: a day's of one kind, or a title's.
@@ -271,6 +274,21 @@ function mergeGram(l,b,r){const done=(x,y)=>!x||!y?x||y:Object.assign({},x.d>=y.
   const form=(x,y,z)=>{if(!x||!y)return x||y;const sum=i=>z?Math.max(x[i],y[i],x[i]+y[i]-z[i]):Math.max(x[i],y[i]),s=x[3]===y[3]?Math.min(x[2],y[2]):x[3]>y[3]?x[2]:y[2];return[sum(0),sum(1),s,Math.max(x[3],y[3])]};
   return gTrim(merge3(l,b,r,(x,y,z,k)=>k==='g'||k==='gx'||k==='gr'?merge3(x,z,y,done):k==='c'?merge3(x,z,y,form):k==='sr'?merge3(x,z,y,(p,q)=>!p||!q?p||q:q.d<p.d?q:p)
     :k==='cf'?merge3(x,Object.assign({},GCF0,z),y,mine3):k==='best'?Math.max(x||0,y||0):x))}
+// Reset grammar (Settings > Study > Grammar practice) clears drills, sentences to review, places in a set, Conjugation and lesson ticks, and
+// leaves when it was done in st.gramL.rz. Merging adds up what both devices did, so without that mark a device that still has the old
+// progress would bring it back: any copy older than the mark is cut down to what was done after it (gramCut) before the merge.
+// Finished sets, ticks and answers only have a day, so what's kept starts the day after. prof: the copy's Profile rows, as text. all: keep nothing.
+const GRMK=['gramL','genkiL','gset'],gramAt=p=>{try{return+JSON.parse(p.gramL).rz||0}catch(e){return 0}};
+function gramCut(prof,z,all){if(prof.gramL===undefined)return prof;const o=Object.assign({},prof),V=k=>{try{return JSON.parse(o[k]||'null')||{}}catch(e){return{}}},day=key(new Date(z)),n=Math.floor((z-new Date(z).getTimezoneOffset()*6e4)/864e5);
+  const keep=(x,f)=>{const r={};if(!all)for(const k in x||{})if(x[k]&&f(x[k]))r[k]=x[k];return r},s=V('gset'),left=keep(s,e=>e.t>z);
+  if(Object.keys(left).length<Object.keys(s).length)o.gset=JSON.stringify(left);if(gramAt(o)>=z)return o;
+  const L=V('gramL'),g=V('genkiL'),done=e=>e.d>day,c={},r={c:keep(L.c,e=>e[3]>n),g:keep(L.g,done),gx:keep(L.gx,done),gr:keep(L.gr,done),sr:keep(L.sr,e=>!e.s&&e.d>n+1),cf:{},rz:z};
+  // Settings stay: furigana, kinds of words, and how sets are answered. Conjugation goes back to its first lesson.
+  if(L.cf){if(L.cf.types)r.cf.types=L.cf.types;if(L.cf.furi!==undefined)r.cf.furi=L.cf.furi}if(L.dm)r.dm=L.dm;o.gramL=JSON.stringify(r);
+  for(const l in g.c||{}){const t=keep(g.c[l],d=>d>day);if(Object.keys(t).length)c[l]=t}if(o.genkiL!=='null')o.genkiL=JSON.stringify({c});return o}
+function gramReset(){const p=gramCut(proj(st).prof,Math.max(Date.now(),((st.gramL||{}).rz||0)+1),true);GRMK.forEach(k=>st[k]=JSON.parse(p[k]));save()}
+// Restoring a backup from before a reset (imports.js) brings its grammar back on purpose, so it takes on the mark.
+function gramBack(d){const z=(st.gramL||{}).rz;if(!z)return;d.gramL=Object.assign({},d.gramL,{rz:Math.max(z,(d.gramL||{}).rz||0)});Object.values(d.gset||{}).forEach(e=>{if(e&&!(e.t>z))e.t=z+1})}
 // Lesson ticks (st.genkiL): c is {lesson: {item: day ticked}}, so a tick or untick on each device stands.
 function mergeGenki(l,b,r){return merge3(l,b,r,(x,y,z,k)=>k==='c'?merge3(x,z,y,(p,q,s)=>{const o=merge3(p,s,q,(m,n)=>m||n);return Object.keys(o).length?o:null}):x)}
 
@@ -403,7 +421,7 @@ $('gear').onclick=openSettings;
 // The SRS tab's Review settings link opens Settings at the Reviews section, so review settings are one tap from where you review.
 $('srsSetGo').onclick=()=>{openSettings();const r=$('cardSet');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'start'}))};$('setClose').onclick=closeSettings;
 $('settings').onclick=e=>{if(bgTap(e,$('settings')))closeSettings()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden){e.stopImmediatePropagation();closeSettings()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();closeSettings()}});
 $('wSign').onclick=()=>connect(true);
 $('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;maybeSetup()};
 $('aSign').onclick=()=>connect(!everSigned());

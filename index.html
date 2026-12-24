@@ -1445,9 +1445,11 @@ body.ycbulking #p-words{padding-bottom:140px}
       <label class="chkrow"><input type="checkbox" id="srsO-kp"><span>Show the kanji in word cards, with meaning, strokes and JLPT level</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-au"><span>Play the word when the answer shows</span></label>
       </details>
-      <details id="gWinFold" class="setfold"><summary><span>Grammar practice<small>Sound and animation for right answers</small></span></summary>
+      <details id="gWinFold" class="setfold"><summary><span>Grammar practice<small>Sound, animation, start over</small></span></summary>
         <label class="chkrow"><input type="checkbox" id="gSnd"><span>Play a soft chime when I get it right</span></label>
         <label class="chkrow"><input type="checkbox" id="gAnim"><span>Show a small animation when I get it right</span></label>
+        <p class="mute small" style="margin:14px 0 8px">Reset clears your grammar progress and starts it over. Your logged time stays.</p>
+        <div class="srsrow" style="margin-top:0"><button type="button" id="gRsGo" class="danger">Reset grammar</button></div><p id="gRsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
       </details>
       <details id="lookFold" class="setfold"><summary><span>Dictionary popup<small>Tap a word to look it up</small></span></summary>
         <label class="chkrow"><input type="checkbox" id="srsLook"><span>Look up a word when I tap it in books, manga and subtitles</span></label>
@@ -1616,7 +1618,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 402</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 403</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -8857,6 +8859,21 @@ function gShuf(a,seed){a=a.slice();let s=seed>>>0;const rnd=()=>{s=(s+0x6D2B79F5
 // A place that came in from another device shows right away on the pages with Start buttons.
 function grPulled(){const p=$('p-grammar');if(p&&!p.hidden&&(gV.v==='home'||gV.v==='gk'))grDraw()}
 
+// ---------- Reset ----------
+// Settings > Study > Grammar practice. Clears grammar progress on every device (gramReset in sync.js) and nothing else: logged time, test
+// scores, cards and known words stay, and so do the settings for how drills work.
+function gRsAsk(){const L=GL(),n=o=>Object.keys(o||{}).length,sets=n(L.g)+n(L.gx)+n(L.gr),left=Object.values(st.gset||{}).filter(e=>e&&e.i&&!e.z).length,ticks=Object.values(GKL().c).reduce((a,c)=>a+n(c),0),rev=n(L.sr);
+  const li=[[sets,'finished drill set'],[left,'set left partway'],[rev,'sentence to review'],[ticks,'checkmark on lesson pages','checkmarks on lesson pages']].filter(x=>x[0]).map(([c,a,b])=>`${c.toLocaleString()} ${c===1?a:b||a.replace(/^(set|sentence|finished drill set)/,'$1s')}`);
+  if(n(L.c)||L.cf.up||L.cf.forms)li.push('Your Conjugation history, and the lesson or forms you picked');
+  if(!li.length){say('gRsSt','There is no grammar progress to reset.');return}say('gRsSt','');
+  const sh=lsheet(`<h3>Reset grammar?<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 6px">This clears${everSigned()?', on all your devices':''}:</p>
+    <ul style="margin:0 0 12px;padding-left:20px">${li.map(x=>`<li style="margin:4px 0">${x}</li>`).join('')}</ul>
+    <p class="mute small" style="margin:0">Your logged time, cards, known words and test scores stay. This can't be undone.</p>
+    <div class="obnav"><button type="button" data-close>Cancel</button><button type="button" class="danger" id="gRsDo">Reset</button></div>`,e=>{if(e.target.id!=='gRsDo')return;gramReset();grCleared();sh.close();say('gRsSt','Grammar reset.');setTimeout(()=>say('gRsSt',''),6000)})}
+$('gRsGo').onclick=gRsAsk;
+// Grammar was reset, here or on another device: its page shows that. A set or Conjugation that's open stays open.
+function grCleared(){if(gFsOn())return;gD=null;gS=null;if(gV.v==='drill'||gV.v==='conj')gV={v:'home'};grDraw()}
+
 // ---------- A right answer: a soft chime and a small pop ----------
 // Both can be turned off in Settings > Study > Grammar practice. They're kept on this device, like the dictionary popup.
 // The chime is two short soft notes made in the browser (no sound file). The pop is the word "Right" growing in and the
@@ -10606,7 +10623,7 @@ $('imJson').onchange=async()=>{const f=$('imJson').files[0];$('imJson').value=''
   try{const j=JSON.parse(await f.text()),d=j&&j.data;if(!d||!Array.isArray(d.days))throw 0;
     const n=d.days.filter(r=>r[1]||r[2]||r[3]).length,t=(d.finished||[]).length+(d.bc||[]).length;
     if(!confirm(`Replace the log on this device with this backup? It has ${n} days and ${t} titles, saved ${j.saved?new Date(j.saved).toLocaleDateString():'earlier'}. If you're signed in, your sheet will be updated to match.`))return;
-    const keep=st.timer;st=Object.assign(blank(),d);if(keep)st.timer=keep;refresh();say('exSt',`Restored ${n} days and ${t} titles.`)}
+    const keep=st.timer;gramBack(d);st=Object.assign(blank(),d);if(keep)st.timer=keep;refresh();say('exSt',`Restored ${n} days and ${t} titles.`)}
   catch(e){say('exSt',"That doesn't look like a Tsumiage backup file.",true)}};
 // ----- Natively (learnnatively.com data download) -----
 function csvObjs(t){const r=parseCSV(t);if(r.length<1)return{h:[],rows:[]};const h=r[0].map(x=>x.trim());return{h,rows:r.slice(1).map(a=>{const o={};h.forEach((k,i)=>o[k]=(a[i]||'').trim());return o})}}
@@ -11169,6 +11186,9 @@ const tabTurn=()=>new Promise(ok=>{if(!navigator.locks)return ok(()=>{});const c
 
 // R: the sheet, or another tab's copy. B: what both had before; without it, what this browser last synced.
 function merge(R,B,tab){if(!tab){B=B||baseProj();tabIn()}const L=proj(st);
+  // Grammar was reset on one side: the same goes for the other, and for what both had (gramCut).
+  {const z=Math.max(gramAt(L.prof),gramAt(R.prof));if(z){const cut=X=>Object.assign({},X,{prof:gramCut(X.prof,z)}),l=gramCut(L.prof,z);R=cut(R);B=cut(B);
+    if(gramAt(L.prof)<z)setTimeout(()=>{try{grCleared()}catch(e){}},0);GRMK.forEach(k=>{if(l[k]!==L.prof[k])st[k]=JSON.parse(L.prof[k]=l[k])})}}
   const days=Object.assign({},R.days),ssl=JSON.parse(L.ss),ssb=JSON.parse(B.ss),ssm=R.ss?ssNorm(mergeList(ssl,ssb,R.ss,x=>x[0],ssBoth)):null;
   // Minutes that changed on both sides: the sessions from both, each counted once by its id, plus any time that has no session.
   // A sheet without a Sessions tab yet goes by the totals. pick chooses the sessions: a day's of one kind, or a title's.
@@ -11222,6 +11242,21 @@ function mergeGram(l,b,r){const done=(x,y)=>!x||!y?x||y:Object.assign({},x.d>=y.
   const form=(x,y,z)=>{if(!x||!y)return x||y;const sum=i=>z?Math.max(x[i],y[i],x[i]+y[i]-z[i]):Math.max(x[i],y[i]),s=x[3]===y[3]?Math.min(x[2],y[2]):x[3]>y[3]?x[2]:y[2];return[sum(0),sum(1),s,Math.max(x[3],y[3])]};
   return gTrim(merge3(l,b,r,(x,y,z,k)=>k==='g'||k==='gx'||k==='gr'?merge3(x,z,y,done):k==='c'?merge3(x,z,y,form):k==='sr'?merge3(x,z,y,(p,q)=>!p||!q?p||q:q.d<p.d?q:p)
     :k==='cf'?merge3(x,Object.assign({},GCF0,z),y,mine3):k==='best'?Math.max(x||0,y||0):x))}
+// Reset grammar (Settings > Study > Grammar practice) clears drills, sentences to review, places in a set, Conjugation and lesson ticks, and
+// leaves when it was done in st.gramL.rz. Merging adds up what both devices did, so without that mark a device that still has the old
+// progress would bring it back: any copy older than the mark is cut down to what was done after it (gramCut) before the merge.
+// Finished sets, ticks and answers only have a day, so what's kept starts the day after. prof: the copy's Profile rows, as text. all: keep nothing.
+const GRMK=['gramL','genkiL','gset'],gramAt=p=>{try{return+JSON.parse(p.gramL).rz||0}catch(e){return 0}};
+function gramCut(prof,z,all){if(prof.gramL===undefined)return prof;const o=Object.assign({},prof),V=k=>{try{return JSON.parse(o[k]||'null')||{}}catch(e){return{}}},day=key(new Date(z)),n=Math.floor((z-new Date(z).getTimezoneOffset()*6e4)/864e5);
+  const keep=(x,f)=>{const r={};if(!all)for(const k in x||{})if(x[k]&&f(x[k]))r[k]=x[k];return r},s=V('gset'),left=keep(s,e=>e.t>z);
+  if(Object.keys(left).length<Object.keys(s).length)o.gset=JSON.stringify(left);if(gramAt(o)>=z)return o;
+  const L=V('gramL'),g=V('genkiL'),done=e=>e.d>day,c={},r={c:keep(L.c,e=>e[3]>n),g:keep(L.g,done),gx:keep(L.gx,done),gr:keep(L.gr,done),sr:keep(L.sr,e=>!e.s&&e.d>n+1),cf:{},rz:z};
+  // Settings stay: furigana, kinds of words, and how sets are answered. Conjugation goes back to its first lesson.
+  if(L.cf){if(L.cf.types)r.cf.types=L.cf.types;if(L.cf.furi!==undefined)r.cf.furi=L.cf.furi}if(L.dm)r.dm=L.dm;o.gramL=JSON.stringify(r);
+  for(const l in g.c||{}){const t=keep(g.c[l],d=>d>day);if(Object.keys(t).length)c[l]=t}if(o.genkiL!=='null')o.genkiL=JSON.stringify({c});return o}
+function gramReset(){const p=gramCut(proj(st).prof,Math.max(Date.now(),((st.gramL||{}).rz||0)+1),true);GRMK.forEach(k=>st[k]=JSON.parse(p[k]));save()}
+// Restoring a backup from before a reset (imports.js) brings its grammar back on purpose, so it takes on the mark.
+function gramBack(d){const z=(st.gramL||{}).rz;if(!z)return;d.gramL=Object.assign({},d.gramL,{rz:Math.max(z,(d.gramL||{}).rz||0)});Object.values(d.gset||{}).forEach(e=>{if(e&&!(e.t>z))e.t=z+1})}
 // Lesson ticks (st.genkiL): c is {lesson: {item: day ticked}}, so a tick or untick on each device stands.
 function mergeGenki(l,b,r){return merge3(l,b,r,(x,y,z,k)=>k==='c'?merge3(x,z,y,(p,q,s)=>{const o=merge3(p,s,q,(m,n)=>m||n);return Object.keys(o).length?o:null}):x)}
 
@@ -11354,7 +11389,7 @@ $('gear').onclick=openSettings;
 // The SRS tab's Review settings link opens Settings at the Reviews section, so review settings are one tap from where you review.
 $('srsSetGo').onclick=()=>{openSettings();const r=$('cardSet');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'start'}))};$('setClose').onclick=closeSettings;
 $('settings').onclick=e=>{if(bgTap(e,$('settings')))closeSettings()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden){e.stopImmediatePropagation();closeSettings()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();closeSettings()}});
 $('wSign').onclick=()=>connect(true);
 $('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;maybeSetup()};
 $('aSign').onclick=()=>connect(!everSigned());

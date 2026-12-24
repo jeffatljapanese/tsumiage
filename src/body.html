@@ -356,9 +356,11 @@
       <label class="chkrow"><input type="checkbox" id="srsO-kp"><span>Show the kanji in word cards, with meaning, strokes and JLPT level</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-au"><span>Play the word when the answer shows</span></label>
       </details>
-      <details id="gWinFold" class="setfold"><summary><span>Grammar practice<small>Sound and animation for right answers</small></span></summary>
+      <details id="gWinFold" class="setfold"><summary><span>Grammar practice<small>Sound, animation, start over</small></span></summary>
         <label class="chkrow"><input type="checkbox" id="gSnd"><span>Play a soft chime when I get it right</span></label>
         <label class="chkrow"><input type="checkbox" id="gAnim"><span>Show a small animation when I get it right</span></label>
+        <p class="mute small" style="margin:14px 0 8px">Reset clears your grammar progress and starts it over. Your logged time stays.</p>
+        <div class="srsrow" style="margin-top:0"><button type="button" id="gRsGo" class="danger">Reset grammar</button></div><p id="gRsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
       </details>
       <details id="lookFold" class="setfold"><summary><span>Dictionary popup<small>Tap a word to look it up</small></span></summary>
         <label class="chkrow"><input type="checkbox" id="srsLook"><span>Look up a word when I tap it in books, manga and subtitles</span></label>
