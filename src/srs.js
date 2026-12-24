@@ -434,7 +434,7 @@ function sBack(c){const pr=sPref();
       <div class="srvsrc mute small"><button type="button" class="lnk" data-kj="${esc(c.w)}">Stroke order and more</button> · <button type="button" class="lnk" data-ed>Edit card</button></div>`}
   const ks=[...new Set([...c.w])].filter(ch=>/[\u3400-\u4dbf\u4e00-\u9fff]/.test(ch));
   return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
-    ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div>`:''}
+    ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div><div class="srvmn" data-mn="${esc(ks.join(''))}">${sMnHtml(ks)}</div>`:''}
     ${pr.tb&&!c.s?'<div class="srvtb"></div>':''}
     <details class="srvmo"${pr.mo?' open':''}${pr.tb&&c.s?'':' hidden'}><summary>More</summary><div class="srvcmp" hidden></div>${pr.tb&&c.s?'<div class="srvtb"></div>':''}<div class="srvseen" hidden></div></details>
     <div class="srvsrc mute small">${sMined(c)?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
@@ -442,8 +442,15 @@ function sBack(c){const pr=sPref();
 // Plain buttons until the kanji data has loaded; a tap opens the kanji's page either way.
 function sKjRows(ks){if(!KJD)return kjChips(ks);return ks.map(k=>{const x=KJD[k];if(!x)return kjChips([k]);const m=String(x[7]||'').split('; ').slice(0,2).join('; ');
   return `<span class="srvkjr">${kjChips([k])}<span class="srvkjt"><span>${esc(m)}</span><span class="mute">${[x[10]?'JLPT N'+x[10]:'',x[0]?x[0]+' strokes':''].filter(Boolean).join(' · ')}</span></span></span>`}).join('')}
+// Your mnemonics for the kanji in a word card: the notes on those kanji's own cards (typed, or from Jiten). They stay hidden behind a
+// button until you ask, and are hidden again on the next card. No notes, no button. The text is in a pre, which Japanese labels leave alone.
+function sMnHtml(ks,open){const l=ks.map(k=>[k,((sFindK(k)||{}).n||'').trim()]).filter(x=>x[1]);
+  return l.length?`<button type="button" class="srvmnb" data-mnb aria-expanded="${!!open}">Mnemonics</button><div class="srvmnl"${open?'':' hidden'}>${l.map(([k,n])=>`<div><b lang="ja">${esc(k)}</b><pre>${esc(n)}</pre></div>`).join('')}</div>`:''}
+function sMnTog(b){const l=b.nextElementSibling,o=l.hidden;l.hidden=!o;b.setAttribute('aria-expanded',o);if(o)l.scrollIntoView({block:'nearest'})}
+// A kanji card edited from the review screen: the word card behind it shows the note as it is now.
+function sMnRe(){const m=sv&&sv.el.querySelector('.srvmn'),b=m&&m.querySelector('[data-mnb]');if(m)m.innerHTML=sMnHtml([...m.dataset.mn],b&&b.getAttribute('aria-expanded')==='true')}
 function sBackWire(b,c,inReview){const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp)sp.onclick=e=>{e.stopPropagation();dSay(sp.dataset.say)};
-  b.onclick=e=>{const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
+  b.onclick=e=>{const mb=e.target.closest('[data-mnb]');if(mb){sMnTog(mb);return}const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
     if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k'){sFill(b,c);const kj=b.querySelector('.srvkj');if(kj&&!KJD)kjLoad().then(()=>{if(!kj.isConnected)return;const ks=[...kj.querySelectorAll('[data-kj]')].map(x=>x.dataset.kj);kj.innerHTML='<span class="mute small">Kanji</span> '+sKjRows(ks)}).catch(()=>{})}
   const mo=b.querySelector('.srvmo'),tb=b.querySelector('.srvtb'),inMo=mo&&tb&&mo.contains(tb),tbGo=()=>{if(tb&&!tb.firstChild)tbBox(tb,c)};if(tb&&!inMo)tbGo();if(!mo)return;
   // More holds what you can do without while grading: Composed of, a Tatoeba sentence (when the card has your own; looked up only
@@ -589,7 +596,7 @@ function srsEdit(id,inReview,after){const c=SR.cards.get(id);if(!c){after&&after
     <p class="mute small">${c.sus===3?'Blacklisted: it stays out of your reviews and your stats.':c.sus===2?'Acquired: it stays out of your reviews.':c.q.st===0?'New, not studied yet.':`Reviewed ${c.q.reps} time${c.q.reps===1?'':'s'}, forgotten ${c.q.lap}. ${c.q.st===2?'Next review '+new Date(c.q.due).toLocaleDateString()+'.':'In learning.'}`}${sMined(c)?' Mined from '+esc(c.src)+'.':''}${' Deck: '+esc(sDeckName(sDeckOfC(c)))+'.'}${sLeech(c)?' This card is a leech.':''}</p>
     ${sHist(c)}
     <div class="srsrow"><button type="button" class="prim" id="seOk">Save</button><button type="button" id="seSus">${c.sus===3?'Take off blacklist':c.sus===2?'Unacquire':c.sus?'Unsuspend':'Suspend'}</button>${c.sus?'':'<button type="button" id="seKn" title="You understand it without studying it, so it leaves your reviews.">Acquire</button>'}${c.sus||c.t==='k'?'':'<button type="button" id="seBl" title="You never want to study this word. It leaves your reviews and your stats.">Blacklist</button>'}<button type="button" id="seRe">Start over</button><button type="button" class="danger" id="seDel">Delete</button></div>`,null,after);
-  const E=s=>sh.el.querySelector(s),done=async()=>{await srsSave(c);sh.close();if(inReview&&sv&&sv.card&&sv.card.id===c.id){if(c.x||c.sus)sNext();else{sv.show=false;sShow(1)}}};
+  const E=s=>sh.el.querySelector(s),done=async()=>{await srsSave(c);sh.close();if(inReview&&sv&&sv.card&&sv.card.id===c.id){if(c.x||c.sus)sNext();else{sv.show=false;sShow(1)}}else if(c.t==='k')sMnRe()};
   E('#seOk').onclick=()=>{c.w=E('#seW').value.trim()||c.w;c.r=E('#seR').value.trim();c.m=E('#seM').value.trim();if(E('#seS'))c.s=E('#seS').value.trim();c.n=E('#seN').value.trim();done()};
   E('#seSus').onclick=()=>{c.sus=c.sus?0:1;done()};
   const kn=E('#seKn');if(kn)kn.onclick=()=>{c.sus=2;done()};const bl=E('#seBl');if(bl)bl.onclick=()=>{c.sus=3;done()};
