@@ -809,7 +809,7 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .knvset{display:flex;align-items:flex-end;gap:8px}.knvset .srsl{flex:1;margin-bottom:0}.knvset select{display:block;width:100%;margin-top:4px}
 @media (prefers-reduced-motion:reduce){.kncf{display:none}.kdcard{transition:none}}
 /* Shadowing */
-.shbtn[aria-pressed=true]{background:var(--pur);border-color:var(--pur);filter:none}.shbtn .shmic{vertical-align:middle;margin-top:-2px}.shbtn[aria-pressed=true]{color:#0b1033}.shbtn[aria-pressed=true] .cap{fill:currentColor}
+.shbtn[aria-pressed=true]{background:var(--pur);border-color:var(--pur);filter:none}.shbtn .shmic{vertical-align:middle;margin-top:-2px}.shbtn[aria-pressed=true]{color:#0b1033}:is(html[data-theme=day],html[data-theme=paper],html[data-theme=cday]) .shbtn[aria-pressed=true]{color:#fff}.shbtn[aria-pressed=true] .cap{fill:currentColor}
 .shmici{vertical-align:-2px}
 .shnote{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,8px);z-index:120;background:#1f1f1f;color:#fff;border:1px solid var(--line2);border-radius:999px;padding:9px 16px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;max-width:calc(100vw - 32px);text-align:center}.shnote.on{opacity:1;transform:translate(-50%,0)}@media(min-width:760px){.shnote{bottom:32px}}.shrm{margin-top:4px;font-size:14px}
 .shchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.shchip{display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:999px;font-size:17px}.shchip small{color:var(--mute);font-size:12px}
@@ -1589,7 +1589,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 347</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 348</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
