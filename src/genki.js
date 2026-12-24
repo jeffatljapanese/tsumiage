@@ -70,8 +70,9 @@ function gkListView(){const row=l=>{const n=gkCount(l),N=gkN(l);return`<button t
 // The button for a lesson's grammar drills (d) or extra credit (x). A set left partway says Continue, with how far you got.
 function gkGo(a,l,w){const at=gLeft((a==='d'?'l':'r')+l);return`<span class="grgo">${at?`<small class="mute">${at}</small>`:''}<button type="button" class="gkgo" data-gk="${a}${l}">${at?'Continue':w}</button></span>`}
 function gkLessonView(l){const T=GKT[l-1],c=GKL().c[l]||{},dOK=gkGramOK(l),xr=GL().gr[l];
+  // The readers are for ATLJapanese students (Jeff shares the Drive folders), so a line above the two says so.
   const row=x=>{const on=!!c[x.id],link=x.u||'';
-    return`<div class="gkitem${on?' on':''}"><label class="chkrow"><input type="checkbox" data-gkc="${x.id}" ${on?'checked':''}><span>${esc(x.n)}${x.s?`<small class="mute" lang="ja">${esc(x.s)}</small>`:''}</span></label>${link?`<a class="gkgo" href="${link}" target="_blank" rel="noopener" data-out="${x.c||1}" data-on="${esc(x.on||x.n)}">${x.a}</a>`:''}</div>`};
+    return`${x.id==='r1'?'<p class="gkrdn mute">Readers are only available to students</p>':''}<div class="gkitem${on?' on':''}"><label class="chkrow"><input type="checkbox" data-gkc="${x.id}" ${on?'checked':''}><span>${esc(x.n)}${x.s?`<small class="mute" lang="ja">${esc(x.s)}</small>`:''}</span></label>${link?`<a class="gkgo" href="${link}" target="_blank" rel="noopener" data-out="${x.c||1}" data-on="${esc(x.on||x.n)}">${x.a}</a>`:''}</div>`};
   return`<div class="grtop"><span class="mute small">Lesson ${l} · ${gkBook(l)}</span><button type="button" data-gg="genki">Back</button></div>
   <section class="card"><h2 class="grpth" lang="ja">${gRuby(T[0])}</h2><p class="mute small">${esc(T[1])}</p>
    <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':''}</span><span>Grammar drills<small class="mute">This lesson's grammar, mixed</small></span></div>${gkGo('d',l,dOK?'Again':'Start')}</div>
