@@ -97,7 +97,7 @@ function savedNote(o){document.querySelectorAll('.svnote').forEach(e=>e.remove()
     b.onclick=()=>{b.remove();o.undo();sp.textContent=`Took the ${m>=60?hm(m)+' hr':m+' min'} back off.`;fade(2000)};el.append(b)}
   noteX(el,()=>{clearTimeout(el._a);clearTimeout(el._b);el.remove()});document.body.append(el);fade(m>0&&o.undo?6000:3500)}
 // Speed shows after 3 minutes of logged time, since the first minutes swing a lot. It is characters moved past, per logged minute.
-function rStatus(){if(!rd)return;const ch=rd.chs,pg=Math.round(rd.pgA),pct=rd.meta.total?Math.min(100,Math.floor(rd.pos/rd.meta.total*100)):0,sp=rd.sec>=180?Math.round(ch/(rd.sec/60)):0;
+function rStatus(){if(!rd)return;const ch=rd.chs,pg=Math.round(rd.pgA),at=rd.lv==null?rd.pos:rd.lv,pct=rd.meta.total?Math.min(100,Math.floor(at/rd.meta.total*100)):0,sp=rd.sec>=180?Math.round(ch/(rd.sec/60)):0;
   rRecPill(rd,$('rRec'));$('rPg').style.width=pct+'%';
   $('rStx').textContent=(rd.idle?'Paused after 5 minutes with no scrolling or mouse movement, and those 3 minutes were taken off. Scroll or press Resume to go on. · ':'')+
     `${pct}% · ${ch.toLocaleString()} characters · ${pg} page${pg===1?'':'s'}`+(sp?` · ${sp.toLocaleString()} a minute`:'')}
@@ -108,13 +108,17 @@ const rChars=el=>mnText(el).map.filter(([n,i])=>/\S/.test(n.nodeValue[i]));
 const rCharAt=([n,i])=>{const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+1);return r.getBoundingClientRect()};
 const rOff=()=>{const sc=$('rScr');return rd.pref.v?sc.scrollLeft:sc.scrollTop};
 function rPlace(){const sc=$('rScr'),R=sc.getBoundingClientRect(),v=rd.pref.v,gap=b=>v?R.right-b.right:b.top-R.top;
-  for(const el of rd.leaves){const b=el.getBoundingClientRect();if(v?b.left>=R.right:b.bottom<=R.top)continue;const m=rChars(el);if(!m.length)return{el,i:-1,d:gap(b)};
+  const past=el=>{const b=el.getBoundingClientRect();return v?b.left>=R.right:b.bottom<=R.top},L=rd.leaves;let a=0,z=L.length;while(a<z){const k=a+z>>1;if(past(L[k]))a=k+1;else z=k}
+  for(;a<L.length;a++){const el=L[a];if(past(el))continue;const b=el.getBoundingClientRect(),m=rChars(el);if(!m.length)return{el,i:-1,d:gap(b)};
     let lo=0,hi=m.length;while(lo<hi){const k=lo+hi>>1;if(gap(rCharAt(m[k]))>=-1)hi=k;else lo=k+1}
     if(lo<m.length)return{el,i:lo,d:Math.max(0,gap(rCharAt(m[lo])))}}return null}
 function rMark(){if(!rd||!rd.leaves.length||!$('rScr'))return;const o=rOff();if(!rd.an||!rd.an.el.isConnected||Math.abs(o-rd.anS)>2){rd.an=rPlace();rd.anS=rd.sp=o}}
 function rKeep(){if(!rd||!rd.an||!rd.an.el.isConnected||!$('rScr'))return;const sc=$('rScr'),R=sc.getBoundingClientRect(),a=rd.an,v=rd.pref.v,m=a.i<0?[]:rChars(a.el),b=m[a.i]?rCharAt(m[a.i]):a.el.getBoundingClientRect();
   rd.reb=true;if(v)sc.scrollLeft+=b.right-R.right+a.d;else sc.scrollTop+=b.top-R.top-a.d;rd.anS=rd.sp=rOff()}
-function rPos(){if(!rd)return;const sc=$('rScr');rMark();const best=rd.an&&rd.an.el;
+// While you scroll, the percentage and the thin bar follow the page, at most once a frame, found the same way as your place so the number
+// doesn't change when you stop. Only what's shown moves: characters, pages and your saved place wait until you stop (rPos), and so do screen readers.
+function rLive(){if(!rd)return;rd.fr=0;if(!rd.leaves.length||!$('rScr'))return;const o=rOff(),a=rd.an&&rd.an.el.isConnected&&Math.abs(o-rd.anS)<=2?rd.an:rPlace();if(a){if(rd.lv==null)$('rStx').setAttribute('aria-live','off');rd.lv=+a.el.dataset.c;rStatus();mPeekHold($('rdr'),rd)}}
+function rPos(){if(!rd)return;const sc=$('rScr');cancelAnimationFrame(rd.fr);rd.fr=0;rd.lv=null;$('rStx').removeAttribute('aria-live');rMark();const best=rd.an&&rd.an.el;
   if(best){rd.pos=+best.dataset.c;if(rd.pos>rd.hi){const d=rd.pos-rd.hi;if(d<=RSKIP&&!rd.held&&!rd.idle)rd.chs+=d;rd.hi=rd.pos}rd.meta.pos=rd.pos;clearTimeout(rd.ps);rd.ps=setTimeout(()=>rMetaPut(rd&&rd.meta).catch(()=>{}),1500);clearTimeout(rd.pn);rd.pn=setTimeout(()=>rPosWrite(),6000)}
   // Pages are screens of text moved forward through while logging. A jump of more than a few screens is a skip, not reading.
   const off=rd.pref.v?Math.abs(sc.scrollLeft):sc.scrollTop,pgs=rd.pref.v?sc.clientWidth:sc.clientHeight;if(rd.dHi==null||rd.reb){rd.dHi=off;rd.reb=false}else if(off>rd.dHi){if(off-rd.dHi<=pgs*4&&!rd.held&&!rd.idle)rd.pgA+=(off-rd.dHi)/pgs;rd.dHi=off}
@@ -156,7 +160,7 @@ async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.i
     const P=posNewer(m,rd.pos);if(P&&P.p<=c){rd.pos=rd.p0=rd.hi=m.pos=P.p;m.pt=P.t;posTip('rJump','Picked up where you stopped on your other device.')}await rMetaPut(m).catch(()=>{});
     const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=rd.pos);if(at&&rd.pos>0)at.scrollIntoView({block:'start',inline:'start'});rMark();setTimeout(()=>{if(rd)mnBook()},800)}
   catch(e){$('rTxt').innerHTML=`<p>${esc(e.message||'This book could not be opened.')}</p>`}
-  const sc=$('rScr');sc.focus();let st0;sc.addEventListener('scroll',()=>{if(rd)rd.sp=rOff();clearTimeout(st0);st0=setTimeout(rPos,250)});
+  const sc=$('rScr');sc.focus();let st0;sc.addEventListener('scroll',()=>{if(rd){rd.sp=rOff();if(!rd.fr)rd.fr=requestAnimationFrame(rLive)}clearTimeout(st0);st0=setTimeout(rPos,250)});
   sc.addEventListener('wheel',e=>{if(rd&&rd.pref.v&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){sc.scrollLeft-=e.deltaY;e.preventDefault()}},{passive:false});
   // Keys work while the page has focus, not while typing in a box or with a card editor open.
   rd.act=e=>{if(!rd)return;const tg=e.target,typing=tg&&(/^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)||tg.isContentEditable);

@@ -451,10 +451,10 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 #rdr .rtxt p,#rdr .rtxt div{margin:0}#rdr .rtxt h1,#rdr .rtxt h2,#rdr .rtxt h3{font-size:1.2em;margin:1em 0}
 #rdr .rch+.rch{margin-block-start:3em}#rdr .rtxt img{max-width:100%;max-height:80vh;display:block;margin:1em auto}
 #rdr .rst{position:relative;display:flex;gap:6px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);background:var(--card)}
-#rdr .rpg{position:absolute;left:0;right:0;top:-1px;height:2px;background:transparent}#rdr .rpg i{display:block;height:100%;width:0;background:var(--line2);transition:width .4s}
+#rdr .rpg{position:absolute;left:0;right:0;top:-1px;height:2px;background:transparent}#rdr .rpg i{display:block;height:100%;width:0;background:var(--line2);transition:width .1s linear}
 
 #rdr #rStx{font-variant-numeric:tabular-nums;text-align:right;margin-left:auto}
-#rdr.focus .rbar,#rdr.focus .rst{position:absolute;left:0;right:0;z-index:5;opacity:0;pointer-events:none;transition:opacity .25s}#rdr.focus .rbar{top:0}#rdr.focus .rst{bottom:0}#rdr.focus.peek .rbar,#rdr.focus.peek .rst,#rdr.focus .rbar:focus-within,#rdr.focus .rst:focus-within{opacity:1;pointer-events:auto}
+#rdr.focus .rbar,#rdr.focus .rst{position:absolute;left:0;right:0;z-index:5;opacity:0;pointer-events:none;transition:opacity .25s}#rdr.focus .rbar{top:0}#rdr.focus .rst{bottom:var(--sb,0px)}#rdr.focus.peek .rbar,#rdr.focus.peek .rst,#rdr.focus .rbar:focus-within,#rdr.focus .rst:focus-within{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){#rdr.focus .rbar,#rdr.focus .rst{transition:none}}
 .svnote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:99;max-width:calc(100% - 32px);background:var(--card);color:var(--ink);border:1px solid var(--grn);border-radius:10px;padding:10px 16px;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.4);transition:opacity .6s}.svnote.out{opacity:0}.svnote{display:flex;align-items:center;gap:14px}.svnote button{flex:none;font-weight:700;color:var(--grn);background:transparent;border:1px solid var(--grn);border-radius:8px;padding:4px 12px;min-height:0}
 .mnnote{display:flex;align-items:center;gap:10px;border-color:#fbbf24;padding:8px 8px 8px 16px}.mnnote button{margin:0;padding:6px 12px;font-size:14px}.mnnote button.x{background:none;border:0;color:var(--ink);padding:4px 8px}
@@ -478,7 +478,7 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 #rdr .rst,#mgr .rst{font-size:14px}
 .mblk.lined{background:transparent}.mblk.lined:hover{background:#fff}/* 1.5 is MLH in manga.js */.mln{position:absolute;white-space:nowrap;line-height:1.5}.mblk.v .mln{writing-mode:vertical-rl;text-orientation:mixed}.mblk.v .tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
 #mView.scroll{display:flex;flex-direction:row;justify-content:flex-start;align-items:stretch;gap:6px;overflow-x:auto;overflow-y:hidden;scroll-behavior:auto;min-height:0;direction:ltr;overscroll-behavior-x:contain}#mView.scroll.rtl{direction:rtl}#mView.scroll .mpg{direction:ltr;flex:0 0 auto;display:block;height:100%;width:auto;margin:0;aspect-ratio:1/var(--ar,1.42)}#mView.scroll .mpg.in{aspect-ratio:auto}#mView.scroll .mpg img{height:100%;width:auto;max-width:none;max-height:none}
-#mgr.focus .rbar,#mgr.focus .rst{position:absolute;left:0;right:0;z-index:5;opacity:0;pointer-events:none;transition:opacity .25s}#mgr.focus .rbar{top:0}#mgr.focus .rst{bottom:0}#mgr.focus.peek .rbar,#mgr.focus.peek .rst,#mgr.focus .rbar:focus-within{opacity:1;pointer-events:auto}
+#mgr.focus .rbar,#mgr.focus .rst{position:absolute;left:0;right:0;z-index:5;opacity:0;pointer-events:none;transition:opacity .25s}#mgr.focus .rbar{top:0}#mgr.focus .rst{bottom:var(--sb,0px)}#mgr.focus.peek .rbar,#mgr.focus.peek .rst,#mgr.focus .rbar:focus-within{opacity:1;pointer-events:auto}
 #mView.zoom{cursor:grab;overflow:auto;scrollbar-width:none}#mView.zoom.drag{cursor:grabbing;user-select:none}#mView.zoom:not(.scroll){justify-content:safe center;align-items:safe center}#mView.zoom:not(.scroll) .mpg{flex:none}#mView.zoom:not(.scroll) .mpg img{height:var(--zh);width:auto;max-height:none!important;max-width:none!important}#mView.scroll.zoom .mpg{height:200%}#mView.zoom .mblk{cursor:auto}
 @media (pointer:fine){#mView.scroll{cursor:grab}#mView.scroll .mblk{cursor:auto}#mView.scroll.drag{cursor:grabbing;user-select:none}}
 #mgr.focus .mview{background:#000}#mgr.focus .mview:not(.scroll) .mpg img{max-height:100vh}
@@ -1615,7 +1615,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 379</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 380</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2517,7 +2517,7 @@ function savedNote(o){document.querySelectorAll('.svnote').forEach(e=>e.remove()
     b.onclick=()=>{b.remove();o.undo();sp.textContent=`Took the ${m>=60?hm(m)+' hr':m+' min'} back off.`;fade(2000)};el.append(b)}
   noteX(el,()=>{clearTimeout(el._a);clearTimeout(el._b);el.remove()});document.body.append(el);fade(m>0&&o.undo?6000:3500)}
 // Speed shows after 3 minutes of logged time, since the first minutes swing a lot. It is characters moved past, per logged minute.
-function rStatus(){if(!rd)return;const ch=rd.chs,pg=Math.round(rd.pgA),pct=rd.meta.total?Math.min(100,Math.floor(rd.pos/rd.meta.total*100)):0,sp=rd.sec>=180?Math.round(ch/(rd.sec/60)):0;
+function rStatus(){if(!rd)return;const ch=rd.chs,pg=Math.round(rd.pgA),at=rd.lv==null?rd.pos:rd.lv,pct=rd.meta.total?Math.min(100,Math.floor(at/rd.meta.total*100)):0,sp=rd.sec>=180?Math.round(ch/(rd.sec/60)):0;
   rRecPill(rd,$('rRec'));$('rPg').style.width=pct+'%';
   $('rStx').textContent=(rd.idle?'Paused after 5 minutes with no scrolling or mouse movement, and those 3 minutes were taken off. Scroll or press Resume to go on. · ':'')+
     `${pct}% · ${ch.toLocaleString()} characters · ${pg} page${pg===1?'':'s'}`+(sp?` · ${sp.toLocaleString()} a minute`:'')}
@@ -2528,13 +2528,17 @@ const rChars=el=>mnText(el).map.filter(([n,i])=>/\S/.test(n.nodeValue[i]));
 const rCharAt=([n,i])=>{const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+1);return r.getBoundingClientRect()};
 const rOff=()=>{const sc=$('rScr');return rd.pref.v?sc.scrollLeft:sc.scrollTop};
 function rPlace(){const sc=$('rScr'),R=sc.getBoundingClientRect(),v=rd.pref.v,gap=b=>v?R.right-b.right:b.top-R.top;
-  for(const el of rd.leaves){const b=el.getBoundingClientRect();if(v?b.left>=R.right:b.bottom<=R.top)continue;const m=rChars(el);if(!m.length)return{el,i:-1,d:gap(b)};
+  const past=el=>{const b=el.getBoundingClientRect();return v?b.left>=R.right:b.bottom<=R.top},L=rd.leaves;let a=0,z=L.length;while(a<z){const k=a+z>>1;if(past(L[k]))a=k+1;else z=k}
+  for(;a<L.length;a++){const el=L[a];if(past(el))continue;const b=el.getBoundingClientRect(),m=rChars(el);if(!m.length)return{el,i:-1,d:gap(b)};
     let lo=0,hi=m.length;while(lo<hi){const k=lo+hi>>1;if(gap(rCharAt(m[k]))>=-1)hi=k;else lo=k+1}
     if(lo<m.length)return{el,i:lo,d:Math.max(0,gap(rCharAt(m[lo])))}}return null}
 function rMark(){if(!rd||!rd.leaves.length||!$('rScr'))return;const o=rOff();if(!rd.an||!rd.an.el.isConnected||Math.abs(o-rd.anS)>2){rd.an=rPlace();rd.anS=rd.sp=o}}
 function rKeep(){if(!rd||!rd.an||!rd.an.el.isConnected||!$('rScr'))return;const sc=$('rScr'),R=sc.getBoundingClientRect(),a=rd.an,v=rd.pref.v,m=a.i<0?[]:rChars(a.el),b=m[a.i]?rCharAt(m[a.i]):a.el.getBoundingClientRect();
   rd.reb=true;if(v)sc.scrollLeft+=b.right-R.right+a.d;else sc.scrollTop+=b.top-R.top-a.d;rd.anS=rd.sp=rOff()}
-function rPos(){if(!rd)return;const sc=$('rScr');rMark();const best=rd.an&&rd.an.el;
+// While you scroll, the percentage and the thin bar follow the page, at most once a frame, found the same way as your place so the number
+// doesn't change when you stop. Only what's shown moves: characters, pages and your saved place wait until you stop (rPos), and so do screen readers.
+function rLive(){if(!rd)return;rd.fr=0;if(!rd.leaves.length||!$('rScr'))return;const o=rOff(),a=rd.an&&rd.an.el.isConnected&&Math.abs(o-rd.anS)<=2?rd.an:rPlace();if(a){if(rd.lv==null)$('rStx').setAttribute('aria-live','off');rd.lv=+a.el.dataset.c;rStatus();mPeekHold($('rdr'),rd)}}
+function rPos(){if(!rd)return;const sc=$('rScr');cancelAnimationFrame(rd.fr);rd.fr=0;rd.lv=null;$('rStx').removeAttribute('aria-live');rMark();const best=rd.an&&rd.an.el;
   if(best){rd.pos=+best.dataset.c;if(rd.pos>rd.hi){const d=rd.pos-rd.hi;if(d<=RSKIP&&!rd.held&&!rd.idle)rd.chs+=d;rd.hi=rd.pos}rd.meta.pos=rd.pos;clearTimeout(rd.ps);rd.ps=setTimeout(()=>rMetaPut(rd&&rd.meta).catch(()=>{}),1500);clearTimeout(rd.pn);rd.pn=setTimeout(()=>rPosWrite(),6000)}
   // Pages are screens of text moved forward through while logging. A jump of more than a few screens is a skip, not reading.
   const off=rd.pref.v?Math.abs(sc.scrollLeft):sc.scrollTop,pgs=rd.pref.v?sc.clientWidth:sc.clientHeight;if(rd.dHi==null||rd.reb){rd.dHi=off;rd.reb=false}else if(off>rd.dHi){if(off-rd.dHi<=pgs*4&&!rd.held&&!rd.idle)rd.pgA+=(off-rd.dHi)/pgs;rd.dHi=off}
@@ -2576,7 +2580,7 @@ async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.i
     const P=posNewer(m,rd.pos);if(P&&P.p<=c){rd.pos=rd.p0=rd.hi=m.pos=P.p;m.pt=P.t;posTip('rJump','Picked up where you stopped on your other device.')}await rMetaPut(m).catch(()=>{});
     const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=rd.pos);if(at&&rd.pos>0)at.scrollIntoView({block:'start',inline:'start'});rMark();setTimeout(()=>{if(rd)mnBook()},800)}
   catch(e){$('rTxt').innerHTML=`<p>${esc(e.message||'This book could not be opened.')}</p>`}
-  const sc=$('rScr');sc.focus();let st0;sc.addEventListener('scroll',()=>{if(rd)rd.sp=rOff();clearTimeout(st0);st0=setTimeout(rPos,250)});
+  const sc=$('rScr');sc.focus();let st0;sc.addEventListener('scroll',()=>{if(rd){rd.sp=rOff();if(!rd.fr)rd.fr=requestAnimationFrame(rLive)}clearTimeout(st0);st0=setTimeout(rPos,250)});
   sc.addEventListener('wheel',e=>{if(rd&&rd.pref.v&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){sc.scrollLeft-=e.deltaY;e.preventDefault()}},{passive:false});
   // Keys work while the page has focus, not while typing in a box or with a card editor open.
   rd.act=e=>{if(!rd)return;const tg=e.target,typing=tg&&(/^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)||tg.isContentEditable);
@@ -2889,7 +2893,7 @@ function mScrollBuild(){if(mg.obs)mg.obs.forEach(o=>o.disconnect());const v=$('m
   // Your place is the page at the reading edge, and it changes only when you move. When the pages change size (a bar opens, full screen,
   // the window, a picture loading) the row is put back to the same spot instead.
   mg.anc={i:mg.meta.page||0,o:0};mg.kx=null;const keep=window.ResizeObserver?new ResizeObserver(()=>mKeep()):{observe(){},disconnect(){}};keep.observe(v);
-  v.onscroll=()=>{if(!mg||!mg.pref.scroll||!mg.anc)return;if(mg.wz!==mSize()){mKeep();return}if(mg.kx!==null&&(Math.abs(v.scrollLeft-mg.kx)<2||mg.kw!==v.scrollWidth)){mKeep();return}mg.kx=null;const a=mAt();if(!a)return;mg.anc=a;if(a.p!==mg.meta.page&&!(mg.zm&&mg.zm.on.has(a.p))){mg.meta.page=a.p;mScrollAt(a.p)}};
+  v.onscroll=()=>{if(!mg||!mg.pref.scroll||!mg.anc)return;mPeekHold($('mgr'),mg);if(mg.wz!==mSize()){mKeep();return}if(mg.kx!==null&&(Math.abs(v.scrollLeft-mg.kx)<2||mg.kw!==v.scrollWidth)){mKeep();return}mg.kx=null;const a=mAt();if(!a)return;mg.anc=a;if(a.p!==mg.meta.page&&!(mg.zm&&mg.zm.on.has(a.p))){mg.meta.page=a.p;mScrollAt(a.p)}};
   mg.obs=[load,watch,keep];for(let i=0;i<mg.names.length;i++){const w=mPage(i,null);v.append(w);load.observe(w);watch.observe(w);keep.observe(w)}
   mKeep();mScrollAt(mg.meta.page||0)}
 const mSize=()=>{const v=$('mView');return v.clientWidth+'x'+v.clientHeight};
@@ -2937,9 +2941,14 @@ function mGo(d){if(mg.pref.scroll){const v=$('mView');v.scrollBy({left:(mg.pref.
 // Focus: fill the screen, hide the bars until the mouse moves.
 // In focus mode the bars come back only when the pointer reaches the very top or bottom of the screen (a finger gets a little more room),
 // so text near the top of a page can be pointed at without a bar covering it. They stay while the pointer is on them and go as soon as it leaves.
+// The scroll bar opens them too, and the bottom one sits just above it (--sb), so the page number or percentage shows while you drag it. The
+// browser sends no mouse moves during such a drag, so scrolling keeps the bars open (mPeekHold).
 function mEdge(e){const t=e.touches&&e.touches[0],p=t||e,z=t?24:6;return p.clientY<=z||p.clientY>=innerHeight-1-z}
-function mPeek(wrap,h,e){if(!wrap.classList.contains('focus')||(e.type!=='mousemove'&&e.type!=='touchstart'))return;const on=wrap.classList.contains('peek'),hide=()=>{h.po=0;if(wrap.isConnected)wrap.classList.remove('peek')};
-  if(mEdge(e)||on&&e.target.closest&&e.target.closest('.rbar,.rst')){h.po=0;wrap.classList.add('peek');clearTimeout(h.pk);h.pk=setTimeout(hide,2200)}else if(on&&!h.po){h.po=1;clearTimeout(h.pk);h.pk=setTimeout(hide,250)}}
+const mPeekGo=(wrap,h,ms)=>{clearTimeout(h.pk);h.pk=setTimeout(()=>{h.po=0;if(wrap.isConnected)wrap.classList.remove('peek')},ms)};
+const mPeekHold=(wrap,h)=>{if(wrap&&!h.po&&wrap.classList.contains('peek'))mPeekGo(wrap,h,2200)};
+function mPeek(wrap,h,e){if(!wrap.classList.contains('focus')||(e.type!=='mousemove'&&e.type!=='touchstart'))return;const on=wrap.classList.contains('peek'),sc=wrap.querySelector('#mView,#rScr');
+  const bar=e.type==='mousemove'&&sc&&e.target===sc&&(r=>e.clientY-r.top>=sc.clientHeight||e.clientX-r.left>=sc.clientWidth)(sc.getBoundingClientRect());
+  if(mEdge(e)||bar||on&&e.target.closest&&e.target.closest('.rbar,.rst')){h.po=0;if(!on)wrap.style.setProperty('--sb',(sc?sc.offsetHeight-sc.clientHeight:0)+'px');wrap.classList.add('peek');mPeekGo(wrap,h,2200)}else if(on&&!h.po){h.po=1;mPeekGo(wrap,h,250)}}
 // The whole page goes full screen, not only the reader, so the word popup, the kanji page, sheets and notes show over it and look as they do in a window.
 function mFocus(on){const w=$('mgr');if(!w)return;on=on===undefined?!w.classList.contains('focus'):on;w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('mFull'),on);
   if(on){mg.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(mg)mg.fsOn=true}).catch(()=>{})}else{mg.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}

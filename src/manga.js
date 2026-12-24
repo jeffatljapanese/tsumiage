@@ -259,7 +259,7 @@ function mScrollBuild(){if(mg.obs)mg.obs.forEach(o=>o.disconnect());const v=$('m
   // Your place is the page at the reading edge, and it changes only when you move. When the pages change size (a bar opens, full screen,
   // the window, a picture loading) the row is put back to the same spot instead.
   mg.anc={i:mg.meta.page||0,o:0};mg.kx=null;const keep=window.ResizeObserver?new ResizeObserver(()=>mKeep()):{observe(){},disconnect(){}};keep.observe(v);
-  v.onscroll=()=>{if(!mg||!mg.pref.scroll||!mg.anc)return;if(mg.wz!==mSize()){mKeep();return}if(mg.kx!==null&&(Math.abs(v.scrollLeft-mg.kx)<2||mg.kw!==v.scrollWidth)){mKeep();return}mg.kx=null;const a=mAt();if(!a)return;mg.anc=a;if(a.p!==mg.meta.page&&!(mg.zm&&mg.zm.on.has(a.p))){mg.meta.page=a.p;mScrollAt(a.p)}};
+  v.onscroll=()=>{if(!mg||!mg.pref.scroll||!mg.anc)return;mPeekHold($('mgr'),mg);if(mg.wz!==mSize()){mKeep();return}if(mg.kx!==null&&(Math.abs(v.scrollLeft-mg.kx)<2||mg.kw!==v.scrollWidth)){mKeep();return}mg.kx=null;const a=mAt();if(!a)return;mg.anc=a;if(a.p!==mg.meta.page&&!(mg.zm&&mg.zm.on.has(a.p))){mg.meta.page=a.p;mScrollAt(a.p)}};
   mg.obs=[load,watch,keep];for(let i=0;i<mg.names.length;i++){const w=mPage(i,null);v.append(w);load.observe(w);watch.observe(w);keep.observe(w)}
   mKeep();mScrollAt(mg.meta.page||0)}
 const mSize=()=>{const v=$('mView');return v.clientWidth+'x'+v.clientHeight};
@@ -307,9 +307,14 @@ function mGo(d){if(mg.pref.scroll){const v=$('mView');v.scrollBy({left:(mg.pref.
 // Focus: fill the screen, hide the bars until the mouse moves.
 // In focus mode the bars come back only when the pointer reaches the very top or bottom of the screen (a finger gets a little more room),
 // so text near the top of a page can be pointed at without a bar covering it. They stay while the pointer is on them and go as soon as it leaves.
+// The scroll bar opens them too, and the bottom one sits just above it (--sb), so the page number or percentage shows while you drag it. The
+// browser sends no mouse moves during such a drag, so scrolling keeps the bars open (mPeekHold).
 function mEdge(e){const t=e.touches&&e.touches[0],p=t||e,z=t?24:6;return p.clientY<=z||p.clientY>=innerHeight-1-z}
-function mPeek(wrap,h,e){if(!wrap.classList.contains('focus')||(e.type!=='mousemove'&&e.type!=='touchstart'))return;const on=wrap.classList.contains('peek'),hide=()=>{h.po=0;if(wrap.isConnected)wrap.classList.remove('peek')};
-  if(mEdge(e)||on&&e.target.closest&&e.target.closest('.rbar,.rst')){h.po=0;wrap.classList.add('peek');clearTimeout(h.pk);h.pk=setTimeout(hide,2200)}else if(on&&!h.po){h.po=1;clearTimeout(h.pk);h.pk=setTimeout(hide,250)}}
+const mPeekGo=(wrap,h,ms)=>{clearTimeout(h.pk);h.pk=setTimeout(()=>{h.po=0;if(wrap.isConnected)wrap.classList.remove('peek')},ms)};
+const mPeekHold=(wrap,h)=>{if(wrap&&!h.po&&wrap.classList.contains('peek'))mPeekGo(wrap,h,2200)};
+function mPeek(wrap,h,e){if(!wrap.classList.contains('focus')||(e.type!=='mousemove'&&e.type!=='touchstart'))return;const on=wrap.classList.contains('peek'),sc=wrap.querySelector('#mView,#rScr');
+  const bar=e.type==='mousemove'&&sc&&e.target===sc&&(r=>e.clientY-r.top>=sc.clientHeight||e.clientX-r.left>=sc.clientWidth)(sc.getBoundingClientRect());
+  if(mEdge(e)||bar||on&&e.target.closest&&e.target.closest('.rbar,.rst')){h.po=0;if(!on)wrap.style.setProperty('--sb',(sc?sc.offsetHeight-sc.clientHeight:0)+'px');wrap.classList.add('peek');mPeekGo(wrap,h,2200)}else if(on&&!h.po){h.po=1;mPeekGo(wrap,h,250)}}
 // The whole page goes full screen, not only the reader, so the word popup, the kanji page, sheets and notes show over it and look as they do in a window.
 function mFocus(on){const w=$('mgr');if(!w)return;on=on===undefined?!w.classList.contains('focus'):on;w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('mFull'),on);
   if(on){mg.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(mg)mg.fsOn=true}).catch(()=>{})}else{mg.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
