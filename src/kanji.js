@@ -151,7 +151,7 @@ function tbReady(c,ms){const k=c.w+'|'+(c.r||'');if(tbRk.has(k))return Promise.r
   const p=(async()=>{const l=await tbGet(c.w);if(l.length)await ipRank(l,c,s=>s.text,{pre:tbPre,ms:ms||3500});const out=ipOrder(l,tbPre);tbRk.set(k,out);return out})();
   tbRkW.set(k,p);p.then(()=>tbRkW.delete(k),()=>tbRkW.delete(k));return p}
 // Fetch ahead for the next review cards, a couple at a time, so their sentences are ready when the answer shows.
-let tbQ=[],tbOn=0;function tbAhead(cs){if(!cs||!cs.length)return;tbQ=cs.filter(c=>c&&c.t!=='k'&&!c.s&&!tbRk.has(c.w+'|'+(c.r||''))).slice(0,6);while(tbOn<2&&tbQ.length)tbRun()}
+let tbQ=[],tbOn=0;function tbAhead(cs){if(!cs||!cs.length)return;tbQ=cs.filter(c=>c&&c.t!=='k'&&!(snGot(c)||(c.s?[1]:[])).length&&!tbRk.has(c.w+'|'+(c.r||''))).slice(0,6);while(tbOn<2&&tbQ.length)tbRun()}
 function tbRun(){const c=tbQ.shift();if(!c)return;tbOn++;tbReady(c,6000).catch(()=>{}).finally(()=>{tbOn--;if(tbQ.length)tbRun()})}
 // ▶ on an example: the recording, or the device's Japanese voice when no recording plays, with a short note saying so.
 let tbA=null,tbStop=null;

@@ -21,7 +21,7 @@ try{if(!localStorage.getItem(STORE)){const ks=[];for(let i=0;i<localStorage.leng
 // It takes two steps, with a note (WIPE) that says how far it got, so closing the page halfway can't leave half behind: the settings go at once and
 // the page reloads, then the databases are emptied before anything opens them (wipeP). Other open tabs reload too.
 const WIPE='tsumiage-wipe',wipeGet=()=>{try{return JSON.parse(localStorage.getItem(WIPE))}catch(e){return null}};
-const WIPEDB={'tsumiage-srs':[],'tsumiage-mine':['meta'],'tsumiage-books':[],'tsumiage-cover':[],'tsumiage-saves':[],'tsumiage-signin':[]}; // and what each keeps
+const WIPEDB={'tsumiage-srs':[],'tsumiage-mine':['meta'],'tsumiage-sent':[],'tsumiage-books':[],'tsumiage-cover':[],'tsumiage-saves':[],'tsumiage-signin':[]}; // and what each keeps
 function wipeLs(keep){try{const ks=[];for(let i=0;i<localStorage.length;i++)ks.push(localStorage.key(i));
   ks.filter(k=>(k===STORE||k.startsWith(STORE+'-'))&&k!==STORE+'-ext'&&!(keep&&keep(k))).forEach(k=>localStorage.removeItem(k));sessionStorage.clear()}catch(e){}}
 // Empties a database, and leaves one that isn't there alone.

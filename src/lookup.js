@@ -161,7 +161,7 @@ function dPoint(x,y){let n,o;if(document.caretPositionFromPoint){const p=documen
   try{const r=document.createRange();r.setStart(n,o);r.setEnd(n,o+1);const b=r.getBoundingClientRect();if(b.width&&!(x>=b.left-2&&x<=b.right+2&&y>=b.top-2&&y<=b.bottom+2)){if(o>0){r.setStart(n,o-1);r.setEnd(n,o);const c=r.getBoundingClientRect();if(x>=c.left-2&&x<=c.right+2&&y>=c.top-2&&y<=c.bottom+2)o--;else return null}else return null}}catch(e){}
   const zone=n.parentElement.closest(DZONE);if(!zone)return null;const blk=n.parentElement.closest(zone.id==='rTxt'?'p,div,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,figcaption':'p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,.mblk,.ytsub,.srvs,.tslook')||zone;
   const map=[];let full='',i0=-1;const w=document.createTreeWalker(blk,NodeFilter.SHOW_TEXT,{acceptNode:t=>t.parentElement.closest('rt,rp')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
-  while(w.nextNode()){const t=w.currentNode;if(t===n)i0=full.length+o;for(let i=0;i<t.nodeValue.length;i++){map.push([t,i]);full+=t.nodeValue[i]}}
+  while(w.nextNode()){const t=w.currentNode;if(t.parentElement.closest('.srvsp,.srvi1'))continue;if(t===n)i0=full.length+o;for(let i=0;i<t.nodeValue.length;i++){map.push([t,i]);full+=t.nodeValue[i]}}
   return i0<0?null:dCut({full,all:map,blk},i0)}
 // The same spot, starting from character i of its block instead.
 const dCut=(P,i)=>Object.assign({},P,{i,txt:P.full.slice(i,i+80),map:P.all.slice(i,i+80),before:P.full.slice(0,i)});
@@ -256,7 +256,8 @@ function wvFill(){const s=$('wvSet'),row=$('wvRow');if(!s||!row)return;row.hidde
 (()=>{const s=$('wvSet'),b=$('wvTry');if(s)s.onchange=()=>{try{localStorage.setItem(STORE+WV_K,s.value)}catch(e){}uiPut();dSay('ありがとう')};
   if(b)b.onclick=()=>dSay('ありがとう')})();
 setTimeout(vvLoad,1500);
-function dSrc(){try{if(rd)return rd.meta.title||rd.meta.name;if(mg)return mg.meta.title||mg.meta.name;if(yt)return yt.title||'YouTube';if(sc)return sc.title;if(gm)return gm.title}catch(e){}return ''}
+// A word tapped in a card's sentence keeps that sentence's source.
+function dSrc(p){try{const b=p&&p.blk.closest&&p.blk.closest('.srvs');if(b)return b.dataset.src||'';if(rd)return rd.meta.title||rd.meta.name;if(mg)return mg.meta.title||mg.meta.name;if(yt)return yt.title||'YouTube';if(sc)return sc.title;if(gm)return gm.title}catch(e){}return ''}
 // The popup itself, dShow, is in words.js.
 // The subtitle line's box, for a popup that stays clear of all its lines: above it, or below or beside it when there's more room (dBeside).
 // On a phone with the video at the top, the popup already opens at the bottom of the screen, away from the line.
@@ -276,7 +277,7 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub'))scPause();
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(p),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // A popup opened by holding Shift and pointing is only a peek: it closes by itself once the mouse has left both the word and the popup.
 // The wait starts over while the mouse is on its way to the popup. A click inside the popup keeps it open like a clicked one.
 // (The YouTube line has its own version of this, ytPopWatch, which also starts the video again.)

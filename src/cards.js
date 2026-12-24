@@ -125,13 +125,13 @@ function ycMoreSheet(cs,after){const one=cs.length===1,c=cs[0],now=Date.now(),bu
     (e,close)=>{const b=e.target.closest('[data-ya]');if(!b)return;close();const a=b.dataset.ya;
       const p=a==='move'?ycMove(cs):a==='due'?ycDue(cs):a==='tag'?ycTag(cs):a==='untag'?ycTag(cs,1):YCA[a](cs);Promise.resolve(p).then(()=>after&&after(a))})}
 // ----- a card's info: the card as it looks in review, its schedule and history, then what you can do with it -----
-function ycInfo(id){const c=SR.cards.get(id);if(!c)return;const q=c.q,now=Date.now(),dt=t=>t?new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}):'',r1=x=>Math.round(x*10)/10;
+async function ycInfo(id){const c=SR.cards.get(id);if(!c)return;const sx=snNext(c,await snOf(c)),q=c.q,now=Date.now(),dt=t=>t?new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}):'',r1=x=>Math.round(x*10)/10;
   let rt='';try{if(q.st===2&&q.S&&q.last)rt=Math.round(fR((now-q.last)/SDAY,fM(q))*100)+'%'}catch(e){}
   const w0=ycWhen(c,sKMap(),now),rows=[['State',w0[0].toUpperCase()+w0.slice(1)],[sBackAt(c,now)<=now?'Due since':'Next review',q.st===0||c.sus?'':dt(sBackAt(c,now))],['Interval',ycIvl(c)?sWait({st:2,ivl:ycIvl(c)},now):''],['Stability',q.S?r1(q.S)+' days':''],
     ['Difficulty',q.D?r1(q.D)+' of 10':''],['Recall now',rt],['Reviews',String(q.reps||0)],['Times forgotten',String(q.lap||0)],['Added',dt(c.a)],['First studied',dt(q.first)],['Last review',dt(q.last)],
     ['Deck',sDeckName(sDeckOfC(c))],['Tags',ycTags(c).join(', ')]].filter(x=>x[1]);
   const sh=lsheet(`<h3>${c.t==='k'?'Kanji card':'Card'}<button class="x" data-close aria-label="Close">×</button></h3>
-    <div class="ycprev"><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c)}<div class="ycback" id="ycBack">${sBack(c)}</div></div>
+    <div class="ycprev"><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c,sx)}<div class="ycback" id="ycBack">${sBack(c,sx)}</div></div>
     <div class="ycfacts">${rows.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
     ${sLeech(c)?'<p class="mute small">This card is a leech: you have forgotten it many times.</p>':''}
     ${sHist(c)}

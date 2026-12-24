@@ -159,9 +159,11 @@ function mnScan(el,count,src,was){if(!el||!(mnPref().on||wcOn()))return;MN.els.a
 async function mnScan1(el,count,src,was){if(!el.isConnected)return;await mnLoad();await SR.ready;const cut=mnCut();await mnRanks();
   if(MN.hl)MN.marks=MN.marks.filter(([r,,sp,mb])=>{const n=r.startContainer;if(!n.isConnected||el.contains(n)){if(mb)mOvPut(mb);else if(sp)sp.classList.remove('mn');else MN.hl.delete(r);return false}return true});wcDrop(el);
   const span=WCSPAN&&!!el.closest('#rdr'),skip=x=>!mnKj(x);if(span)wcUnwrap(el);
-  let {t,map}=mnText(el);const put=[],snt=[],mine=!!mnPref().on,all=[];
+  await snLoad();let {t,map}=mnText(el);const put=[],snt=[],sen=[],mine=!!mnPref().on,all=[];
   // A corrected manga bubble: words already counted from the misread text aren't counted again, only the ones the correction brought in.
   const had=new Set();if(was&&mine&&count)for(const [,s] of mnSentences(was))if(MN.snt.has(fpHash(s.replace(/\s+/g,' ').trim()))){const w=await mnTok(s);w.forEach(([,,it],i)=>{if(!mnPiece(s,w,i))had.add(it.e[0])})}
+  // The misread sentences come off the cards, unless the corrected text still has them.
+  if(was&&mine&&count){const now=new Set(mnSentences(t).map(x=>fpHash(x[1].replace(/\s+/g,' ').trim())));await snOff(mnSentences(was).map(x=>fpHash(x[1].replace(/\s+/g,' ').trim())).filter(h=>!now.has(h)).map(snId).filter(h=>SN.a.has(h)).map(h=>'*|'+h))}
   for(const [at,s0] of mnSentences(t)){const s=s0.replace(/\s+/g,' ').trim(),toks=await mnTok(s0),h=fpHash(s),fresh=mine&&count&&!MN.snt.has(h);all.push([at,toks,s0]);
     if(mine)await mnCheck(toks.map(([,,it])=>MN.w.get(it.e[0])).filter(r=>mnMaybe(r,cut)));
     if(fresh){MN.snt.add(h);snt.push(h);mnSntNew().add(h);const once=new Set();
@@ -169,14 +171,16 @@ async function mnScan1(el,count,src,was){if(!el.isConnected)return;await mnLoad(
         if(!rec){const v=dView(it),cl=mnClass(e,v.w);if(cl==='g')continue;rec={id:e[0],n:0,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),cl,fs:mnForms(e),t0:Date.now()};MN.w.set(e[0],rec)}
         const ok=mnGood(rec,cut);mnBump(rec,src);rec.t=Date.now();if(s.length>120&&rec.s)await mnCheck([rec]);
         // The title goes with the sentence it came from, so a card never names another book.
-        if(s.length<=120||!rec.s||mnWrong(rec)){rec.s=s.slice(0,200);rec.f=s0.substr(p,len);rec.src=src||''}
+        if(s.length<=120||!rec.s||mnWrong(rec)){const o=await snOld(rec);if(o)sen.push(o);rec.s=s.slice(0,200);rec.f=s0.substr(p,len);rec.src=src||''}
         if(!ok&&mnGood(rec,cut)){MN.redo=true;MN.fresh.add(rec.id)}
-        put.push(rec)}}}
+        put.push(rec)}}
+    // Kept with its source (sents.js). A sentence counted before that was so is picked up when it's read again.
+    if(mine&&count&&!SN.a.has(snId(h))){const x=snMeet(s,s0,toks,src);if(x)sen.push(x)}}
   const gram=(it,rec)=>(rec?rec.cl:mnClass(it.e,dView(it).w))==='g';
   if(span&&el.isConnected){const w=[];for(const [at,toks] of all)for(const [p,len,it] of toks)if(!gram(it,MN.w.get(it.e[0])))w.push([at+p,len]);wcWrap(map,w);map=mnText(el).map}
   for(const [at,toks,s0] of all)for(const [i,[p,len,it]] of toks.entries()){const rec=MN.w.get(it.e[0]);if(mine&&rec&&mnGood(rec,cut)&&!skip(t.substr(at+p,len))&&!mnPiece(s0,toks,i))mnMark(map,at+p,len,rec.id);
       if(!gram(it,rec))wcMark(map,at+p,len,it)}
-  if(put.length)mnPut(put);
+  if(put.length)mnPut(put);if(sen.length)await snPut(sen).catch(()=>{});
   if(snt.length){mnIdb('snt','readwrite',o=>{snt.forEach(h=>o.put(1,h))}).catch(()=>{});tabTell('s',snt)}}
 // Underlines use the CSS Highlight API, so the page's own text is never changed.
 function mnMark(map,i,len,id){try{if(!window.CSS||!CSS.highlights||!window.Highlight||!map[i]||!map[i+len-1])return;if(!MN.hl){MN.hl=new Highlight();CSS.highlights.set('tsmine',MN.hl)}
@@ -239,9 +243,10 @@ async function mnDraw(){const turn=++mnDrawN;const box=$('mnList');if(!box)retur
   $('mnSum').textContent=list.length?`${list.length.toLocaleString()} word${list.length===1?'':'s'} ready · ${today} added today`:'No words ready yet';
   $('mnFloor').hidden=!fl;if(fl)$('mnFloor').textContent=`You have fewer cards here than known words, so the ${fl.toLocaleString()} most common words count as known. Import your Jiten words in Settings and Tsumiage goes by your own list.`;
   if(!list.length){box.innerHTML=`<p class="mute small">${MN.w.size?'Nothing yet. Words with kanji show up here once you have seen them 3 times in immersion.':'Read a book, manga or subtitles here, and words with kanji you meet 3 times show up in this list.'}</p>`;return}
-  const show=mnMore?list.slice(0,200):list.slice(0,12);
+  const show=mnMore?list.slice(0,200):list.slice(0,12),sn=new Map(await Promise.all(show.map(async r=>[r.id,(await snList(r).catch(()=>[])).reverse()])));if(turn!==mnDrawN)return;
+  const open=new Set([...box.querySelectorAll('.mnr details[open]')].map(d=>d.closest('.mnr').dataset.id));
   box.innerHTML=show.map(r=>`<div class="mnr" data-id="${r.id}"><div class="mnw"><b lang="ja">${esc(r.w)}</b>${r.r&&r.r!==r.w?` <span class="mute" lang="ja">${esc(r.r)}</span>`:''} <span class="mnn">${r.n}×</span>${MN.jt?` <span class="mnn"${jtRank(r.id)?` title="Jiten frequency rank">#${jtRank(r.id).toLocaleString()}`:'>not ranked'}</span>`:''}${nk(r)?'<span class="mnkk">new kanji</span>':''}</div>
-    <div class="mnm small">${esc(r.m)}</div>${r.s?`<div class="mns small mute" lang="ja">${sHl(r.s,r.f||'',r.w)}</div>`:''}
+    <div class="mnm small">${esc(r.m)}</div>${(l=>l.length?snRow(l[0],r.w)+(l.length>1?`<details class="snmo small"${open.has(String(r.id))?' open':''}><summary>${l.length-1} more sentence${l.length===2?'':'s'}</summary>${l.slice(1,51).map(x=>snRow(x,r.w)).join('')}${l.length>51?`<p class="mute">The newest 51 of ${l.length.toLocaleString()}. The card gets them all.</p>`:''}</details>`:''):'')(sn.get(r.id))}
     <div class="mnb"><button type="button" class="out" data-mn="add">+ Add</button><button type="button" data-mn="ms">Acquire</button><button type="button" data-mn="sk" aria-label="Skip ${esc(r.w)}">Skip</button></div></div>`).join('')+
     (list.length>show.length?`<button type="button" class="lnk" id="mnMoreB">Show ${Math.min(200,list.length)-show.length} more</button>`:'')}
 (function mnBind(){const box=$('mnList');if(!box)return;
@@ -294,7 +299,7 @@ async function mnSync(id){await mnLoad();const MK={tab:STORE+'-mntab',seen:STORE
   if(ls.get(STORE+'-mnhdr-'+id)!=='15'){await api(`${SHEETS}/${id}/values/Mining!O1?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[['Counts by title']]})});ls.set(STORE+'-mnhdr-'+id,'15')}
   // Sentences counted here but not on the sheet yet (marked 1 in this browser; 2 once sent).
   if(!MN.sntScan){MN.sntScan=1;try{const db=await mnDb();await new Promise((ok,no)=>{const q=db.transaction('snt').objectStore('snt').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return ok();if(c.value!==2)mnSntNew().add(c.key);c.continue()};q.onerror=()=>no(q.error)})}catch(e){}}
-  const me=mnDev(),put=[],now=Date.now();let changed=false;
+  await snLoad();const me=mnDev(),put=[],old=[],now=Date.now();let changed=false;
   if(!mnRows||mnRowsId!==id||now-mnPullAt>5*60e3){const from=+ls.get(MK.seen+id)||0;
     const r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Mining!A2:O&ranges=Seen!A${from+2}:A&valueRenderOption=UNFORMATTED_VALUE`);const [mv,sv]=r.valueRanges.map(v=>v.values||[]);
     mnRows=new Map();mnRowsId=id;mnPullAt=now;
@@ -307,6 +312,7 @@ async function mnSync(id){await mnLoad();const MK={tab:STORE+'-mntab',seen:STORE
       for(const [d,c] of Object.entries(nd))if(c>(+R.nd[d]||0))mine=true;
       const tdWas=JSON.stringify(L.td||null);mnTdMerge(L,R.td);if(mnTdAhead(L.td,R.td))mine=true;const tdCh=JSON.stringify(L.td||null)!==tdWas;
       const took=R.u>(L.u||0);
+      if(took&&R.s&&R.s!==L.s)old.push(Object.assign({},L));
       if(took){for(const k of ['w','r','m','cl','fs','s','f','src','t'])if(R[k]!==undefined&&R[k]!=='')L[k]=R[k];if(R.s)L.src=R.src||'';if(R.sk)L.sk=1;else delete L.sk;L.u=R.u;if(L.ns&&!mine)delete L.ns}
       else if((L.u||0)>R.u)mine=true;
       L.t0=Math.min(L.t0||Infinity,R.t0||Infinity);if(!isFinite(L.t0))delete L.t0;
@@ -328,5 +334,6 @@ async function mnSync(id){await mnLoad();const MK={tab:STORE+'-mntab',seen:STORE
   for(let i=0;i<ns.length;i+=3000){const part=ns.slice(i,i+3000);
     await api(`${SHEETS}/${id}/values/Seen!A1:A:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:[[part.join(' ')]]})});
     await mnIdb('snt','readwrite',o=>{part.forEach(h=>o.put(2,h))}).catch(()=>{});part.forEach(h=>MN.sntNew.delete(h))}
+  if(old.length){const sen=[];for(const r of old){const o=await snOld(r);if(o)sen.push(o)}await snPut(sen)}
   if(put.length){const u=[...new Set(put)];for(let i=0;i<u.length;i+=5000)await mnPut(u.slice(i,i+5000))}
   if(changed){MN.kw=null;try{mnKnownChanged()}catch(e){}try{mnDraw()}catch(e){}}}

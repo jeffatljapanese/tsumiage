@@ -563,7 +563,8 @@ details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{displ
 .dlms{min-height:28px;font-size:13px;padding:0 10px;margin-left:4px}.dlmk{font-size:12px;color:var(--grn);margin-left:4px}
 .mnlist{display:flex;flex-direction:column;gap:8px;margin:8px 0}.mnr{border:1px solid var(--line2);border-radius:10px;padding:8px 10px}
 .mnw b{font-size:20px}.mnn{font-size:12px;color:var(--mute);margin-left:4px}.mnkk{font-size:11px;border:1px solid var(--grn);color:var(--grn);border-radius:999px;padding:0 6px;margin-left:6px}
-.mnm{margin-top:2px}.mns{margin-top:2px}.mns b{color:var(--ink)}.mnb{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.mnb button{min-height:32px;font-size:14px;padding:0 12px}
+.mnm{margin-top:2px}.mnr .snr{margin-top:6px;line-height:1.5;font-size:14px;color:var(--mute)}.mnr .snr b{color:var(--ink)}.snsrc,.snact{font-size:13px;overflow-wrap:anywhere}.snsrc,.snact span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.mnr .snmo .snr+.snr{margin-top:12px}.mnr .snmo+.mnb{margin-top:10px}#srvC .srvs{line-height:2.1}.snline{display:grid;grid-template-columns:minmax(44px,1fr) auto minmax(44px,1fr);align-items:center;gap:8px;width:min(100%,720px)}.snline .snsrc{grid-column:2;min-width:0;text-align:center}.snline .srvsp{justify-self:start;margin:0;min-width:44px;min-height:44px}.mnr .snmo summary{color:var(--pur);min-height:32px;margin-top:2px;align-content:center;width:max-content}.snbox{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:100%}
+.snl{color:var(--ink);font-size:16px}.snl .snr{padding:8px 0;border-bottom:1px solid var(--line)}.snl .snr b{color:var(--pur)}.snact{display:flex;align-items:center;gap:8px}.snact span{flex:1;min-width:0}.snact .lnk{flex:none;min-width:44px;min-height:32px;color:var(--mute);text-decoration:none}.snact .lnk:hover,.snx .lnk,.sned .lnk{color:var(--pur);text-decoration:underline}.sned .snact{justify-content:flex-end}.snx s{color:var(--mute)}.snl .snadd{display:block;min-height:32px;margin-top:4px}@media(pointer:coarse){.snact .lnk,.snl .snadd,.mnr .snmo summary{min-height:44px!important}.snl .snr{padding:8px 0 0}}.sned input{width:100%}.mnb{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.mnb button{min-height:32px;font-size:14px;padding:0 12px}
 .dlk{position:fixed;z-index:97;background:var(--card);border:1px solid var(--line2);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);padding:12px 14px 8px;max-height:min(70vh,520px);overflow:auto;color:var(--ink);font-size:15px;line-height:1.45;text-align:left;writing-mode:horizontal-tb}
 .dlk.sheet{left:0;right:0;bottom:0;top:auto;border-radius:16px 16px 0 0;max-height:60vh;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 /* Smaller popup for a manga page on a phone (words.js, dBeside): tighter spacing and type, same buttons. */
@@ -1322,7 +1323,7 @@ body.ycbulking #p-words{padding-bottom:140px}
       <div id="srsZero" hidden><b class="srsz">No cards yet</b><button type="button" class="prim srsgo" id="srsZeroGo">Add a word list</button></div>
       <p class="mute small" id="srsToday"></p>
       <div class="srsmore" id="srsMore"><button type="button" id="srsMoreGo">Review ahead</button><button type="button" id="srsSetGo">Review settings</button></div>
-      <p class="mute small" id="srsHelp">Tap a word in a book, manga or subtitle line to look it up, then press + Add. The card keeps the sentence you found it in. Review time counts toward SRS and Grammar.</p>
+      <p class="mute small" id="srsHelp">Tap a word in a book, manga or subtitle line to look it up, then press + Add. The card keeps the sentences you meet it in, and where each is from. Review time counts toward SRS and Grammar.</p>
     </section>
     <section class="card" id="mnCard">
       <details class="fold" id="mnFold"><summary><span>Ready to mine <span class="jp">採掘</span><small id="mnSum">Words you've seen 3 times in immersion</small></span></summary>
@@ -1667,7 +1668,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 427</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 428</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1799,7 +1800,7 @@ try{if(!localStorage.getItem(STORE)){const ks=[];for(let i=0;i<localStorage.leng
 // It takes two steps, with a note (WIPE) that says how far it got, so closing the page halfway can't leave half behind: the settings go at once and
 // the page reloads, then the databases are emptied before anything opens them (wipeP). Other open tabs reload too.
 const WIPE='tsumiage-wipe',wipeGet=()=>{try{return JSON.parse(localStorage.getItem(WIPE))}catch(e){return null}};
-const WIPEDB={'tsumiage-srs':[],'tsumiage-mine':['meta'],'tsumiage-books':[],'tsumiage-cover':[],'tsumiage-saves':[],'tsumiage-signin':[]}; // and what each keeps
+const WIPEDB={'tsumiage-srs':[],'tsumiage-mine':['meta'],'tsumiage-sent':[],'tsumiage-books':[],'tsumiage-cover':[],'tsumiage-saves':[],'tsumiage-signin':[]}; // and what each keeps
 function wipeLs(keep){try{const ks=[];for(let i=0;i<localStorage.length;i++)ks.push(localStorage.key(i));
   ks.filter(k=>(k===STORE||k.startsWith(STORE+'-'))&&k!==STORE+'-ext'&&!(keep&&keep(k))).forEach(k=>localStorage.removeItem(k));sessionStorage.clear()}catch(e){}}
 // Empties a database, and leaves one that isn't there alone.
@@ -4651,7 +4652,7 @@ function dPoint(x,y){let n,o;if(document.caretPositionFromPoint){const p=documen
   try{const r=document.createRange();r.setStart(n,o);r.setEnd(n,o+1);const b=r.getBoundingClientRect();if(b.width&&!(x>=b.left-2&&x<=b.right+2&&y>=b.top-2&&y<=b.bottom+2)){if(o>0){r.setStart(n,o-1);r.setEnd(n,o);const c=r.getBoundingClientRect();if(x>=c.left-2&&x<=c.right+2&&y>=c.top-2&&y<=c.bottom+2)o--;else return null}else return null}}catch(e){}
   const zone=n.parentElement.closest(DZONE);if(!zone)return null;const blk=n.parentElement.closest(zone.id==='rTxt'?'p,div,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,figcaption':'p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,.mblk,.ytsub,.srvs,.tslook')||zone;
   const map=[];let full='',i0=-1;const w=document.createTreeWalker(blk,NodeFilter.SHOW_TEXT,{acceptNode:t=>t.parentElement.closest('rt,rp')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
-  while(w.nextNode()){const t=w.currentNode;if(t===n)i0=full.length+o;for(let i=0;i<t.nodeValue.length;i++){map.push([t,i]);full+=t.nodeValue[i]}}
+  while(w.nextNode()){const t=w.currentNode;if(t.parentElement.closest('.srvsp,.srvi1'))continue;if(t===n)i0=full.length+o;for(let i=0;i<t.nodeValue.length;i++){map.push([t,i]);full+=t.nodeValue[i]}}
   return i0<0?null:dCut({full,all:map,blk},i0)}
 // The same spot, starting from character i of its block instead.
 const dCut=(P,i)=>Object.assign({},P,{i,txt:P.full.slice(i,i+80),map:P.all.slice(i,i+80),before:P.full.slice(0,i)});
@@ -4746,7 +4747,8 @@ function wvFill(){const s=$('wvSet'),row=$('wvRow');if(!s||!row)return;row.hidde
 (()=>{const s=$('wvSet'),b=$('wvTry');if(s)s.onchange=()=>{try{localStorage.setItem(STORE+WV_K,s.value)}catch(e){}uiPut();dSay('ありがとう')};
   if(b)b.onclick=()=>dSay('ありがとう')})();
 setTimeout(vvLoad,1500);
-function dSrc(){try{if(rd)return rd.meta.title||rd.meta.name;if(mg)return mg.meta.title||mg.meta.name;if(yt)return yt.title||'YouTube';if(sc)return sc.title;if(gm)return gm.title}catch(e){}return ''}
+// A word tapped in a card's sentence keeps that sentence's source.
+function dSrc(p){try{const b=p&&p.blk.closest&&p.blk.closest('.srvs');if(b)return b.dataset.src||'';if(rd)return rd.meta.title||rd.meta.name;if(mg)return mg.meta.title||mg.meta.name;if(yt)return yt.title||'YouTube';if(sc)return sc.title;if(gm)return gm.title}catch(e){}return ''}
 // The popup itself, dShow, is in words.js.
 // The subtitle line's box, for a popup that stays clear of all its lines: above it, or below or beside it when there's more room (dBeside).
 // On a phone with the video at the top, the popup already opens at the bottom of the screen, away from the line.
@@ -4766,7 +4768,7 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub'))scPause();
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(p),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // A popup opened by holding Shift and pointing is only a peek: it closes by itself once the mouse has left both the word and the popup.
 // The wait starts over while the mouse is on its way to the popup. A click inside the popup keeps it open like a clicked one.
 // (The YouTube line has its own version of this, ytPopWatch, which also starts the video again.)
@@ -5040,7 +5042,7 @@ function tbReady(c,ms){const k=c.w+'|'+(c.r||'');if(tbRk.has(k))return Promise.r
   const p=(async()=>{const l=await tbGet(c.w);if(l.length)await ipRank(l,c,s=>s.text,{pre:tbPre,ms:ms||3500});const out=ipOrder(l,tbPre);tbRk.set(k,out);return out})();
   tbRkW.set(k,p);p.then(()=>tbRkW.delete(k),()=>tbRkW.delete(k));return p}
 // Fetch ahead for the next review cards, a couple at a time, so their sentences are ready when the answer shows.
-let tbQ=[],tbOn=0;function tbAhead(cs){if(!cs||!cs.length)return;tbQ=cs.filter(c=>c&&c.t!=='k'&&!c.s&&!tbRk.has(c.w+'|'+(c.r||''))).slice(0,6);while(tbOn<2&&tbQ.length)tbRun()}
+let tbQ=[],tbOn=0;function tbAhead(cs){if(!cs||!cs.length)return;tbQ=cs.filter(c=>c&&c.t!=='k'&&!(snGot(c)||(c.s?[1]:[])).length&&!tbRk.has(c.w+'|'+(c.r||''))).slice(0,6);while(tbOn<2&&tbQ.length)tbRun()}
 function tbRun(){const c=tbQ.shift();if(!c)return;tbOn++;tbReady(c,6000).catch(()=>{}).finally(()=>{tbOn--;if(tbQ.length)tbRun()})}
 // ▶ on an example: the recording, or the device's Japanese voice when no recording plays, with a short note saying so.
 let tbA=null,tbStop=null;
@@ -5176,6 +5178,7 @@ const sPutCards=a=>(sGen++,a.length)?sIdb('cards','readwrite',o=>{a.forEach(c=>o
 let tabCh=null,tabHT=0;try{tabCh=new BroadcastChannel(STORE)}catch(e){}
 const tabTell=(k,a)=>{if(tabCh)try{tabCh.postMessage({k,a})}catch(e){}};
 if(tabCh)tabCh.onmessage=async e=>{const {k,a}=e.data||{};if(!Array.isArray(a))return;
+  if(k==='na'||k==='nr'){await snTab(k,a);try{mnDraw()}catch(e){}return}
   if(k==='w'||k==='s'){if(!MN.ready)return;await mnLoad();if(k==='s')a.forEach(h=>MN.snt.add(h));else a.forEach(r=>{const l=MN.w.get(r.id);if(!l)MN.w.set(r.id,r);else{Object.keys(l).forEach(x=>{if(!(x in r))delete l[x]});Object.assign(l,r)}})}
   else{await SR.ready;if(k==='c')a.forEach(c=>{const l=SR.cards.get(c.id);if(!l||!(l.u>c.u))SR.cards.set(c.id,c)});else if(k==='r')a.forEach(r=>SR.revs.set(r.id,r));else if(k==='x')a.forEach(i=>SR.revs.delete(i));sGen++}
   clearTimeout(tabHT);tabHT=setTimeout(()=>{sPaceC=null;sKPC.n=-1;srsChanged(true);try{MN.kw=null;mnDraw()}catch(e){}},300)};
@@ -5351,16 +5354,20 @@ function sTmGo(c){sTmOff();sv.sg=0;if(!sPref().tm||c.q.st===0)return;$('srvF').f
     sv.hold=Date.now()+700;sShow()},100)};sTmDraw()}
 // The card's sentence with its play button at the end. On the front the button's room is kept but it isn't shown (playing it
 // would give the reading away), so nothing moves when the card turns over. Also used by the card's info in Your cards.
-const sSentBox=c=>c.s?`<div class="srvs" lang="ja"><span class="srvst0">${sHl(c.s,c.f,c.w)}</span>${c.t==='k'?'':`<button type="button" class="dlsay srvsp" data-say="${esc(c.s)}" aria-label="Play the sentence" title="Play the sentence">▶</button>`}</div>`:'';
-function sFront(c){sv.el.classList.remove('back');const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
-  $('srvC').innerHTML=`<div class="srvtags">${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c)}<div class="srvback" id="srvB" hidden></div>`;
+// x: which of the card's sentences (snNext in sents.js). Its source goes right under it, on both sides, with the play button beside it.
+const sSay=(c,x)=>c.t==='k'?'':`<button type="button" class="dlsay srvsp" data-say="${esc(x.s)}" aria-label="Play the sentence" title="Play the sentence">▶</button>`;
+const sSentBox=(c,x)=>x?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src||'')}"><span class="srvst0">${sHl(x.s,x.f,c.w)}</span>${x.src?'':sSay(c,x)}</div>${x.src?`<div class="snline">${snSrc(x)}${sSay(c,x)}</div>`:''}</div>`:'';
+// A card's sentences are nearly always here already (sUpcoming's are fetched ahead). When they aren't, the card waits for them a moment.
+function sFront(c){const go=l=>{const w=sv.wait;sv.wait=0;sv.sx=snNext(c,l);sFront1(c);if(w===2)sShow()},l=snGot(c);if(l)return go(l);sv.wait=1;$('srvF').inert=true;const me=sv,ok=l=>{if(sv===me&&sv.card===c&&sv.wait)go(l)};snOf(c).then(ok,()=>ok(c.s?[{s:c.s,f:c.f,src:sMined(c)?c.src:'',t:0,ids:[]}]:[]))}
+function sFront1(c){const x=sv.sx;$('srvF').inert=false;sv.el.classList.remove('back');const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
+  $('srvC').innerHTML=`<div class="srvtags">${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c,x)}<div class="srvback" id="srvB" hidden></div>`;
   $('srvF').innerHTML=`<div class="srvfw"><button type="button" class="prim srvshow" id="srvS">Show answer</button>${sKnBtns(c)}</div>`;$('srvS').onclick=()=>sShow();$('srvK').onclick=()=>sKnown();if($('srvBl'))$('srvBl').onclick=sBlack;
-  if(sPref().tb)setTimeout(()=>{try{if(sv&&sv.card===c)tbAhead([c,...sUpcoming(5).filter(x=>x!==c)])}catch(e){}},50)
-  if(c.s&&c.t!=='k')sSent(c,false);sTmGo(c)}
+  setTimeout(async()=>{try{if(!sv||sv.card!==c)return;const up=(sv.pq?sv.pq.slice(0,5):sUpcoming(5)).filter(x=>x!==c);await Promise.all(up.map(snOf));if(sPref().tb&&sv&&sv.card===c)tbAhead([c,...up])}catch(e){}},50);
+  if(x&&c.t!=='k')sSent(c,x,false);sTmGo(c)}
 // The card's sentence, redrawn once its words have been looked up: furigana over the kanji, and the i+1 tag.
 // On the front the card's own word has no furigana, so it doesn't give the answer away; it gets it when the answer shows.
-async function sSent(c,show){let html=null,y=false;try{[html,y]=await Promise.all([sFuri(c,show).catch(()=>null),sI1(c).catch(()=>false)])}catch(e){}
-  const el=sv&&sv.card===c&&$('srvC').querySelector('.srvst0');if(!el)return;if(html)el.innerHTML=html;
+async function sSent(c,x,show){let html=null,y=false;const v=Object.assign({},c,{s:x.s,f:x.f});try{[html,y]=await Promise.all([sFuri(v,show).catch(()=>null),sI1(v).catch(()=>false)])}catch(e){}
+  const el=sv&&sv.card===c&&sv.sx===x&&$('srvC').querySelector('.srvst0');if(!el)return;if(html)el.innerHTML=html;
   if(y&&!el.querySelector('.srvi1'))el.insertAdjacentHTML('beforeend',' <span class="srvi1" lang="en" title="Every other word in this sentence is one you know">i+1</span>')}
 // Furigana: the sentence is split into words the same way as in mining, and each word's kanji get the reading of the
 // dictionary entry it matched (a best guess: 私 could be わたし or わたくし; names get none, and neither does a kanji whose
@@ -5413,8 +5420,8 @@ function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>
   const l=cs.filter(c=>(c.q.st===1||c.q.st===3)&&c.q.due<=now+5*SMIN).sort((a,b)=>a.q.due-b.q.due);
   const r=k.rev?sRevOrder(cs.filter(c=>c.q.st===2&&c.q.due<=now),now,k).slice(0,k.rev):[];
   return [...l,...r,...k.nwOpen.slice(0,k.nw)].filter(c=>c.t!=='k').slice(0,n)}
-function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
-  b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c);sBackWire(b,c,true);if(c.s&&c.t!=='k')sSent(c,true);
+function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;return}if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
+  b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);sBackWire(b,c,true);if(sv.sx&&c.t!=='k')sSent(c,sv.sx,true);
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
   $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}${sv.sg===i+1?' sug':''}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${sv.sg===i+1?'<span class="sr-only">suggested</span>':''}${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
   $('srvF').onclick=e=>{if(e.target.closest('#srvK')){sKnown();return}if(e.target.closest('#srvBl')){sBlack();return}const x=e.target.closest('[data-g]');if(x)sGrade(+x.dataset.g)};
@@ -5456,13 +5463,13 @@ function sEatClick(){const t0=Date.now(),f=e=>{document.removeEventListener('cli
 // It's marked ah, so it doesn't use up Reviews a day, which is for cards that are due. A miss comes back at the end of the set.
 async function sGrade(g){if(!sv||!sv.card||!sv.show||Date.now()<sv.hold)return;const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));
   const r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:Math.min(120,Math.round((now-sv.seen)/1000)),sent:0};if(sv.pq)r.ah=1;
-  c.q=fNext(c.q,g,now,sv.fz);c.u=now;SR.revs.set(r.id,r);sv.n++;$('srvU').disabled=false;$('srvF').onclick=null;
+  c.q=fNext(c.q,g,now,sv.fz);if(sv.sx&&c.t!=='k')c.sn=snKey(sv.sx);c.u=now;SR.revs.set(r.id,r);sv.n++;$('srvU').disabled=false;$('srvF').onclick=null;
   // A note stays up at least 6 seconds, so answering the next card quickly doesn't take it away unread.
   const m=$('srvM'),note=t=>{m.textContent=t;m.hidden=false;sv.mt=now};if(!(now-sv.mt<6e3))m.hidden=true;
   if(sLeechNow(c,before.q)){c.sus=1;note(`You've forgotten ${c.w} ${c.q.lap} times, so it's suspended for now. It's under Leeches in Your cards, where you can edit it and bring it back.`)}
   else if(g===1){const n=sMissBury(c,now);if(n)note(sBurNote(c,n))}
   sv.undo={before,r,again:!!(sv.pq&&g===1&&ycOn(c,now))};if(sv.undo.again)sv.pq.push(c);
-  await sPutCards([c]);await sPutRevs([r]);srsChanged();sNext()}
+  await sPutCards([c]);await sPutRevs([r]);srsChanged();const nx=sv&&(sv.pq?sv.pq[0]:srsNextCard(Date.now(),true));if(nx&&!snGot(nx))await snOf(nx).catch(()=>{});sNext()}
 async function sUndo(){if(!sv||!sv.undo)return;const {before,r,known,again}=sv.undo;sv.undo=null;$('srvU').disabled=true;$('srvM').hidden=true;before.u=Date.now();SR.cards.set(before.id,before);
   if(known){if(sv.pq&&sv.card)sv.pq.unshift(sv.card);await sPutCards([before]);sv.kn=Math.max(0,sv.kn-1);srsChanged();
     sv.card=before;sv.show=false;sv.seen=Date.now();sHead(srsCounts());sFront(before);return}
@@ -5488,7 +5495,7 @@ function sKjRd(r){const ps=String(r||'').trim().split(/\s*、\s*/).map(x=>x.spli
   const [a,b]=ps,rows=ps.length===2&&on(a)&&kun(b)?[['On',a],['Kun',b]]:ps.length===1&&on(a)?[['On',a]]:ps.length===1&&kun(a)?[['Kun',a]]:null;
   return rows?`<div class="kjrd kjrl">${rows.map(([t,l])=>`<div><span class="kjrt">${t}</span> ${l.map(x=>`<span class="kjr1" lang="ja">${esc(x)}</span>`).join(' ')}</div>`).join('')}</div>`:`<div class="srvr kjrd" lang="ja">${esc(r)}</div>`}
 // The answer side, shared by reviews and the edit sheet.
-function sBack(c){const pr=sPref();
+function sBack(c,x){const pr=sPref();
   if(c.t==='k'){const an=(c.an||'').split('|'),parts=[...(c.p||'')];
     return `<div class="srvm">${esc(c.m)}</div>${sKjRd(c.r)}
       ${pr.an&&an[0]?`<div class="srvan"><span class="mute small">Anchor word</span> <span class="tslook" lang="ja"><b>${esc(an[0])}</b></span>${an[1]&&an[1]!==an[0]?` <span lang="ja">${esc(an[1])}</span>`:''} <button type="button" class="dlsay" data-say="${esc(an[1]||an[0])}" aria-label="Say it" title="Play (R)">▶</button><span class="mute"> ${esc(an[2]||'')}</span>${sAnBtn(an)}</div>`:''}
@@ -5499,9 +5506,9 @@ function sBack(c){const pr=sPref();
   const ks=[...new Set([...c.w])].filter(ch=>/[\u3400-\u4dbf\u4e00-\u9fff]/.test(ch));
   return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
     ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div><div class="srvmn" data-mn="${esc(ks.join(''))}">${sMnHtml(ks)}</div>`:''}
-    ${pr.tb&&!c.s?'<div class="srvtb"></div>':''}
-    <details class="srvmo"${pr.mo?' open':''}${pr.tb&&c.s?'':' hidden'}><summary>More</summary><div class="srvcmp" hidden></div>${pr.tb&&c.s?'<div class="srvtb"></div>':''}<div class="srvseen" hidden></div></details>
-    <div class="srvsrc mute small">${sMined(c)?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
+    ${pr.tb&&!x?'<div class="srvtb"></div>':''}
+    <details class="srvmo"${pr.mo?' open':''}${pr.tb&&x?'':' hidden'}><summary>More</summary><div class="srvcmp" hidden></div>${pr.tb&&x?'<div class="srvtb"></div>':''}<div class="srvseen" hidden></div></details>
+    <div class="srvsrc mute small">${sMined(c)&&!x?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
 // The kanji in a word card, each with its meaning, JLPT level and strokes (KANJIDIC2; levels from Kanjium, unofficial).
 // Plain buttons until the kanji data has loaded; a tap opens the kanji's page either way.
 function sKjRows(ks){if(!KJD)return kjChips(ks);return ks.map(k=>{const x=KJD[k];if(!x)return kjChips([k]);const m=String(x[7]||'').split('; ').slice(0,2).join('; ');
@@ -5650,18 +5657,21 @@ function sHist(c){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.values()
   return `<details class="srsmore sehist"><summary>Review history${rs.length?` (${rs.length})`:''}</summary>${f}
     ${rs.length?`<table class="sehtab"><tr><th>Date</th><th>Answer</th><th>Time</th></tr>${rs.slice(0,100).map(r=>`<tr><td>${dt(r.t)}</td><td class="g${r.g}">${L[r.g-1]||''}</td><td>${r.d?r.d+'s':''}${r.jt?' <span class="mute small">Jiten</span>':''}</td></tr>`).join('')}</table>${rs.length>100?`<p class="mute small">Showing the latest 100 of ${rs.length}.</p>`:''}`:'<p class="mute small">No reviews here yet.</p>'}${jt}</details>`}
 
+// After Edit card, the review screen keeps the sentence it was showing, or the next one if that's gone.
+async function sSentAgain(c){const l=await snOf(c);if(!sv||sv.card!==c)return;const o=sv.sx,x=o&&l.find(y=>y.ids.some(i=>o.ids.some(j=>j[0]===i[0])))||snNext(c,l),b=$('srvC').querySelector('.snbox');if(b)b.remove();sv.sx=x;
+  const h=sSentBox(c,x);if(h)$('srvB').insertAdjacentHTML('beforebegin',h)}
 // Edit a card.
 // after: runs once it closes, whichever way, to show what it was opened from again.
 function srsEdit(id,inReview,after){const c=SR.cards.get(id);if(!c){after&&after();return}if(dPop)dClose();
   const sh=lsheet(`<h3>${c.t==='k'?'Edit kanji card':'Edit card'}<button class="x" data-close aria-label="Close">×</button></h3>
     <label class="srsl">${c.t==='k'?'Kanji':'Word'}<input id="seW" data-nofocus lang="ja" value="${esc(c.w)}"></label><label class="srsl">Reading<input id="seR" lang="ja" value="${esc(c.r)}"></label>
-    <label class="srsl">Meaning<textarea id="seM" rows="3">${esc(c.m)}</textarea></label>${c.t==='k'&&!c.s?'':`<label class="srsl">Sentence<textarea id="seS" lang="ja" rows="2">${esc(c.s)}</textarea></label>`}
+    <label class="srsl">Meaning<textarea id="seM" rows="3">${esc(c.m)}</textarea></label>${c.t!=='k'?'<div class="srsl">Sentences<div id="seSn" class="snl"></div></div>':!c.s?'':`<label class="srsl">Sentence<textarea id="seS" lang="ja" rows="2">${esc(c.s)}</textarea></label>`}
     <label class="srsl">Notes (a mnemonic, a hint)<textarea id="seN" rows="2">${esc(c.n||'')}</textarea></label>
     <p class="mute small">${c.sus===3?'Blacklisted: it stays out of your reviews and your stats.':c.sus===2?'Acquired: it stays out of your reviews.':c.q.st===0?'New, not studied yet.':`Reviewed ${c.q.reps} time${c.q.reps===1?'':'s'}, forgotten ${c.q.lap}. ${c.q.st===2?'Next review '+new Date(c.q.due).toLocaleDateString()+'.':'In learning.'}`}${sMined(c)?' Mined from '+esc(c.src)+'.':''}${' Deck: '+esc(sDeckName(sDeckOfC(c)))+'.'}${sLeech(c)?' This card is a leech.':''}</p>
     ${sHist(c)}
     <div class="srsrow"><button type="button" class="prim" id="seOk">Save</button><button type="button" id="seSus">${c.sus===3?'Take off blacklist':c.sus===2?'Unacquire':c.sus?'Unsuspend':'Suspend'}</button>${c.sus?'':'<button type="button" id="seKn" title="You understand it without studying it, so it leaves your reviews.">Acquire</button>'}${c.sus||c.t==='k'?'':'<button type="button" id="seBl" title="You never want to study this word. It leaves your reviews and your stats.">Blacklist</button>'}<button type="button" id="seRe">Start over</button><button type="button" class="danger" id="seDel">Delete</button></div>`,null,after);
-  const E=s=>sh.el.querySelector(s),done=async()=>{await srsSave(c);sh.close();if(inReview&&sv&&sv.card&&sv.card.id===c.id){if(c.x||c.sus)sNext();else{sv.show=false;sShow(1)}}else if(c.t==='k')sMnRe()};
-  E('#seOk').onclick=()=>{c.w=E('#seW').value.trim()||c.w;c.r=E('#seR').value.trim();c.m=E('#seM').value.trim();if(E('#seS'))c.s=E('#seS').value.trim();c.n=E('#seN').value.trim();done()};
+  const E=s=>sh.el.querySelector(s),sn=E('#seSn')&&snEdit(E('#seSn'),c),done=async()=>{await srsSave(c);sh.close();if(inReview&&sv&&sv.card&&sv.card.id===c.id){if(c.x||c.sus)sNext();else{await sSentAgain(c);sv.show=false;sShow(1)}}else if(c.t==='k')sMnRe()};
+  E('#seOk').onclick=async()=>{E('#seOk').disabled=true;c.w=E('#seW').value.trim()||c.w;c.r=E('#seR').value.trim();c.m=E('#seM').value.trim();if(E('#seS'))c.s=E('#seS').value.trim();c.n=E('#seN').value.trim();if(sn)await sn.save();done()};
   E('#seSus').onclick=()=>{c.sus=c.sus?0:1;done()};
   const kn=E('#seKn');if(kn)kn.onclick=()=>{c.sus=2;done()};const bl=E('#seBl');if(bl)bl.onclick=()=>{c.sus=3;done()};
   E('#seRe').onclick=()=>{if(confirm('Start this card over as a new card?')){c.q=sQ0();done()}};
@@ -5859,14 +5869,14 @@ setInterval(()=>{try{srsBadge()}catch(e){}},60e3);
 const SWH=['ID','Word','Reading','Meaning','Sentence','Word in sentence','Source','Notes','Added','State','Due','Stability','Difficulty','Reviews','Lapses','Last review','Step','First studied','Suspended','Deleted','Updated','JMdict','Type','Parts','Anchor','Fast stability','List','Tags and bury'],
   SRH=['ID','Card','Word','Time','Grade','State before','Seconds','Undone','From'],SSTN=['new','learning','review','relearning'];
 const sIso=ms=>ms?new Date(ms).toISOString():'',sMs=v=>{if(!v)return 0;if(typeof v==='number')return v;const t=Date.parse(v);return isNaN(t)?0:t};
-// The last cell: tags, buried until, and the target recall the date was set for (r), with the rate and date from before a reschedule (o). i: the card it belongs to, because an older version
+// The last cell: tags, buried until, the target recall the date was set for (r), and the sentence it was last reviewed with (s), with the rate and date from before a reschedule (o). i: the card it belongs to, because an older version
 // writes the rows without it. Empty parts are left out.
-const sXtra=c=>{const g=ycTags(c),r=c.q.st===2&&c.q.r||0;if(!g.length&&!c.bur&&!r)return '';const o={i:c.id};if(g.length)o.g=g;if(c.bur)o.b=c.bur;if(r)o.r=r;if(r&&c.q.o)o.o=c.q.o;return JSON.stringify(o)};
+const sXtra=c=>{const g=ycTags(c),r=c.q.st===2&&c.q.r||0;if(!g.length&&!c.bur&&!r&&!c.sn)return '';const o={i:c.id};if(g.length)o.g=g;if(c.bur)o.b=c.bur;if(r)o.r=r;if(r&&c.q.o)o.o=c.q.o;if(c.sn)o.s=c.sn;return JSON.stringify(o)};
 const sRow=c=>[c.id,c.w,c.r,c.m,c.s,c.f||'',c.src||'',c.n||'',sIso(c.a),SSTN[c.q.st]||'new',sIso(c.q.due),c.q.S?Math.round(c.q.S*1000)/1000:'',c.q.D?Math.round(c.q.D*1000)/1000:'',c.q.reps||0,c.q.lap||0,sIso(c.q.last),c.q.step||0,sIso(c.q.first),c.sus||'',c.x?1:'',c.u,c.seq||'',c.t==='k'?'kanji':'word',c.p||'',c.an||'',c.q.Sf?Math.round(c.q.Sf*1000)/1000:'',c.wl||'',sXtra(c)];
 function sUnrow(x){const st0=SSTN.indexOf(String(x[9]||'new'));const c={id:String(x[0]),w:String(x[1]||''),r:String(x[2]||''),m:String(x[3]||''),s:String(x[4]||''),f:String(x[5]||''),src:String(x[6]||''),n:String(x[7]||''),a:sMs(x[8]),
   q:{st:st0<0?0:st0,due:sMs(x[10]),S:+x[11]||0,D:+x[12]||0,reps:+x[13]||0,lap:+x[14]||0,last:sMs(x[15]),step:+x[16]||0,first:sMs(x[17])||0,Sf:+x[25]||0},sus:Math.min(3,+x[18]||0),x:+x[19]?1:0,u:+x[20]||0,seq:+x[21]||0,t:x[22]==='kanji'?'k':'',p:String(x[23]||''),an:String(x[24]||''),wl:String(x[26]||'')};
   if(c.q.Sf)c.q.v=FSRS_V;
-  try{const o=x[27]?JSON.parse(x[27]):null;if(o&&o.i===c.id){if(Array.isArray(o.g)&&o.g.length)c.g=o.g.map(String);if(+o.b)c.bur=+o.b;if(+o.r>0&&+o.r<1){c.q.r=+o.r;if(Array.isArray(o.o)&&+o.o[0]>0&&+o.o[1]>0)c.q.o=[+o.o[0],+o.o[1]]}}}catch(e){}
+  try{const o=x[27]?JSON.parse(x[27]):null;if(o&&o.i===c.id){if(Array.isArray(o.g)&&o.g.length)c.g=o.g.map(String);if(+o.b)c.bur=+o.b;if(Array.isArray(o.s)&&o.s.length===2)c.sn=o.s;if(+o.r>0&&+o.r<1){c.q.r=+o.r;if(Array.isArray(o.o)&&+o.o[0]>0&&+o.o[1]>0)c.q.o=[+o.o[0],+o.o[1]]}}}catch(e){}
   if(c.q.st===2&&c.q.last&&c.q.due)c.q.ivl=Math.max(1,Math.round((sMid(c.q.due)-sMid(c.q.last))/SDAY));return c}
 // OKC: when the cards last went to the sheet, so signing out can tell which haven't.
 const OKC=STORE+'-okc',SK2={tab:STORE+'-srstab',rows:STORE+'-srsrows-'};
@@ -6035,13 +6045,13 @@ function ycMoreSheet(cs,after){const one=cs.length===1,c=cs[0],now=Date.now(),bu
     (e,close)=>{const b=e.target.closest('[data-ya]');if(!b)return;close();const a=b.dataset.ya;
       const p=a==='move'?ycMove(cs):a==='due'?ycDue(cs):a==='tag'?ycTag(cs):a==='untag'?ycTag(cs,1):YCA[a](cs);Promise.resolve(p).then(()=>after&&after(a))})}
 // ----- a card's info: the card as it looks in review, its schedule and history, then what you can do with it -----
-function ycInfo(id){const c=SR.cards.get(id);if(!c)return;const q=c.q,now=Date.now(),dt=t=>t?new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}):'',r1=x=>Math.round(x*10)/10;
+async function ycInfo(id){const c=SR.cards.get(id);if(!c)return;const sx=snNext(c,await snOf(c)),q=c.q,now=Date.now(),dt=t=>t?new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}):'',r1=x=>Math.round(x*10)/10;
   let rt='';try{if(q.st===2&&q.S&&q.last)rt=Math.round(fR((now-q.last)/SDAY,fM(q))*100)+'%'}catch(e){}
   const w0=ycWhen(c,sKMap(),now),rows=[['State',w0[0].toUpperCase()+w0.slice(1)],[sBackAt(c,now)<=now?'Due since':'Next review',q.st===0||c.sus?'':dt(sBackAt(c,now))],['Interval',ycIvl(c)?sWait({st:2,ivl:ycIvl(c)},now):''],['Stability',q.S?r1(q.S)+' days':''],
     ['Difficulty',q.D?r1(q.D)+' of 10':''],['Recall now',rt],['Reviews',String(q.reps||0)],['Times forgotten',String(q.lap||0)],['Added',dt(c.a)],['First studied',dt(q.first)],['Last review',dt(q.last)],
     ['Deck',sDeckName(sDeckOfC(c))],['Tags',ycTags(c).join(', ')]].filter(x=>x[1]);
   const sh=lsheet(`<h3>${c.t==='k'?'Kanji card':'Card'}<button class="x" data-close aria-label="Close">×</button></h3>
-    <div class="ycprev"><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c)}<div class="ycback" id="ycBack">${sBack(c)}</div></div>
+    <div class="ycprev"><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c,sx)}<div class="ycback" id="ycBack">${sBack(c,sx)}</div></div>
     <div class="ycfacts">${rows.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
     ${sLeech(c)?'<p class="mute small">This card is a leech: you have forgotten it many times.</p>':''}
     ${sHist(c)}
@@ -6533,9 +6543,11 @@ function mnScan(el,count,src,was){if(!el||!(mnPref().on||wcOn()))return;MN.els.a
 async function mnScan1(el,count,src,was){if(!el.isConnected)return;await mnLoad();await SR.ready;const cut=mnCut();await mnRanks();
   if(MN.hl)MN.marks=MN.marks.filter(([r,,sp,mb])=>{const n=r.startContainer;if(!n.isConnected||el.contains(n)){if(mb)mOvPut(mb);else if(sp)sp.classList.remove('mn');else MN.hl.delete(r);return false}return true});wcDrop(el);
   const span=WCSPAN&&!!el.closest('#rdr'),skip=x=>!mnKj(x);if(span)wcUnwrap(el);
-  let {t,map}=mnText(el);const put=[],snt=[],mine=!!mnPref().on,all=[];
+  await snLoad();let {t,map}=mnText(el);const put=[],snt=[],sen=[],mine=!!mnPref().on,all=[];
   // A corrected manga bubble: words already counted from the misread text aren't counted again, only the ones the correction brought in.
   const had=new Set();if(was&&mine&&count)for(const [,s] of mnSentences(was))if(MN.snt.has(fpHash(s.replace(/\s+/g,' ').trim()))){const w=await mnTok(s);w.forEach(([,,it],i)=>{if(!mnPiece(s,w,i))had.add(it.e[0])})}
+  // The misread sentences come off the cards, unless the corrected text still has them.
+  if(was&&mine&&count){const now=new Set(mnSentences(t).map(x=>fpHash(x[1].replace(/\s+/g,' ').trim())));await snOff(mnSentences(was).map(x=>fpHash(x[1].replace(/\s+/g,' ').trim())).filter(h=>!now.has(h)).map(snId).filter(h=>SN.a.has(h)).map(h=>'*|'+h))}
   for(const [at,s0] of mnSentences(t)){const s=s0.replace(/\s+/g,' ').trim(),toks=await mnTok(s0),h=fpHash(s),fresh=mine&&count&&!MN.snt.has(h);all.push([at,toks,s0]);
     if(mine)await mnCheck(toks.map(([,,it])=>MN.w.get(it.e[0])).filter(r=>mnMaybe(r,cut)));
     if(fresh){MN.snt.add(h);snt.push(h);mnSntNew().add(h);const once=new Set();
@@ -6543,14 +6555,16 @@ async function mnScan1(el,count,src,was){if(!el.isConnected)return;await mnLoad(
         if(!rec){const v=dView(it),cl=mnClass(e,v.w);if(cl==='g')continue;rec={id:e[0],n:0,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),cl,fs:mnForms(e),t0:Date.now()};MN.w.set(e[0],rec)}
         const ok=mnGood(rec,cut);mnBump(rec,src);rec.t=Date.now();if(s.length>120&&rec.s)await mnCheck([rec]);
         // The title goes with the sentence it came from, so a card never names another book.
-        if(s.length<=120||!rec.s||mnWrong(rec)){rec.s=s.slice(0,200);rec.f=s0.substr(p,len);rec.src=src||''}
+        if(s.length<=120||!rec.s||mnWrong(rec)){const o=await snOld(rec);if(o)sen.push(o);rec.s=s.slice(0,200);rec.f=s0.substr(p,len);rec.src=src||''}
         if(!ok&&mnGood(rec,cut)){MN.redo=true;MN.fresh.add(rec.id)}
-        put.push(rec)}}}
+        put.push(rec)}}
+    // Kept with its source (sents.js). A sentence counted before that was so is picked up when it's read again.
+    if(mine&&count&&!SN.a.has(snId(h))){const x=snMeet(s,s0,toks,src);if(x)sen.push(x)}}
   const gram=(it,rec)=>(rec?rec.cl:mnClass(it.e,dView(it).w))==='g';
   if(span&&el.isConnected){const w=[];for(const [at,toks] of all)for(const [p,len,it] of toks)if(!gram(it,MN.w.get(it.e[0])))w.push([at+p,len]);wcWrap(map,w);map=mnText(el).map}
   for(const [at,toks,s0] of all)for(const [i,[p,len,it]] of toks.entries()){const rec=MN.w.get(it.e[0]);if(mine&&rec&&mnGood(rec,cut)&&!skip(t.substr(at+p,len))&&!mnPiece(s0,toks,i))mnMark(map,at+p,len,rec.id);
       if(!gram(it,rec))wcMark(map,at+p,len,it)}
-  if(put.length)mnPut(put);
+  if(put.length)mnPut(put);if(sen.length)await snPut(sen).catch(()=>{});
   if(snt.length){mnIdb('snt','readwrite',o=>{snt.forEach(h=>o.put(1,h))}).catch(()=>{});tabTell('s',snt)}}
 // Underlines use the CSS Highlight API, so the page's own text is never changed.
 function mnMark(map,i,len,id){try{if(!window.CSS||!CSS.highlights||!window.Highlight||!map[i]||!map[i+len-1])return;if(!MN.hl){MN.hl=new Highlight();CSS.highlights.set('tsmine',MN.hl)}
@@ -6613,9 +6627,10 @@ async function mnDraw(){const turn=++mnDrawN;const box=$('mnList');if(!box)retur
   $('mnSum').textContent=list.length?`${list.length.toLocaleString()} word${list.length===1?'':'s'} ready · ${today} added today`:'No words ready yet';
   $('mnFloor').hidden=!fl;if(fl)$('mnFloor').textContent=`You have fewer cards here than known words, so the ${fl.toLocaleString()} most common words count as known. Import your Jiten words in Settings and Tsumiage goes by your own list.`;
   if(!list.length){box.innerHTML=`<p class="mute small">${MN.w.size?'Nothing yet. Words with kanji show up here once you have seen them 3 times in immersion.':'Read a book, manga or subtitles here, and words with kanji you meet 3 times show up in this list.'}</p>`;return}
-  const show=mnMore?list.slice(0,200):list.slice(0,12);
+  const show=mnMore?list.slice(0,200):list.slice(0,12),sn=new Map(await Promise.all(show.map(async r=>[r.id,(await snList(r).catch(()=>[])).reverse()])));if(turn!==mnDrawN)return;
+  const open=new Set([...box.querySelectorAll('.mnr details[open]')].map(d=>d.closest('.mnr').dataset.id));
   box.innerHTML=show.map(r=>`<div class="mnr" data-id="${r.id}"><div class="mnw"><b lang="ja">${esc(r.w)}</b>${r.r&&r.r!==r.w?` <span class="mute" lang="ja">${esc(r.r)}</span>`:''} <span class="mnn">${r.n}×</span>${MN.jt?` <span class="mnn"${jtRank(r.id)?` title="Jiten frequency rank">#${jtRank(r.id).toLocaleString()}`:'>not ranked'}</span>`:''}${nk(r)?'<span class="mnkk">new kanji</span>':''}</div>
-    <div class="mnm small">${esc(r.m)}</div>${r.s?`<div class="mns small mute" lang="ja">${sHl(r.s,r.f||'',r.w)}</div>`:''}
+    <div class="mnm small">${esc(r.m)}</div>${(l=>l.length?snRow(l[0],r.w)+(l.length>1?`<details class="snmo small"${open.has(String(r.id))?' open':''}><summary>${l.length-1} more sentence${l.length===2?'':'s'}</summary>${l.slice(1,51).map(x=>snRow(x,r.w)).join('')}${l.length>51?`<p class="mute">The newest 51 of ${l.length.toLocaleString()}. The card gets them all.</p>`:''}</details>`:''):'')(sn.get(r.id))}
     <div class="mnb"><button type="button" class="out" data-mn="add">+ Add</button><button type="button" data-mn="ms">Acquire</button><button type="button" data-mn="sk" aria-label="Skip ${esc(r.w)}">Skip</button></div></div>`).join('')+
     (list.length>show.length?`<button type="button" class="lnk" id="mnMoreB">Show ${Math.min(200,list.length)-show.length} more</button>`:'')}
 (function mnBind(){const box=$('mnList');if(!box)return;
@@ -6668,7 +6683,7 @@ async function mnSync(id){await mnLoad();const MK={tab:STORE+'-mntab',seen:STORE
   if(ls.get(STORE+'-mnhdr-'+id)!=='15'){await api(`${SHEETS}/${id}/values/Mining!O1?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[['Counts by title']]})});ls.set(STORE+'-mnhdr-'+id,'15')}
   // Sentences counted here but not on the sheet yet (marked 1 in this browser; 2 once sent).
   if(!MN.sntScan){MN.sntScan=1;try{const db=await mnDb();await new Promise((ok,no)=>{const q=db.transaction('snt').objectStore('snt').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return ok();if(c.value!==2)mnSntNew().add(c.key);c.continue()};q.onerror=()=>no(q.error)})}catch(e){}}
-  const me=mnDev(),put=[],now=Date.now();let changed=false;
+  await snLoad();const me=mnDev(),put=[],old=[],now=Date.now();let changed=false;
   if(!mnRows||mnRowsId!==id||now-mnPullAt>5*60e3){const from=+ls.get(MK.seen+id)||0;
     const r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Mining!A2:O&ranges=Seen!A${from+2}:A&valueRenderOption=UNFORMATTED_VALUE`);const [mv,sv]=r.valueRanges.map(v=>v.values||[]);
     mnRows=new Map();mnRowsId=id;mnPullAt=now;
@@ -6681,6 +6696,7 @@ async function mnSync(id){await mnLoad();const MK={tab:STORE+'-mntab',seen:STORE
       for(const [d,c] of Object.entries(nd))if(c>(+R.nd[d]||0))mine=true;
       const tdWas=JSON.stringify(L.td||null);mnTdMerge(L,R.td);if(mnTdAhead(L.td,R.td))mine=true;const tdCh=JSON.stringify(L.td||null)!==tdWas;
       const took=R.u>(L.u||0);
+      if(took&&R.s&&R.s!==L.s)old.push(Object.assign({},L));
       if(took){for(const k of ['w','r','m','cl','fs','s','f','src','t'])if(R[k]!==undefined&&R[k]!=='')L[k]=R[k];if(R.s)L.src=R.src||'';if(R.sk)L.sk=1;else delete L.sk;L.u=R.u;if(L.ns&&!mine)delete L.ns}
       else if((L.u||0)>R.u)mine=true;
       L.t0=Math.min(L.t0||Infinity,R.t0||Infinity);if(!isFinite(L.t0))delete L.t0;
@@ -6702,8 +6718,130 @@ async function mnSync(id){await mnLoad();const MK={tab:STORE+'-mntab',seen:STORE
   for(let i=0;i<ns.length;i+=3000){const part=ns.slice(i,i+3000);
     await api(`${SHEETS}/${id}/values/Seen!A1:A:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:[[part.join(' ')]]})});
     await mnIdb('snt','readwrite',o=>{part.forEach(h=>o.put(2,h))}).catch(()=>{});part.forEach(h=>MN.sntNew.delete(h))}
+  if(old.length){const sen=[];for(const r of old){const o=await snOld(r);if(o)sen.push(o)}await snPut(sen)}
   if(put.length){const u=[...new Set(put)];for(let i=0;i<u.length;i+=5000)await mnPut(u.slice(i,i+5000))}
   if(changed){MN.kw=null;try{mnKnownChanged()}catch(e){}try{mnDraw()}catch(e){}}}
+// ---------- Every sentence a word was met in ----------
+// The readers save each sentence once, with the words in it (by JMdict id) and where it came from. A word's sentences are looked up by that id, in Ready
+// to mine and on its card alike, so + Add has nothing to copy and a word already in your cards goes on collecting. A sentence is saved when
+// at least one word in it is waiting to be mined or is a card in your reviews. A novel comes to about 0.7 MB, so there's no limit.
+// Saved sentences are only ever added. Taking one off a card leaves a mark (the word and the sentence's fingerprint), and a sentence you type belongs to its
+// card under an id of its own. So no device ever undoes another's: two that add at once both keep theirs, and one taken off stays off everywhere.
+// a: {id, s, src, t: when, k: whose it is, at: [start, length] for each of k, o: 1 for a typed one, z: 1 until it's on the sheet}. r: {id, t, z}, the marks.
+const SNDB='tsumiage-sent',SN={a:new Set(),r:new Set(),k:new Set(),c:new Map(),g:0,ready:null,on:false};
+let snDbP=null;
+function snDb(){return snDbP||(snDbP=wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(SNDB,1);r.onupgradeneeded=()=>{const d=r.result,a=d.createObjectStore('a',{keyPath:'id'}),x=d.createObjectStore('r',{keyPath:'id'});
+  a.createIndex('k','k',{multiEntry:true});a.createIndex('z','z');x.createIndex('z','z')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})))}
+async function snTx(s,mode,fn){const db=await snDb();return new Promise((ok,no)=>{const t=db.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}
+function snLoad(){return SN.ready||(SN.ready=(async()=>{try{(await snTx('a','readonly',o=>o.getAllKeys())||[]).forEach(k=>SN.a.add(k));(await snTx('r','readonly',o=>o.getAllKeys())||[]).forEach(k=>SN.r.add(k));
+  // Which words and cards have any, so a card without them is drawn at once.
+  await snTx('a','readonly',o=>{o.index('k').openKeyCursor(null,'nextunique').onsuccess=e=>{const c=e.target.result;if(c){SN.k.add(c.key);c.continue()}}})}catch(e){}await mnLoad();SN.on=true})())}
+SR.ready.then(()=>sIdle(()=>snLoad()));
+const snFresh=()=>{SN.c.clear();SN.g++};
+// Saves sentences. One that's here already gains the words it didn't have. far: they came from the sheet or another tab's save.
+async function snPut(list,far){if(!list.length)return;await snLoad();
+  await snTx('a','readwrite',o=>{for(const n of list)o.get(n.id).onsuccess=e=>{const l=e.target.result;if(!l){o.put(far?n:Object.assign({},n,{z:1}));return}
+    let ch=false;n.k.forEach((k,i)=>{if(!l.k.includes(k)){l.k.push(k);l.at.push(n.at[i]);ch=true}});if(!l.src&&n.src){l.src=n.src;ch=true}if(n.t<l.t){l.t=n.t;ch=true}
+    if(far&&l.z&&l.k.length===n.k.length&&(l.src||'')===(n.src||''))delete l.z;else if(!ch)return;else if(!far)l.z=1;o.put(l)}});
+  const ks=list.map(n=>[n.id,...n.k]);snKeys(ks);tabTell('na',ks)}
+function snKeys(l){l.forEach(([id,...k])=>{SN.a.add(id);k.forEach(x=>SN.k.add(x))});snFresh()}
+async function snOff(ids,far){ids=[...new Set(ids)].filter(i=>!SN.r.has(i));if(!ids.length)return;const t=Date.now();await snTx('r','readwrite',o=>{ids.forEach(id=>o.put(far?{id,t}:{id,t,z:1}))});ids.forEach(i=>SN.r.add(i));snFresh();tabTell('nr',ids)}
+// Told by another tab (srs.js, tabCh).
+async function snTab(k,a){if(!SN.ready)return;await snLoad();if(k==='na')return snKeys(a);a.forEach(i=>SN.r.add(i));snFresh()}
+
+// Is a word worth keeping sentences for? A card in your reviews, or a word that could still be mined.
+const snWant=(c,rec)=>c?c.sus<2:!rec.sk&&(rec.cl==='n'||rec.cl==='w')&&!mnIsKnown(rec);
+// The id for a sentence, from its fingerprint. One taken off as misread (Fix text) and then put back (Undo fix) gets a new one.
+const snId=h=>{while(SN.r.has('*|'+h))h+='~';return h};
+// The reader's part, for one sentence on screen: s0 as split, s tidied, toks its words (mine.js mnScan1). Gives back the sentence to save, or null.
+// Words count as they do for mining: with kanji, and not a piece of a name. A word written in kana counts only when it's a kana card of yours.
+function snMeet(s,s0,toks,src){const k=[],at=[];let want=false;
+  toks.forEach(([p,l,it],i)=>{const id=it.e[0],f=s0.substr(p,l);if(k.includes(id))return;const v=dView(it),c=wcCard(id,v.w);if(mnKj(f)?mnPiece(s0,toks,i):!(c&&!mnKj(c.w)))return;
+    const rec=MN.w.get(id),cl=rec?rec.cl:mnClass(it.e,v.w);if(cl==='g')return;const q=s===s0?p:s.indexOf(f);if(q<0)return;k.push(id);at.push([q,l]);if(c&&!c.seq){k.push(c.id);at.push([q,l])}
+    if(!want&&snWant(c,rec||{id,cl,fs:mnForms(it.e)}))want=true});
+  return want?{id:snId(fpHash(s)),s,src:src||'',t:Date.now(),k,at}:null}
+// A word's own record keeps only its latest sentence (rec.s). One from before every sentence was saved goes in here before it's replaced.
+async function snOld(rec){if(!rec||!rec.s||!snWant(wcCard(rec.id,rec.w),rec)||!mnKj(rec.f)||!rec.s.includes(rec.f))return null;const id=fpHash(rec.s);if(SN.a.has(id))return null;await mnCheck([rec]);return mnWrong(rec)?null:{id,s:rec.s,src:rec.src||'',t:rec.t||rec.t0||1,k:[rec.id],at:[[rec.s.indexOf(rec.f),rec.f.length]]}}
+
+// Two copies of a sentence can differ in brackets and marks at the ends (a tapped word's and the reader's).
+const snNorm=s=>s.replace(/[\s「」『』（）()。、．，・…‥！？!?〜~ー―-]/g,'')||s;
+// A very long sentence shows the part around the word, cut at commas.
+function snCut(s,f){if(s.length<=120)return s;const i=Math.max(0,s.indexOf(f)),e=i+f.length;let a=0,b=s.length;
+  for(let j=i-1;j>0;j--)if(/[、，]/.test(s[j-1])&&i-j<=60)a=j;if(i-a>60)a=Math.max(0,i-60);for(let j=e;j<s.length;j++)if(/[、，]/.test(s[j])&&j-e<=60)b=j+1;if(b-e>60)b=Math.min(s.length,e+60);
+  return (a?'…':'')+s.slice(a,b)+(b<s.length?'…':'')}
+// All of a word's sentences, for a card or for a word in Ready to mine, as {s, f (the word as written there), src, t, ids (where each copy is kept), full}.
+// First the one the card was made with, then the rest in the order you met them.
+async function snList(c){await snLoad();const got=[];if(c.t!=='k')for(const k of snOwn(c))if(SN.k.has(k))try{got.push(...(await snTx('a','readonly',o=>o.index('k').getAll(k))||[]).map(r=>[r,r.k.indexOf(k)]))}catch(e){}return snMake(c,got)}
+// Whose sentences a card shows: its word's (a card with no dictionary id goes by how it's written) and its own.
+function snOwn(c){const card='q' in c;let seq=card?c.seq:c.id;if(card&&!seq&&c.t!=='k')for(const r of MN.w.values())if(r.w===c.w){seq=r.id;break}return card?[seq,c.id].filter(Boolean):[seq]}
+function snMake(c,got){const card='q' in c,own=snOwn(c),rec=c.t==='k'?null:MN.w.get(own[0]),by=new Map(),out=[];
+  const off=id=>SN.r.has('*|'+id)||own.some(k=>SN.r.has(k+'|'+id)),add=(s,f,src,t,id,typed,sure)=>{if(!s||(typed?SN.r.has(id):off(id)))return;const n=snNorm(s),z=out[0];let o=by.get(n);
+    if(!o&&z&&z.first&&Math.min(n.length,z.n.length)>7&&(n.includes(z.n)||z.n.includes(n)))o=z;
+    if(o){o.ids.push([id,typed]);if(typed||!o.typed&&(!o.src||!o.sure))if(typed||src){o.src=src;o.sure=1}if(typed){o.typed=1;o.f=f||o.f}if(sure&&o.t)o.t=t;return}
+    o={s:snCut(s,f||c.w),full:s,f,src,t,n,ids:[[id,typed]],typed,own,sure,first:!out.length&&t===0};by.set(n,o);out.push(o)};
+  if(card)add(c.s,c.f,c.src||'',0,fpHash(c.s||''));if(rec&&rec.s&&!mnWrong(rec))add(rec.s,rec.f,rec.src||'',rec.t||1,fpHash(rec.s));
+  got.sort((a,b)=>a[0].t-b[0].t||(a[0].id<b[0].id?-1:1));for(const [r,i] of got){const [p,l]=r.at[i]||[-1,0];add(r.s,p<0?'':r.s.substr(p,l),r.src||'',r.t,r.id,r.o,1)}
+  return out.sort((a,b)=>a.t-b.t)}
+// A card's sentences, kept while nothing changes. snGot gives them only if they're here already.
+const snGot=c=>{if(c.t==='k')return c.s?[{s:c.s,f:c.f,src:'',t:0,ids:[]}]:[];const h=SN.c.get(c.id);return h&&h.u===c.u?h.l:SN.on&&!snOwn(c).some(k=>SN.k.has(k))?snMake(c,[]):null};
+async function snOf(c){const h=snGot(c);if(h)return h;const g=SN.g,u=c.u,l=await snList(c);if(g===SN.g){if(SN.c.size>60)SN.c.clear();SN.c.set(c.id,{u,l})}return l}
+// The next sentence for a card: the one after the last it was reviewed with (c.sn), and from the last back to the first.
+const snKey=x=>[x.t,x.ids[0]?x.ids[0][0]:''];
+function snNext(c,l){if(!l.length)return null;const n=c.sn;if(!n)return l[0];const i=l.findIndex(x=>x.ids.some(y=>y[0]===n[1]));if(i>=0)return l[(i+1)%l.length];return l.find(x=>x.t>n[0])||l[0]}
+// Where a sentence is from. A card's own source is a word list or Jiten when it wasn't mined.
+const snSrc=x=>x&&x.src?`<div class="snsrc mute small" title="${esc(x.src)}">${esc(x.src)}</div>`:'';
+const snRow=(x,w)=>`<div class="snr"><div lang="ja">${sHl(x.s,x.f||'',w)}</div>${snSrc(x)}</div>`;
+
+// ----- the list in Edit card -----
+// Changes wait for Save, like the rest of the sheet. Changing a sentence's words or source takes the old one off and adds yours.
+function snEdit(box,c){let L=[],n=0,ready=false;const N=[];
+  const ed=(x,i)=>`<div class="snr sned" data-i="${i}"><textarea lang="ja" rows="${Math.min(6,Math.max(2,Math.ceil(((x.nw?x.nw.s:x.full)||'').length/20)))}" aria-label="Sentence" placeholder="Sentence with ${esc(c.w)}">${esc(x.nw?x.nw.s:x.full)}</textarea><input aria-label="Source" placeholder="Source (book, manga, video)" maxlength="120" value="${esc(x.nw?x.nw.src:x.src)}"><div class="snact small"><button type="button" class="lnk" data-sn="no">Cancel</button></div></div>`;
+  const row=(x,i)=>x.ed?ed(x,i):x.x?`<div class="snr snx" data-i="${i}"><div lang="ja"><s>${esc(x.s)}</s></div><div class="snact small mute"><span>Deleted when you save</span><button type="button" class="lnk" data-sn="back">Keep it</button></div></div>`
+    :`<div class="snr" data-i="${i}"><div lang="ja">${sHl(x.s,x.f||'',c.w)}</div><div class="snact small mute"><span title="${esc(x.src)}">${esc(x.src)}</span><button type="button" class="lnk" data-sn="ed">Edit</button><button type="button" class="lnk" data-sn="del">Delete</button></div></div>`;
+  const keep=()=>box.querySelectorAll('.sned').forEach(r=>{const x=at(r);x.nw={s:r.querySelector('textarea').value,src:r.querySelector('input').value}}),at=r=>{const i=r.closest('[data-i]').dataset.i;return i[0]==='n'?N[+i.slice(1)]:L[+i]};
+  const draw=()=>{box.innerHTML=`${L.slice(0,n).map(row).join('')}${L.length>n?`<button type="button" class="lnk small snadd" data-sn="more">Show ${Math.min(50,L.length-n)} more</button>`:''}${N.map((x,i)=>x.gone?'':ed(x,'n'+i)).join('')}<button type="button" class="lnk small snadd" data-sn="add">+ Add a sentence</button>`};
+  box.onclick=e=>{const b=e.target.closest('[data-sn]');if(!b)return;keep();const d=b.dataset.sn;
+    if(d==='more')n+=50;else if(d==='add')N.push({full:'',src:'',ed:1});else{const x=at(b);if(d==='ed')x.ed=1;else if(d==='del')x.x=1;else if(d==='back')x.x=0;else if(N.includes(x))x.gone=1;else{x.ed=0;x.nw=null}}
+    draw();const f=d==='add'?[...box.querySelectorAll('.sned textarea')].pop():d==='ed'?box.querySelector(`[data-i="${L.indexOf(at(b))}"] textarea`):null;if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}};
+  const P=snOf(c).then(l=>{L=l.map(x=>Object.assign({},x));n=l.length>4?3:4;ready=true;draw()}).catch(()=>{});
+  return{ready:P,async save(){if(!ready)return;keep();const off=[],put=[],now=Date.now(),took=x=>x.ids.forEach(([id,typed])=>{if(typed)off.push(id);x.own.forEach(k=>off.push(k+'|'+(typed?fpHash(x.full):id)))});
+    const mk=async(s,src,i)=>{const f=await snForm(c,s);put.push({id:sId('o')+i,s,src,t:now+i,k:[c.id],at:[f?[s.indexOf(f),f.length]:[-1,0]],o:1});return{s,f}};
+    let first=null;for(const [i,x] of L.entries()){const w=x.ed&&x.nw,s=w?w.s.trim():'',src=w?w.src.trim():'';
+      if(x.x||w&&!s)took(x);else if(w&&(s!==x.full||src!==x.src)){took(x);const m=await mk(s,src,put.length);put[put.length-1].t=x.t||c.a||1;first=first||m}else first=first||{s:x.full,f:x.f}}
+    for(const x of N){const s=((x.nw||{}).s||'').trim();if(x.gone||!s||L.some(y=>!y.x&&!y.ed&&snNorm(y.full)===snNorm(s)))continue;const m=await mk(s,x.nw.src.trim(),put.length);first=first||m}
+    if(!off.length&&!put.length)return;await snPut(put);await snOff(off);
+    // The card's own row keeps the first one, for the search box, the CSV file and older versions of the app.
+    if(c.s&&off.length||!c.s&&put.length&&!L.length){c.s=first?first.s:'';c.f=first?first.f:''}}}}
+// How the card's word is written in a sentence you typed (走った for 走る).
+async function snForm(c,s){if(s.includes(c.w))return c.w;try{for(const [p,l,it] of await mnTok(s))if(it.e[0]===c.seq||mnForms(it.e).includes(c.w))return s.substr(p,l)}catch(e){}return ''}
+
+// ----- sync -----
+// The sheet's Sentences tab is a log that only grows, like Reviews: a row for each sentence, and a row for each mark. Each device reads the rows added since
+// it last looked. A sentence two devices saved has two rows, which come together as one.
+const SNH=['ID','Sentence','Source','Words','Added','Kind'],SNK={tab:STORE+'-sntab',rows:STORE+'-snrows-'};
+const snCell=r=>[r.id,r.s,r.src||'',r.k.map((k,i)=>[k,...r.at[i]].join(':')).join(' '),sIso(r.t),r.o?'typed':''];
+function snUncell(x){const k=[],at=[];String(x[3]||'').split(' ').forEach(w=>{const [a,p,l]=w.split(':');if(!a)return;k.push(/^\d+$/.test(a)?+a:a);at.push([+p,+l||0])});const r={id:String(x[0]),s:String(x[1]||''),src:String(x[2]||''),t:sMs(x[4])||1,k,at};if(x[5]==='typed')r.o=1;return r}
+async function snSync(id){await snLoad();
+  if(ls.get(SNK.tab)!==id){const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`);
+    if(!((r&&r.sheets)||[]).some(s=>s.properties&&s.properties.title==='Sentences')){await api(`${SHEETS}/${id}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:[{addSheet:{properties:{title:'Sentences',gridProperties:{frozenRowCount:1}}}}]})});
+      await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:[{range:'Sentences!A1',values:[SNH]}]})});ls.del(SNK.rows+id)}ls.set(SNK.tab,id)}
+  // Read 5,000 rows at a time, so a new device's first look doesn't come as one huge answer. The place is kept after each.
+  let from=+ls.get(SNK.rows+id)||0,rows=0;if(!from){const r=await api(`${SHEETS}/${id}?fields=sheets.properties(title,gridProperties.rowCount)`);rows=(((r&&r.sheets)||[]).map(s=>s.properties||{}).find(p=>p.title==='Sentences')||{gridProperties:{}}).gridProperties.rowCount||0}
+  for(;;){const to=rows>from+5001?from+5001:'',r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Sentences!A${from+2}:F${to}&valueRenderOption=UNFORMATTED_VALUE`),v=r.valueRanges[0].values||[];
+    const add=new Map(),off=[];for(const x of v){if(!x[0])continue;if(x[5]==='removed'){off.push(String(x[0]));continue}const n=snUncell(x);if(!n.s||!n.k.length)continue;const l=add.get(n.id);
+      if(l){n.k.forEach((k,i)=>{if(!l.k.includes(k)){l.k.push(k);l.at.push(n.at[i])}});l.src=l.src||n.src;l.t=Math.min(l.t,n.t)}else add.set(n.id,n)}
+    if(add.size)await snPut([...add.values()],true);if(off.length)await snOff(off,true);from+=v.length;ls.set(SNK.rows+id,String(from));if(!to||v.length<5000)break}
+  const send=async(s,row)=>{const l=await snTx(s,'readonly',o=>o.index('z').getAll(1))||[];for(let i=0;i<l.length;i+=2000){const part=l.slice(i,i+2000);
+    await api(`${SHEETS}/${id}/values/Sentences!A1:F:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(row)})});
+    // Sent, unless it gained a word meanwhile.
+    await snTx(s,'readwrite',o=>{part.forEach(p=>{o.get(p.id).onsuccess=e=>{const c=e.target.result;if(c&&(!c.k||c.k.length===p.k.length)){delete c.z;o.put(c)}}})})}};
+  await send('a',snCell);await send('r',x=>[x.id,'','','',sIso(x.t),'removed'])}
+// Not on the sheet yet, for the question before signing out.
+const snUnsent=async()=>{try{return(await snTx('a','readonly',o=>o.index('z').count())||0)+(await snTx('r','readonly',o=>o.index('z').count())||0)}catch(e){return 0}};
+// For a backup, and back from one. Sentences taken off since the backup stay off.
+async function snAll(){await snLoad();const no=r=>{const c=Object.assign({},r);delete c.z;return c};return{a:(await snTx('a','readonly',o=>o.getAll())||[]).map(no),r:[...SN.r]}}
+async function snBack(b){const x=b.sents;if(!x)return;await snLoad();const a=(Array.isArray(x.a)?x.a:[]).filter(r=>r&&typeof r.id==='string'&&typeof r.s==='string'&&r.s&&Array.isArray(r.k)&&r.k.length&&Array.isArray(r.at)&&r.at.length===r.k.length);
+  for(let i=0;i<a.length;i+=5000)await snPut(a.slice(i,i+5000));await snOff((Array.isArray(x.r)?x.r:[]).filter(i=>typeof i==='string'&&i))}
 // ---------- Word colors and the study popup ----------
 // Like Jiten Reader: in the book reader, manga text and subtitle lines, each word is colored by where it stands in your cards
 // (not in your cards, new, learning, due). Known, acquired, suspended and blacklisted words and grammar stay plain.
@@ -11165,7 +11303,7 @@ const bkWho=()=>{const w=everSigned()&&whoGet();return w?fpHash(w.e||w.p):''};
 async function bkMake(){await SR.ready;await mnLoad();const o=JSON.parse(JSON.stringify(st));delete o.timer;delete o.shc;delete o.steam;Object.keys(o).filter(k=>k[0]==='_').forEach(k=>delete o[k]);
   const no=(r,...ks)=>{const c=Object.assign({},r);ks.forEach(k=>delete c[k]);return c},rec={};DEVN.forEach(n=>{const v=devGet(n);if(v!=null)rec[n]=v});
   return{app:'Tsumiage',version:2,saved:new Date().toISOString(),who:bkWho(),data:o,cards:[...SR.cards.values()],reviews:[...SR.revs.values()].map(r=>no(r,'sent')),
-    mined:[...MN.w.values()].map(r=>{mnNd(r);return no(r,'ns')}),seen:[...MN.snt],records:rec,subs:subAll(),fixes:mFxAll()}}
+    mined:[...MN.w.values()].map(r=>{mnNd(r);return no(r,'ns')}),seen:[...MN.snt],sents:await snAll(),records:rec,subs:subAll(),fixes:mFxAll()}}
 async function bkSave(){const b=await bkMake();dl(`tsumiage-backup-${stamp()}.json`,JSON.stringify(b),'application/json');return b}
 const bkSays=b=>`${cnt(b.data.days.filter(r=>r[1]||r[2]||r[3]).length,'day')} and ${cnt((b.data.finished||[]).length+(b.data.bc||[]).length,'title')}`,
   bkSaysC=b=>[[(b.cards||[]).filter(c=>c&&!c.x).length,'card'],[(b.reviews||[]).filter(r=>r&&!r.undone).length,'review'],[(b.mined||[]).length,'mined word']].filter(x=>x[0]).map(x=>cnt(...x));
@@ -11199,7 +11337,7 @@ $('imJson').onchange=async()=>{const f=$('imJson').files[0];$('imJson').value=''
     +(more.length?`\n\nIts ${listed(more)} will be added to yours. None of your cards or reviews are removed.`:"\n\nThis backup has no cards in it, so your cards stay as they are.")+(everSigned()?'\n\nYour sheet will be updated to match.':'')))return;
   say('exSt','Restoring…');
   try{const end=Date.now()+20e3;while(syncing&&Date.now()<end)await new Promise(r=>setTimeout(r,150));
-    await bkCards(j);await bkMined(j);bkRest(j);
+    await bkCards(j);await bkMined(j);await snBack(j);bkRest(j);
     gramBack(d);const n=Object.assign(blank(),d);delete n.shc;delete n.tv;if(st.timer)n.timer=st.timer;else delete n.timer;if(st.shc)n.shc=st.shc;
     // Which Steam games count belongs to the connection this account has now, not to the backup. Past Steam hours (stp) are part of the log, so they come from it.
     if(st.steam)n.steam=st.steam;else delete n.steam;
@@ -11945,7 +12083,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!same){tv=svNote(R,true);if(R)await pvAdd(id,R.tv||{},pvOf(R));await gridRows(id);L=proj(st);await push(id,tv,R)}
     // What this device last had is kept too, before the new one takes its place.
     const was=svMine();if(was&&JSON.stringify(was)!==JSON.stringify(tv))await pvAdd(id,was,JSON.parse(ls.get(K.base)));
-    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv})));stmGot();try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
+    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv})));stmGot();try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await snSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('sentences sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
   catch(e){inSync=false;gridP=null;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.reset)resetSeen(e.reset);else if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
   turnOver();syncing=false;if(again){again=false;sync()}}
 
@@ -11962,7 +12100,7 @@ function setSync(state,txt){syncState=state;const b=$('sync');if(!b)return;
 // so they don't go into its sheet unseen.
 async function oldHere(id){const was=(ls.get(SK2.tab)||'').split('|')[0];if(!was||was===id)return;await SR.ready;await mnLoad();const n=sLive().length,m=MN.w.size;if(!n&&!m)return;
   if(!confirm(`This browser still has ${cnt(n,'card')} and ${cnt(m,'mined word')} from an account that signed out here before.\n\nOK: remove them from this browser. What that account saved stays in its own sheet.\n\nCancel: add them to the account you just signed in to.`))return;
-  await wipeDb('tsumiage-srs');await wipeDb('tsumiage-mine');const keep=new Set([STORE,WHO,...Object.values(K),...['-setup','-touroffer','-devid',...Object.values(UIK)].map(k=>STORE+k)]);
+  await wipeDb('tsumiage-srs');await wipeDb('tsumiage-mine');await wipeDb('tsumiage-sent');const keep=new Set([STORE,WHO,...Object.values(K),...['-setup','-touroffer','-devid',...Object.values(UIK)].map(k=>STORE+k)]);
   wipeLs(k=>keep.has(k));location.reload();return new Promise(()=>{})}
 const cnt=(n,w)=>n.toLocaleString()+' '+w+(n===1?'':'s');
 // ---------- Reset ----------
@@ -12012,7 +12150,7 @@ async function resetSeen(at){resetAt=at;setSync('bad','Account reset');if(resetB
 async function unsaved(){const out=[];await SR.ready;await mnLoad();const id=ls.get(K.sid)||'',at=k=>+ls.get(k)||0,add=(n,w)=>{if(n)out.push(cnt(n,w))};
   if(localChanged())out.push('changes to your log or settings');if(DEVN.some(n=>devStr(n)==='"__big"'))out.push('a list too long for your sheet');
   add([...SR.cards.values()].filter(c=>(+c.u||0)>at(OKC)).length,'card');add([...SR.revs.values()].filter(r=>!r.sent).length,'review');
-  add([...MN.w.values()].filter(r=>r.ns||ls.get(STORE+'-mntab')!==id).length,'mined word');add(Object.values(mFxAll()).filter(f=>f.u>at(OKF)).length,'manga text fix'.replace('fix','correction'));
+  add([...MN.w.values()].filter(r=>r.ns||ls.get(STORE+'-mntab')!==id).length,'mined word');add(await snUnsent(),'sentence');add(Object.values(mFxAll()).filter(f=>f.u>at(OKF)).length,'manga text fix'.replace('fix','correction'));
   let B={};try{B=JSON.parse(ls.get(SUBB+id)||'{}')||{}}catch(e){}add(Object.entries(subAll()).filter(([v,o])=>+o.at!==B[v]).length,'subtitle file');
   if(st.timer)out.push('the timer that\'s running');return out}
 const listed=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];

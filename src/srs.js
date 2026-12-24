@@ -112,6 +112,7 @@ const sPutCards=a=>(sGen++,a.length)?sIdb('cards','readwrite',o=>{a.forEach(c=>o
 let tabCh=null,tabHT=0;try{tabCh=new BroadcastChannel(STORE)}catch(e){}
 const tabTell=(k,a)=>{if(tabCh)try{tabCh.postMessage({k,a})}catch(e){}};
 if(tabCh)tabCh.onmessage=async e=>{const {k,a}=e.data||{};if(!Array.isArray(a))return;
+  if(k==='na'||k==='nr'){await snTab(k,a);try{mnDraw()}catch(e){}return}
   if(k==='w'||k==='s'){if(!MN.ready)return;await mnLoad();if(k==='s')a.forEach(h=>MN.snt.add(h));else a.forEach(r=>{const l=MN.w.get(r.id);if(!l)MN.w.set(r.id,r);else{Object.keys(l).forEach(x=>{if(!(x in r))delete l[x]});Object.assign(l,r)}})}
   else{await SR.ready;if(k==='c')a.forEach(c=>{const l=SR.cards.get(c.id);if(!l||!(l.u>c.u))SR.cards.set(c.id,c)});else if(k==='r')a.forEach(r=>SR.revs.set(r.id,r));else if(k==='x')a.forEach(i=>SR.revs.delete(i));sGen++}
   clearTimeout(tabHT);tabHT=setTimeout(()=>{sPaceC=null;sKPC.n=-1;srsChanged(true);try{MN.kw=null;mnDraw()}catch(e){}},300)};
@@ -287,16 +288,20 @@ function sTmGo(c){sTmOff();sv.sg=0;if(!sPref().tm||c.q.st===0)return;$('srvF').f
     sv.hold=Date.now()+700;sShow()},100)};sTmDraw()}
 // The card's sentence with its play button at the end. On the front the button's room is kept but it isn't shown (playing it
 // would give the reading away), so nothing moves when the card turns over. Also used by the card's info in Your cards.
-const sSentBox=c=>c.s?`<div class="srvs" lang="ja"><span class="srvst0">${sHl(c.s,c.f,c.w)}</span>${c.t==='k'?'':`<button type="button" class="dlsay srvsp" data-say="${esc(c.s)}" aria-label="Play the sentence" title="Play the sentence">▶</button>`}</div>`:'';
-function sFront(c){sv.el.classList.remove('back');const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
-  $('srvC').innerHTML=`<div class="srvtags">${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c)}<div class="srvback" id="srvB" hidden></div>`;
+// x: which of the card's sentences (snNext in sents.js). Its source goes right under it, on both sides, with the play button beside it.
+const sSay=(c,x)=>c.t==='k'?'':`<button type="button" class="dlsay srvsp" data-say="${esc(x.s)}" aria-label="Play the sentence" title="Play the sentence">▶</button>`;
+const sSentBox=(c,x)=>x?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src||'')}"><span class="srvst0">${sHl(x.s,x.f,c.w)}</span>${x.src?'':sSay(c,x)}</div>${x.src?`<div class="snline">${snSrc(x)}${sSay(c,x)}</div>`:''}</div>`:'';
+// A card's sentences are nearly always here already (sUpcoming's are fetched ahead). When they aren't, the card waits for them a moment.
+function sFront(c){const go=l=>{const w=sv.wait;sv.wait=0;sv.sx=snNext(c,l);sFront1(c);if(w===2)sShow()},l=snGot(c);if(l)return go(l);sv.wait=1;$('srvF').inert=true;const me=sv,ok=l=>{if(sv===me&&sv.card===c&&sv.wait)go(l)};snOf(c).then(ok,()=>ok(c.s?[{s:c.s,f:c.f,src:sMined(c)?c.src:'',t:0,ids:[]}]:[]))}
+function sFront1(c){const x=sv.sx;$('srvF').inert=false;sv.el.classList.remove('back');const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
+  $('srvC').innerHTML=`<div class="srvtags">${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c,x)}<div class="srvback" id="srvB" hidden></div>`;
   $('srvF').innerHTML=`<div class="srvfw"><button type="button" class="prim srvshow" id="srvS">Show answer</button>${sKnBtns(c)}</div>`;$('srvS').onclick=()=>sShow();$('srvK').onclick=()=>sKnown();if($('srvBl'))$('srvBl').onclick=sBlack;
-  if(sPref().tb)setTimeout(()=>{try{if(sv&&sv.card===c)tbAhead([c,...sUpcoming(5).filter(x=>x!==c)])}catch(e){}},50)
-  if(c.s&&c.t!=='k')sSent(c,false);sTmGo(c)}
+  setTimeout(async()=>{try{if(!sv||sv.card!==c)return;const up=(sv.pq?sv.pq.slice(0,5):sUpcoming(5)).filter(x=>x!==c);await Promise.all(up.map(snOf));if(sPref().tb&&sv&&sv.card===c)tbAhead([c,...up])}catch(e){}},50);
+  if(x&&c.t!=='k')sSent(c,x,false);sTmGo(c)}
 // The card's sentence, redrawn once its words have been looked up: furigana over the kanji, and the i+1 tag.
 // On the front the card's own word has no furigana, so it doesn't give the answer away; it gets it when the answer shows.
-async function sSent(c,show){let html=null,y=false;try{[html,y]=await Promise.all([sFuri(c,show).catch(()=>null),sI1(c).catch(()=>false)])}catch(e){}
-  const el=sv&&sv.card===c&&$('srvC').querySelector('.srvst0');if(!el)return;if(html)el.innerHTML=html;
+async function sSent(c,x,show){let html=null,y=false;const v=Object.assign({},c,{s:x.s,f:x.f});try{[html,y]=await Promise.all([sFuri(v,show).catch(()=>null),sI1(v).catch(()=>false)])}catch(e){}
+  const el=sv&&sv.card===c&&sv.sx===x&&$('srvC').querySelector('.srvst0');if(!el)return;if(html)el.innerHTML=html;
   if(y&&!el.querySelector('.srvi1'))el.insertAdjacentHTML('beforeend',' <span class="srvi1" lang="en" title="Every other word in this sentence is one you know">i+1</span>')}
 // Furigana: the sentence is split into words the same way as in mining, and each word's kanji get the reading of the
 // dictionary entry it matched (a best guess: 私 could be わたし or わたくし; names get none, and neither does a kanji whose
@@ -349,8 +354,8 @@ function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>
   const l=cs.filter(c=>(c.q.st===1||c.q.st===3)&&c.q.due<=now+5*SMIN).sort((a,b)=>a.q.due-b.q.due);
   const r=k.rev?sRevOrder(cs.filter(c=>c.q.st===2&&c.q.due<=now),now,k).slice(0,k.rev):[];
   return [...l,...r,...k.nwOpen.slice(0,k.nw)].filter(c=>c.t!=='k').slice(0,n)}
-function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
-  b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c);sBackWire(b,c,true);if(c.s&&c.t!=='k')sSent(c,true);
+function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;return}if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
+  b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);sBackWire(b,c,true);if(sv.sx&&c.t!=='k')sSent(c,sv.sx,true);
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
   $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}${sv.sg===i+1?' sug':''}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${sv.sg===i+1?'<span class="sr-only">suggested</span>':''}${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
   $('srvF').onclick=e=>{if(e.target.closest('#srvK')){sKnown();return}if(e.target.closest('#srvBl')){sBlack();return}const x=e.target.closest('[data-g]');if(x)sGrade(+x.dataset.g)};
@@ -392,13 +397,13 @@ function sEatClick(){const t0=Date.now(),f=e=>{document.removeEventListener('cli
 // It's marked ah, so it doesn't use up Reviews a day, which is for cards that are due. A miss comes back at the end of the set.
 async function sGrade(g){if(!sv||!sv.card||!sv.show||Date.now()<sv.hold)return;const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));
   const r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:Math.min(120,Math.round((now-sv.seen)/1000)),sent:0};if(sv.pq)r.ah=1;
-  c.q=fNext(c.q,g,now,sv.fz);c.u=now;SR.revs.set(r.id,r);sv.n++;$('srvU').disabled=false;$('srvF').onclick=null;
+  c.q=fNext(c.q,g,now,sv.fz);if(sv.sx&&c.t!=='k')c.sn=snKey(sv.sx);c.u=now;SR.revs.set(r.id,r);sv.n++;$('srvU').disabled=false;$('srvF').onclick=null;
   // A note stays up at least 6 seconds, so answering the next card quickly doesn't take it away unread.
   const m=$('srvM'),note=t=>{m.textContent=t;m.hidden=false;sv.mt=now};if(!(now-sv.mt<6e3))m.hidden=true;
   if(sLeechNow(c,before.q)){c.sus=1;note(`You've forgotten ${c.w} ${c.q.lap} times, so it's suspended for now. It's under Leeches in Your cards, where you can edit it and bring it back.`)}
   else if(g===1){const n=sMissBury(c,now);if(n)note(sBurNote(c,n))}
   sv.undo={before,r,again:!!(sv.pq&&g===1&&ycOn(c,now))};if(sv.undo.again)sv.pq.push(c);
-  await sPutCards([c]);await sPutRevs([r]);srsChanged();sNext()}
+  await sPutCards([c]);await sPutRevs([r]);srsChanged();const nx=sv&&(sv.pq?sv.pq[0]:srsNextCard(Date.now(),true));if(nx&&!snGot(nx))await snOf(nx).catch(()=>{});sNext()}
 async function sUndo(){if(!sv||!sv.undo)return;const {before,r,known,again}=sv.undo;sv.undo=null;$('srvU').disabled=true;$('srvM').hidden=true;before.u=Date.now();SR.cards.set(before.id,before);
   if(known){if(sv.pq&&sv.card)sv.pq.unshift(sv.card);await sPutCards([before]);sv.kn=Math.max(0,sv.kn-1);srsChanged();
     sv.card=before;sv.show=false;sv.seen=Date.now();sHead(srsCounts());sFront(before);return}
@@ -424,7 +429,7 @@ function sKjRd(r){const ps=String(r||'').trim().split(/\s*、\s*/).map(x=>x.spli
   const [a,b]=ps,rows=ps.length===2&&on(a)&&kun(b)?[['On',a],['Kun',b]]:ps.length===1&&on(a)?[['On',a]]:ps.length===1&&kun(a)?[['Kun',a]]:null;
   return rows?`<div class="kjrd kjrl">${rows.map(([t,l])=>`<div><span class="kjrt">${t}</span> ${l.map(x=>`<span class="kjr1" lang="ja">${esc(x)}</span>`).join(' ')}</div>`).join('')}</div>`:`<div class="srvr kjrd" lang="ja">${esc(r)}</div>`}
 // The answer side, shared by reviews and the edit sheet.
-function sBack(c){const pr=sPref();
+function sBack(c,x){const pr=sPref();
   if(c.t==='k'){const an=(c.an||'').split('|'),parts=[...(c.p||'')];
     return `<div class="srvm">${esc(c.m)}</div>${sKjRd(c.r)}
       ${pr.an&&an[0]?`<div class="srvan"><span class="mute small">Anchor word</span> <span class="tslook" lang="ja"><b>${esc(an[0])}</b></span>${an[1]&&an[1]!==an[0]?` <span lang="ja">${esc(an[1])}</span>`:''} <button type="button" class="dlsay" data-say="${esc(an[1]||an[0])}" aria-label="Say it" title="Play (R)">▶</button><span class="mute"> ${esc(an[2]||'')}</span>${sAnBtn(an)}</div>`:''}
@@ -435,9 +440,9 @@ function sBack(c){const pr=sPref();
   const ks=[...new Set([...c.w])].filter(ch=>/[\u3400-\u4dbf\u4e00-\u9fff]/.test(ch));
   return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
     ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div><div class="srvmn" data-mn="${esc(ks.join(''))}">${sMnHtml(ks)}</div>`:''}
-    ${pr.tb&&!c.s?'<div class="srvtb"></div>':''}
-    <details class="srvmo"${pr.mo?' open':''}${pr.tb&&c.s?'':' hidden'}><summary>More</summary><div class="srvcmp" hidden></div>${pr.tb&&c.s?'<div class="srvtb"></div>':''}<div class="srvseen" hidden></div></details>
-    <div class="srvsrc mute small">${sMined(c)?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
+    ${pr.tb&&!x?'<div class="srvtb"></div>':''}
+    <details class="srvmo"${pr.mo?' open':''}${pr.tb&&x?'':' hidden'}><summary>More</summary><div class="srvcmp" hidden></div>${pr.tb&&x?'<div class="srvtb"></div>':''}<div class="srvseen" hidden></div></details>
+    <div class="srvsrc mute small">${sMined(c)&&!x?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
 // The kanji in a word card, each with its meaning, JLPT level and strokes (KANJIDIC2; levels from Kanjium, unofficial).
 // Plain buttons until the kanji data has loaded; a tap opens the kanji's page either way.
 function sKjRows(ks){if(!KJD)return kjChips(ks);return ks.map(k=>{const x=KJD[k];if(!x)return kjChips([k]);const m=String(x[7]||'').split('; ').slice(0,2).join('; ');
@@ -586,18 +591,21 @@ function sHist(c){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.values()
   return `<details class="srsmore sehist"><summary>Review history${rs.length?` (${rs.length})`:''}</summary>${f}
     ${rs.length?`<table class="sehtab"><tr><th>Date</th><th>Answer</th><th>Time</th></tr>${rs.slice(0,100).map(r=>`<tr><td>${dt(r.t)}</td><td class="g${r.g}">${L[r.g-1]||''}</td><td>${r.d?r.d+'s':''}${r.jt?' <span class="mute small">Jiten</span>':''}</td></tr>`).join('')}</table>${rs.length>100?`<p class="mute small">Showing the latest 100 of ${rs.length}.</p>`:''}`:'<p class="mute small">No reviews here yet.</p>'}${jt}</details>`}
 
+// After Edit card, the review screen keeps the sentence it was showing, or the next one if that's gone.
+async function sSentAgain(c){const l=await snOf(c);if(!sv||sv.card!==c)return;const o=sv.sx,x=o&&l.find(y=>y.ids.some(i=>o.ids.some(j=>j[0]===i[0])))||snNext(c,l),b=$('srvC').querySelector('.snbox');if(b)b.remove();sv.sx=x;
+  const h=sSentBox(c,x);if(h)$('srvB').insertAdjacentHTML('beforebegin',h)}
 // Edit a card.
 // after: runs once it closes, whichever way, to show what it was opened from again.
 function srsEdit(id,inReview,after){const c=SR.cards.get(id);if(!c){after&&after();return}if(dPop)dClose();
   const sh=lsheet(`<h3>${c.t==='k'?'Edit kanji card':'Edit card'}<button class="x" data-close aria-label="Close">×</button></h3>
     <label class="srsl">${c.t==='k'?'Kanji':'Word'}<input id="seW" data-nofocus lang="ja" value="${esc(c.w)}"></label><label class="srsl">Reading<input id="seR" lang="ja" value="${esc(c.r)}"></label>
-    <label class="srsl">Meaning<textarea id="seM" rows="3">${esc(c.m)}</textarea></label>${c.t==='k'&&!c.s?'':`<label class="srsl">Sentence<textarea id="seS" lang="ja" rows="2">${esc(c.s)}</textarea></label>`}
+    <label class="srsl">Meaning<textarea id="seM" rows="3">${esc(c.m)}</textarea></label>${c.t!=='k'?'<div class="srsl">Sentences<div id="seSn" class="snl"></div></div>':!c.s?'':`<label class="srsl">Sentence<textarea id="seS" lang="ja" rows="2">${esc(c.s)}</textarea></label>`}
     <label class="srsl">Notes (a mnemonic, a hint)<textarea id="seN" rows="2">${esc(c.n||'')}</textarea></label>
     <p class="mute small">${c.sus===3?'Blacklisted: it stays out of your reviews and your stats.':c.sus===2?'Acquired: it stays out of your reviews.':c.q.st===0?'New, not studied yet.':`Reviewed ${c.q.reps} time${c.q.reps===1?'':'s'}, forgotten ${c.q.lap}. ${c.q.st===2?'Next review '+new Date(c.q.due).toLocaleDateString()+'.':'In learning.'}`}${sMined(c)?' Mined from '+esc(c.src)+'.':''}${' Deck: '+esc(sDeckName(sDeckOfC(c)))+'.'}${sLeech(c)?' This card is a leech.':''}</p>
     ${sHist(c)}
     <div class="srsrow"><button type="button" class="prim" id="seOk">Save</button><button type="button" id="seSus">${c.sus===3?'Take off blacklist':c.sus===2?'Unacquire':c.sus?'Unsuspend':'Suspend'}</button>${c.sus?'':'<button type="button" id="seKn" title="You understand it without studying it, so it leaves your reviews.">Acquire</button>'}${c.sus||c.t==='k'?'':'<button type="button" id="seBl" title="You never want to study this word. It leaves your reviews and your stats.">Blacklist</button>'}<button type="button" id="seRe">Start over</button><button type="button" class="danger" id="seDel">Delete</button></div>`,null,after);
-  const E=s=>sh.el.querySelector(s),done=async()=>{await srsSave(c);sh.close();if(inReview&&sv&&sv.card&&sv.card.id===c.id){if(c.x||c.sus)sNext();else{sv.show=false;sShow(1)}}else if(c.t==='k')sMnRe()};
-  E('#seOk').onclick=()=>{c.w=E('#seW').value.trim()||c.w;c.r=E('#seR').value.trim();c.m=E('#seM').value.trim();if(E('#seS'))c.s=E('#seS').value.trim();c.n=E('#seN').value.trim();done()};
+  const E=s=>sh.el.querySelector(s),sn=E('#seSn')&&snEdit(E('#seSn'),c),done=async()=>{await srsSave(c);sh.close();if(inReview&&sv&&sv.card&&sv.card.id===c.id){if(c.x||c.sus)sNext();else{await sSentAgain(c);sv.show=false;sShow(1)}}else if(c.t==='k')sMnRe()};
+  E('#seOk').onclick=async()=>{E('#seOk').disabled=true;c.w=E('#seW').value.trim()||c.w;c.r=E('#seR').value.trim();c.m=E('#seM').value.trim();if(E('#seS'))c.s=E('#seS').value.trim();c.n=E('#seN').value.trim();if(sn)await sn.save();done()};
   E('#seSus').onclick=()=>{c.sus=c.sus?0:1;done()};
   const kn=E('#seKn');if(kn)kn.onclick=()=>{c.sus=2;done()};const bl=E('#seBl');if(bl)bl.onclick=()=>{c.sus=3;done()};
   E('#seRe').onclick=()=>{if(confirm('Start this card over as a new card?')){c.q=sQ0();done()}};
@@ -795,14 +803,14 @@ setInterval(()=>{try{srsBadge()}catch(e){}},60e3);
 const SWH=['ID','Word','Reading','Meaning','Sentence','Word in sentence','Source','Notes','Added','State','Due','Stability','Difficulty','Reviews','Lapses','Last review','Step','First studied','Suspended','Deleted','Updated','JMdict','Type','Parts','Anchor','Fast stability','List','Tags and bury'],
   SRH=['ID','Card','Word','Time','Grade','State before','Seconds','Undone','From'],SSTN=['new','learning','review','relearning'];
 const sIso=ms=>ms?new Date(ms).toISOString():'',sMs=v=>{if(!v)return 0;if(typeof v==='number')return v;const t=Date.parse(v);return isNaN(t)?0:t};
-// The last cell: tags, buried until, and the target recall the date was set for (r), with the rate and date from before a reschedule (o). i: the card it belongs to, because an older version
+// The last cell: tags, buried until, the target recall the date was set for (r), and the sentence it was last reviewed with (s), with the rate and date from before a reschedule (o). i: the card it belongs to, because an older version
 // writes the rows without it. Empty parts are left out.
-const sXtra=c=>{const g=ycTags(c),r=c.q.st===2&&c.q.r||0;if(!g.length&&!c.bur&&!r)return '';const o={i:c.id};if(g.length)o.g=g;if(c.bur)o.b=c.bur;if(r)o.r=r;if(r&&c.q.o)o.o=c.q.o;return JSON.stringify(o)};
+const sXtra=c=>{const g=ycTags(c),r=c.q.st===2&&c.q.r||0;if(!g.length&&!c.bur&&!r&&!c.sn)return '';const o={i:c.id};if(g.length)o.g=g;if(c.bur)o.b=c.bur;if(r)o.r=r;if(r&&c.q.o)o.o=c.q.o;if(c.sn)o.s=c.sn;return JSON.stringify(o)};
 const sRow=c=>[c.id,c.w,c.r,c.m,c.s,c.f||'',c.src||'',c.n||'',sIso(c.a),SSTN[c.q.st]||'new',sIso(c.q.due),c.q.S?Math.round(c.q.S*1000)/1000:'',c.q.D?Math.round(c.q.D*1000)/1000:'',c.q.reps||0,c.q.lap||0,sIso(c.q.last),c.q.step||0,sIso(c.q.first),c.sus||'',c.x?1:'',c.u,c.seq||'',c.t==='k'?'kanji':'word',c.p||'',c.an||'',c.q.Sf?Math.round(c.q.Sf*1000)/1000:'',c.wl||'',sXtra(c)];
 function sUnrow(x){const st0=SSTN.indexOf(String(x[9]||'new'));const c={id:String(x[0]),w:String(x[1]||''),r:String(x[2]||''),m:String(x[3]||''),s:String(x[4]||''),f:String(x[5]||''),src:String(x[6]||''),n:String(x[7]||''),a:sMs(x[8]),
   q:{st:st0<0?0:st0,due:sMs(x[10]),S:+x[11]||0,D:+x[12]||0,reps:+x[13]||0,lap:+x[14]||0,last:sMs(x[15]),step:+x[16]||0,first:sMs(x[17])||0,Sf:+x[25]||0},sus:Math.min(3,+x[18]||0),x:+x[19]?1:0,u:+x[20]||0,seq:+x[21]||0,t:x[22]==='kanji'?'k':'',p:String(x[23]||''),an:String(x[24]||''),wl:String(x[26]||'')};
   if(c.q.Sf)c.q.v=FSRS_V;
-  try{const o=x[27]?JSON.parse(x[27]):null;if(o&&o.i===c.id){if(Array.isArray(o.g)&&o.g.length)c.g=o.g.map(String);if(+o.b)c.bur=+o.b;if(+o.r>0&&+o.r<1){c.q.r=+o.r;if(Array.isArray(o.o)&&+o.o[0]>0&&+o.o[1]>0)c.q.o=[+o.o[0],+o.o[1]]}}}catch(e){}
+  try{const o=x[27]?JSON.parse(x[27]):null;if(o&&o.i===c.id){if(Array.isArray(o.g)&&o.g.length)c.g=o.g.map(String);if(+o.b)c.bur=+o.b;if(Array.isArray(o.s)&&o.s.length===2)c.sn=o.s;if(+o.r>0&&+o.r<1){c.q.r=+o.r;if(Array.isArray(o.o)&&+o.o[0]>0&&+o.o[1]>0)c.q.o=[+o.o[0],+o.o[1]]}}}catch(e){}
   if(c.q.st===2&&c.q.last&&c.q.due)c.q.ivl=Math.max(1,Math.round((sMid(c.q.due)-sMid(c.q.last))/SDAY));return c}
 // OKC: when the cards last went to the sheet, so signing out can tell which haven't.
 const OKC=STORE+'-okc',SK2={tab:STORE+'-srstab',rows:STORE+'-srsrows-'};

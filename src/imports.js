@@ -303,7 +303,7 @@ const bkWho=()=>{const w=everSigned()&&whoGet();return w?fpHash(w.e||w.p):''};
 async function bkMake(){await SR.ready;await mnLoad();const o=JSON.parse(JSON.stringify(st));delete o.timer;delete o.shc;delete o.steam;Object.keys(o).filter(k=>k[0]==='_').forEach(k=>delete o[k]);
   const no=(r,...ks)=>{const c=Object.assign({},r);ks.forEach(k=>delete c[k]);return c},rec={};DEVN.forEach(n=>{const v=devGet(n);if(v!=null)rec[n]=v});
   return{app:'Tsumiage',version:2,saved:new Date().toISOString(),who:bkWho(),data:o,cards:[...SR.cards.values()],reviews:[...SR.revs.values()].map(r=>no(r,'sent')),
-    mined:[...MN.w.values()].map(r=>{mnNd(r);return no(r,'ns')}),seen:[...MN.snt],records:rec,subs:subAll(),fixes:mFxAll()}}
+    mined:[...MN.w.values()].map(r=>{mnNd(r);return no(r,'ns')}),seen:[...MN.snt],sents:await snAll(),records:rec,subs:subAll(),fixes:mFxAll()}}
 async function bkSave(){const b=await bkMake();dl(`tsumiage-backup-${stamp()}.json`,JSON.stringify(b),'application/json');return b}
 const bkSays=b=>`${cnt(b.data.days.filter(r=>r[1]||r[2]||r[3]).length,'day')} and ${cnt((b.data.finished||[]).length+(b.data.bc||[]).length,'title')}`,
   bkSaysC=b=>[[(b.cards||[]).filter(c=>c&&!c.x).length,'card'],[(b.reviews||[]).filter(r=>r&&!r.undone).length,'review'],[(b.mined||[]).length,'mined word']].filter(x=>x[0]).map(x=>cnt(...x));
@@ -337,7 +337,7 @@ $('imJson').onchange=async()=>{const f=$('imJson').files[0];$('imJson').value=''
     +(more.length?`\n\nIts ${listed(more)} will be added to yours. None of your cards or reviews are removed.`:"\n\nThis backup has no cards in it, so your cards stay as they are.")+(everSigned()?'\n\nYour sheet will be updated to match.':'')))return;
   say('exSt','Restoring…');
   try{const end=Date.now()+20e3;while(syncing&&Date.now()<end)await new Promise(r=>setTimeout(r,150));
-    await bkCards(j);await bkMined(j);bkRest(j);
+    await bkCards(j);await bkMined(j);await snBack(j);bkRest(j);
     gramBack(d);const n=Object.assign(blank(),d);delete n.shc;delete n.tv;if(st.timer)n.timer=st.timer;else delete n.timer;if(st.shc)n.shc=st.shc;
     // Which Steam games count belongs to the connection this account has now, not to the backup. Past Steam hours (stp) are part of the log, so they come from it.
     if(st.steam)n.steam=st.steam;else delete n.steam;
