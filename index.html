@@ -1057,7 +1057,7 @@ body.ycbulking #p-words{padding-bottom:140px}
 .ychelp{width:100%;border-collapse:collapse;font-size:14px}.ychelp td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}.ychelp code{font-size:13px;white-space:nowrap}
 /* v226: SRS additions */
 /* Review ahead and Review settings: two quiet buttons side by side, the same as the Kana page's About kana row, so they read as two things. */
-div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>button{flex:1 1 40%;min-height:44px;font-size:15px}
+#srsZero .srsz{font-size:18px}div.srsmore[hidden]{display:none}div.srsmore:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>button{flex:1 1 40%;min-height:44px;font-size:15px}
 .srvsp{vertical-align:middle;margin-left:8px}.srv:not(.back) .srvsp{visibility:hidden}.srv :is(.srvback,.srvs) .dlsay{min-width:44px;min-height:44px}
 @media(max-width:640px){.srvc{padding-top:24px;gap:10px}.srvkj:has(.srvkjr){display:grid;grid-template-columns:auto auto;justify-content:center;gap:4px 10px}.srvkj:has(.srvkjr)>.mute:first-child{grid-column:1/-1;text-align:center}.srvkjr{margin:2px 0}.srvkjt .mute{white-space:nowrap}.ycprev .srvkj:has(.srvkjr){grid-template-columns:auto}}
 .srvmeta{display:flex;align-items:baseline;justify-content:center;gap:12px;font-size:13px;color:var(--mute)}.srvfq{font-variant-numeric:tabular-nums}
@@ -1273,8 +1273,9 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
   <div class="stack">
     <section class="card">
       <button type="button" class="prim srsgo" id="srsGo">Review</button>
+      <div id="srsZero" hidden><b class="srsz">No cards yet</b><button type="button" class="prim srsgo" id="srsZeroGo">Add a word list</button></div>
       <p class="mute small" id="srsToday"></p>
-      <div class="srsmore"><button type="button" id="srsMoreGo">Review ahead</button><button type="button" id="srsSetGo">Review settings</button></div>
+      <div class="srsmore" id="srsMore"><button type="button" id="srsMoreGo">Review ahead</button><button type="button" id="srsSetGo">Review settings</button></div>
       <p class="mute small" id="srsHelp">Tap a word in a book, manga or subtitle line to look it up, then press + Add. The card keeps the sentence you found it in. Review time counts toward SRS and Grammar.</p>
     </section>
     <section class="card" id="mnCard">
@@ -1594,7 +1595,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 353</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 354</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4980,7 +4981,9 @@ function srsSetFill(){const pr=sPref();$('srsNw').value=pr.nw;$('srsMx').value=p
 function srsDraw(){const p=$('p-words');if(!p||p.hidden)return;const k=srsCounts(),pr=sPref();
   // The button counts reviews only (cards already learned, up to Reviews a day). New cards and cards still in their learning
   // steps are counted on the line under it, and the minutes cover all of them.
-  {const n=k.rev+k.lrnDue+k.nw,g=$('srsGo'),gl=sGoLabel(k);g.innerHTML=n?`<b>${esc(gl.t)}</b>${gl.s?`<small>${esc(gl.s)}</small>`:''}`:'No reviews due right now.';g.classList.toggle('prim',!!n);g.classList.toggle('off',!n);g.disabled=!n;$('srsHelp').hidden=k.total>0}srsSetFill();
+  {const n=k.rev+k.lrnDue+k.nw,g=$('srsGo'),gl=sGoLabel(k);g.innerHTML=n?`<b>${esc(gl.t)}</b>${gl.s?`<small>${esc(gl.s)}</small>`:''}`:'No reviews due right now.';g.classList.toggle('prim',!!n);g.classList.toggle('off',!n);g.disabled=!n;$('srsHelp').hidden=k.total>0;
+  // No cards at all: the one thing to do is add some, so that takes the place of the review buttons until there's a card.
+  const z=!sLive().length;$('srsZero').hidden=!z;g.hidden=z;$('srsMore').hidden=z}srsSetFill();
   $('srsToday').textContent=((k.nw?'':k.nwAll?(k.nwOpen.length?'No new cards left today.':'No new cards can come up right now. Their decks may be off.'):'')+((()=>{const cu=sCatchUp(k);return cu?' '+cu:k.revAll>k.rev?` ${k.revAll-k.rev} due review${k.revAll-k.rev===1?' is':'s are'} over today's limit and will wait until tomorrow.`:''})())).trim();
   ycDraw(true);try{wlDraw()}catch(e){}}
 function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Word','Reading','Meaning','Sentence','Source','Notes'],...sLive().map(c=>[c.w,c.r,c.m,c.s,c.src,c.n])];
@@ -5038,7 +5041,7 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   $('srsLook').onchange=e=>{try{localStorage.setItem(STORE+'-look',e.target.checked?'1':'0')}catch(x){}uiPut()};
   $('srsCsv').onclick=srsCsv;srsJitenWire();
   $('srsNo').onchange=e=>sDkSet({no:e.target.value});$('srsFit').onclick=sFitGo;$('srsFitOff').onclick=()=>{const o=Object.assign({},st.srs);delete o.w;delete o.wd;st.srs=o;save();sApplyW();sFitShow();$('srsFitSt').textContent='Back to the default schedule.';srsDraw()};
-  $('srsMoreGo').onclick=async()=>{await SR.ready;srsMore()};$('srsFc').ontoggle=()=>{if($('srsFc').open)srsForecast()};
+  $('srsZeroGo').onclick=()=>$('wlOpen').click();$('srsMoreGo').onclick=async()=>{await SR.ready;srsMore()};$('srsFc').ontoggle=()=>{if($('srsFc').open)srsForecast()};
   ['kf','an','tb','kp','au'].forEach(k=>{const e=$('srsO-'+k);if(e)e.onchange=async()=>{st.srs=Object.assign({},st.srs,{[k]:e.checked?1:0});save();if(k==='kf'&&e.checked){const ks=await srsKanjiAll();if(ks.length)banner(`Added ${ks.length} kanji card${ks.length===1?'':'s'} to learn before your words.`)}srsDraw();srsBadge();sRedrawCard()}})})();
 setInterval(()=>{try{srsBadge()}catch(e){}},60e3);
 
