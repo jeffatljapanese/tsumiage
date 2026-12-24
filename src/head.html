@@ -92,8 +92,13 @@ input:focus{border-color:var(--pur)}
 .ringtxt span{font-size:13px;color:var(--mute);margin-top:4px}
 .hero h3{font-size:19px;font-weight:700}
 .week{display:flex;gap:6px;margin:12px 0 4px}
-.week span{flex:1;max-width:40px;aspect-ratio:1;border-radius:8px;background:var(--card2);font-size:15px;display:grid;place-items:center;color:var(--mute)}
-.week span.future{opacity:.4}.week span.on{background:var(--grn);color:#0c2a17;font-weight:700}.week span.some{background:rgba(74,222,128,.2);color:var(--grn);font-weight:700}.week span.today{outline:2px solid var(--pur);outline-offset:1px}
+.week>*{flex:1;min-width:0;min-height:0;max-width:40px;aspect-ratio:1;padding:0;border:0;border-radius:8px;background:var(--card2);font-size:15px;font-weight:inherit;display:grid;place-items:center;color:var(--mute)}
+.week .future{opacity:.4}.week .on{background:var(--grn);color:#0c2a17;font-weight:700}.week .some{background:rgba(74,222,128,.2);color:var(--grn);font-weight:700}
+/* The outline is on the day the card shows. Today keeps a line under it while a past day shows. */
+.week [aria-pressed=true]{outline:2px solid var(--pur);outline-offset:1px}.week .today[aria-pressed=false]{box-shadow:0 3px 0 -1px var(--card),0 5px 0 -1px var(--pur)}
+.week button:focus-visible{outline:2px solid var(--pur);outline-offset:3px}
+.gkinds{display:flex;flex-wrap:wrap;gap:2px 16px;margin:10px 0 0;font-size:14px;color:var(--mute)}.gkinds:empty{display:block;margin:0}.gkinds>span{white-space:nowrap}.gkinds b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:619px){.gkinds{justify-content:space-between;max-width:316px;gap:2px 10px}.gkinds>span{display:grid}}
 .bar{margin:12px 0}.bar .lab{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:500}
 .trk{position:relative;height:10px;border-radius:999px;background:var(--card2);margin-top:6px}
 .trk .fill{height:100%;background:var(--pur);border-radius:999px;width:0;transition:width .6s}

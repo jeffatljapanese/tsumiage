@@ -13,10 +13,12 @@ button,input,select,textarea,.fig1,.week span,.seg,.seg button,.chips button,.ca
 .hero{background:var(--card)!important;border-color:var(--line)!important}
 #ring{stroke:var(--acc)!important}
 .ringwrap svg circle:first-child{stroke:var(--track)!important}
-.week span{background:var(--card2)!important;color:var(--mute)}
-.week span.on{background:var(--acc2)!important;color:var(--on2)!important}
-.week span.some{background:var(--soft2)!important;color:var(--acc2txt)!important}
-.week span.today{outline-color:var(--ink)!important}
+.hero.past #ring{stroke:var(--acc2)!important}
+.week>*{background:var(--card2)!important;color:var(--mute)}
+.week .on{background:var(--acc2)!important;color:var(--on2)!important}
+.week .some{background:var(--soft2)!important;color:var(--acc2txt)!important}
+.week button{outline-color:var(--ink)!important}
+.week .today[aria-pressed=false]{box-shadow:0 3px 0 -1px var(--card),0 5px 0 -1px var(--ink)!important}
 .trk{background:var(--card2)!important}.trk .fill{background:var(--acc2)!important}
 #tGo,.go,.prim{background:var(--acc)!important;border-color:var(--acc)!important;color:var(--on)!important}
 .timer.run .clock{color:var(--acc)!important}

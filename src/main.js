@@ -180,16 +180,26 @@ function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl()
   setDate(today());$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();addTime(cat,mins);if(after)after(mins,cat,tt)}
 // A blank or 0 daily or weekly goal turns it off (stored as 0). Missing (older saves, older sheets) still means the default.
 const dGoal=()=>{const g=st.goal;return g==null?30:+g||0},wGoalH=()=>{const g=st.wgoal;return g==null?2.5:+g||0};
-function goal(){const g=dGoal(),s=series(),last=s[s.length-1]||{lis:0,read:0,srs:0},mn=tot(last);
-  $('gMin').value=g||'';$('gNow').textContent=hm(mn);$('gOf').textContent='today';
-  $('ring').style.strokeDashoffset=g?(477.5*(1-Math.min(1,mn/g))).toFixed(1):'477.5';
-  $('gSub').textContent=!g?'No daily goal':mn>=g?'Daily goal met':`${hm(g-mn)} to go today`;
+// The card on Today shows today, or a past day of this week picked in the week row. wkPick is [that day, the day it was picked on]:
+// a new day, another tab, or time added to today brings today back.
+let wkPick=null;
+function goal(){const g=dGoal();$('gMin').value=g||'';goalDay();
   const W=week(),wh=wGoalH(),wg=wh*60;$('wGoal').value=wh||'';
   $('wkBar').hidden=!wg;$('wkBar').innerHTML=wg?`<div class="lab"><span>This week</span><span>${hm(W.mins)} of ${hm(wg)}</span></div><div class="trk"><div class="fill" data-w="${Math.min(100,W.mins/wg*100)}" style="background:#4ade80"></div></div>`:'';
-  $('week').setAttribute('aria-label',g?'Daily goal met, this week':'Days with time logged, this week');
-  // With no daily goal, any day with time logged shows as a full square.
-  const m0=parse(monday(today())),tk=key(today());$('week').innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=new Date(m0);d.setDate(d.getDate()+i);const k=key(d),v=map.get(k)||[0,0,0],t=(v[0]||0)+(v[1]||0)+(v[2]||0);
-    return `<span class="${t>0&&t>=g?'on':t>0?'some':''}${k===tk?' today':''}${k>tk?' future':''}" title="${d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}${t?': '+hm(t):''}">${'月火水木金土日'[i]}</span>`}).join('')}
+}
+const wkDay=()=>{const tk=key(today());if(wkPick&&(wkPick[1]!==tk||wkPick[0]>=tk||wkPick[0]<monday(today())))wkPick=null;return wkPick?wkPick[0]:tk};
+function goalDay(){const g=dGoal(),tk=key(today()),dk=wkDay(),past=dk!==tk,v=dayV(dk),mn=v[0]+v[1]+v[2],wd=parse(dk).toLocaleDateString('en-US',{weekday:'long'});
+  $('gNow').textContent=hm(mn);$('gOf').textContent=past?wd:'today';$('ring').closest('.hero').classList.toggle('past',past);
+  $('ring').style.strokeDashoffset=g?(477.5*(1-Math.min(1,mn/g))).toFixed(1):'477.5';
+  // Past days are measured against the goal set now; older goals aren't saved.
+  $('gSub').textContent=past&&!mn?'Nothing logged on '+wd:!g?'No daily goal':mn>=g?'Daily goal met'+(past?' on '+wd:''):past?`${hm(g-mn)} under goal on ${wd}`:`${hm(g-mn)} to go today`;
+  $('gKinds').innerHTML=past&&mn?[1,2,0].map(c=>`<span><span>${esc(ANM[c])}</span> <b>${hm(v[c])}</b></span>`).join(' '):'';
+  // With no daily goal, any day with time logged shows as a full square. Redrawing keeps the keyboard on the square it was on.
+  const w=$('week'),f=w.contains(document.activeElement)?document.activeElement.dataset.wk:'',m0=parse(monday(today()));w.innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=new Date(m0);d.setDate(d.getDate()+i);const k=key(d),t=dayV(k).reduce((a,b)=>a+b,0),
+      n=d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})+(t?': '+hm(t):''),ch='月火水木金土日'[i],cl=`${t>0&&t>=g?'on':t>0?'some':''}${k===tk?' today':''}`;
+    return k>tk?`<span class="future" title="${n}">${ch}</span>`:`<button type="button" class="${cl}" data-wk="${k}" title="${n}" aria-label="${n}${t?g&&t>=g?', daily goal met':'':', nothing logged'}"${k===tk?' aria-current="date"':''} aria-pressed="${k===dk}">${ch}</button>`}).join('');
+  if(f){const b=w.querySelector(`[data-wk="${f}"]`);if(b)b.focus({preventScroll:true})}}
+$('week').onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;wkPick=[b.dataset.wk,key(today())];goalDay()};
 function curStage(){if(!st.kana)return 0;let i=1;for(let j=2;j<STAGES.length;j++){const s=STAGES[j];if(st.words>=s.w&&st.kanji>=s.k)i=j;else break}return i}
 function stage(){const np=!!st.noPath;$('stageCard').classList.toggle('nopath',np);$('stH').textContent=np?'Words and kanji':'Learning stage';$('pathSet').checked=!np;
   const i=curStage(),s=STAGES[i],nx=STAGES[i+1];
@@ -317,7 +327,7 @@ function addTime(cat,mins){const d=$('date').value,v=dayV(d);v[cat]+=mins;const 
     aSay(`Added ${hm(mins)} to ${ANM[cat]}, now ${hm(v[cat])} ${d===key(today())?'today':'on '+parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})}.`)}})}
 // Sets a day's three totals, keeps its sessions in step and celebrates a goal.
 function dayPut(d,v,tsel,mid){const r=st.days.find(x=>x[0]===d),was3=dayV(d),was=was3[0]+was3[1]+was3[2],now=v[0]+v[1]+v[2],g=dGoal();if(r)r.splice(1,5,...v,0,0);else st.days.push([d,...v,0,0]);
-  ssForm(d,was3,v,tsel);const say=mid&&mid();
+  if(d===key(today()))wkPick=null;ssForm(d,was3,v,tsel);const say=mid&&mid();
   // Written to this device's storage before anything redraws, so the time is kept even if a redraw fails or the page reloads.
   // The redraw and the effects can't stop what called this, like the timer's question closing.
   save();try{refresh();if(say)say();
@@ -346,7 +356,7 @@ function subSync(t){const g=grpOf(t),sn=$('subnav');if(!sn)return;const on=g?GRP
   sn.setAttribute('aria-label',g==='study'?'Study':'Stats')}
 function show(t){if(t==='tstats'){try{libMode='fin';libSave()}catch(e){}t='library'}if(t==='year')t='recap';if(GRP[t])t=subPick(t);else{const g=grpOf(t);if(g&&!subOn(t))t=subPick(g)}
   const g=grpOf(t);if(g)try{localStorage.setItem(STORE+'-sub-'+g,t)}catch(e){}
-  tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(g||t)));subSync(t);document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+t);if(t==='today')try{qsDraw()}catch(e){}try{runBar()}catch(e){}try{gFsSync()}catch(e){}try{localStorage.setItem(STORE+'-tab',t)}catch(e){};if(t==='charts')requestAnimationFrame(()=>{try{inDraw()}catch(e){}draw();drawAll();heatmap()});if(t==='hist')histDraw();if(t==='library'){libDraw();setTimeout(()=>{try{readDraw()}catch(e){}},0)}if(t==='recap')try{drawLYear()}catch(e){}if(t==='read')setTimeout(()=>imDraw(),0);if(t==='kana')setTimeout(()=>knDraw(),0);if(t==='grammar')setTimeout(()=>{try{grDraw()}catch(e){}},0);if(t==='progress')setTimeout(()=>{try{swDraw()}catch(e){}try{lbDraw()}catch(e){}},0);if(t==='shadow')setTimeout(()=>{try{shPanel()}catch(e){}},0);if(t==='words')setTimeout(()=>{try{srsDraw()}catch(e){}try{mnDraw()}catch(e){}},0);scrollTo(0,0)}
+  tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(g||t)));subSync(t);document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+t);if(wkPick){wkPick=null;goalDay()}if(t==='today')try{qsDraw()}catch(e){}try{runBar()}catch(e){}try{gFsSync()}catch(e){}try{localStorage.setItem(STORE+'-tab',t)}catch(e){};if(t==='charts')requestAnimationFrame(()=>{try{inDraw()}catch(e){}draw();drawAll();heatmap()});if(t==='hist')histDraw();if(t==='library'){libDraw();setTimeout(()=>{try{readDraw()}catch(e){}},0)}if(t==='recap')try{drawLYear()}catch(e){}if(t==='read')setTimeout(()=>imDraw(),0);if(t==='kana')setTimeout(()=>knDraw(),0);if(t==='grammar')setTimeout(()=>{try{grDraw()}catch(e){}},0);if(t==='progress')setTimeout(()=>{try{swDraw()}catch(e){}try{lbDraw()}catch(e){}},0);if(t==='shadow')setTimeout(()=>{try{shPanel()}catch(e){}},0);if(t==='words')setTimeout(()=>{try{srsDraw()}catch(e){}try{mnDraw()}catch(e){}},0);scrollTo(0,0)}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));
 $('subnav').onclick=e=>{const b=e.target.closest('[data-sub]');if(b)show(b.dataset.sub)};
 st=load();setDate(today());try{const t=localStorage.getItem(STORE+'-tab');if(t)show(t)}catch(e){}

@@ -44,7 +44,8 @@
       </div>
       <div>
         <h3 id="gSub">Daily goal</h3>
-        <div class="week" id="week" aria-label="Daily goal met, last 7 days"></div>
+        <div class="week" id="week" role="group" aria-label="This week, day by day"></div>
+        <p class="gkinds" id="gKinds" aria-live="polite"></p>
         <div class="bar" id="wkBar"></div>
         <button type="button" class="textbtn glink" id="gEdit" aria-expanded="false" aria-controls="gBox">Goals</button>
         <div class="goals" id="gBox" hidden><label>Daily goal <input id="gMin" inputmode="numeric" placeholder="Off"> min</label><label>Weekly goal <input id="wGoal" inputmode="decimal" placeholder="Off"> hours</label><label>Monthly goal <input id="mGoal" inputmode="decimal" placeholder="Off"> hours</label><label>Yearly goal <input id="yGoal" inputmode="decimal" placeholder="Off"> hours</label></div>
