@@ -204,10 +204,11 @@ $('lnow').onclick=e=>{let b=e.target.closest('button');
   refresh()};
 $('lnow').onchange=e=>{const t=e.target.closest('[data-pg]');if(!t)return;const i=+t.dataset.pg,x=st.bc[i],v=parseInt(t.value,10);if(!(v>=0))return refresh();const before=x.r,pre=libSnap();x.r=x.v?Math.min(x.v,v):v;if(x.v&&x.r>=x.v)return libFinish(i,null,pre);if(x.r>before)floatAt(t.getBoundingClientRect(),'+'+(x.r-before)+' pages','#7c9cff');refresh()};
 // Undo for finishing, removing, holding or dropping: a bar at the bottom for 10 seconds that puts the library back how it was.
+// snap is that library (libSnap), or a function that takes back just what was done.
 function libSnap(){return JSON.stringify({bc:st.bc,fin:st.finished})}
 function undoBar(msg,snap,extra){let el=$('undoBar');if(!el){el=document.createElement('div');el.id='undoBar';el.className='undobar';el.setAttribute('role','status');document.body.append(el)}
   el.innerHTML=`<span></span>${extra?`<button type="button" data-x>${esc(extra[0])}</button>`:''}<button type="button" data-u>Undo</button>`;noteX(el,()=>{el.hidden=true;clearTimeout(el._t)});if(extra)el.querySelector('[data-x]').onclick=()=>{el.hidden=true;extra[1]()};el.querySelector('span').textContent=msg;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},10000);
-  el.querySelector('[data-u]').onclick=()=>{const o=JSON.parse(snap);st.bc=o.bc;st.finished=o.fin;el.hidden=true;banner('');refresh()}}
+  el.querySelector('[data-u]').onclick=()=>{if(typeof snap==='function'){el.hidden=true;snap();return refresh()}const o=JSON.parse(snap);st.bc=o.bc;st.finished=o.fin;el.hidden=true;banner('');refresh()}}
 // Edit sheet: changes save as you make them. Switching what you track by clears the numbers, since 241 pages isn't 241 volumes.
 function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`),fid=fb&&fb.dataset.rd,fids=fb&&fb._fs?fb._fs[1].map(lnId):fid?[fid]:[],nf=fids.length;
   // A sync can swap in the sheet's copy of the title while this is open. Find it again by name, so Remove, Finished and edits act on the
@@ -390,9 +391,9 @@ function libDraw(){$('lm-now').hidden=libMode!=='now';$('lm-fin').hidden=libMode
 document.querySelectorAll('#lmode button').forEach(b=>b.onclick=()=>{libMode=b.dataset.mode;libSave();libDraw()});
 $('lv-year').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){libYear=b.dataset.y;drawLYear()}});
 // ---------- search ----------
-async function alSearch(q,type){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:'query($q:String,$t:MediaType){Page(perPage:8){media(search:$q,type:$t,sort:SEARCH_MATCH){type format episodes volumes countryOfOrigin title{native romaji english} synonyms coverImage{large}}}}',variables:{q,t:type||null}})});
+async function alSearch(q,type){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:'query($q:String,$t:MediaType){Page(perPage:8){media(search:$q,type:$t,sort:SEARCH_MATCH){type format episodes duration volumes countryOfOrigin title{native romaji english} synonyms coverImage{large}}}}',variables:{q,t:type||null}})});
   if(!r.ok)throw new Error('anilist '+r.status);const j=await r.json();if(j.errors&&!j.data)throw new Error('anilist');return((j.data&&j.data.Page&&j.data.Page.media)||[]).filter(m=>!m.countryOfOrigin||m.countryOfOrigin==='JP').map(m=>{const y=m.type==='ANIME'?(m.format==='MOVIE'?'Movie':'Anime'):m.format==='NOVEL'?'Novel':'Manga';
-    return{t:m.title.native||m.title.romaji,names:[m.title.native,m.title.romaji,m.title.english,...(m.synonyms||[])].filter(Boolean),y,c:m.coverImage&&m.coverImage.large,src:'AniList',series:m.type==='MANGA'&&m.format!=='ONE_SHOT',eps:m.episodes,vols:m.volumes,sub:[y==='Movie'?'Anime film':y,m.episodes?m.episodes+' episodes':m.volumes?m.volumes+' volumes':''].filter(Boolean).join(' · ')}})}
+    return{t:m.title.native||m.title.romaji,names:[m.title.native,m.title.romaji,m.title.english,...(m.synonyms||[])].filter(Boolean),y,c:m.coverImage&&m.coverImage.large,src:'AniList',series:m.type==='MANGA'&&m.format!=='ONE_SHOT',eps:m.episodes,vols:m.volumes,len:y==='Movie'&&!(m.episodes>1)&&m.duration||0,sub:[y==='Movie'?'Anime film':y,m.episodes?m.episodes+' episodes':m.volumes?m.volumes+' volumes':''].filter(Boolean).join(' · ')}})}
 async function wdSearch(q){const s=await(await fetch('https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=ja&uselang=ja&type=item&limit=7&search='+encodeURIComponent(q))).json();const ids=(s.search||[]).map(x=>x.id);if(!ids.length)return[];
   const e=await(await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=sitelinks|descriptions|labels&sitefilter=enwiki&languages=en|ja&ids='+ids.join('|'))).json();
   const out=[];for(const id of ids){const it=e.entities[id]||{},d=((it.descriptions||{}).en||{}).value||'',lab=((it.labels||{}).ja||{}).value||'';if(!lab)continue;
@@ -472,10 +473,33 @@ async function imdbFind(q){const m=q.match(IM_RE);if(!m||m[1].toLowerCase()!=='t
   const z=()=>[],same=a=>a.find(h=>h.y===y&&nmKey(h.t)===nmKey(t))||{},en=site('enwiki'),[al,wp,ap]=await Promise.all([y==='Anime'||y==='Movie'?alSearch(t,'ANIME').catch(z):[],
     en?nmApi('en',{titles:en,prop:'pageimages',...NM_PIC}).then(x=>((((x.pages||[])[0]||{}).thumbnail)||{}).source||'').catch(()=>''):'',y==='Movie'?itSearch(t,'movie').catch(z):y==='Drama'?itSearch(t,'tvSeason').catch(z):[]]);
   const a=same(al),yr=(((val(it,'P577')[0]||val(it,'P580')[0]||{}).time||'').match(/\d{4}/)||[])[0];
-  return{hit:{t,y,c:(y==='Anime'?a.c||wp:wp||a.c)||same(ap).c||'',src:'Wikipedia',eps:a.eps,sub:[{Movie:'Film',Drama:'Drama',Anime:'Anime',Game:'Game'}[y],yr].filter(Boolean).join(' · ')}}}
+  return{hit:{wid:id,t,y,c:(y==='Anime'?a.c||wp:wp||a.c)||same(ap).c||'',src:'Wikipedia',eps:a.eps,sub:[{Movie:'Film',Drama:'Drama',Anime:'Anime',Game:'Game'}[y],yr].filter(Boolean).join(' · ')}}}
+// ---------- how long a film is ----------
+// For Add its time in Add a title. AniList and Apple give the length with the search result. For the rest it's in the box of facts on
+// the film's Japanese Wikipedia page, which has the length as shown in Japan, or else on its Wikidata page (P2047), or its English page.
+// A page can cover several films (a remake, sequels), so a length only counts when it's the one for the film's year. 0 when nothing is
+// sure, and the person types it.
+const FL_UNIT={Q7727:1,Q11574:1/60,Q25235:60},FL_KIND=[...IM_FILM,'Q226730','Q229390','Q17517379','Q455315','Q20667187'],flMin=n=>n>=1&&n<=900?Math.round(n):0;
+// The lengths in a page's source, each with the years its film came out in: [[minutes, [years]]].
+function flBoxes(tx){tx=String(tx||'').normalize('NFKC').replace(/<!--[\s\S]*?-->/g,'').replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g,'');const out=[];
+  for(const b of tx.split(/\{\{\s*(?=Infobox|基礎情報)/i).slice(1)){const m=b.match(/\|\s*(?:上映時間|runtime)\s*=([\s\S]*?)(?=\n\s*\||\n\s*\}\})/i);if(!m)continue;
+    const v=m[1],h=v.match(/(\d)\s*(?:時間|hours?|h\b)\s*(?:(\d{1,2})\s*(?:分|min|m\b))?/i),d=v.match(/duration\s*\|(?:[^}]*?h\s*=\s*(\d))?[^}]*?m\s*=\s*(\d{1,3})/i),n=v.match(/(\d{1,3})(?:\.\d+)?\s*(?:分|min)/i);
+    const len=flMin(d?(+d[1]||0)*60+ +d[2]:h?+h[1]*60+(+h[2]||0):n?+n[1]:0),y=(b.match(/\|\s*(?:公開|released)\s*=([\s\S]*?)(?=\n\s*\||\n\s*\}\})/i)||[])[1]||'';
+    if(len)out.push([len,[...new Set(y.match(/(?:18|19|20)\d\d/g)||[])]])}
+  return out}
+// own: the page is the film's own, so its one length counts even when the years don't line up.
+function flPick(bs,ys,own){const one=a=>new Set(a.map(b=>b[0])).size===1?a[0][0]:0,near=bs.filter(b=>b[1].some(y=>ys.includes(y)));if(near.length)return one(near);
+  return bs.length&&(!ys.length||bs.length===1&&(own||!bs[0][1].length))?one(bs):0}
+async function filmLen(h){if(h.len>0)return{m:flMin(h.len),src:h.src};const id=h.wid||h.id;if(!/^Q\d+$/.test(id||''))return{m:0};
+  const it=((await(await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims|sitelinks&sitefilter=jawiki|enwiki&ids='+id)).json()).entities||{})[id]||{},C=p=>((it.claims||{})[p]||[]).filter(c=>c.rank!=='deprecated'&&(c.mainsnak||{}).datavalue),V=c=>c.mainsnak.datavalue.value;
+  const film=C('P31').some(c=>FL_KIND.includes(V(c).id)),said=String(h.sub||'').match(/(?:18|19|20)\d\d/g)||[],came=film?C('P577').map(c=>(String(V(c).time).match(/\d{4}/)||[])[0]).filter(Boolean):[],ys=came.length?came:said;
+  const a=film?C('P2047'):[],pf=a.filter(c=>c.rank==='preferred'),pl=a.filter(c=>!c.qualifiers),wd=(pf.length?pf:pl.length?pl:a).map(c=>flMin(+V(c).amount*(FL_UNIT[String(V(c).unit).split('/').pop()]||0))).find(x=>x);
+  let err=null;for(const l of ['ja','en']){const t=((it.sitelinks||{})[l+'wiki']||{}).title,p=t&&((await nmApi(l,{titles:t,prop:'revisions',rvprop:'content',rvslots:'main'}).catch(e=>{err=e;return{}})).pages||[])[0],
+      m=p?flPick(flBoxes((((p.revisions||[])[0]||{}).slots||{main:{}}).main.content),ys,film):0;if(m)return{m,src:'Wikipedia'};if(l==='ja'&&wd)return{m:wd,src:'Wikidata'}}
+  if(err)throw err;return{m:0}}
 // Movie and TV posters from the Apple TV / iTunes store in Japan (no key needed). Wikipedia's API leaves out most posters, since they aren't free images.
 async function itSearch(q,ent){const j=await(await fetch('https://itunes.apple.com/search?media='+(ent==='tvSeason'?'tvShow':'movie')+'&entity='+ent+'&limit=8&country=jp&lang=ja_jp&term='+encodeURIComponent(q))).json();
-  return(j.results||[]).map(x=>({t:ent==='tvSeason'?x.collectionName:x.trackName,y:ent==='tvSeason'?'Drama':'Movie',c:(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.'),src:'Apple TV',sub:[ent==='tvSeason'?'TV':'Movie',(x.releaseDate||'').slice(0,4)].filter(Boolean).join(' · ')})).filter(x=>x.t&&x.c)}
+  return(j.results||[]).map(x=>({t:ent==='tvSeason'?x.collectionName:x.trackName,y:ent==='tvSeason'?'Drama':'Movie',c:(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.'),src:'Apple TV',len:ent==='movie'?Math.round((x.trackTimeMillis||0)/60000):0,sub:[ent==='tvSeason'?'TV':'Movie',(x.releaseDate||'').slice(0,4)].filter(Boolean).join(' · ')})).filter(x=>x.t&&x.c)}
 // Visual novels from VNDB (free, no key). Only covers VNDB rates as safe are used.
 async function vnSearch(q){const r=await fetch('https://api.vndb.org/kana/vn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filters:['search','=',q],fields:'title,alttitle,released,image.url,image.sexual,image.violence',results:8,sort:'searchrank'})});if(!r.ok)throw new Error('vndb');const j=await r.json();
   return(j.results||[]).map(v=>({t:v.alttitle||v.title,y:'Game',c:v.image&&v.image.sexual<1&&v.image.violence<2?v.image.url:'',src:'VNDB',sub:['Visual novel',(v.released||'').slice(0,4),v.alttitle&&v.alttitle!==v.title?v.title:''].filter(Boolean).join(' · ')})).filter(x=>x.t)}
@@ -523,15 +547,38 @@ function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga
    <div class="lform2"><label>Type<select id="ay">${tyOpts(h.y)}</select></label></div>
    <div class="lopt" id="ao1"><button data-s="now" aria-pressed="true">Reading or watching it now</button><button data-s="done" aria-pressed="false">I finished it</button></div>
    <div class="lopt" id="ao2"${isSeriesManga?'':' hidden'}><button data-c="series" aria-pressed="true">The whole series<small>Count volumes${h.vols?', '+h.vols+' in all':''}</small></button><button data-c="one" aria-pressed="false">One volume<small>Count pages in that volume</small></button></div>
-   <div id="adp" hidden>${dpick('ad','','day')}</div><div class="lform2" id="aw"></div>
+   <div id="adp" hidden>${dpick('ad','','day')}
+     <label class="chkrow"><input type="checkbox" id="atc"><span>Add its time</span></label>
+     <div id="atb" class="atb" hidden><input id="atl" placeholder="1:30" autocomplete="off" aria-label="How long it is" aria-describedby="ath atn"><p class="small mute" id="ath"></p><p class="small mute" id="atn" aria-live="polite"></p></div></div>
+   <div class="lform2" id="aw"></div>
    <button class="prim" id="ago" style="width:100%;margin-top:14px">Add</button>`,
   (e,close)=>{const s=sh.el;const b=e.target.closest('[data-s],[data-c]');if(b){if(b.dataset.s)stt=b.dataset.s;if(b.dataset.c)scope=b.dataset.c;return upd()}
     if(e.target.id!=='ago')return;const t=h.manual?s.querySelector('#at').value.trim():h.t,y=s.querySelector('#ay').value;if(!t){s.querySelector('#at').focus();return}
     const vol=s.querySelector('#avn'),title=scope==='one'&&isSeriesManga?`${t} ${parseInt(vol&&vol.value,10)||1}`:t;
     if(stt==='done'){const d=dpickVal(s.querySelector('#ad')),m={};if(h.c)m.c=h.c;const p=parseInt((s.querySelector('#ap')||{}).value,10);if(p>0)m.p=p;if(isSeriesManga&&scope==='series')m.s=t;
-      st.finished.push([d,y,title,...(Object.keys(m).length?[m]:[])]);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);close();banner(`Added ${title} to your shelf.`);refresh();return confetti(center(),60,1.2)}
+      const mins=s.querySelector('#atc').checked?atRead():0;if(mins==null)return;if(mins)m.min=mins;
+      const fe=[d,y,title,...(Object.keys(m).length?[m]:[])];st.finished.push(fe);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);close();if(!mins)banner(`Added ${title} to your shelf.`);
+      // Its time: on the title, and with an exact day in that day's log too, as a session of its own. Undo takes back the title and the time.
+      else{const c=atCat(y),ss=atDay(d)?ssLog(c,mins,{d,t:title,src:'By hand',past:true}):null;banner('');
+        undoBar(`Added ${title} to your shelf${ss?`, and ${hm(mins)} of ${ANM[c]} on ${finLabel(d)}`:` with ${hm(mins)}`}.`,()=>{let i=st.finished.indexOf(fe);if(i<0)i=st.finished.findIndex(f=>f[2]===title&&f[1]===fe[1]&&f[0]===fe[0]);if(i>=0)st.finished.splice(i,1);if(ss)ssEdit(ss[0],{del:1})})}
+      refresh();return confetti(center(),60,1.2)}
     const u=s.querySelector('#au').value,open=y==='YouTube'||y==='Podcast'||u==='none',v=parseInt(s.querySelector('#av').value,10)||0;if(!(v>0)&&!open){s.querySelector('#av').classList.add('bad');s.querySelector('#av').focus();return}
     const it={t:title,y,v,r:0};if(u!==defU(y))it.u=u;if(h.c)it.c=h.c;if(h.lv)it.lv=h.lv;if(isSeriesManga&&scope==='one')it.s=t;st.bc.unshift(it);close();banner(`Added ${title} to Reading now.`);refresh()});
+  // Add its time: off until it's ticked. A film's length is looked up the first time, and typed over or typed in if it isn't found.
+  const Q=i=>sh.el.querySelector(i),AT='Minutes or hours: 45, 1:30 or 1.5h',atCat=y=>['book','manga','game'].includes(KIND(y))?2:1,atDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=key(today());let atGot=null,atAuto='';
+  const atSay=(t,bad)=>{Q('#ath').textContent=t;Q('#ath').classList.toggle('err',!!bad);Q('#atl').classList.toggle('bad',!!bad)};
+  const atNote=()=>{const y=Q('#ay').value,d=dpickVal(Q('#ad')),c=atCat(y),v=dayV(d),on=[1,2,0].filter(i=>v[i]);
+    Q('#atn').textContent=!atDay(d)?d>key(today())?'That day hasn\'t come yet, so the time shows on the title only.':'With no exact day, the time shows on the title only.'
+      :`Counts as ${ANM[c]} on ${finLabel(d)}.${on.length?` That day already has ${on.map(i=>hm(v[i])+' of '+ANM[i]).join(' and ')}.${v[c]?' If that was this title, it would count twice.':''}`:''}`;Q('#atn').classList.toggle('mute',!(atDay(d)&&v[c]))};
+  // The time typed, or null when it can't be used (the box says why).
+  const atRead=()=>{const raw=Q('#atl').value.trim(),m=toMin(raw),d=dpickVal(Q('#ad'));if(m>0&&!(m>1440&&atDay(d)))return m;
+    atSay(!raw?'Type how long it is, or untick Add its time.':m>1440?'That\'s more than one day. Pick Month or Year only to keep it on the title.':`Could not read "${raw}". Try 45, 1:30 or 1.5h.`,true);Q('#atl').focus();return null};
+  const atShow=()=>{try{Q('#ago').scrollIntoView({block:'nearest'})}catch(e){}};// the Add button stays in view under it
+  const atOpen=async()=>{const on=Q('#atc').checked,l=Q('#atl');Q('#atb').hidden=!on;if(!on)return;atNote();atShow();const film=Q('#ay').value==='Movie'&&(h.len||h.wid||h.id);
+    if(!film){if(atAuto&&l.value===atAuto)l.value='';atAuto='';atSay(AT);if(!l.value)l.focus();return}
+    if(l.value)return;if(!atGot){atSay('Looking up its length…');atGot=filmLen(h).catch(()=>({m:0,off:true}))}const g=await atGot;if(g.off)atGot=null;if(!sh.el.isConnected||l.value||Q('#ay').value!=='Movie')return;
+    if(g.m){l.value=atAuto=hm(g.m);atSay(`Its length on ${g.src}. You can change it.`)}else atSay(`Couldn't find its length. ${AT}`);atShow()};
+  Q('#atc').onchange=atOpen;Q('#atl').oninput=()=>atSay(AT);Q('#ad').addEventListener('change',atNote);Q('#ad').addEventListener('click',()=>setTimeout(atNote,0));
   const upd=()=>{const s=sh.el,y=s.querySelector('#ay').value;s.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===stt));s.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===scope));
     s.querySelector('#ao2').hidden=!(isSeriesManga&&y==='Manga');const one=scope==='one'&&isSeriesManga;
     // Divisible parts by type: manga series and light novel series count volumes; one book or volume counts pages; anime, dramas and podcasts count episodes; YouTube counts videos; movies and games only collect time.
@@ -540,7 +587,7 @@ function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga
       :`<label>Track progress by<select id="au">${(o=>(o.includes(u)?o:[u,...o]))(unitsFor(y,u!=='vols')).map(k=>`<option value="${k}"${k===u?' selected':''}>${ULAB(k)}</option>`).join('')}</select></label><label id="avl"${u==='none'?' hidden':''}>${y==='YouTube'||y==='Podcast'?'Total (optional)':`How many ${W[u]}?`}<input id="av" inputmode="numeric" value="${y==='YouTube'||y==='Podcast'?'':len}"></label>`);
     const au=s.querySelector('#au');if(au)au.onchange=()=>{s.querySelector('#avl').hidden=au.value==='none';if(!(y==='YouTube'||y==='Podcast')&&au.value!=='none')s.querySelector('#av').previousSibling.textContent='How many '+W[au.value]+'?'};
     s.querySelector('#adp').hidden=stt!=='done';s.querySelector('#ago').textContent=stt==='done'?'Add a title':'Add to Reading now'};
-  sh.el.querySelector('#ay').onchange=upd;dpickInit(sh.el);upd()}
+  sh.el.querySelector('#ay').onchange=()=>{upd();atOpen()};dpickInit(sh.el);upd()}
 
 // Practice tests: scores typed as "got / out of" per section. Real JLPT scores are scaled, so the estimate converts each
 // section's percentage to the exam's 0-60 (or 0-120) scale and compares it with the pass marks. It is a rough guide only.
