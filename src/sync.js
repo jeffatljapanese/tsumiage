@@ -242,17 +242,21 @@ $('ffTip').hidden=!(/Android/.test(navigator.userAgent)&&/Firefox\//.test(naviga
 if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;
 // ---------- updates ----------
 // A new version loads on its own when the app is opened or brought back (within 20 seconds of that), unless something is open
-// that a reload would cut into: a review, drill or Conjugation, the reader, a video or scene, shadowing, a kana lesson or test,
-// Settings or a sheet, a sync, or a download from Google Drive. Then the New version toast stays, and it loads the next time the app comes back.
-let upWait=null,upBack=Date.now(),upT=0;
-function upBusy(){try{return !!(sv||rd||sc||sh||yt||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim'))}catch(e){return true}}
-function upTry(){if(!upWait||document.visibilityState!=='visible'||Date.now()-upBack>20000)return;clearTimeout(upT);if(upBusy()){upT=setTimeout(upTry,2000);return}upWait.postMessage('skip')}
+// that a reload would cut into: a review, drill or Conjugation, the book or manga reader, a video or scene, shadowing, a kana lesson or test,
+// Settings or a sheet, a note with Undo, a sync, or a download from Google Drive. Then the New version toast stays, and it loads the next time the app comes back.
+// A new version that another tab loads takes over every open tab. A tab with something open doesn't reload then either (upNow): it waits the same way.
+let upWait=null,upNow=false,upMine=false,upBack=Date.now(),upT=0;
+function upBusy(){try{return !!(sv||rd||mg||sc||sh||yt||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.svnote:not(.mnnote)'))}catch(e){return true}}
+const upDo=()=>{if(upNow)location.reload();else if(upWait)upWait.postMessage('skip')};
+function upToast(){$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{upMine=true;upDo()};if(!$('toast').querySelector('.notex'))noteX($('toast'),()=>{$('toast').hidden=true})}
+function upTook(first){if(upMine||!upBusy()){location.reload();return true}if(!first){upNow=true;upToast();upTry()}return false}
+function upTry(){if(!(upWait||upNow)||document.visibilityState!=='visible'||Date.now()-upBack>20000)return;clearTimeout(upT);if(upBusy()){upT=setTimeout(upTry,2000);return}upDo()}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(reg=>{
-  const ask=w=>{upWait=w;$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{w.postMessage('skip')};if(!$('toast').querySelector('.notex'))noteX($('toast'),()=>{$('toast').hidden=true});upTry()};
+  const ask=w=>{upWait=w;upNow=false;upToast();upTry()};
   if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
   reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){upBack=Date.now();upTry();reg.update().catch(()=>{})}})}).catch(()=>{});
-  let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()})}
+  let reloaded=false,had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=upTook(!had);had=true})}
 // ---------- start ----------
 addEventListener('online',()=>sync());
 // When Google sign-in has run out, the first tap anywhere in the app reconnects, so other devices' changes come in.
