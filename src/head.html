@@ -621,6 +621,10 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .srvg .g3,.dlg .g3{border-color:var(--gG);color:var(--gG)}.srvg .g4,.dlg .g4{border-color:var(--gE);color:var(--gE)}
 .srvg .g1 :is(.iv,b){color:var(--gA)}.srvg .g2 :is(.iv,b){color:var(--gH)}.srvg .g3 :is(.iv,b){color:var(--gG)}.srvg .g4 :is(.iv,b){color:var(--gE)}
 .sehtab .g1{color:var(--gA)}.sehtab .g2{color:var(--gH)}.sehtab .g3{color:var(--gG)}.sehtab .g4{color:var(--gE)}
+/* The timer on the front, and the grade it suggests on the answer side: a tinted fill and a thicker edge, so it doesn't rest on color alone. */
+.srvtm{display:flex;align-items:center;gap:10px;width:100%;font-size:13px;line-height:18px}.srvtm span{width:34px;text-align:left}.srvtm div{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.srvtm i{display:block;height:100%;transform-origin:left;transition:transform .1s linear;background:currentColor}.srvtm.g3{color:var(--gG)}.srvtm.g2{color:var(--gH)}.srvtm.g1{color:var(--gA)}
+.srvg button.sug{background:color-mix(in srgb,currentColor 18%,transparent)!important;box-shadow:inset 0 0 0 2px currentColor!important}.srvg button.sug :is(.iv,b){color:var(--ink)}
 .srvfw{display:flex;flex-direction:column;align-items:center;gap:6px;width:min(640px,100%)}
 .srvfw>.srvg,.srvfw>.srvshow{width:100%}
 .srvkn{background:transparent;border:0;color:var(--mute);font-size:14px;min-height:36px;padding:0 16px;text-decoration:underline;text-underline-offset:3px}
@@ -637,7 +641,7 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .srvc.to1{box-shadow:inset 6px 0 0 var(--red)}
 .srvc.to3{box-shadow:inset -6px 0 0 var(--grn)}
 .srvbar{flex-wrap:nowrap}.srvn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-@media (prefers-reduced-motion:reduce){.srvc,.srvp i{transition:none}}
+@media (prefers-reduced-motion:reduce){.srvc,.srvp i,.srvtm i{transition:none}}
 .srvdone p{max-width:480px}
 @media(min-width:760px){.srvf{display:flex;justify-content:center}.srvf>*{width:min(640px,100%)}}
 .nav button{position:relative}.nbadge{position:absolute;top:6px;left:calc(50% + 12px);background:var(--red);color:#fff;border-radius:999px;font-size:11px;font-style:normal;font-weight:800;min-width:18px;height:18px;line-height:18px;padding:0 5px;text-align:center}.nbadge[hidden]{display:none}.nav button[aria-selected=true] .nbadge,.subnav button[aria-selected=true] .nbadge{display:none}
