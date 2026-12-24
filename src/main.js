@@ -47,7 +47,13 @@ function toMin(s){s=String(s??'').trim().toLowerCase();if(!s)return 0;let m;
   if(/^\d+(\.\d+)?$/.test(s))return Math.round(+s);return NaN}
 function series(){const t=today();const keys=[...map.keys()].sort();const start=keys.length?parse(keys[0]):t;const out=[];
   for(let d=new Date(start);d<=t;d.setDate(d.getDate()+1)){const v=map.get(key(d))||[0,0,0,0,0];out.push({d:new Date(d),srs:v[0],lis:v[1],read:v[2]})}return out}
-function fill(){const v=map.get($('date').value)||[];['f0','f1','f2'].forEach((id,i)=>{$(id).value=v[i]?hm(v[i]):''});0}
+let acat=1;const ANM=['SRS & Grammar','Listening','Reading'];
+// The Add time card shows the day's totals on its three kind buttons. The box below them only ever holds new time, so a redraw leaves it alone.
+function fill(){const v=map.get($('date').value)||[];document.querySelectorAll('#aSeg [data-ac]').forEach(b=>{b.querySelector('small').textContent=hm(v[+b.dataset.ac]||0)});aSum()}
+// Under Time to add: how to type it, or, once there's a time in the box, the sum it makes.
+function aSum(){const m=toMin($('fA').value),v=(map.get($('date').value)||[])[acat]||0;$('aSum').textContent=m>0?`${hm(v)} + ${hm(m)} = ${hm(v+m)}`:'Minutes or hours: 45, 1:30 or 1.5h';
+  // The main button says what it will do, and stays quiet until there's a time to add. Clear shows only when there's something to clear, in a place kept for it.
+  const g=$('go'),c=$('aClr');g.textContent=m>0?`Add ${hm(m)} to ${ANM[acat]}`:'Add time';g.classList.toggle('quiet',!(m>0));if(c)c.classList.toggle('off',!$('fA').value.trim())}
 const tot=x=>x.lis+x.read+x.srs, imm=x=>x.lis+x.read;
 function stats(){const s=series();
   const sk=streaks(s);st._streak=sk.cur;st._best=sk.best;
@@ -138,7 +144,7 @@ function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;
     (e,close)=>{const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(st.bc[+b.dataset.ti]||{}).t||'';fin(x);close()},()=>fin(''))}
 function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl().t,after=tAfter;tAfter=null;ssNext={d:key(today()),start:Date.now()-tElapsed(),n:tEl().n,src:tEl().src};st.timer=null;tLoop();
   if(mins<1){ssNext=null;save();$('status').textContent='Less than a minute, so nothing was added.';if(after)after(mins,cat,tt);return}
-  setDate(today());const id=['f0','f1','f2'][cat],cur=toMin($(id).value);$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();$(id).value=hm((isNaN(cur)?0:cur)+mins);$('form').requestSubmit?$('form').requestSubmit():$('form').dispatchEvent(new Event('submit',{cancelable:true}));if(after)after(mins,cat,tt)}
+  setDate(today());$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();addTime(cat,mins);if(after)after(mins,cat,tt)}
 // A blank or 0 daily or weekly goal turns it off (stored as 0). Missing (older saves, older sheets) still means the default.
 const dGoal=()=>{const g=st.goal;return g==null?30:+g||0},wGoalH=()=>{const g=st.wgoal;return g==null?2.5:+g||0};
 function goal(){const g=dGoal(),s=series(),last=s[s.length-1]||{lis:0,read:0,srs:0},mn=tot(last);
@@ -259,18 +265,38 @@ function setDate(d){const t=today();if(d>t)d=t;$('date').value=key(d);fill()}
 $('prev').onclick=()=>{const d=parse($('date').value);d.setDate(d.getDate()-1);setDate(d)};
 $('next').onclick=()=>{const d=parse($('date').value);d.setDate(d.getDate()+1);setDate(d)};
 $('date').onchange=()=>{if($('date').value)setDate(parse($('date').value))};
-document.querySelectorAll('.chips').forEach(c=>{const inp=$(c.dataset.for);
-  [15,30,60].forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent='+'+(n<60?n+'m':'1h');b.onclick=()=>{const v=toMin(inp.value);inp.value=hm((isNaN(v)?0:v)+n)};c.append(b)});
-  const x=document.createElement('button');x.type='button';x.textContent='Clear';x.onclick=()=>{inp.value=''};c.append(x)});
-$('form').onsubmit=e=>{e.preventDefault();const s=$('status'),v=[];s.classList.remove('err');['f0','f1','f2'].forEach(i=>$(i).classList.remove('bad'));
-  for(const id of ['f0','f1','f2']){const m=toMin($(id).value);if(isNaN(m)){s.textContent='Could not read "'+$(id).value+'". Try 45, 1:30 or 1.5h.';s.classList.add('err');$(id).classList.add('bad');$(id).focus();return}v.push(m)}
-  v.push(0,0);
-  const d=$('date').value,r=st.days.find(x=>x[0]===d),sum=a=>a?a[1]+a[2]+a[3]:0,was=sum(r),g=dGoal(),was3=r?[+r[1]||0,+r[2]||0,+r[3]||0]:[0,0,0],tsel=$('fT')&&$('fT').value?(st.bc[+$('fT').value]||{}).t:'';if(r)r.splice(1,5,...v);else st.days.push([d,...v]);const now=v[0]+v[1]+v[2];
-  ssForm(d,was3,v,tsel);const tx=ttlApply(now-was),back=now<was?tlBack(d,was-now):[];
+// Add time: pick a kind, and the time in the box is added to that day's total. Edit totals sets the day's totals themselves.
+const AEX=['Jiten reviews, Genki or Quartet study','Anime, dramas, movies, podcasts, YouTube','Graded readers, manga, novels, games'];
+function setAcat(c){acat=c;document.querySelectorAll('#aSeg [data-ac]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.ac===c));$('aEx').textContent=AEX[c];aSum()}
+$('aSeg').onclick=e=>{const b=e.target.closest('[data-ac]');if(b)setAcat(+b.dataset.ac)};setAcat(1);
+[1,5,10,30].forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent='+'+n+'m';b.onclick=()=>{const v=toMin($('fA').value);$('fA').value=hm((isNaN(v)?0:v)+n);aSay('')};$('aChips').append(b)});
+{const x=document.createElement('button');x.type='button';x.id='aClr';x.className='off';x.textContent='Clear';x.onclick=()=>{$('fA').value='';aSay('');$('aChips').firstChild.focus()};$('aChips').append(x)}
+function aSay(t,bad){const s=$('status');s.textContent=t;s.classList.toggle('err',!!bad);$('fA').classList.toggle('bad',!!bad);aSum()}
+$('form').onsubmit=e=>{e.preventDefault();const raw=$('fA').value,m=toMin(raw);
+  if(isNaN(m)||!(m>0)){aSay(raw.trim()&&isNaN(m)?'Could not read "'+raw+'". Try 45, 1:30 or 1.5h.':'Type how long first, like 20.',true);$('fA').focus();return}
+  $('fA').value='';addTime(acat,m)};
+$('fA').addEventListener('input',()=>aSay(''));
+const dayV=d=>{const r=st.days.find(x=>x[0]===d);return r?[+r[1]||0,+r[2]||0,+r[3]||0]:[0,0,0]};
+function addTime(cat,mins){const d=$('date').value,v=dayV(d);v[cat]+=mins;const tsel=$('fT').value?(st.bc[+$('fT').value]||{}).t:'';
+  dayPut(d,v,tsel,()=>{const tx=ttlApply(mins);return ()=>{if(tx&&tx.v&&tx.r>=tx.v)banner(`That's the end of ${tx.t}. Mark it finished with the Finished button in Library.`);
+    aSay(`Added ${hm(mins)} to ${ANM[cat]}, now ${hm(v[cat])} ${d===key(today())?'today':'on '+parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})}.`)}})}
+// Sets a day's three totals, keeps its sessions in step and celebrates a goal.
+function dayPut(d,v,tsel,mid){const r=st.days.find(x=>x[0]===d),was3=dayV(d),was=was3[0]+was3[1]+was3[2],now=v[0]+v[1]+v[2],g=dGoal();if(r)r.splice(1,5,...v,0,0);else st.days.push([d,...v,0,0]);
+  ssForm(d,was3,v,tsel);const say=mid&&mid();
   // Written to this device's storage before anything redraws, so the time is kept even if a redraw fails or the page reloads.
-  save();refresh();if(tx&&tx.v&&tx.r>=tx.v)banner(`That's the end of ${tx.t}. Mark it finished with the Finished button in Library.`);s.textContent='Saved '+parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})+' ✓';if(back.length)banner('Took '+back.map(([t,mm])=>hm(mm)+' back off '+t).join(' and ')+'.');
-  const gb=$('go');pop(gb,'flash');if(now>was)floatAt(gb.getBoundingClientRect(),'+'+hm(now-was));
-  if(d===key(today())){pop($('ring').closest('.ringwrap'));if(g&&was<g&&now>=g){const rr=$('ring').getBoundingClientRect();setTimeout(()=>confetti(rr,90,1.4),150);banner('Daily goal met. 🎉')}else if(now>was)confetti(gb.getBoundingClientRect(),18,.7)}};
+  // The redraw and the effects can't stop what called this, like the timer's question closing.
+  save();try{refresh();if(say)say();
+  const gb=$('go');if(now>was){pop(gb,'flash');floatAt(gb.getBoundingClientRect(),'+'+hm(now-was))}
+  if(d===key(today())){pop($('ring').closest('.ringwrap'));if(g&&was<g&&now>=g){const rr=$('ring').getBoundingClientRect();setTimeout(()=>confetti(rr,90,1.4),150);banner('Daily goal met. 🎉')}else if(now>was)confetti(gb.getBoundingClientRect(),18,.7)}}catch(e){setTimeout(()=>{throw e})}}
+$('aFix').onclick=()=>{const d=$('date').value,was=dayV(d),sm=a=>a[0]+a[1]+a[2],dn=d===key(today())?'today':parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const sh=lsheet(`<h3>Edit totals for ${dn}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 6px">What you type here replaces the totals saved for this day.</p>
+    ${[1,2,0].map(c=>`<div class="field"><label for="cx${c}">${esc(ANM[c])}</label><input id="cx${c}" value="${was[c]?hm(was[c]):''}" placeholder="0:00"></div>`).join('')}
+    <p class="small" id="cxP" style="margin:6px 0 0" aria-live="polite"></p><div class="save"><button type="button" class="go" data-cx>Save totals</button></div>`,
+    (e,close)=>{if(!e.target.closest('[data-cx]'))return;const v=rd(),bad=v.findIndex(isNaN);if(bad>=0){$('cxP').textContent='Could not read "'+$('cx'+bad).value+'". Try 45, 1:30 or 1.5h.';$('cx'+bad).focus();return}
+      close();let back=[];dayPut(d,v,'',()=>{const n=sm(was)-sm(v);back=n>0?tlBack(d,n):[]});aSay(`Totals saved for ${dn}.`);if(back.length)banner('Took '+back.map(([t,mm])=>hm(mm)+' back off '+t).join(' and ')+'.')},()=>$('aFix').focus());
+  sh.el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();sh.el.querySelector('[data-cx]').click()}});
+  const rd=()=>[0,1,2].map(c=>toMin($('cx'+c).value));
+  [0,1,2].forEach(c=>$('cx'+c).addEventListener('input',()=>{const v=rd(),n=v.some(isNaN)?0:sm(was)-sm(v),b=n>0?tlBack(d,n,true):[];$('cxP').textContent=b.length?'Saving takes '+b.map(([t,m])=>hm(m)+' back off '+t).join(' and ')+'.':''}))};
 $('chSel').onchange=()=>{chart=$('chSel').value;$('yr').hidden=chart!=='year';$('rsSel').hidden=chart!=='speed'&&chart!=='chars';draw()};
 $('yr').onchange=()=>draw();
 const tabs=[...document.querySelectorAll('.nav button')];

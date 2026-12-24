@@ -53,20 +53,13 @@ function lsheet(html,onclick,onclose){const s=document.createElement('div');s.cl
   s.onclick=e=>{if(bgTap(e,s)||e.target.closest('[data-close]'))return close();if(e.target===s)return;onclick&&onclick(e,close)};s._close=close;document.body.append(s);const f=s.querySelector('input,button.prim');if(f&&f.tagName==='INPUT'&&!f.hasAttribute('data-nofocus'))setTimeout(()=>f.focus(),30);return{el:s,close}}
 const lt=m=>{banner(m)};
 // ---------- now ----------
-// Logging time against a title: the "What was it?" picker under Log time manually. The time added counts toward the title (x.min), and "Now at" moves its progress.
+// Logging time against a title: the "What was it?" picker under Add time. The time added counts toward the title (x.min), and "Now at" moves its progress.
 const TTL=STORE+'-ttl';
 function ttlFill(){const sel=$('fT');if(!sel)return;const now=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st);$('ttlRow').hidden=!now.length;
   let want=sel.value?((st.bc[+sel.value]||{}).t):null;
   sel.innerHTML='<option value="">No specific title</option>'+now.map(([x,i])=>`<option value="${i}">${esc(x.t)}</option>`).join('');
   const hit=now.find(([x])=>x.t===want);sel.value=hit?String(hit[1]):'';ttlShow()}
-function ttlPrev(){const el=$('ttlPv');if(!el)return;const sel=$('fT'),x=sel&&sel.value?st.bc[+sel.value]:null;
-  if(!x){const r0=st.days.find(y=>y[0]===$('date').value),was0=r0?r0[1]+r0[2]+r0[3]:0,now0=['f0','f1','f2'].reduce((a,id)=>{const m=toMin($(id).value);return a+(isNaN(m)?0:m)},0),back=was0>now0?tlBack($('date').value,was0-now0,true):[];
-    el.textContent=back.length?'Saving takes '+back.map(([t,m])=>hm(m)+' back off '+t).join(' and ')+'.':'';return}
-  const r=st.days.find(y=>y[0]===$('date').value),NM={f0:'SRS and Grammar',f1:'Listening',f2:'Reading'},parts=[];let d=0;
-  ['f0','f1','f2'].forEach((id,i)=>{const m=toMin($(id).value),c=(isNaN(m)?0:m)-(r?r[i+1]:0);if(c>0){parts.push(hm(c)+' of '+NM[id]);d+=c}else if(c<0)d+=c});
-  const before=r?r[1]+r[2]+r[3]:0;
-  el.textContent=d>0?`Saving adds ${parts.join(' and ')} to ${x.t}.`+(before?` The ${hm(before)} you saved earlier today isn't added again.`:''):`Raise a time above first. Only what you add now goes on ${x.t}${before?`, not the ${hm(before)} already saved today`:''}.`}
-function ttlShow(){ttlPrev();const sel=$('fT'),x=sel.value?st.bc[+sel.value]:null;const u=x&&uOf(x);$('ttlP').hidden=!x||u==='none';if(!x||u==='none')return;$('fTr').placeholder=String(x.r);$('fTu').textContent=x.v?`of ${x.v} ${W[u]}`:W[u]}
+function ttlShow(){const sel=$('fT'),x=sel.value?st.bc[+sel.value]:null;const u=x&&uOf(x);$('ttlP').hidden=!x||u==='none';if(!x||u==='none')return;$('fTr').placeholder=String(x.r);$('fTu').textContent=x.v?`of ${x.v} ${W[u]}`:W[u]}
 // Which titles got time on which day, so lowering a day's time can take it back off them. Kept for 90 days.
 function tlAdd(d,t,m){if(!(m>0)||!t)return;(st.tl=st.tl||[]).push([d,t,m]);const cut=key(new Date(today().getTime()-90*864e5));st.tl=st.tl.filter(e=>e[0]>=cut)}
 function tlBack(d,amt,dry){const out=[];let left=amt;for(let i=(st.tl||[]).length-1;i>=0&&left>0;i--){const e=st.tl[i];if(e[0]!==d)continue;const take=Math.min(left,e[2]);left-=take;out.push([e[1],take]);
@@ -116,7 +109,7 @@ function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e
 $('obRetB').onclick=()=>closeSettings();
 // Rough hours from before Tsumiage (Settings → Import). Counts toward all-time hours and Hours badges only.
 $('preH').onchange=()=>{st.pre=Math.max(0,parseInt($('preH').value.replace(/,/g,''),10)||0);$('preH').value=st.pre||'';refresh()};
-$('fT').onchange=()=>{$('fTr').value='';ttlShow()};['f0','f1','f2','date'].forEach(id=>$(id).addEventListener('input',ttlPrev));
+$('fT').onchange=()=>{$('fTr').value='';ttlShow()};
 function bookclub(){ttlFill();
   // Manga volumes added from a file used to count volumes, which showed "+1 volume" on a single volume. They count pages now, like a volume added from search.
   {let ch=0;st.bc.forEach(x=>{if(x.y==='Manga'&&!x.u&&!x.v&&!x.r&&isVolT(x.t)){x.u='pages';ch=1}});if(ch)save()}

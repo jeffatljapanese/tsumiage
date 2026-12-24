@@ -27,7 +27,7 @@ function ssTrim(d,cat,amt){const a=st.ss||[];for(let i=a.length-1;i>=0&&amt>0;i-
 // Undo right after a reader or player saved: takes m minutes back off that day, its latest sessions of that kind, and the linked title.
 function ssBack(d,cat,m,link){m=Math.round(m);if(!(m>0))return;const r=dayRow(d);r[cat+1]=Math.max(0,(+r[cat+1]||0)-m);
   if(link&&st.bc.some(b=>b.t===link))ssUnlink([0,d,0,cat,m,'','',0,0,link]);ssTrim(d,cat,m);refresh()}
-// The next save of the Log time form came from the Today timer, so its session gets the timer's start time.
+// The next added time came from the Today timer, so its session gets the timer's start time.
 let ssNext=null;
 function ssForm(d,was,now,title){const o=ssNext&&ssNext.d===d?ssNext:null;ssNext=null;
   for(let c=0;c<3;c++){const dl=(now[c]||0)-(was[c]||0);if(dl>0)ssNote(c,dl,{d,t:title||o&&o.n||'',link:title||'',src:o?o.src||'Timer':'By hand',past:!o&&d!==key(today()),start:o&&o.start});else if(dl<0)ssTrim(d,c,-dl)}}

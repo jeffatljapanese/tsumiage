@@ -117,6 +117,7 @@ input:focus{border-color:var(--pur)}
 .field small{display:block;color:var(--mute);font-size:13px;font-weight:400}.field input{text-align:right;font-weight:700}
 .chips{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
 .chips button{min-height:40px;padding:0 14px;font-size:14px;border-radius:999px;border-color:#2e3a75;color:#dde3ff}
+.aseg button{min-height:52px;line-height:1.25;white-space:normal;padding:4px 6px}.aseg small{display:block;font-size:13px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--mute)}.aex{margin:8px 0 12px}.aseg{margin-top:12px}.a-man .datebar{flex-wrap:wrap}.a-man .datebar input{width:auto;min-width:0;flex:1 1 130px}#aFix{width:auto;padding:0 14px;font-size:14px;flex:0 0 auto}@media(max-width:480px){#aFix{flex:1 1 100%}}#aChips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#aChips button{min-height:44px;padding:0 4px}#aChips .off{visibility:hidden}html:root body .go.quiet{background:transparent!important;border-color:var(--line2)!important;color:var(--ink)!important}.aadd{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.aadd label{font-weight:500}.aadd small{display:block;color:var(--mute);font-size:13px;font-weight:400}.aadd input{text-align:right;font-weight:700}.save #status:empty{display:none}
 .save{display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap}
 .go{background:var(--grn);color:#0c2a17;border-color:var(--grn);font-size:17px;min-height:50px;flex:1 1 200px}#status{font-size:14px}
 .share2{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.share2 button{background:transparent;border-color:var(--pur);color:var(--pur)}
@@ -252,7 +253,7 @@ details.imgrp>summary::after{content:'›';margin-left:auto;color:var(--mute);tr
 details.imlvl>:not(summary),details.imgrp>:not(summary){margin-left:4px;padding-left:12px;border-left:2px solid var(--line)}
 details.imlvl[open]>:last-child{margin-bottom:12px}
 /* Other fold-out menus show their depth the same way: what is inside an open menu sits a step in, with a thin line on its left.
-   Card-wide folds (Timer, Log time, Decks, Your cards, Ready to mine) stay as they are, since the card already frames them.
+   Card-wide folds (Timer, Add time, Decks, Your cards, Ready to mine) stay as they are, since the card already frames them.
    ::details-content is the box around a fold's contents; a browser without it shows these menus as before. */
 :is(details.fold.sub,details.wlcols,details.setfold,details.shpv,details.srsmore,details.knset,details.kdhelp,details.pshwhat,details.how,details#csvMap,details.lpaused,details.scsync)[open]::details-content{margin:2px 0 4px 4px;padding-left:12px;border-left:2px solid var(--line)}
 details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{min-height:40px;font-size:15px}details.imgrp>p{margin:0 0 6px}
@@ -924,7 +925,7 @@ details.how{margin:4px 0 0}details.how>summary{display:inline;margin:0;color:var
 body:not(.ja) .card h2 .jp,body:not(.ja) .lyrwrap h2 .jp,body:not(.ja) .pfold h2 .jp,body:not(.ja) .lstwrap>h2 .jp,body:not(.ja) .imwp b .jp{display:none}
 .a-man{scroll-margin-top:150px}
 @media(min-width:900px){.todayg{grid-template-rows:auto auto auto min-content 1fr}}
-/* Phone: Timer and Log time share one row while both are closed; opening either gives both the full width. */
+/* Phone: Timer and Add time share one row while both are closed; opening either gives both the full width. */
 @media(max-width:899px){.todayg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.todayg>*{grid-column:1/-1}.todayg>.a-timer,.todayg>.a-man{grid-column:auto}
 .todayg:has(#tmFold[open],#manFold[open])>.a-timer,.todayg:has(#tmFold[open],#manFold[open])>.a-man{grid-column:1/-1}}
 
@@ -1137,15 +1138,18 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
 
 
     <section class="card a-man">
-      <details class="fold" id="manFold"><summary><span>Log time</span></summary>
-      <p class="mute small" style="margin:4px 0 12px">Type minutes or hours: 45, 1:30 or 1.5h.</p>
-      <div class="datebar"><button id="prev" aria-label="Previous day">‹</button><input type="date" id="date" aria-label="Date"><button id="next" aria-label="Next day">›</button></div>
+      <details class="fold" id="manFold"><summary><span>Add time</span></summary>
+      <div class="datebar"><button id="prev" aria-label="Previous day">‹</button><input type="date" id="date" aria-label="Date"><button id="next" aria-label="Next day">›</button><button type="button" id="aFix">Edit totals</button></div>
       <form id="form" autocomplete="off">
-        <div class="field"><label for="f1"><i style="background:var(--pur)"></i><span>Listening<small>Anime, dramas, movies, podcasts, YouTube</small></span></label><input id="f1" placeholder="0:00"><div class="chips" data-for="f1"></div></div>
-        <div class="field"><label for="f2"><i style="background:var(--pur)"></i><span>Reading<small>Graded readers, manga, novels, games</small></span></label><input id="f2" placeholder="0:00"><div class="chips" data-for="f2"></div></div>
-        <div class="field"><label for="f0"><i style="background:var(--srs)"></i><span>SRS and Grammar<small>Jiten reviews, Genki or Quartet study</small></span></label><input id="f0" placeholder="0:00"><div class="chips" data-for="f0"></div></div>
-        <div class="field ttl" id="ttlRow" hidden><label for="fT"><i style="background:transparent"></i><span>Which title was this time for?<small>Optional. Only new minutes count. Change 1:00 to 1:30 and the title gets 30 minutes.</small></span></label><select id="fT" aria-label="Title this time was for"></select><p id="ttlPv" class="small" style="margin:6px 0 0;color:var(--acc2txt,var(--ink))" aria-live="polite"></p><div class="ttlp" id="ttlP" hidden><label for="fTr">Now at</label><input id="fTr" inputmode="numeric"><span id="fTu" class="mute small"></span></div></div>
-        <div class="save"><button class="go" id="go" type="submit">Save day</button><span id="status" class="mute"></span></div>
+        <div class="seg aseg" id="aSeg" role="group" aria-label="What kind of time?">
+          <button type="button" data-ac="1"><span>Listening</span><small></small></button>
+          <button type="button" data-ac="2"><span>Reading</span><small></small></button>
+          <button type="button" data-ac="0"><span>SRS &amp; Grammar</span><small></small></button>
+        </div>
+        <p class="mute small aex" id="aEx"></p>
+        <div class="aadd"><div><label for="fA">Time to add</label><small id="aSum" aria-live="polite">Minutes or hours: 45, 1:30 or 1.5h</small></div><input id="fA" placeholder="0:00" enterkeyhint="go" aria-describedby="aSum"><div class="chips" id="aChips"></div></div>
+        <div class="field ttl" id="ttlRow" hidden><label for="fT"><span>Which title was this time for?<small>Optional</small></span></label><select id="fT" aria-label="Title this time was for"></select><div class="ttlp" id="ttlP" hidden><label for="fTr">Now at</label><input id="fTr" inputmode="numeric"><span id="fTu" class="mute small"></span></div></div>
+        <div class="save"><button class="go" id="go" type="submit">Add time</button><span id="status" class="mute" role="status"></span></div>
       </form>
       </details>
     </section>
@@ -1589,7 +1593,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 348</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 349</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1743,7 +1747,13 @@ function toMin(s){s=String(s??'').trim().toLowerCase();if(!s)return 0;let m;
   if(/^\d+(\.\d+)?$/.test(s))return Math.round(+s);return NaN}
 function series(){const t=today();const keys=[...map.keys()].sort();const start=keys.length?parse(keys[0]):t;const out=[];
   for(let d=new Date(start);d<=t;d.setDate(d.getDate()+1)){const v=map.get(key(d))||[0,0,0,0,0];out.push({d:new Date(d),srs:v[0],lis:v[1],read:v[2]})}return out}
-function fill(){const v=map.get($('date').value)||[];['f0','f1','f2'].forEach((id,i)=>{$(id).value=v[i]?hm(v[i]):''});0}
+let acat=1;const ANM=['SRS & Grammar','Listening','Reading'];
+// The Add time card shows the day's totals on its three kind buttons. The box below them only ever holds new time, so a redraw leaves it alone.
+function fill(){const v=map.get($('date').value)||[];document.querySelectorAll('#aSeg [data-ac]').forEach(b=>{b.querySelector('small').textContent=hm(v[+b.dataset.ac]||0)});aSum()}
+// Under Time to add: how to type it, or, once there's a time in the box, the sum it makes.
+function aSum(){const m=toMin($('fA').value),v=(map.get($('date').value)||[])[acat]||0;$('aSum').textContent=m>0?`${hm(v)} + ${hm(m)} = ${hm(v+m)}`:'Minutes or hours: 45, 1:30 or 1.5h';
+  // The main button says what it will do, and stays quiet until there's a time to add. Clear shows only when there's something to clear, in a place kept for it.
+  const g=$('go'),c=$('aClr');g.textContent=m>0?`Add ${hm(m)} to ${ANM[acat]}`:'Add time';g.classList.toggle('quiet',!(m>0));if(c)c.classList.toggle('off',!$('fA').value.trim())}
 const tot=x=>x.lis+x.read+x.srs, imm=x=>x.lis+x.read;
 function stats(){const s=series();
   const sk=streaks(s);st._streak=sk.cur;st._best=sk.best;
@@ -1834,7 +1844,7 @@ function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;
     (e,close)=>{const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(st.bc[+b.dataset.ti]||{}).t||'';fin(x);close()},()=>fin(''))}
 function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl().t,after=tAfter;tAfter=null;ssNext={d:key(today()),start:Date.now()-tElapsed(),n:tEl().n,src:tEl().src};st.timer=null;tLoop();
   if(mins<1){ssNext=null;save();$('status').textContent='Less than a minute, so nothing was added.';if(after)after(mins,cat,tt);return}
-  setDate(today());const id=['f0','f1','f2'][cat],cur=toMin($(id).value);$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();$(id).value=hm((isNaN(cur)?0:cur)+mins);$('form').requestSubmit?$('form').requestSubmit():$('form').dispatchEvent(new Event('submit',{cancelable:true}));if(after)after(mins,cat,tt)}
+  setDate(today());$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();addTime(cat,mins);if(after)after(mins,cat,tt)}
 // A blank or 0 daily or weekly goal turns it off (stored as 0). Missing (older saves, older sheets) still means the default.
 const dGoal=()=>{const g=st.goal;return g==null?30:+g||0},wGoalH=()=>{const g=st.wgoal;return g==null?2.5:+g||0};
 function goal(){const g=dGoal(),s=series(),last=s[s.length-1]||{lis:0,read:0,srs:0},mn=tot(last);
@@ -1935,20 +1945,13 @@ function lsheet(html,onclick,onclose){const s=document.createElement('div');s.cl
   s.onclick=e=>{if(bgTap(e,s)||e.target.closest('[data-close]'))return close();if(e.target===s)return;onclick&&onclick(e,close)};s._close=close;document.body.append(s);const f=s.querySelector('input,button.prim');if(f&&f.tagName==='INPUT'&&!f.hasAttribute('data-nofocus'))setTimeout(()=>f.focus(),30);return{el:s,close}}
 const lt=m=>{banner(m)};
 // ---------- now ----------
-// Logging time against a title: the "What was it?" picker under Log time manually. The time added counts toward the title (x.min), and "Now at" moves its progress.
+// Logging time against a title: the "What was it?" picker under Add time. The time added counts toward the title (x.min), and "Now at" moves its progress.
 const TTL=STORE+'-ttl';
 function ttlFill(){const sel=$('fT');if(!sel)return;const now=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st);$('ttlRow').hidden=!now.length;
   let want=sel.value?((st.bc[+sel.value]||{}).t):null;
   sel.innerHTML='<option value="">No specific title</option>'+now.map(([x,i])=>`<option value="${i}">${esc(x.t)}</option>`).join('');
   const hit=now.find(([x])=>x.t===want);sel.value=hit?String(hit[1]):'';ttlShow()}
-function ttlPrev(){const el=$('ttlPv');if(!el)return;const sel=$('fT'),x=sel&&sel.value?st.bc[+sel.value]:null;
-  if(!x){const r0=st.days.find(y=>y[0]===$('date').value),was0=r0?r0[1]+r0[2]+r0[3]:0,now0=['f0','f1','f2'].reduce((a,id)=>{const m=toMin($(id).value);return a+(isNaN(m)?0:m)},0),back=was0>now0?tlBack($('date').value,was0-now0,true):[];
-    el.textContent=back.length?'Saving takes '+back.map(([t,m])=>hm(m)+' back off '+t).join(' and ')+'.':'';return}
-  const r=st.days.find(y=>y[0]===$('date').value),NM={f0:'SRS and Grammar',f1:'Listening',f2:'Reading'},parts=[];let d=0;
-  ['f0','f1','f2'].forEach((id,i)=>{const m=toMin($(id).value),c=(isNaN(m)?0:m)-(r?r[i+1]:0);if(c>0){parts.push(hm(c)+' of '+NM[id]);d+=c}else if(c<0)d+=c});
-  const before=r?r[1]+r[2]+r[3]:0;
-  el.textContent=d>0?`Saving adds ${parts.join(' and ')} to ${x.t}.`+(before?` The ${hm(before)} you saved earlier today isn't added again.`:''):`Raise a time above first. Only what you add now goes on ${x.t}${before?`, not the ${hm(before)} already saved today`:''}.`}
-function ttlShow(){ttlPrev();const sel=$('fT'),x=sel.value?st.bc[+sel.value]:null;const u=x&&uOf(x);$('ttlP').hidden=!x||u==='none';if(!x||u==='none')return;$('fTr').placeholder=String(x.r);$('fTu').textContent=x.v?`of ${x.v} ${W[u]}`:W[u]}
+function ttlShow(){const sel=$('fT'),x=sel.value?st.bc[+sel.value]:null;const u=x&&uOf(x);$('ttlP').hidden=!x||u==='none';if(!x||u==='none')return;$('fTr').placeholder=String(x.r);$('fTu').textContent=x.v?`of ${x.v} ${W[u]}`:W[u]}
 // Which titles got time on which day, so lowering a day's time can take it back off them. Kept for 90 days.
 function tlAdd(d,t,m){if(!(m>0)||!t)return;(st.tl=st.tl||[]).push([d,t,m]);const cut=key(new Date(today().getTime()-90*864e5));st.tl=st.tl.filter(e=>e[0]>=cut)}
 function tlBack(d,amt,dry){const out=[];let left=amt;for(let i=(st.tl||[]).length-1;i>=0&&left>0;i--){const e=st.tl[i];if(e[0]!==d)continue;const take=Math.min(left,e[2]);left-=take;out.push([e[1],take]);
@@ -1998,7 +2001,7 @@ function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e
 $('obRetB').onclick=()=>closeSettings();
 // Rough hours from before Tsumiage (Settings → Import). Counts toward all-time hours and Hours badges only.
 $('preH').onchange=()=>{st.pre=Math.max(0,parseInt($('preH').value.replace(/,/g,''),10)||0);$('preH').value=st.pre||'';refresh()};
-$('fT').onchange=()=>{$('fTr').value='';ttlShow()};['f0','f1','f2','date'].forEach(id=>$(id).addEventListener('input',ttlPrev));
+$('fT').onchange=()=>{$('fTr').value='';ttlShow()};
 function bookclub(){ttlFill();
   // Manga volumes added from a file used to count volumes, which showed "+1 volume" on a single volume. They count pages now, like a volume added from search.
   {let ch=0;st.bc.forEach(x=>{if(x.y==='Manga'&&!x.u&&!x.v&&!x.r&&isVolT(x.t)){x.u='pages';ch=1}});if(ch)save()}
@@ -8799,7 +8802,7 @@ if($('gmGo'))$('gmGo').onclick=gmOpen;
 // In place of a splash screen: up to three buttons for what to do next, picked from the student's own state.
 // Order: the next kana step (while learning kana), due cards, the title they're on (or something to read).
 // The first is the one main action; the others are quieter. No pop-up, nothing to dismiss.
-// Log time manually is the card below, so it gets no button up here.
+// Add time is the card below, so it gets no button up here.
 const QS_VERB=y=>y==='Manga'||y==='Novel'||y==='Graded reader'?'Keep reading':y==='Podcast'?'Keep listening':y==='Game'?'Keep playing':'Keep watching';
 const qsTimerOn=()=>!!(st.timer&&(st.timer.start||st.timer.acc));
 // A title read in Tsumiage's reader on another device (its place syncs by file, with the file's name) but with no file here
@@ -8870,7 +8873,7 @@ function ssTrim(d,cat,amt){const a=st.ss||[];for(let i=a.length-1;i>=0&&amt>0;i-
 // Undo right after a reader or player saved: takes m minutes back off that day, its latest sessions of that kind, and the linked title.
 function ssBack(d,cat,m,link){m=Math.round(m);if(!(m>0))return;const r=dayRow(d);r[cat+1]=Math.max(0,(+r[cat+1]||0)-m);
   if(link&&st.bc.some(b=>b.t===link))ssUnlink([0,d,0,cat,m,'','',0,0,link]);ssTrim(d,cat,m);refresh()}
-// The next save of the Log time form came from the Today timer, so its session gets the timer's start time.
+// The next added time came from the Today timer, so its session gets the timer's start time.
 let ssNext=null;
 function ssForm(d,was,now,title){const o=ssNext&&ssNext.d===d?ssNext:null;ssNext=null;
   for(let c=0;c<3;c++){const dl=(now[c]||0)-(was[c]||0);if(dl>0)ssNote(c,dl,{d,t:title||o&&o.n||'',link:title||'',src:o?o.src||'Timer':'By hand',past:!o&&d!==key(today()),start:o&&o.start});else if(dl<0)ssTrim(d,c,-dl)}}
@@ -9146,7 +9149,7 @@ const TOUR=[
   {tab:'today',sel:'.nav [data-tab="today"]',h:'Today 今日',x:'Today shows your study time for today and this week, next to the goals you set. It is also where you add time you studied outside the app.'},
   {tab:'today',sel:['#p-today .ringwrap','#gSub'],h:'Your day',x:'The ring is today\'s study time toward your daily goal. The line that reads like "1:00 to go today" says how much is left.'},
   {tab:'today',sel:['#week','#wkBar','#gEdit','#myBars'],h:'Your week and goals',x:'The squares are this week, Monday to Sunday, and the bar is your weekly goal. Goals is where you set or turn off a daily, weekly, monthly or yearly goal.'},
-  {tab:'today',sel:['#tmFold','#manFold'],h:'Timer and Log time',x:'Most of what you do in Tsumiage is counted for you, like reading, watching and reviewing cards. Timer and Log time are for study you do outside the app, like a show on TV or a paper book.'},
+  {tab:'today',sel:['#tmFold','#manFold'],h:'Timer and Add time',x:'Most of what you do in Tsumiage is counted for you, like reading, watching and reviewing cards. Timer and Add time are for study you do outside the app, like a show on TV or a paper book.'},
   {tab:'study',sel:'.nav [data-tab="study"]',h:'Study 勉強',x:()=>'Study holds your practice: '+(tKana()?'kana, ':'')+'flashcards, grammar, shadowing and JLPT practice tests. Each one has its own tab inside.'},
   {tab:'study',sel:'#subnav',h:'Study sections',x:()=>(tKana()?'Kana teaches hiragana and katakana, and it stays here until you can read both. ':'')+'SRS is your flashcards for words and kanji. Grammar has conjugation practice and drills that follow Genki. Shadowing plays a line of audio for you to repeat out loud. JLPT has a timed practice test each month and keeps your scores.'},
   {tab:'words',sel:'#p-words .stack>section:first-child',h:'SRS 復習',x:'Your cards come from words you look up while you read or watch in Tsumiage, and each card keeps the sentence it came from. Ready to mine, below, lists words you have seen 3 times in immersion, which are the ones worth a card. A Jiten deck can come in from Settings.'},
@@ -9556,8 +9559,8 @@ const JAL={'Your year':'1年のまとめ','Google Drive':'Googleドライブ','T
  'Daily goal':'1日の目標','This week':'今週','Daily goal met':'今日の目標達成','No daily goal':'1日の目標なし','Nothing logged yet today':'今日はまだ記録なし','Clear':'クリア','min':'分','Weekly goal':'週の目標','hours':'時間',
  'Timer':'タイマー','Listening':'リスニング','Reading':'リーディング','SRS & Grammar':'SRS・文法','SRS and Grammar':'SRS・文法',
  'Start it when your episode, chapter or reviews begin.':'エピソードや章、復習を始めたらスタート。','Start':'スタート','Pause':'一時停止','Resume':'再開','Stop and save':'止めて保存','Paused.':'一時停止中。','Running. It keeps counting if your screen locks.':'計測中。画面がロックされても止まりません。',
- 'Log time manually':'手入力','Log time':'手入力','today':'今日','Daily goal, in minutes':'1日の目標（分）','Anime, dramas, movies, podcasts, YouTube':'アニメ、ドラマ、映画、ポッドキャスト、YouTube','Graded readers, manga, novels, games':'多読本、漫画、小説、ゲーム','Jiten reviews, Genki or Quartet study':'Jitenの復習、げんきやQuartetの勉強',
- "Which title was this time for?":'この時間はどの作品？','Optional. Only new minutes count. Change 1:00 to 1:30 and the title gets 30 minutes.':'任意。増えた分だけが入ります。1:00を1:30にすると、作品には30分。','No specific title':'特になし','Type minutes or hours: 45, 1:30 or 1.5h.':'分か時間で入力：45、1:30、1.5h','Now at':'今','Save day':'保存','Type 45, 1:30 or 1.5h':'45、1:30、1.5h のように入力',
+ 'Add time':'時間を追加','Edit totals':'合計を編集','Time to add':'追加する時間','Minutes or hours: 45, 1:30 or 1.5h':'分か時間：45、1:30、1.5h','Optional':'任意','Save totals':'合計を保存','What you type here replaces the totals saved for this day.':'入力した時間がこの日の合計になります。','today':'今日','Daily goal, in minutes':'1日の目標（分）','Anime, dramas, movies, podcasts, YouTube':'アニメ、ドラマ、映画、ポッドキャスト、YouTube','Graded readers, manga, novels, games':'多読本、漫画、小説、ゲーム','Jiten reviews, Genki or Quartet study':'Jitenの復習、げんきやQuartetの勉強',
+ "Which title was this time for?":'この時間はどの作品？','No specific title':'特になし','Now at':'今','Type 45, 1:30 or 1.5h':'45、1:30、1.5h のように入力',
  'Share your week':'今週を共有','Copies a short summary you can paste in Discord.':'Discordに貼れる短いまとめをコピーします。','Copy my week':'今週をコピー','Preview':'プレビュー',
  'Averages':'平均','7-day average':'7日間の平均','30-day average':'30日間の平均','Past year average':'過去1年の平均','All-time hours':'累計時間','Personal records':'自己ベスト',
  'Stage':'段階','Learning stage':'学習段階','Focus at this stage':'この段階でやること','Known words':'知っている単語','Known kanji':'知っている漢字','I can read hiragana and katakana':'ひらがなとカタカナが読める','Show my pace to the next stage':'次の段階までのペースを表示',
@@ -10222,18 +10225,38 @@ function setDate(d){const t=today();if(d>t)d=t;$('date').value=key(d);fill()}
 $('prev').onclick=()=>{const d=parse($('date').value);d.setDate(d.getDate()-1);setDate(d)};
 $('next').onclick=()=>{const d=parse($('date').value);d.setDate(d.getDate()+1);setDate(d)};
 $('date').onchange=()=>{if($('date').value)setDate(parse($('date').value))};
-document.querySelectorAll('.chips').forEach(c=>{const inp=$(c.dataset.for);
-  [15,30,60].forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent='+'+(n<60?n+'m':'1h');b.onclick=()=>{const v=toMin(inp.value);inp.value=hm((isNaN(v)?0:v)+n)};c.append(b)});
-  const x=document.createElement('button');x.type='button';x.textContent='Clear';x.onclick=()=>{inp.value=''};c.append(x)});
-$('form').onsubmit=e=>{e.preventDefault();const s=$('status'),v=[];s.classList.remove('err');['f0','f1','f2'].forEach(i=>$(i).classList.remove('bad'));
-  for(const id of ['f0','f1','f2']){const m=toMin($(id).value);if(isNaN(m)){s.textContent='Could not read "'+$(id).value+'". Try 45, 1:30 or 1.5h.';s.classList.add('err');$(id).classList.add('bad');$(id).focus();return}v.push(m)}
-  v.push(0,0);
-  const d=$('date').value,r=st.days.find(x=>x[0]===d),sum=a=>a?a[1]+a[2]+a[3]:0,was=sum(r),g=dGoal(),was3=r?[+r[1]||0,+r[2]||0,+r[3]||0]:[0,0,0],tsel=$('fT')&&$('fT').value?(st.bc[+$('fT').value]||{}).t:'';if(r)r.splice(1,5,...v);else st.days.push([d,...v]);const now=v[0]+v[1]+v[2];
-  ssForm(d,was3,v,tsel);const tx=ttlApply(now-was),back=now<was?tlBack(d,was-now):[];
+// Add time: pick a kind, and the time in the box is added to that day's total. Edit totals sets the day's totals themselves.
+const AEX=['Jiten reviews, Genki or Quartet study','Anime, dramas, movies, podcasts, YouTube','Graded readers, manga, novels, games'];
+function setAcat(c){acat=c;document.querySelectorAll('#aSeg [data-ac]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.ac===c));$('aEx').textContent=AEX[c];aSum()}
+$('aSeg').onclick=e=>{const b=e.target.closest('[data-ac]');if(b)setAcat(+b.dataset.ac)};setAcat(1);
+[1,5,10,30].forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent='+'+n+'m';b.onclick=()=>{const v=toMin($('fA').value);$('fA').value=hm((isNaN(v)?0:v)+n);aSay('')};$('aChips').append(b)});
+{const x=document.createElement('button');x.type='button';x.id='aClr';x.className='off';x.textContent='Clear';x.onclick=()=>{$('fA').value='';aSay('');$('aChips').firstChild.focus()};$('aChips').append(x)}
+function aSay(t,bad){const s=$('status');s.textContent=t;s.classList.toggle('err',!!bad);$('fA').classList.toggle('bad',!!bad);aSum()}
+$('form').onsubmit=e=>{e.preventDefault();const raw=$('fA').value,m=toMin(raw);
+  if(isNaN(m)||!(m>0)){aSay(raw.trim()&&isNaN(m)?'Could not read "'+raw+'". Try 45, 1:30 or 1.5h.':'Type how long first, like 20.',true);$('fA').focus();return}
+  $('fA').value='';addTime(acat,m)};
+$('fA').addEventListener('input',()=>aSay(''));
+const dayV=d=>{const r=st.days.find(x=>x[0]===d);return r?[+r[1]||0,+r[2]||0,+r[3]||0]:[0,0,0]};
+function addTime(cat,mins){const d=$('date').value,v=dayV(d);v[cat]+=mins;const tsel=$('fT').value?(st.bc[+$('fT').value]||{}).t:'';
+  dayPut(d,v,tsel,()=>{const tx=ttlApply(mins);return ()=>{if(tx&&tx.v&&tx.r>=tx.v)banner(`That's the end of ${tx.t}. Mark it finished with the Finished button in Library.`);
+    aSay(`Added ${hm(mins)} to ${ANM[cat]}, now ${hm(v[cat])} ${d===key(today())?'today':'on '+parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})}.`)}})}
+// Sets a day's three totals, keeps its sessions in step and celebrates a goal.
+function dayPut(d,v,tsel,mid){const r=st.days.find(x=>x[0]===d),was3=dayV(d),was=was3[0]+was3[1]+was3[2],now=v[0]+v[1]+v[2],g=dGoal();if(r)r.splice(1,5,...v,0,0);else st.days.push([d,...v,0,0]);
+  ssForm(d,was3,v,tsel);const say=mid&&mid();
   // Written to this device's storage before anything redraws, so the time is kept even if a redraw fails or the page reloads.
-  save();refresh();if(tx&&tx.v&&tx.r>=tx.v)banner(`That's the end of ${tx.t}. Mark it finished with the Finished button in Library.`);s.textContent='Saved '+parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})+' ✓';if(back.length)banner('Took '+back.map(([t,mm])=>hm(mm)+' back off '+t).join(' and ')+'.');
-  const gb=$('go');pop(gb,'flash');if(now>was)floatAt(gb.getBoundingClientRect(),'+'+hm(now-was));
-  if(d===key(today())){pop($('ring').closest('.ringwrap'));if(g&&was<g&&now>=g){const rr=$('ring').getBoundingClientRect();setTimeout(()=>confetti(rr,90,1.4),150);banner('Daily goal met. 🎉')}else if(now>was)confetti(gb.getBoundingClientRect(),18,.7)}};
+  // The redraw and the effects can't stop what called this, like the timer's question closing.
+  save();try{refresh();if(say)say();
+  const gb=$('go');if(now>was){pop(gb,'flash');floatAt(gb.getBoundingClientRect(),'+'+hm(now-was))}
+  if(d===key(today())){pop($('ring').closest('.ringwrap'));if(g&&was<g&&now>=g){const rr=$('ring').getBoundingClientRect();setTimeout(()=>confetti(rr,90,1.4),150);banner('Daily goal met. 🎉')}else if(now>was)confetti(gb.getBoundingClientRect(),18,.7)}}catch(e){setTimeout(()=>{throw e})}}
+$('aFix').onclick=()=>{const d=$('date').value,was=dayV(d),sm=a=>a[0]+a[1]+a[2],dn=d===key(today())?'today':parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const sh=lsheet(`<h3>Edit totals for ${dn}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 6px">What you type here replaces the totals saved for this day.</p>
+    ${[1,2,0].map(c=>`<div class="field"><label for="cx${c}">${esc(ANM[c])}</label><input id="cx${c}" value="${was[c]?hm(was[c]):''}" placeholder="0:00"></div>`).join('')}
+    <p class="small" id="cxP" style="margin:6px 0 0" aria-live="polite"></p><div class="save"><button type="button" class="go" data-cx>Save totals</button></div>`,
+    (e,close)=>{if(!e.target.closest('[data-cx]'))return;const v=rd(),bad=v.findIndex(isNaN);if(bad>=0){$('cxP').textContent='Could not read "'+$('cx'+bad).value+'". Try 45, 1:30 or 1.5h.';$('cx'+bad).focus();return}
+      close();let back=[];dayPut(d,v,'',()=>{const n=sm(was)-sm(v);back=n>0?tlBack(d,n):[]});aSay(`Totals saved for ${dn}.`);if(back.length)banner('Took '+back.map(([t,mm])=>hm(mm)+' back off '+t).join(' and ')+'.')},()=>$('aFix').focus());
+  sh.el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();sh.el.querySelector('[data-cx]').click()}});
+  const rd=()=>[0,1,2].map(c=>toMin($('cx'+c).value));
+  [0,1,2].forEach(c=>$('cx'+c).addEventListener('input',()=>{const v=rd(),n=v.some(isNaN)?0:sm(was)-sm(v),b=n>0?tlBack(d,n,true):[];$('cxP').textContent=b.length?'Saving takes '+b.map(([t,m])=>hm(m)+' back off '+t).join(' and ')+'.':''}))};
 $('chSel').onchange=()=>{chart=$('chSel').value;$('yr').hidden=chart!=='year';$('rsSel').hidden=chart!=='speed'&&chart!=='chars';draw()};
 $('yr').onchange=()=>draw();
 const tabs=[...document.querySelectorAll('.nav button')];

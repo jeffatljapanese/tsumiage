@@ -2,7 +2,7 @@
 // In place of a splash screen: up to three buttons for what to do next, picked from the student's own state.
 // Order: the next kana step (while learning kana), due cards, the title they're on (or something to read).
 // The first is the one main action; the others are quieter. No pop-up, nothing to dismiss.
-// Log time manually is the card below, so it gets no button up here.
+// Add time is the card below, so it gets no button up here.
 const QS_VERB=y=>y==='Manga'||y==='Novel'||y==='Graded reader'?'Keep reading':y==='Podcast'?'Keep listening':y==='Game'?'Keep playing':'Keep watching';
 const qsTimerOn=()=>!!(st.timer&&(st.timer.start||st.timer.acc));
 // A title read in Tsumiage's reader on another device (its place syncs by file, with the file's name) but with no file here

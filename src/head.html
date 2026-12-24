@@ -117,6 +117,7 @@ input:focus{border-color:var(--pur)}
 .field small{display:block;color:var(--mute);font-size:13px;font-weight:400}.field input{text-align:right;font-weight:700}
 .chips{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
 .chips button{min-height:40px;padding:0 14px;font-size:14px;border-radius:999px;border-color:#2e3a75;color:#dde3ff}
+.aseg button{min-height:52px;line-height:1.25;white-space:normal;padding:4px 6px}.aseg small{display:block;font-size:13px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--mute)}.aex{margin:8px 0 12px}.aseg{margin-top:12px}.a-man .datebar{flex-wrap:wrap}.a-man .datebar input{width:auto;min-width:0;flex:1 1 130px}#aFix{width:auto;padding:0 14px;font-size:14px;flex:0 0 auto}@media(max-width:480px){#aFix{flex:1 1 100%}}#aChips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#aChips button{min-height:44px;padding:0 4px}#aChips .off{visibility:hidden}html:root body .go.quiet{background:transparent!important;border-color:var(--line2)!important;color:var(--ink)!important}.aadd{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.aadd label{font-weight:500}.aadd small{display:block;color:var(--mute);font-size:13px;font-weight:400}.aadd input{text-align:right;font-weight:700}.save #status:empty{display:none}
 .save{display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap}
 .go{background:var(--grn);color:#0c2a17;border-color:var(--grn);font-size:17px;min-height:50px;flex:1 1 200px}#status{font-size:14px}
 .share2{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.share2 button{background:transparent;border-color:var(--pur);color:var(--pur)}
@@ -252,7 +253,7 @@ details.imgrp>summary::after{content:'›';margin-left:auto;color:var(--mute);tr
 details.imlvl>:not(summary),details.imgrp>:not(summary){margin-left:4px;padding-left:12px;border-left:2px solid var(--line)}
 details.imlvl[open]>:last-child{margin-bottom:12px}
 /* Other fold-out menus show their depth the same way: what is inside an open menu sits a step in, with a thin line on its left.
-   Card-wide folds (Timer, Log time, Decks, Your cards, Ready to mine) stay as they are, since the card already frames them.
+   Card-wide folds (Timer, Add time, Decks, Your cards, Ready to mine) stay as they are, since the card already frames them.
    ::details-content is the box around a fold's contents; a browser without it shows these menus as before. */
 :is(details.fold.sub,details.wlcols,details.setfold,details.shpv,details.srsmore,details.knset,details.kdhelp,details.pshwhat,details.how,details#csvMap,details.lpaused,details.scsync)[open]::details-content{margin:2px 0 4px 4px;padding-left:12px;border-left:2px solid var(--line)}
 details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{min-height:40px;font-size:15px}details.imgrp>p{margin:0 0 6px}
@@ -900,7 +901,7 @@ details.how{margin:4px 0 0}details.how>summary{display:inline;margin:0;color:var
 body:not(.ja) .card h2 .jp,body:not(.ja) .lyrwrap h2 .jp,body:not(.ja) .pfold h2 .jp,body:not(.ja) .lstwrap>h2 .jp,body:not(.ja) .imwp b .jp{display:none}
 .a-man{scroll-margin-top:150px}
 @media(min-width:900px){.todayg{grid-template-rows:auto auto auto min-content 1fr}}
-/* Phone: Timer and Log time share one row while both are closed; opening either gives both the full width. */
+/* Phone: Timer and Add time share one row while both are closed; opening either gives both the full width. */
 @media(max-width:899px){.todayg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.todayg>*{grid-column:1/-1}.todayg>.a-timer,.todayg>.a-man{grid-column:auto}
 .todayg:has(#tmFold[open],#manFold[open])>.a-timer,.todayg:has(#tmFold[open],#manFold[open])>.a-man{grid-column:1/-1}}
 
