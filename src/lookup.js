@@ -8,7 +8,7 @@ const dHira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x6
 const dKey=s=>{s=dHira(s);return s.length>=2?s.slice(0,2):s};
 // FNV-1a over UTF-16 code units, the same rule as bucket() in tools/jmdict.py.
 function dBucket(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h%DN}
-let dDbP=null;const dMem=new Map(),dWait=new Map();
+let dDbP=null;const dMem=new Map(),dWait=new Map();let dMiss=0; // dMiss counts dictionary pieces that couldn't be fetched (offline).
 function dDb(){return dDbP||(dDbP=new Promise((ok,no)=>{const r=indexedDB.open(DDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('b');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function dIdb(mode,fn){const db=await dDb();return new Promise((ok,no)=>{const t=db.transaction('b',mode),q=fn(t.objectStore('b'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
 function dIndex(list){const m=new Map();for(const e of list){const fs=new Set([...e[1].map(k=>k[0]),...e[2].map(r=>r[0])]);for(const f of fs){const k=dHira(f);let a=m.get(k);if(!a)m.set(k,a=[]);if(!a.includes(e))a.push(e)}}return m}
@@ -17,7 +17,7 @@ function dShard(i){if(dMem.has(i))return Promise.resolve(dMem.get(i));if(dWait.h
   const p=(async()=>{let list=null;try{const v=await dIdb('readonly',o=>o.get(i));if(v&&v.v===DVER)list=v.d}catch(e){}
     if(!list){const r=await fetch('dict/b/'+String(i).padStart(3,'0')+'.json');if(!r.ok)throw new Error('dict '+r.status);list=await r.json();dIdb('readwrite',o=>o.put({v:DVER,d:list},i)).catch(()=>{})}
     const m=dIndex(list);dMem.set(i,m);if(dMem.size>160)dMem.delete(dMem.keys().next().value);dWait.delete(i);return m})();
-  p.catch(()=>dWait.delete(i));dWait.set(i,p);return p}
+  p.catch(()=>{dMiss++;dWait.delete(i)});dWait.set(i,p);return p}
 async function dGet(form){const m=await dShard(dBucket(dKey(form)));return m.get(dHira(form))||[]}
 // Entries by JMdict id (a Jiten backup names its words this way): dict/seq.txt says which shard holds each id.
 let dSeqP=null;

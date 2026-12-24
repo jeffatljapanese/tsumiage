@@ -1327,11 +1327,12 @@ body.ycbulking #p-words{padding-bottom:140px}
     <section class="card" id="mnCard">
       <details class="fold" id="mnFold"><summary><span>Ready to mine <span class="jp">採掘</span><small id="mnSum">Words you've seen 3 times in immersion</small></span></summary>
       <details class="srsmore mntop"><summary>Mining rules</summary>
-        <p class="mute small">As you read books, manga and subtitles here, Tsumiage counts each word you see that's written with kanji. Kana words aren't counted, since names and slang often split in the wrong place, but you can still tap and add them. A word shows up in this list, and gets a dotted underline in the reader, once you have seen it 3 times and it's inside your frequency cutoff. Grammar, old or rare words and words past your cutoff are left out. Easy loanwords, prefixes and suffixes, set phrases and compound verbs get an Acquire button in the word popup instead, since you can usually understand them without a card.</p>
+        <p class="mute small">As you read books, manga and subtitles here, Tsumiage counts each word you see that's written with kanji. Kana words aren't counted, since names and slang often split in the wrong place, but you can still tap and add them. A word shows up in this list, and gets a dotted underline in the reader, once you have seen it 3 times and it's inside your frequency cutoff. Grammar, old or rare words and words past your cutoff are left out. So is a kanji that's only part of a longer name or word, like 浦 in 三浦. Easy loanwords, prefixes and suffixes, set phrases and compound verbs get an Acquire button in the word popup instead, since you can usually understand them without a card.</p>
         <label class="chkrow"><input type="checkbox" id="mnOn"><span>Count words as I read and underline the ones ready to add</span></label>
         <label class="srsl">Frequency cutoff<select id="mnCut"><option value="auto">Auto, from your known words</option><option value="1000">Top 1,000 words</option><option value="3000">Top 3,000 words</option><option value="6000">Top 6,000 words</option><option value="10000">Top 10,000 words</option><option value="15000">Top 15,000 words</option><option value="20000">Top 20,000 words</option><option value="25000">Top 25,000 words</option><option value="30000">Top 30,000 words</option><option value="none">No limit</option></select></label>
         <p class="mute small" id="mnCutNow"></p>
-        <p class="mute small">Counts stay in this browser. The first time you read here, the reader downloads the parts of the dictionary it needs, a little at a time. Word ranks: <a href="https://github.com/rspeer/wordfreq" target="_blank" rel="noopener">wordfreq</a> (CC BY-SA 4.0).</p>
+        <p class="mute small">The # on each word is its rank on Jiten, and a lower number means a more common word. Cutoffs up to 30,000 use the wordfreq list instead, so the two can differ. "New kanji" means the word has a kanji that isn't in your cards.</p>
+        <p class="mute small">Counts stay in this browser. The first time you read here, the reader downloads the parts of the dictionary it needs, a little at a time. Word ranks: <a href="https://github.com/rspeer/wordfreq" target="_blank" rel="noopener">wordfreq</a> and <a href="https://jiten.moe" target="_blank" rel="noopener">Jiten</a> (both CC BY-SA 4.0).</p>
         <div class="srsrow"><button type="button" id="mnReset">Bring back skipped words</button></div>
       </details>
       <p class="small" id="mnHead"></p>
@@ -1666,7 +1667,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 425</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 426</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4497,7 +4498,7 @@ const dHira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x6
 const dKey=s=>{s=dHira(s);return s.length>=2?s.slice(0,2):s};
 // FNV-1a over UTF-16 code units, the same rule as bucket() in tools/jmdict.py.
 function dBucket(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h%DN}
-let dDbP=null;const dMem=new Map(),dWait=new Map();
+let dDbP=null;const dMem=new Map(),dWait=new Map();let dMiss=0; // dMiss counts dictionary pieces that couldn't be fetched (offline).
 function dDb(){return dDbP||(dDbP=new Promise((ok,no)=>{const r=indexedDB.open(DDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('b');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function dIdb(mode,fn){const db=await dDb();return new Promise((ok,no)=>{const t=db.transaction('b',mode),q=fn(t.objectStore('b'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
 function dIndex(list){const m=new Map();for(const e of list){const fs=new Set([...e[1].map(k=>k[0]),...e[2].map(r=>r[0])]);for(const f of fs){const k=dHira(f);let a=m.get(k);if(!a)m.set(k,a=[]);if(!a.includes(e))a.push(e)}}return m}
@@ -4506,7 +4507,7 @@ function dShard(i){if(dMem.has(i))return Promise.resolve(dMem.get(i));if(dWait.h
   const p=(async()=>{let list=null;try{const v=await dIdb('readonly',o=>o.get(i));if(v&&v.v===DVER)list=v.d}catch(e){}
     if(!list){const r=await fetch('dict/b/'+String(i).padStart(3,'0')+'.json');if(!r.ok)throw new Error('dict '+r.status);list=await r.json();dIdb('readwrite',o=>o.put({v:DVER,d:list},i)).catch(()=>{})}
     const m=dIndex(list);dMem.set(i,m);if(dMem.size>160)dMem.delete(dMem.keys().next().value);dWait.delete(i);return m})();
-  p.catch(()=>dWait.delete(i));dWait.set(i,p);return p}
+  p.catch(()=>{dMiss++;dWait.delete(i)});dWait.set(i,p);return p}
 async function dGet(form){const m=await dShard(dBucket(dKey(form)));return m.get(dHira(form))||[]}
 // Entries by JMdict id (a Jiten backup names its words this way): dict/seq.txt says which shard holds each id.
 let dSeqP=null;
@@ -6374,26 +6375,26 @@ if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoi
 
 // ---------- Mining rules ----------
 // From the ATLJapanese mining guide: add a word once you've met it 3 times, and only inside your frequency cutoff
-// (top 1k, 3k, 6k, 10k, then on up to 30k words, rolling up as you learn more). Skip grammar, old or rare words, and words past the cutoff.
+// (top 1k, 3k, 6k, 10k, then on up to 50k words, rolling up as you learn more). Skip grammar, old or rare words, and words past the cutoff.
 // Easy loanwords, prefixes and suffixes, plain set phrases and compound verbs made of verbs you know get one tap: Master.
 // The readers count each word as its sentence comes on screen (a sentence counts once, even if you read it again), and
-// underline the words that are ready to add. Counts live in this browser. Ranks: dict/freq.json, built by tools/freq.py.
-const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000],MNKEEP=35000;
-const MN={fresh:new Set(),els:new Set(),redo:false,w:new Map(),snt:new Set(),ready:null,fq:null,fqP:null,wasei:new Set(),kw:null,hl:null,marks:[],memo:new Map(),q:Promise.resolve()};
+// underline the words that are ready to add. Counts live in this browser. Ranks: dict/freq.json, built by tools/freq.py, for cutoffs up to
+// MNWF, where that list runs out, and Jiten's (dict/jiten.json) for the two steps after it.
+const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNWF=30000,MNKEEP=35000;
+const MN={fresh:new Set(),pc:new Map(),els:new Set(),redo:false,w:new Map(),snt:new Set(),ready:null,fq:null,fqP:null,wasei:new Set(),kw:null,hl:null,marks:[],memo:new Map(),q:Promise.resolve()};
 const mnPref=()=>Object.assign({on:1,cut:'auto'},st.mine||{});
 let mnDbP=null;
 function mnDb(){return mnDbP||(mnDbP=wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(MNDB,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('w',{keyPath:'id'});d.createObjectStore('snt');d.createObjectStore('meta')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})))}
 const mnPut=a=>mnIdb('w','readwrite',o=>{a.forEach(r=>o.put(r))}).then(()=>tabTell('w',a)).catch(()=>{});
 async function mnIdb(s,mode,fn){const db=await mnDb();return new Promise((ok,no)=>{const t=db.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
-function mnLoad(){return MN.ready||(MN.ready=(async()=>{try{(await mnIdb('w','readonly',o=>o.getAll())||[]).forEach(r=>MN.w.set(r.id,r));(await mnIdb('snt','readonly',o=>o.getAllKeys())||[]).forEach(k=>MN.snt.add(k))}catch(e){}
-  try{MN.mgT=(await mMetaAll()).map(m=>String(m.title||m.name||'').slice(0,60)).filter(Boolean)}catch(e){}})())}
+function mnLoad(){return MN.ready||(MN.ready=(async()=>{try{(await mnIdb('w','readonly',o=>o.getAll())||[]).forEach(r=>MN.w.set(r.id,r));(await mnIdb('snt','readonly',o=>o.getAllKeys())||[]).forEach(k=>MN.snt.add(k))}catch(e){}})())}
 // Word ranks: entry id to its place in the frequency list. Saved in this browser after the first download.
 function mnFreq(){return MN.fqP||(MN.fqP=(async()=>{let j=null;try{j=await mnIdb('meta','readonly',o=>o.get('freq'))}catch(e){}
   if(!j||j.v!==5){const r=await fetch('dict/freq.json');if(!r.ok)throw new Error('freq '+r.status);j={v:5,d:await r.json()};mnIdb('meta','readwrite',o=>o.put(j,'freq')).catch(()=>{})}
   const m=new Map();j.d.r.forEach((s,i)=>m.set(s,i+1));MN.fq=m;MN.wasei=new Set(j.d.w||[]);return m})().catch(e=>{MN.fqP=null;throw e}))}
 const mnRank=seq=>MN.fq?MN.fq.get(seq)||0:0;
 // The number on the dictionary card is Jiten's rank (dict/jiten.json, tools/jiten_freq.py), so it matches jiten.moe.
-// Mining doesn't use it. Saved in this browser after the first download, like freq.json.
+// Ready to mine shows it on each word, and the cutoffs past MNWF go by it. Saved in this browser after the first download, like freq.json.
 // It also holds how often each spelling is used (s, see jtShare) and the ranks of kana spellings (kr, see jtNum). A copy saved before it did is
 // swapped for the new one, and stays in use while that can't be fetched.
 function jtFreq(){return MN.jtP||(MN.jtP=(async()=>{let j=null;try{j=await mnIdb('meta','readonly',o=>o.get('jiten'))}catch(e){}
@@ -6401,13 +6402,22 @@ function jtFreq(){return MN.jtP||(MN.jtP=(async()=>{let j=null;try{j=await mnIdb
   const m=new Map(),sh=new Map(),S=j.d.s?j.d.s.split(','):[];let n=0;j.d.r.forEach((s,i)=>{n+=j.d.d[i];m.set(s,n);if(S[i])sh.set(s,S[i])});MN.js=sh;
   const K=j.d.kr?new Map():null;n=0;if(K)j.d.kr.forEach((s,i)=>{n+=j.d.kd[i];let a=K.get(s);if(!a)K.set(s,a=[]);a.push([parseInt(j.d.ki[i],36),n])});MN.jk=K;MN.jt=m;return m})().catch(e=>{MN.jtP=null;throw e}))}
 const jtRank=seq=>MN.jt?MN.jt.get(seq)||0:0;
+// A word's best rank over all its spellings, for the cutoffs: この is as common as #27, whatever 此の is.
+const jtBest=seq=>Math.min(...[jtRank(seq),...((MN.jk&&MN.jk.get(seq))||[]).map(x=>x[1])].filter(Boolean),1e9)%1e9;
+// The ranks a cutoff needs. A slow or missing connection doesn't hold the reader or the list up.
+async function mnRanks(cut){try{await mnFreq()}catch(e){}if(cut!==Infinity&&cut>MNWF)await jtSoon()}
+// Waits up to 2.5 seconds, once, then not again for half a minute.
+const jtSoon=()=>MN.jt?0:MN.jtW||(MN.jtW=Promise.race([jtFreq().catch(()=>{}),new Promise(r=>setTimeout(r,2500))]).then(()=>{setTimeout(()=>{MN.jtW=null},3e4)}));
 // Known words: everything in your cards, mastered and Jiten words included.
 function mnKw(){if(MN.kw)return MN.kw;const s=new Set();for(const c of SR.cards.values())if(!c.x&&c.t!=='k')s.add(c.w);return MN.kw=s}
 function mnKnownN(){return Math.max(st.words||0,mnKw().size)}
-function mnCut(){const p=mnPref().cut;if(p==='none')return Infinity;if(p&&p!=='auto')return +p;const k=mnKnownN();return k>=MNCUT[MNCUT.length-1]?Infinity:MNCUT.find(c=>c>k)}
+function mnCut(){const p=mnPref().cut;if(p==='none')return Infinity;if(p&&p!=='auto')return +p;const k=mnKnownN();return MNCUT.find(c=>c>k)||MNCUT[MNCUT.length-1]}
+// Inside the cutoff? Until Jiten's numbers are here, a cutoff that needs them takes any word on the wordfreq list.
+function mnIn(id,cut){if(cut===Infinity)return true;if(cut>MNWF&&MN.jt){const j=jtBest(id);return !!j&&j<=cut}const r=mnRank(id);return !!r&&(cut>MNWF||r<=cut)}
 const mnK=n=>n===Infinity?'no limit':n>=1000?n/1000+'k':String(n);
-const mnBand=r=>!r?0:MNCUT.find(c=>r<=c)||MNKEEP;
-const mnTop=r=>{const b=mnBand(r);return !b?'rare':b>MNCUT[MNCUT.length-1]?'past the top '+mnK(MNCUT[MNCUT.length-1]):'top '+mnK(b)};
+const mnBand=r=>!r?0:MNCUT.find(c=>c<=MNWF&&r<=c)||MNKEEP;
+const mnTop=(id,cut)=>{if(cut!==Infinity&&cut>MNWF&&MN.jt){const j=jtBest(id),c=MNCUT.find(c=>j<=c);return !j?'rare':c?'top '+mnK(c):'past the top '+mnK(MNCUT[MNCUT.length-1])}
+  const b=mnBand(mnRank(id));return !b?'rare':b>MNWF?'past the top '+mnK(MNWF):'top '+mnK(b)};
 // What kind of word an entry is, for the guide's skip and Master rules.
 const MNG=new Set(['prt','aux','aux-v','aux-adj','cop','conj']),MNAF=new Set(['pref','suf','n-suf','n-pref']),MNOLD=['arch','obs','obsc','rare','dated'];
 function mnClass(e,w){const ss=e[3]||[],pos=s=>s[0].split(','),misc=s=>s[1].split(',');if(!ss.length)return 'n';
@@ -6420,18 +6430,36 @@ function mnClass(e,w){const ss=e[3]||[],pos=s=>s[0].split(','),misc=s=>s[1].spli
   if(/^[\p{Script=Han}々]+[ぁ-ゖ][\p{Script=Han}々]+[ぁ-ゖ]+$/u.test(w)&&[...all].some(p=>/^v5|^v1$/.test(p)))return 'c';
   return 'n'}
 // In books, manga and subtitles only words with kanji count toward mining and get the yellow mark: kana is full of names, slang and drawn-out
-// sounds, which are easy to split in the wrong place. Counts made before this stay saved, and a kana word that was ready from a book or a
-// video stays in Ready to mine, but one last met in manga isn't offered. Any kana word can still be looked up and added by hand.
+// sounds, which are easy to split in the wrong place. Counts made before this stay saved, but a word last met in kana isn't offered (ように
+// was once counted as 陽に). It comes back the next time it's met in kanji. Any kana word can still be looked up and added by hand.
 const mnKj=x=>/[\u3400-\u4dbf\u4e00-\u9fff々]/.test(x||'');
-function mnMgT(){const s=new Set(MN.mgT||[]);for(const p of Object.values(st.pos||{}))if(p&&p.k==='m'&&p.n)s.add(p.n);return s}
-const mnMgKana=rec=>!!rec.f&&!mnKj(rec.f)&&!!rec.src&&mnMgT().has(rec.src.slice(0,60));
+// A kanji cut out of a longer name or word (菅 in 菅原, 浦 in 三浦, 秀 in 秀一) isn't counted, marked or offered. The dictionary has few names,
+// so a name falls apart into single kanji. The sign of that is a one-kanji word touching another one-kanji piece, or a kanji that's in no
+// word at all. After a longer word it's a word of its own (東京駅, 映画館), and so is a counter after a number (3年, 二冊). Right before a longer
+// word with nothing in front it's nearly always a piece (慎 in 慎太郎), unless it's a prefix (新製品). 下さん cut out of 木下さん counts as a piece too.
+const mnJoin=c=>!!c&&(mnKj(c)||/[ヶヵ]/.test(c)),MNNUM=/^[一二三四五六七八九十百千万億兆〇数何幾]+$/;
+function mnPiece(s,toks,i){const [p,l,it]=toks[i],a=s[p-1],b=s[p+l],ka=mnJoin(a);if(!mnKj(s[p]))return false;if(l>1)return ka&&/^.さん?$/.test(s.substr(p,l));
+  const L=toks[i-1],R=toks[i+1],pv=L&&L[0]+L[1]===p?L:null,nx=R&&R[0]===p+1?R:null,ps=dPos(it.e),ctr=ps.has('ctr')||ps.has('num'),num=!!(ka&&pv&&MNNUM.test(s.substr(pv[0],pv[1])));
+  if(ka&&(num?!ctr:!pv||pv[1]===1))return true;if(!mnJoin(b)||num||/[0-9０-９]/.test(a||''))return false;
+  return !nx||nx[1]===1||!ka&&!ps.has('pref')}
+// The same question about a word f in a saved or tapped sentence: is every place it stands there a piece? Null when the dictionary can't be reached.
+async function mnPieceIn(s,f){if(!s||!f||!mnKj(f[0])||f.length>1&&!/^.さん?$/.test(f))return false;const at=[];for(let p=s.indexOf(f);p>=0;p=s.indexOf(f,p+1))at.push(p);
+  if(!at.length||!at.every(p=>mnJoin(s[p-1])||f.length===1&&mnJoin(s[p+1])))return false;const m=dMiss,toks=await mnTok(s);if(dMiss!==m)return null;
+  const own=toks.map((t,i)=>i).filter(i=>s.substr(toks[i][0],toks[i][1])===f);return own.every(i=>mnPiece(s,toks,i))}
+// Counts from before this include such pieces, so each word's saved sentence is checked, once a visit. A word whose sentence shows a piece of a name
+// comes back the next time it's met as a word, since that meeting's sentence takes the old one's place.
+const mnPk=rec=>rec.f+'\n'+rec.s;
+async function mnCheck(recs){for(const r of recs){const k=mnPk(r),o=MN.pc.get(r.id);if(o&&o[0]===k)continue;const x=await mnPieceIn(r.s,r.f);if(x!==null)MN.pc.set(r.id,[k,x])}}
+const mnWrong=rec=>{if(!rec.f)return false;if(!mnKj(rec.f))return true;const o=MN.pc.get(rec.id);return !!o&&o[1]&&o[0]===mnPk(rec)};
 const mnForms=e=>[...new Set([...e[1].map(k=>k[0]),...e[2].map(r=>r[0])])].slice(0,8);
 // When you have far fewer cards here than known words (your SRS lives in Jiten, say), the most common half of your known-word
 // count is taken as known, so the list doesn't fill up with words like その and 使う.
 function mnFloor(){const K=st.words||0,n=mnKw().size;return n<K*.5?Math.round(K*.5):0}
 const mnIsKnown=rec=>{const kw=mnKw();if(rec.fs.some(f=>kw.has(f)))return true;const r=mnRank(rec.id),fl=mnFloor();return !!(fl&&r&&r<=fl)};
-// The rule itself: met 3 or more times, inside the cutoff, a word worth a card, not known and not skipped.
-function mnGood(rec,cut=mnCut()){if(!rec||rec.sk||rec.n<3||!(rec.cl==='n'||rec.cl==='w'))return false;const r=mnRank(rec.id);if(cut!==Infinity&&(!r||r>cut)||mnIsKnown(rec))return false;return !mnMgKana(rec)}
+// The rule itself: met 3 or more times, inside the cutoff, a word worth a card, not known, not skipped, and not a piece of a name or a kana match.
+// Those last two come from the saved sentence, so run mnCheck on the words first.
+const mnMaybe=(rec,cut)=>!!rec&&!rec.sk&&rec.n>=3&&(rec.cl==='n'||rec.cl==='w')&&mnIn(rec.id,cut)&&!mnIsKnown(rec);
+const mnGood=(rec,cut=mnCut())=>mnMaybe(rec,cut)&&!mnWrong(rec);
 
 // Words in a piece of text, as [start, length, lookup item]. Every place a dictionary word can start is looked up, and the
 // split that reads best wins: fewer, more common words, with a cost for hiragana that only spells a word normally written in
@@ -6467,7 +6495,7 @@ function mnCost(it,span){let c=1+it.why.length*.05;const r=mnRank(it.e[0]);if(MN
   if(it.len>=3&&[...dPos(it.e)].every(x=>x==='exp'||x==='int')&&!/^(でしょう|でしょ|だろう)$/.test(span)&&!(!it.e[1].length&&it.e[3].every(s=>s[1].split(',').includes('sl'))))c+=1.5;
   // A kanji match that isn't the entry's usual spelling (本 as 元, read もと) costs a little more than the entry spelled that way (本, ほん).
   if(/\p{Script=Han}/u.test(span)&&it.e[1].length&&it.e[1][0][0]!==span&&it.e[1][0][0]!==it.form&&!it.e[1][0][0].startsWith(span))c+=.3;return c}
-async function mnTok(s){if(MN.memo.has(s))return MN.memo.get(s);const n=s.length,ends=new Set([0,n]);try{await mnFreq()}catch(e){}
+async function mnTok(s){if(MN.memo.has(s))return MN.memo.get(s);const miss=dMiss,n=s.length,ends=new Set([0,n]);try{await mnFreq()}catch(e){}
   if(MNSEG)for(const x of MNSEG.segment(s)){ends.add(x.index);ends.add(x.index+x.segment.length)}
   // Choices at each start: the best entry for each length. Longer set phrases cost more, so plain words win unless the phrase saves a lot.
   const at=await Promise.all([...s].map(async(ch,p)=>{if(!dJa.test(s[p]))return [];let res=null;try{res=await dLookup(s.slice(p))}catch(e){return []}if(!res)return [];
@@ -6482,7 +6510,7 @@ async function mnTok(s){if(MN.memo.has(s))return MN.memo.get(s);const n=s.length
   for(let p=0;p<n;p++){if(best[p]===Infinity)continue;const skip=best[p]+(dJa.test(s[p])?2.6:0);if(skip<best[p+1]){best[p+1]=skip;from[p+1]=null}
     for(const [len,it,c] of at[p]){const q=p+len;if(q<=n&&best[p]+c<best[q]){best[q]=best[p]+c;from[q]=[p,len,it]}}}
   const out=[];for(let q=n;q>0;){const f=from[q];if(f){out.push(f);q=f[0]}else q--}out.reverse();
-  MN.memo.set(s,out);if(MN.memo.size>800)MN.memo.delete(MN.memo.keys().next().value);return out}
+  if(dMiss===miss)MN.memo.set(s,out);if(MN.memo.size>800)MN.memo.delete(MN.memo.keys().next().value);return out}
 // Text of an element without furigana, with each character's text node and offset so words can be underlined.
 function mnText(el){const map=[];let t='';const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('rt,rp')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   while(w.nextNode()){const n=w.currentNode;for(let i=0;i<n.nodeValue.length;i++){map.push([n,i]);t+=n.nodeValue[i]}}return{t,map}}
@@ -6490,21 +6518,23 @@ function mnSentences(t){const out=[];const re=/[^。！？!?\n]+[。！？!?」�
 // Read an element: count its sentences (when count is true and the sentence is new) and underline words ready to add.
 // When a word reaches its 3rd meeting, text already on screen is checked again so it gets its underline there too.
 function mnScan(el,count,src,was){if(!el||!(mnPref().on||wcOn()))return;MN.els.add(el);MN.q=MN.q.then(async()=>{await mnScan1(el,count,src,was);if(MN.redo){MN.redo=false;for(const x of [...MN.els]){if(!x.isConnected){MN.els.delete(x);continue}if(x!==el)await mnScan1(x,false,src)}}}).catch(()=>{})}
-async function mnScan1(el,count,src,was){if(!el.isConnected)return;await mnLoad();await SR.ready;try{await mnFreq()}catch(e){}
+async function mnScan1(el,count,src,was){if(!el.isConnected)return;await mnLoad();await SR.ready;const cut=mnCut();await mnRanks(cut);
   if(MN.hl)MN.marks=MN.marks.filter(([r,,sp,mb])=>{const n=r.startContainer;if(!n.isConnected||el.contains(n)){if(mb)mOvPut(mb);else if(sp)sp.classList.remove('mn');else MN.hl.delete(r);return false}return true});wcDrop(el);
   const span=WCSPAN&&!!el.closest('#rdr'),skip=x=>!mnKj(x);if(span)wcUnwrap(el);
-  let {t,map}=mnText(el);const put=[],snt=[],cut=mnCut(),mine=!!mnPref().on,all=[];
+  let {t,map}=mnText(el);const put=[],snt=[],mine=!!mnPref().on,all=[];
   // A corrected manga bubble: words already counted from the misread text aren't counted again, only the ones the correction brought in.
-  const had=new Set();if(was&&mine&&count)for(const [,s] of mnSentences(was))if(MN.snt.has(fpHash(s.replace(/\s+/g,' ').trim())))for(const [,,it] of await mnTok(s))had.add(it.e[0]);
-  for(const [at,s0] of mnSentences(t)){const s=s0.replace(/\s+/g,' ').trim(),toks=await mnTok(s0),h=fpHash(s),fresh=mine&&count&&!MN.snt.has(h);all.push([at,toks]);
+  const had=new Set();if(was&&mine&&count)for(const [,s] of mnSentences(was))if(MN.snt.has(fpHash(s.replace(/\s+/g,' ').trim()))){const w=await mnTok(s);w.forEach(([,,it],i)=>{if(!mnPiece(s,w,i))had.add(it.e[0])})}
+  for(const [at,s0] of mnSentences(t)){const s=s0.replace(/\s+/g,' ').trim(),toks=await mnTok(s0),h=fpHash(s),fresh=mine&&count&&!MN.snt.has(h);all.push([at,toks,s0]);
+    if(mine)await mnCheck(toks.map(([,,it])=>MN.w.get(it.e[0])).filter(Boolean));
     if(fresh){MN.snt.add(h);snt.push(h);mnSntNew().add(h);const once=new Set();
-      for(const [p,len,it] of toks){const e=it.e;if(once.has(e[0])||had.has(e[0])||skip(s0.substr(p,len)))continue;once.add(e[0]);let rec=MN.w.get(e[0]);
+      for(const [i,[p,len,it]] of toks.entries()){const e=it.e;if(once.has(e[0])||had.has(e[0])||skip(s0.substr(p,len))||mnPiece(s0,toks,i))continue;once.add(e[0]);let rec=MN.w.get(e[0]);
         if(!rec){const v=dView(it),cl=mnClass(e,v.w);if(cl==='g')continue;rec={id:e[0],n:0,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),cl,fs:mnForms(e),t0:Date.now()};MN.w.set(e[0],rec)}
-        mnBump(rec,src);rec.t=Date.now();if(rec.n===3){MN.redo=true;if(mnGood(rec,cut))MN.fresh.add(rec.id)}if(s.length<=120||!rec.s){rec.s=s.slice(0,200);rec.f=s0.substr(p,len)}
+        const ok=mnGood(rec,cut);mnBump(rec,src);rec.t=Date.now();if(s.length<=120||!rec.s||mnWrong(rec)){rec.s=s.slice(0,200);rec.f=s0.substr(p,len)}
+        if(!ok&&mnGood(rec,cut)){MN.redo=true;MN.fresh.add(rec.id)}
         rec.src=src||rec.src||'';put.push(rec)}}}
   const gram=(it,rec)=>(rec?rec.cl:mnClass(it.e,dView(it).w))==='g';
   if(span&&el.isConnected){const w=[];for(const [at,toks] of all)for(const [p,len,it] of toks)if(!gram(it,MN.w.get(it.e[0])))w.push([at+p,len]);wcWrap(map,w);map=mnText(el).map}
-  for(const [at,toks] of all)for(const [p,len,it] of toks){const rec=MN.w.get(it.e[0]);if(mine&&rec&&mnGood(rec,cut)&&!skip(t.substr(at+p,len)))mnMark(map,at+p,len,rec.id);
+  for(const [at,toks,s0] of all)for(const [i,[p,len,it]] of toks.entries()){const rec=MN.w.get(it.e[0]);if(mine&&rec&&mnGood(rec,cut)&&!skip(t.substr(at+p,len))&&!mnPiece(s0,toks,i))mnMark(map,at+p,len,rec.id);
       if(!gram(it,rec))wcMark(map,at+p,len,it)}
   if(put.length)mnPut(put);
   if(snt.length){mnIdb('snt','readwrite',o=>{snt.forEach(h=>o.put(1,h))}).catch(()=>{});tabTell('s',snt)}}
@@ -6514,7 +6544,7 @@ function mnMark(map,i,len,id){try{if(!window.CSS||!CSS.highlights||!window.Highl
 function mnUnmark(id){if(!MN.hl)return;MN.marks=MN.marks.filter(([r,x,sp,mb])=>{if(id==null||x===id||!r.startContainer.isConnected){if(mb)mOvPut(mb);else if(sp)sp.classList.remove('mn');else MN.hl.delete(r);return false}return true})}
 const mnClear=()=>{mnUnmark(null);MN.els.clear();wcDrop(null)};
 // After a book, manga or video closes: if words reached their 3rd meeting there, say how many are ready to mine, with a way to the list.
-function mnAfter(){if(!mnPref().on)return;MN.q=MN.q.then(()=>{const n=[...MN.fresh].filter(id=>mnGood(MN.w.get(id))).length;MN.fresh.clear();if(!n)return;
+function mnAfter(){if(!mnPref().on)return;MN.q=MN.q.then(async()=>{await mnCheck([...MN.fresh].map(id=>MN.w.get(id)).filter(Boolean));const n=[...MN.fresh].filter(id=>mnGood(MN.w.get(id))).length;MN.fresh.clear();if(!n)return;
   document.querySelectorAll('.mnnote').forEach(x=>x.remove());const el=document.createElement('div');el.className='svnote mnnote';el.setAttribute('role','status');
   el.innerHTML=`<span>${n} new word${n===1?'':'s'} ready to mine</span><button type="button" class="prim">See them</button><button type="button" class="x" aria-label="Close">×</button>`;
   const go=()=>{clearTimeout(t);el.remove()},t=setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),700)},12000);
@@ -6532,16 +6562,17 @@ function mnSub(){const el=$('ytSub');if(!el||!yt)return;MN.q=MN.q.then(()=>{mnCl
 // The lookup popup: one line on what the guide says about this word. Its Acquire button is in the popup itself (words.js).
 const MNSAY={g:'Grammar word. Learn it with your grammar, not as a card.',o:'Old or rare word. Skip it.',l:'Loanword. Press Acquire if you know the English.',a:'Prefix or suffix. Press Acquire.',
   p:'Set phrase. If its parts already tell you the meaning, press Acquire.',c:'Compound verb. Press Acquire if you know both verbs.'};
-async function mnHint(box,it,v,full,ctx){if(!mnPref().on||!box)return;await mnLoad();await SR.ready;try{await mnFreq()}catch(e){}if(!box.isConnected)return;
+async function mnHint(box,it,v,full,ctx){if(!mnPref().on||!box)return;await mnLoad();await SR.ready;const cut=mnCut();await mnRanks(cut);const piece=!!ctx&&await mnPieceIn(ctx.sentence,ctx.f);if(!box.isConnected)return;
   const e=it.e,cl=mnClass(e,v.w),rec=MN.w.get(e[0])||{id:e[0],n:0,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),cl,fs:mnForms(e)};if(mnIsKnown(rec))return;
-  const r=mnRank(e[0]),cut=mnCut(),inCut=cut===Infinity||r&&r<=cut,seen=`Seen ${rec.n} time${rec.n===1?'':'s'}`,top=mnTop(r),Top=top[0].toUpperCase()+top.slice(1),kana=!!(ctx&&ctx.f&&!mnKj(ctx.f));let txt,good=false;
+  const inCut=mnIn(e[0],cut),seen=`Seen ${rec.n} time${rec.n===1?'':'s'}`,top=mnTop(e[0],cut),Top=top[0].toUpperCase()+top.slice(1),kana=!!(ctx&&ctx.f&&!mnKj(ctx.f));let txt,good=false;
   if(!full&&!'lapc'.includes(cl))return;
   if(MNSAY[cl])txt=MNSAY[cl];
   else if(!ctx)return; // The popup already shows the frequency rank.
+  else if(piece)txt='Looks like part of a longer name or word here, so it isn\'t counted.';
   else if(!inCut)txt=`${kana&&!rec.n?Top:seen+' · '+top}. Outside your top ${mnK(cut)}, so skip it for now.`;
   else if(rec.n<3)txt=kana?`${Top}. Kana words aren't counted, so add it if it's useful to you.`:`${seen} · ${top}. Add it once you've seen it 3 times.`;
   else{good=true;txt=`${seen} · ${top}. Good one to add.`+(mnAddedToday()>=10?' You have added 10 today already.':'')}
-  if(cl==='w'&&inCut)txt='Made-in-Japan English, so it needs a card. '+txt;
+  if(cl==='w'&&inCut&&!piece)txt='Made-in-Japan English, so it needs a card. '+txt;
   box.className='dlmn'+(good?' good':'');box.textContent=txt;
 }
 async function mnMaster(rec,v,ctx){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:v?v.w:rec.w,r:v?v.r:rec.r,m:v?dMeaning(v):rec.m,s:ctx&&ctx.sentence||rec.s||'',f:ctx&&ctx.f||rec.f||'',src:ctx&&ctx.src||rec.src||'',n:'',seq:rec.id||0,a:now,u:now,q:sQ0(),sus:2,x:0};
@@ -6549,20 +6580,26 @@ async function mnMaster(rec,v,ctx){await SR.ready;const now=Date.now(),c={id:sId
 function mnAddedToday(){const t0=sMid(Date.now());let n=0;for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&!c.sus&&c.a>=t0&&c.src!=='Jiten')n++;return n}
 
 // Words page: the words ready to add, most met first; words that use kanji you know come before others met as often.
-let mnMore=false;
-async function mnDraw(){const box=$('mnList');if(!box)return;const pr=mnPref();$('mnOn').checked=!!pr.on;$('mnCut').value=pr.cut||'auto';
+// Each shows its Jiten number, and a tag when it has a kanji that's in none of your cards. No tag while mnFloor stands in for your word list,
+// since then your cards don't show which kanji you know.
+let mnMore=false,mnDrawN=0;
+async function mnDraw(){const turn=++mnDrawN;const box=$('mnList');if(!box)return;const pr=mnPref();$('mnOn').checked=!!pr.on;$('mnCut').value=pr.cut||'auto';
   const cut=mnCut();$('mnCutNow').textContent=pr.cut==='auto'||!pr.cut?`Auto is top ${mnK(cut)} for you now, from ${mnKnownN().toLocaleString()} known words.`:'';
   if(!pr.on){box.innerHTML='<p class="mute small">Word counting is off.</p>';$('mnHead').textContent='';$('mnSum').textContent='Word counting is off';return}
-  await mnLoad();await SR.ready;try{await mnFreq()}catch(e){}
+  await mnLoad();await SR.ready;await mnRanks(cut);
+  const may=[...MN.w.values()].filter(r=>mnMaybe(r,cut));await mnCheck(may);if(may.length)await jtSoon();if(turn!==mnDrawN)return;
+  if(may.length&&!MN.jt)jtFreq().then(()=>{if(turn===mnDrawN)mnDraw()}).catch(()=>{});
   const kk=new Set();for(const w of mnKw())for(const ch of w)if(/\p{Script=Han}/u.test(ch))kk.add(ch);
   const kn=rec=>{const h=[...rec.w].filter(ch=>/\p{Script=Han}/u.test(ch));return h.length&&h.every(ch=>kk.has(ch))?1:0};
-  const list=[...MN.w.values()].filter(r=>mnGood(r,cut)).sort((a,b)=>b.n-a.n||kn(b)-kn(a)||(mnRank(a.id)||1e9)-(mnRank(b.id)||1e9)),today=mnAddedToday();
+  const kc=new Set(kk),fl=mnFloor();for(const c of SR.cards.values())if(!c.x&&c.t==='k')kc.add(c.w);
+  const nk=rec=>!fl&&[...(mnKj(rec.w)?rec.w:rec.f||'')].some(ch=>mnKj(ch)&&ch!=='々'&&!kc.has(ch));
+  const list=may.filter(r=>mnGood(r,cut)).sort((a,b)=>b.n-a.n||kn(b)-kn(a)||(mnRank(a.id)||1e9)-(mnRank(b.id)||1e9)),today=mnAddedToday();
   $('mnHead').textContent=`${list.length} word${list.length===1?'':'s'} ready. Added today: ${today}. The guide says 5 to 10 new words a day.`;
   $('mnSum').textContent=list.length?`${list.length.toLocaleString()} word${list.length===1?'':'s'} ready · ${today} added today`:'No words ready yet';
-  const fl=mnFloor();$('mnFloor').hidden=!fl;if(fl)$('mnFloor').textContent=`You have fewer cards here than known words, so the ${fl.toLocaleString()} most common words count as known. Import your Jiten words in Settings and Tsumiage goes by your own list.`;
+  $('mnFloor').hidden=!fl;if(fl)$('mnFloor').textContent=`You have fewer cards here than known words, so the ${fl.toLocaleString()} most common words count as known. Import your Jiten words in Settings and Tsumiage goes by your own list.`;
   if(!list.length){box.innerHTML=`<p class="mute small">${MN.w.size?'Nothing yet. Words with kanji show up here once you have seen them 3 times in immersion.':'Read a book, manga or subtitles here, and words with kanji you meet 3 times show up in this list.'}</p>`;return}
   const show=mnMore?list.slice(0,200):list.slice(0,12);
-  box.innerHTML=show.map(r=>`<div class="mnr" data-id="${r.id}"><div class="mnw"><b lang="ja">${esc(r.w)}</b>${r.r&&r.r!==r.w?` <span class="mute" lang="ja">${esc(r.r)}</span>`:''} <span class="mnn">${r.n}×</span>${kn(r)?'<span class="mnkk">known kanji</span>':''}</div>
+  box.innerHTML=show.map(r=>`<div class="mnr" data-id="${r.id}"><div class="mnw"><b lang="ja">${esc(r.w)}</b>${r.r&&r.r!==r.w?` <span class="mute" lang="ja">${esc(r.r)}</span>`:''} <span class="mnn">${r.n}×</span>${MN.jt?` <span class="mnn"${jtRank(r.id)?` title="Jiten frequency rank">#${jtRank(r.id).toLocaleString()}`:'>not ranked'}</span>`:''}${nk(r)?'<span class="mnkk">new kanji</span>':''}</div>
     <div class="mnm small">${esc(r.m)}</div>${r.s?`<div class="mns small mute" lang="ja">${sHl(r.s,r.f||'',r.w)}</div>`:''}
     <div class="mnb"><button type="button" class="out" data-mn="add">+ Add</button><button type="button" data-mn="ms">Acquire</button><button type="button" data-mn="sk" aria-label="Skip ${esc(r.w)}">Skip</button></div></div>`).join('')+
     (list.length>show.length?`<button type="button" class="lnk" id="mnMoreB">Show ${Math.min(200,list.length)-show.length} more</button>`:'')}
