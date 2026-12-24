@@ -217,6 +217,13 @@ function mFxOpen(el,ctx,back){const c=ctx.fix,fx=c.fx,[a,b,at]=mFxSpan(fx.ln,c.i
   el.querySelector('[data-fx=no]').onclick=()=>el._fix();const u=el.querySelector('[data-fx=un]');if(u)u.onclick=()=>done('');
   place();if(V)V.addEventListener('resize',place),V.addEventListener('scroll',place);q.focus({preventScroll:true});q.setSelectionRange(c.i-at,c.i-at+c.len)}
 // A tap on characters that aren't a dictionary word: just Fix text.
+// Selecting text in a bubble. Each printed line is its own block, so the browser's triple-click takes one line: here it takes the whole
+// bubble. A click anywhere off the bubbles lets go of selected text (page pictures can't be selected, so the browser leaves it), and
+// does only that: it doesn't also turn the page.
+function mSelAll(b){const ls=b.querySelectorAll('.mln'),r=document.createRange(),s=getSelection();if(ls.length){r.setStart(ls[0],0);const z=ls[ls.length-1];r.setEnd(z,z.childNodes.length)}else r.selectNodeContents(b);s.removeAllRanges();s.addRange(r)}
+document.addEventListener('mousedown',e=>{if(!mg)return;mg.selOff=false;if(e.button!==0||mg.ocrMode||!e.target.closest)return;const b=e.target.closest('#mView .mblk'),s=getSelection();
+  if(b){if(e.detail===3){e.preventDefault();mSelAll(b)}return}
+  if(!(s+'')||e.target.closest('.dlk')||!s.anchorNode||!$('mView').contains(s.anchorNode))return;s.removeAllRanges();mg.selOff=!!e.target.closest('#mView')},true);
 function mFxNone(full,ctx){const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');
   const draw=()=>{el.innerHTML=`<button type="button" class="dlkx" aria-label="Close">×</button><div class="dlst" lang="en">No match for <b lang="ja">${esc(full.substr(ctx.fix.i,ctx.fix.len))}</b></div>${trOutH(el)}<div class="dlf" lang="en"><button type="button" class="lnk" data-fx="go">Fix text</button>${trLink(el,ctx)}</div>`};
   draw();fsTop().append(el);dPop=el;dBeside(el,ctx.avoid,ctx.y,innerWidth,innerHeight);
@@ -406,7 +413,7 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
     Object.assign(box.style,{left:Math.min(x,drag.x)+'px',top:Math.min(y,drag.y)+'px',width:Math.abs(x-drag.x)+'px',height:Math.abs(y-drag.y)+'px'});drag.r={x:Math.min(x,drag.x),y:Math.min(y,drag.y),w:Math.abs(x-drag.x),h:Math.abs(y-drag.y)}});
   v.addEventListener('pointerover',e=>{const b=e.target.closest('.mblk');if(b&&!(e.relatedTarget&&b.contains(e.relatedTarget)))mOver(b)});
   v.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;box.remove();if(d.r&&d.r.w>8&&d.r.h>8)mOcr(d.w,d.r)});
-  v.addEventListener('click',e=>{if(mg.ocrMode||e.target.closest('.mblk')||getSelection().toString())return;const R=v.getBoundingClientRect(),fx=(e.clientX-R.left)/R.width;
+  v.addEventListener('click',e=>{if(mg.selOff){mg.selOff=false;return}if(mg.ocrMode||e.target.closest('.mblk')||getSelection().toString())return;const R=v.getBoundingClientRect(),fx=(e.clientX-R.left)/R.width;
     // On a phone, a tap in the middle third of the page hides the bars above and below it, and the next one brings them back.
     if(rTapBars(e)&&fx>1/3&&fx<2/3){wrap.classList.toggle('hb');return}if(mg.pref.scroll||mg.zm)return;const left=fx<.5,go=()=>{if(mg)mGo((left===mg.pref.rtl)?1:-1)};
     // With a mouse, a page turn waits a quarter second, in case the click is the first half of a double-click.
