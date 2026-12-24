@@ -314,7 +314,7 @@ const sKnBtns=c=>`<div class="srvkr">${sKnBtn}${c&&c.t!=='k'?'<button type="butt
 const sMined=c=>!!(c&&c.src&&c.src!=='Jiten'&&!c.wl&&!/^Genki L\d/.test(c.src));
 async function sKnown(bl){if(!sv||!sv.card)return;const c=sv.card,before=JSON.parse(JSON.stringify(c));c.sus=bl?3:2;c.u=Date.now();
   sv.undo={before,known:1};sv.kn++;$('srvU').disabled=false;$('srvF').onclick=null;await sPutCards([c]);srsChanged();sNext();
-  if(bl){const m=$('srvM');m.textContent=`Blacklisted ${c.w}. Undo brings it back.`;m.hidden=false}}
+  if(!sv)return;const m=$('srvM');m.textContent=`${bl?'Blacklisted':'Acquired'} ${c.w}. Undo brings it back.`;m.hidden=false}
 const sBlack=()=>sKnown(true);
 // Swipe the answer side: left for Again, right for Good. Tap the card (not a word to look up) to show the answer.
 function sSwipe(el){let x0=0,y0=0,dx=0,on=false,drag=false,pid=null;const W=()=>Math.max(60,Math.min(110,el.clientWidth*.28));

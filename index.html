@@ -1058,6 +1058,7 @@ body.ycbulking #p-words{padding-bottom:140px}
 /* v226: SRS additions */
 /* Review ahead and Review settings: two quiet buttons side by side, the same as the Kana page's About kana row, so they read as two things. */
 #srsZero .srsz{font-size:18px}div.srsmore[hidden]{display:none}div.srsmore:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>button{flex:1 1 40%;min-height:44px;font-size:15px}
+#srvU:disabled{opacity:.4;cursor:default}
 .srvsp{vertical-align:middle;margin-left:8px}.srv:not(.back) .srvsp{visibility:hidden}.srv :is(.srvback,.srvs) .dlsay{min-width:44px;min-height:44px}
 @media(max-width:640px){.srvc{padding-top:24px;gap:10px}.srvkj:has(.srvkjr){display:grid;grid-template-columns:auto auto;justify-content:center;gap:4px 10px}.srvkj:has(.srvkjr)>.mute:first-child{grid-column:1/-1;text-align:center}.srvkjr{margin:2px 0}.srvkjt .mute{white-space:nowrap}.ycprev .srvkj:has(.srvkjr){grid-template-columns:auto}}
 .srvmeta{display:flex;align-items:baseline;justify-content:center;gap:12px;font-size:13px;color:var(--mute)}.srvfq{font-variant-numeric:tabular-nums}
@@ -1595,7 +1596,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 354</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 355</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4704,7 +4705,7 @@ const sKnBtns=c=>`<div class="srvkr">${sKnBtn}${c&&c.t!=='k'?'<button type="butt
 const sMined=c=>!!(c&&c.src&&c.src!=='Jiten'&&!c.wl&&!/^Genki L\d/.test(c.src));
 async function sKnown(bl){if(!sv||!sv.card)return;const c=sv.card,before=JSON.parse(JSON.stringify(c));c.sus=bl?3:2;c.u=Date.now();
   sv.undo={before,known:1};sv.kn++;$('srvU').disabled=false;$('srvF').onclick=null;await sPutCards([c]);srsChanged();sNext();
-  if(bl){const m=$('srvM');m.textContent=`Blacklisted ${c.w}. Undo brings it back.`;m.hidden=false}}
+  if(!sv)return;const m=$('srvM');m.textContent=`${bl?'Blacklisted':'Acquired'} ${c.w}. Undo brings it back.`;m.hidden=false}
 const sBlack=()=>sKnown(true);
 // Swipe the answer side: left for Again, right for Good. Tap the card (not a word to look up) to show the answer.
 function sSwipe(el){let x0=0,y0=0,dx=0,on=false,drag=false,pid=null;const W=()=>Math.max(60,Math.min(110,el.clientWidth*.28));
