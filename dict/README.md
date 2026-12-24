@@ -22,7 +22,7 @@ made-in-Japan English loanwords (wasei-eigo) from the jamdict-data copy of JMdic
 jiten.json holds the number shown on the dictionary card: each JMdict entry's rank in Jiten's overall frequency list
 (https://jiten.moe/frequency-dictionaries, by Jiten, data under CC BY-SA 4.0), up to rank 100,000. It is built with
 tools/jiten_freq.py from Jiten's Yomitan download, and is shared under CC BY-SA 4.0. The mining
-rules use it for cutoffs past 30,000, and Ready to mine shows it on each word.
+rules' cutoffs go by it, and Ready to mine shows it on each word.
 
 jiten.json also holds an estimated share for each spelling of an entry (kanji or kana), worked out by tools/jiten_freq.py from the ranks
 in the same list, and the ranks of words written in kana when they also have kanji (kr, kd, ki).

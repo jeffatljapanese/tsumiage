@@ -323,7 +323,7 @@ async function bkMined(b){await mnLoad();const put=[];
   for(const r of b.mined||[]){if(!r||!+r.id||!r.w)continue;r.id=+r.id;const l=MN.w.get(r.id);if(!l){mnNd(r);r.n=mnSum(r.nd);r.ns=1;MN.w.set(r.id,r);put.push(r);continue}
     // Counts are kept by device, so the larger one for each is right, and restoring twice adds nothing.
     const nd=mnNd(l);for(const [d,c] of Object.entries(mnNd(r)))if((+c||0)>(nd[d]||0))nd[d]=+c;mnTdMerge(l,r.td);l.n=mnSum(nd);
-    if((r.u||0)>(l.u||0)){for(const k of ['w','r','m','cl','fs','s','f','src','t'])if(r[k]!==undefined&&r[k]!=='')l[k]=r[k];if(r.sk)l.sk=1;else delete l.sk;l.u=r.u}l.ns=1;put.push(l)}
+    if((r.u||0)>(l.u||0)){for(const k of ['w','r','m','cl','fs','s','f','src','t'])if(r[k]!==undefined&&r[k]!=='')l[k]=r[k];if(r.s)l.src=r.src||'';if(r.sk)l.sk=1;else delete l.sk;l.u=r.u}l.ns=1;put.push(l)}
   for(let i=0;i<put.length;i+=5000)await mnPut(put.slice(i,i+5000));
   const sn=(b.seen||[]).filter(h=>typeof h==='string'&&h&&!MN.snt.has(h));sn.forEach(h=>{MN.snt.add(h);mnSntNew().add(h)});if(sn.length){await mnIdb('snt','readwrite',o=>{sn.forEach(h=>o.put(1,h))});tabTell('s',sn)}MN.kw=null}
 function bkRest(b){const got=[];for(const [n,v] of Object.entries(b.records||{})){if(!DEV[n]||v==null)continue;const l=devGet(n);devSet(n,devIsObj(v)?Object.assign({},devIsObj(l)?l:{},v):v);got.push(n)}if(got.length)devApplied(got);
