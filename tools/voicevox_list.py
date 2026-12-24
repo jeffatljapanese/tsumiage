@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Makes audio/words.txt: the kana readings that get a VOICEVOX recording (one file per reading, in hiragana).
-Readings of the 35,000 most common JMdict words (dict/freq.json), every Genki word (dict/genki.json),
-every kana sound, and the kana-only words in the Kana tab (src/kana.js). Run from the repo root.
+Readings of the 35,000 most common JMdict words (dict/freq.json), of the words Jiten ranks in its top 35,000 (dict/jiten.json,
+the number on the dictionary card), every Genki word (dict/genki.json), every kana sound, and the kana-only words in the
+Kana tab (src/kana.js). Readings already in the list stay, in the same order, and new ones go at the end. Run from the repo root.
 The GitHub job .github/workflows/voicevox.yml makes the files from this list."""
 import json, re, os
 
@@ -19,6 +20,13 @@ def add(r):
         return
     seen.add(k)
     out.append(k)
+
+# Readings already listed (they have recordings).
+if os.path.exists('audio/words.txt'):
+    for w in open('audio/words.txt', encoding='utf-8').read().split('\n'):
+        if w and w not in seen:
+            seen.add(w)
+            out.append(w)
 
 # Kana sounds first: each kana, then the combined sounds.
 for ch in 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん':
@@ -40,8 +48,14 @@ for w in re.findall(r"[ぁ-ゖァ-ヺー]{2,12}", src):
 for e in json.load(open('dict/genki.json', encoding='utf-8'))['w']:
     add(e[1] or e[0])
 
-# The most common dictionary words, in rank order.
+# The most common dictionary words, in rank order, then the ones in Jiten's top 35,000 (d: each rank minus the one before it).
 ranks = json.load(open('dict/freq.json', encoding='utf-8'))['r']
+jiten = json.load(open('dict/jiten.json', encoding='utf-8'))
+rank = 0
+for sid, d in zip(jiten['r'], jiten['d']):
+    rank += d
+    if rank <= 35000:
+        ranks.append(sid)
 want = set(ranks)
 bymap = {}
 for f in sorted(os.listdir('dict/b')):
