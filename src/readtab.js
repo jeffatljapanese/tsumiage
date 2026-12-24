@@ -32,7 +32,9 @@ async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false
   for(const h of all){const m=h.m;if(m.drv||/^(az|wp):/.test(m.id)||m.link==='-'||taken.has(h.k+':'+m.id)||m.fp&&dl.some(e=>e.f===m.fp))continue;loose.push({id:h.k+':'+m.id,m,k:h.k,n:tagless(m.title||m.name||'')})}
   rdCovs(bl);let ch=false;
   for(const it of loose){if(!it.n)continue;
-    const kind=it.k==='b'?'book':'manga',same=st.bc.filter(x=>KIND(x.y)===kind&&!lnFile(x,all,dl)&&rdCould(x,it)),exact=st.bc.find(x=>lnowKey(x.t)===lnowKey(it.n));
+    const kind=it.k==='b'?'book':'manga',same=st.bc.filter(x=>KIND(x.y)===kind&&!lnFile(x,all,dl)&&rdCould(x,it)),exact=st.bc.find(x=>lnSame(x.t,it.n));
+    // Two files with one name share the title. The second is on it already, and Read asks which one to open (lnWhich), so there's nothing to do.
+    if(exact&&(it.e?it.e.t:it.m.link)===exact.t)continue;
     if(exact){await rdLink(it,exact.t);ch=true;continue}
     // Several volumes of one series added together (Berserk v01 to v05) get one question for the whole set.
     if(!lnSkip.has(it.id)){const sk=n=>lnowKey(rdSeries(n)),set=loose.filter(o=>o.n&&o.k===it.k&&!lnSkip.has(o.id)&&sk(o.n)===sk(it.n)&&!st.bc.some(x=>lnowKey(x.t)===lnowKey(o.n)));

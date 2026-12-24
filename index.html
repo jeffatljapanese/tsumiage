@@ -1616,7 +1616,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 392</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 393</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2049,12 +2049,23 @@ function lnFile(x,all,dl){const kt=lnowKey(x.t),vt=isVolT(x.t),near=s=>{const k=
   const le=dl.find(e=>e.t===x.t);if(le){h=all.find(({m})=>m.drv===le.i);return h||{k:'d',e:le}}
   h=all.find(({m})=>!m.link&&!(m.drv&&dl.some(e=>e.i===m.drv&&e.t))&&near(m.title||m.name));if(h)return h;
   const e=dl.find(e=>!e.t&&!e.g&&near(e.n));return e?{k:'d',e}:null}
+// Files with the same name share one title. f: the one lnFile found. The rest are the others tied to the title, here or in Drive.
+const lnSame=(t,n)=>lnowKey(t)===lnowKey(n)||t===String(n).slice(0,120);
+function lnTwins(x,f,all,dl){const l=all.filter(o=>o.m!==f.m&&!o.m.drv&&o.m.link===x.t&&lnSame(x.t,tagless(o.m.title||o.m.name||'')));
+  const e=dl.filter(e=>e.t===x.t&&e!==f.e&&!(f.m&&f.m.drv===e.i)&&lnSame(x.t,tagless(e.n.replace(RD_EXT,'')))).map(e=>{const h=all.find(o=>o.m.drv===e.i&&!o.m.vol);return h||{k:'d',e}});return[f,...l,...e]}
+const lnId=f=>f.e?'d:'+f.e.i:f.k+':'+f.m.id;
+// Read on a title with more than one file asks which one. What tells them apart: the length, the size, the place and when it was last open.
+function lnWhich(x,fs){const row=f=>{if(f.e)return[f.e.n,['In Google Drive',mb(f.e.z)]];const m=f.m,z=+(String(m.id).match(/\|(\d+)$/)||[])[1];
+    return[m.name||m.title,[f.k==='b'?'Book':m.pages?m.pages+' pages':'Manga',mb(z),f.k==='b'?(m.total&&m.pos?Math.min(100,Math.floor(m.pos/m.total*100))+'% read':''):m.page?'on page '+(m.page+1):'',m.opened?'opened '+ago(m.opened):'']]};
+  lsheet(`<h3>Which file?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0"><span lang="ja">${esc(x.t)}</span> has ${fs.length} files with the same name.</p>
+    <div class="lopt">${fs.map((f,j)=>{const [n,d]=row(f);return `<button type="button" data-wf="${j}">${esc(n)}<small>${esc(d.filter(Boolean).join(' · '))}</small></button>`}).join('')}</div>`,
+    (e,close)=>{const b=e.target.closest('[data-wf]');if(!b)return;close();const i=st.bc.indexOf(x)<0?st.bc.findIndex(y=>y.t===x.t):st.bc.indexOf(x);rdOpen(lnId(fs[+b.dataset.wf]),$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`))})}
 async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{mn=await mMetaAll()}catch(e){}try{await cvReady()}catch(e){}
   const all=bk.map(m=>({m,k:'b'})).concat(mn.map(m=>({m,k:'m'}))).sort((p,q)=>(q.m.opened||0)-(p.m.opened||0));
   const used=new Set();let redo=false;$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{const x=st.bc[+el.dataset.li];if(!x)return;const had=el.querySelector('[data-rd]');if(had){used.add(had.dataset.rd);return}
     // One volume only matches its own file (ベルセルク 04 isn't ベルセルク 41).
     const dl0=(typeof drvList==='function'?drvList():[]),hit=lnFile(x,all,dl0);if(!hit||!hit.m)return;
-    const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd=hit.k+':'+hit.m.id;b.textContent='Read';b.title='Open '+(hit.m.title||hit.m.name)+' in the reader';
+    const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd=hit.k+':'+hit.m.id;b.textContent='Read';b.title='Open '+(hit.m.title||hit.m.name)+' in the reader';{const fs=lnTwins(x,hit,all,dl0);if(fs.length>1)b._fs=[x,fs]}
     const s=el.querySelector('.lstep');if(s)s.prepend(b);used.add(hit.k+':'+hit.m.id);
     // No cover saved for the title: use the file's own cover (its first page, or the EPUB's cover). A title that names one volume
     // also swaps series art for it, since that shows volume 1. It's saved to the title (a small picture, about 15 KB),
@@ -2070,7 +2081,7 @@ async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{
   // Titles with no file on this device can still match a volume in the Drive list; Read downloads it first.
   const dl=(typeof drvList==='function'?drvList():[]);$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd]'))return;const x=st.bc[+el.dataset.li];if(!x)return;
     const f=lnFile(x,[],dl),e=f&&f.e;if(!e)return;
-    const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd='d:'+e.i;b.textContent='Read';b.title='Open '+e.n;const s=el.querySelector('.lstep');if(s)s.prepend(b)});
+    const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd='d:'+e.i;b.textContent='Read';b.title='Open '+e.n;{const fs=lnTwins(x,f,[],dl);if(fs.length>1)b._fs=[x,fs]}const s=el.querySelector('.lstep');if(s)s.prepend(b)});
   // Still no Read button, but read in Tsumiage on another device (the same check as Today's top button): say so quietly, with Add file.
   // A title with no file anywhere, like a paper copy, gets nothing, since a file was never part of it.
   $('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd],[data-af]'))return;const i=+el.dataset.li,x=st.bc[i];if(!x)return;let miss=false;try{miss=qsElsewhere(x)}catch(e){}if(!miss)return;
@@ -2096,7 +2107,7 @@ $('lnow').onclick=e=>{let b=e.target.closest('button');
   // A tap on the card itself (cover, title or the line under it) does what its Read or Add file button does.
   if(!b&&!e.target.closest('input,select,textarea,a,details')){const c=e.target.closest('.lni[data-li]');if(c)b=c.querySelector('[data-rd],[data-af]')}
   if(!b)return;
-  if(b.dataset.rd){rdOpen(b.dataset.rd,b);return}
+  if(b.dataset.rd){if(b._fs)lnWhich(...b._fs);else rdOpen(b.dataset.rd,b);return}
   if(b.dataset.af){const x=st.bc[+b.dataset.af];if(x)qsMiss(x);return}
   if(b.dataset.a){const i=+b.dataset.i,x=st.bc[i],rc=b.getBoundingClientRect(),pre=libSnap(),before=x.r;x.r=Math.max(0,x.v?Math.min(x.v,x.r+ +b.dataset.a):x.r+ +b.dataset.a);const step=x.r-before,rt=rtOf(x);
     if(step&&rt){if(step>0)ssLog(1,step*rt,{t:x.t,src:'Episode button',link:x.t});else{addToday(1,step*rt);ssTrim(key(today()),1,-step*rt);x.min=Math.max(0,(x.min||0)+step*rt)}}
@@ -2113,7 +2124,7 @@ function undoBar(msg,snap,extra){let el=$('undoBar');if(!el){el=document.createE
   el.innerHTML=`<span></span>${extra?`<button type="button" data-x>${esc(extra[0])}</button>`:''}<button type="button" data-u>Undo</button>`;noteX(el,()=>{el.hidden=true;clearTimeout(el._t)});if(extra)el.querySelector('[data-x]').onclick=()=>{el.hidden=true;extra[1]()};el.querySelector('span').textContent=msg;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},10000);
   el.querySelector('[data-u]').onclick=()=>{const o=JSON.parse(snap);st.bc=o.bc;st.finished=o.fin;el.hidden=true;banner('');refresh()}}
 // Edit sheet: changes save as you make them. Switching what you track by clears the numbers, since 241 pages isn't 241 volumes.
-function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`),fid=fb&&fb.dataset.rd;
+function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`),fid=fb&&fb.dataset.rd,fids=fb&&fb._fs?fb._fs[1].map(lnId):fid?[fid]:[],nf=fids.length;
   // A sync can swap in the sheet's copy of the title while this is open. Find it again by name, so Remove, Finished and edits act on the
   // title shown here and never on another one. Null when it's gone (removed on another device).
   const cur=()=>{if(!st.bc.includes(x)){const y=st.bc.find(b=>b.t===x.t);if(!y)return null;x=y}return x};
@@ -2122,7 +2133,7 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
    <label>Track progress by<select id="eu"></select></label><label>Type<select id="ey">${tyOpts()}</select></label></div>
    <p class="mute small" id="esv" style="margin:6px 0 0;min-height:1.2em"></p>
    <button id="sv" class="prim" style="width:100%;margin-top:6px">Done</button>
-   <div class="lopt"><button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to your shelf</small></button>${rsHas(x.t)?rsOpt(x.t):''}<button data-o="hold">Put it on hold<small>Takes it out of Reading now. Pick it back up anytime.</small></button><button data-o="drop">Stop, I'm dropping it<small>Keeps a record of how far you got</small></button>${fid?'<button data-o="rmf">Remove the file<small>The title and your logged time stay. Google Drive keeps its copy.</small></button>':''}<button data-o="rm" class="lred">Remove it<small>${fid?'Deletes it and its file in Tsumiage, like you never added it. Google Drive keeps its copy.':'Deletes it completely, like you never added it'}</small></button></div>`,
+   <div class="lopt"><button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to your shelf</small></button>${rsHas(x.t)?rsOpt(x.t):''}<button data-o="hold">Put it on hold<small>Takes it out of Reading now. Pick it back up anytime.</small></button><button data-o="drop">Stop, I'm dropping it<small>Keeps a record of how far you got</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay. Google Drive keeps its copy.</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it. Google Drive keeps its copy.`:'Deletes it completely, like you never added it'}</small></button></div>`,
   (e,close)=>{if(e.target.id==='sv'){close();return}
     const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;close();
     if(!cur()){refresh();banner(`${x.t} isn't on your list anymore.`);return}
@@ -2131,7 +2142,7 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
     if(o==='rs')return rsToggle(x.t);
     if(o==='rmf'){if(fid&&confirm(`Remove the file from ${x.t}? The title and your logged time stay. Google Drive keeps its copy.`))rdDrop(fid).then(refresh);return}
     const snap=libSnap();
-    if(o==='rm'){st.bc.splice(st.bc.indexOf(x),1);if(fid)rdDrop(fid).then(refresh);else refresh();return undoBar(`Removed ${x.t}.`,snap)}
+    if(o==='rm'){st.bc.splice(st.bc.indexOf(x),1);if(fid)(async()=>{for(const f of fids)await rdDrop(f)})().then(refresh);else refresh();return undoBar(`Removed ${x.t}.`,snap)}
     x.st=o;refresh();undoBar(o==='hold'?`${x.t} is on hold, under "On hold and dropped."`:`Dropped ${x.t}. It's under "On hold and dropped."`,snap)});
   const q=id=>sh.el.querySelector(id),open=()=>x.y==='YouTube'||x.y==='Podcast';
   const paint=()=>{const u=uOf(x),none=u==='none',opts=unitsFor(x.y,isOne(x));if(!opts.includes(u))opts.unshift(u);q('#eu').innerHTML=opts.map(k=>`<option value="${k}">${ULAB(k)}</option>`).join('');q('#eu').value=u;q('#ey').value=x.y;q('#erl').hidden=q('#evl').hidden=none;
@@ -3271,7 +3282,9 @@ async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false
   for(const h of all){const m=h.m;if(m.drv||/^(az|wp):/.test(m.id)||m.link==='-'||taken.has(h.k+':'+m.id)||m.fp&&dl.some(e=>e.f===m.fp))continue;loose.push({id:h.k+':'+m.id,m,k:h.k,n:tagless(m.title||m.name||'')})}
   rdCovs(bl);let ch=false;
   for(const it of loose){if(!it.n)continue;
-    const kind=it.k==='b'?'book':'manga',same=st.bc.filter(x=>KIND(x.y)===kind&&!lnFile(x,all,dl)&&rdCould(x,it)),exact=st.bc.find(x=>lnowKey(x.t)===lnowKey(it.n));
+    const kind=it.k==='b'?'book':'manga',same=st.bc.filter(x=>KIND(x.y)===kind&&!lnFile(x,all,dl)&&rdCould(x,it)),exact=st.bc.find(x=>lnSame(x.t,it.n));
+    // Two files with one name share the title. The second is on it already, and Read asks which one to open (lnWhich), so there's nothing to do.
+    if(exact&&(it.e?it.e.t:it.m.link)===exact.t)continue;
     if(exact){await rdLink(it,exact.t);ch=true;continue}
     // Several volumes of one series added together (Berserk v01 to v05) get one question for the whole set.
     if(!lnSkip.has(it.id)){const sk=n=>lnowKey(rdSeries(n)),set=loose.filter(o=>o.n&&o.k===it.k&&!lnSkip.has(o.id)&&sk(o.n)===sk(it.n)&&!st.bc.some(x=>lnowKey(x.t)===lnowKey(o.n)));
