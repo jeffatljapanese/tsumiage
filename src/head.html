@@ -356,9 +356,8 @@ input.bad{border-color:var(--red)}
 .shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.shead h2{margin:0;font-size:22px}
 .shead .x{border:0;font-size:26px;width:44px;color:var(--mute)}
 .sset{border-top:1px solid var(--line);padding:16px 0}.sset:first-of-type{border-top:0}
-.sgrp{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:28px 0 0;padding-bottom:6px;border-bottom:2px solid var(--line)}.scard>.shead+.sgrp{margin-top:6px}.sgrp+.sset{border-top:0;padding-top:12px}
 .setfoot{margin:14px 0 0;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.setfoot a,.setfoot .linkbtn{color:var(--pur)}.linkbtn{border:0;background:none;padding:0;min-height:44px;font:inherit;cursor:pointer;text-decoration:underline}.setfoot a{min-height:44px;display:inline-flex;align-items:center}
-.sset h3{font-size:15px;font-weight:700;margin:0 0 10px}
+.sset h4.ssub{font-size:15px;font-weight:700;margin:0 0 10px}.sset *+h4.ssub{margin-top:22px}
 
 .pshrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px}.pshrow span{overflow:hidden;text-overflow:ellipsis}.pshrow button{min-height:36px;padding:0 12px;font-size:13px}
 .pshwhat{margin-top:12px}.pshwhat summary{font-weight:600;font-size:14px;cursor:pointer}.pshprev{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px}
@@ -407,7 +406,7 @@ input.bad{border-color:var(--red)}
 /* Look: Shippori Mincho (a book-style Japanese serif) for headings and big numbers, so the app reads like a study notebook rather than a generic dashboard. Body text stays Noto Sans JP. */
 :root{--bg:#0b0b0d;--card:#141417;--card2:#1c1c20;--line:#26262c;--serif:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif}
 .card{border-radius:10px}
-.card h2,.sset h3,.lcard h3,.wcard h2,.lsheet h3,.brand h1,.numeral,.ringtxt b,.fig1 b,.lnums b,.clock,.streak b{font-family:var(--serif);font-weight:800;letter-spacing:.01em}
+.card h2,.sset h4.ssub,.lcard h3,.wcard h2,.lsheet h3,.brand h1,.numeral,.ringtxt b,.fig1 b,.lnums b,.clock,.streak b{font-family:var(--serif);font-weight:800;letter-spacing:.01em}
 .card h2 .jp{font-family:var(--serif);font-weight:600}
 .brand h1{font-size:24px;line-height:1.1}
 .brand small{letter-spacing:.24em}
@@ -1013,10 +1012,17 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 #settings .setfold>summary>span{display:flex;flex-direction:column;min-width:0;font-weight:600;font-size:16px;color:var(--ink)}
 #settings .setfold>summary h3{margin:0}
 #settings .setfold>summary small{display:block;letter-spacing:0;text-transform:none;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
-#settings #cardSet>.setfold{border-top:1px solid var(--line)}#settings #cardSet>.knvset+p+.setfold{margin-top:14px}
+#settings #cardSet>.setfold{border-top:1px solid var(--line);margin-top:14px}
 #settings .setfold[open]{padding-bottom:6px}
 #settings details.how>summary,#settings .pshwhat>summary{display:flex;font-size:15px;font-weight:600;color:var(--ink)}
-#cardSet>h3{margin-bottom:10px}
+/* v407: Settings is one fold per area. The line under a closed area's name says what's set in it; open, the settings themselves say it. */
+#settings .sarea{border-top:1px solid var(--line)}#settings .shead+.sarea{border-top:0}
+#settings .sarea>summary{min-height:64px;padding:10px 0}#settings .sarea>summary h3{font-family:var(--serif);font-size:18px;font-weight:800;letter-spacing:.01em}
+#settings .sarea .setfold>summary>span{font-family:var(--serif);font-size:15px;font-weight:800;letter-spacing:.01em}#settings .setfold>summary small{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
+#settings .sset:has(>.setfold:only-child),#settings #impSec{padding:6px 0}#settings .sset:has(>#aOut[hidden]:only-child){display:none}
+#settings .sarea[open]>summary .sval{display:none}#settings .sarea>summary .sval.bad{color:var(--red);font-weight:600}
+#settings .sarea[open]::details-content{margin:0;padding-left:0;border-left:0}#settings .sarea[open]{padding-bottom:10px}
+#settings .sarea>.sset:first-of-type{padding-top:4px}#settings .setend{border-top:1px solid var(--line);padding:6px 0 0}#settings .setend .setfoot{margin:0}
 .knvset{margin-bottom:0}.knvset select{min-width:0;text-overflow:ellipsis}#kanaVoiceTry,#wvTry{flex:none;width:48px;min-height:44px;padding:0;font-size:18px}
 /* v225: Your cards */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

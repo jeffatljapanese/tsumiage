@@ -24,7 +24,7 @@ function speedCard(){const c=$('rsCard');if(!c)return;const all=st.rs||[];c.hidd
   const srt=[...by.entries()].sort((a,b)=>{const la=a[1].reduce((p,r)=>r[1]>p?r[1]:p,''),lb=b[1].reduce((p,r)=>r[1]>p?r[1]:p,'');return la<lb?1:la>lb?-1:0}),ts=srt.slice(0,8).concat(srt.slice(8).filter(([t])=>rsHid(t)));
   rsSetDraw(srt);$('rsTSum').textContent=`By title (${ts.length})`;$('rsTitles').innerHTML=ts.map(([t,a])=>{const s=rsCpm(a.filter(rsOk)),pg=rsSum(a,6);
     const h=rsHid(t);return `<div class="rsrow"><b>${esc(t)}</b><span class="mute small">${h?'Left out of speed · ':s?s.toLocaleString()+' per minute · ':''}${rsSum(a,5).toLocaleString()} characters${pg?' · '+pg.toLocaleString()+' pages':''} · ${hm(rsSum(a,4)/60)}</span></div>`}).join('')}
-// Leave a title out of reading speed, or count it again, from Settings > Reading speed or the title's ⋯ menu on the Titles tab. Synced with the sheet's Profile tab.
+// Leave a title out of reading speed, or count it again, from Settings > Books, manga and video or the title's ⋯ menu on the Titles tab. Synced with the sheet's Profile tab.
 function rsSetDraw(srt){const box=$('rsSetList'),sec=$('rsSet');if(!box)return;sec.hidden=!srt.length;
   const ts=srt.slice(0,12).concat(srt.slice(12).filter(([t])=>rsHid(t)));
   box.innerHTML=ts.map(([t])=>`<label class="chkrow"><input type="checkbox" data-rsc="${esc(t)}"${rsHid(t)?'':' checked'}><span>${esc(t)}</span></label>`).join('')}

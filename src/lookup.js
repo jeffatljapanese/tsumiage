@@ -183,12 +183,12 @@ function dSentence(p,len,max){const b=p.before,a=p.txt,s=b.search(/[^。！？!?
 // (Cloudflare Workers AI), signed in with Google like the shadowing check. Answers are kept for this visit.
 const trMem=new Map();
 // Why it can't be asked right now, or ''.
-const trStop=()=>!navigator.onLine?'Translate needs an internet connection.':!tokenOk()?(everSigned()?'Reconnect to Google under Sync to translate.':'Sign in with Google under Settings, Sync to translate.'):'';
+const trStop=()=>!navigator.onLine?'Translate needs an internet connection.':!tokenOk()?(everSigned()?'Reconnect to Google in Settings, under Account and data, to translate.':'Sign in with Google in Settings, under Account and data, to translate.'):'';
 const trHtml=r=>r.en?`<p class="dtren" lang="en">${esc(r.en)}</p><p class="mute small">Machine translation. It can be wrong.</p>`:`<p class="mute small">${esc(r.msg)}</p>`;
 async function trAsk(v){const m=trMem.get(v);if(m)return{en:m};const no=trStop();if(no)return{msg:no};
   try{const r=await fetch(sttBase()+'/tr',{method:'POST',headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'},body:JSON.stringify({text:v})});let j={};try{j=await r.json()}catch(e){}
     if(r.status===200&&j.en){trMem.set(v,j.en);return{en:j.en}}
-    const msg=r.status===401?'Reconnect to Google under Sync to translate.':j.err==='cap'?"You've used today's translations. They come back tomorrow.":j.err==='day'?'Translations are full for today. They come back tomorrow.':j.err==='text'?'Translate takes up to 300 characters of Japanese.':'';if(msg)return{msg}}catch(e){}
+    const msg=r.status===401?'Reconnect to Google in Settings, under Account and data, to translate.':j.err==='cap'?"You've used today's translations. They come back tomorrow.":j.err==='day'?'Translations are full for today. They come back tomorrow.':j.err==='text'?'Translate takes up to 300 characters of Japanese.':'';if(msg)return{msg}}catch(e){}
   return{msg:"Translate didn't answer this time. Tap to try again."}}
 // The popup's part of it: a Translate link beside Fix text, and the English above the bottom line. ctx.tr is the text: the whole
 // bubble, the sentence in a book, or the subtitle line. The popup is placed again as it grows, so it doesn't run over that text.
@@ -230,7 +230,7 @@ function dSpeak(t){t=String(t||'').trim();if(!/^[ぁ-ゖァ-ヺー]+$/.test(t)||
 // Other voices (VOICEVOX Nemo) are too big for this site, so they live in the voices bucket at <base><voice>/<reading>.mp3.
 // audio/voices.json gives the bucket's address and the voices. Every voice has the same readings, so audio/v.txt is the one list the app
 // downloads. The recording job records 四国めたん last, so a reading is only in that list once every voice has it (tools/voicevox_make.py).
-// Settings > Word audio picks a voice or Mix (any of the four voices, at random each time). A word with no recording,
+// Settings > Reviews > Word audio picks a voice or Mix (any of the four voices, at random each time). A word with no recording,
 // or whose file can't play, uses the device's Japanese voice.
 let vvSet=null,vvP=null,vvA=null,wvX=[],wvXP=null;
 const WV_K='-wvoice',wvPref=()=>{try{return localStorage.getItem(STORE+WV_K)||'mix'}catch(e){return 'mix'}};
@@ -250,7 +250,7 @@ function vvPlay(t,fall){if(!vvHas(t)){fall&&fall();return null}try{if(vvA)vvA.pa
 function dDevSay(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(dSpeak(t));u.lang='ja-JP';u.rate=.9;const v=typeof kBestVoice==='function'&&kBestVoice();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 // Waits for the list of recordings when it hasn't loaded yet, so an early tap still gets the VOICEVOX recording.
 const dSay=t=>{const go=()=>vvPlay(t,()=>dDevSay(t));if(vvSet)go();else{const p=vvLoad();p?p.then(go):dDevSay(t)}};
-// Settings > Word audio. The row shows once a second voice has recordings; until then every word plays in 四国めたん.
+// Settings > Reviews > Word audio. The row shows once a second voice has recordings; until then every word plays in 四国めたん.
 function wvFill(){const s=$('wvSet'),row=$('wvRow');if(!s||!row)return;row.hidden=!wvX.length;if(!wvX.length)return;const p=wvPref();
   s.innerHTML=[['mix','Mix'],['metan','Woman 1'],...wvX.map(v=>[v.id,v.name])].map(([v,n])=>`<option value="${esc(v)}"${v===p?' selected':''}>${esc(n)}</option>`).join('')}
 (()=>{const s=$('wvSet'),b=$('wvTry');if(s)s.onchange=()=>{try{localStorage.setItem(STORE+WV_K,s.value)}catch(e){}uiPut();dSay('ありがとう')};

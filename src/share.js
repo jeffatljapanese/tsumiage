@@ -33,8 +33,8 @@ async function pshStop(){const c=st.shc||{};
 function pshErr(e){if(e&&e.msg)return e.msg;if(e&&e.auth)return'Your Google sign-in expired. Reconnect and try again.';
   return"Couldn't change sharing. Check your connection and try again."}
 
-// ----- Settings: Share your progress -----
-async function pshDraw(){const box=$('pshSet');if(!box)return;const signed=everSigned()&&!!ls.get(K.sid);$('pshOff').hidden=signed;$('pshOn').hidden=!signed;if(!signed)return;
+// ----- Settings > Sharing -----
+async function pshDraw(){const box=$('pshSet');if(!box)return;const signed=everSigned()&&!!ls.get(K.sid);$('pshOff').hidden=signed;$('pshOn').hidden=!signed;setVals();if(!signed)return;
   const c=st.shc||{};if(document.activeElement!==$('pshName'))$('pshName').value=c.n||(st.dc&&st.dc.n)||'';try{lbSetDraw()}catch(e){}
   $('pshPrev').innerHTML=swDetail(myCard(),true);
   $('pshJeff').checked=!!c.on;$('lbTick').hidden=!c.on;$('pshJeff').disabled=!cloudOk()||!tokenOk();

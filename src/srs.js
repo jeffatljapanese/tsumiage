@@ -180,7 +180,7 @@ async function sLeechResched(was,now){if(was===now)return 0;await SR.ready;const
 // Card display options (anchor word, Tatoeba, kanji buttons, audio) redraw the card you're looking at if its back is showing.
 function sRedrawCard(){try{if(sv&&sv.card&&sv.show){sv.show=false;sShow(1)}}catch(e){}}
 // What the import says about target recall.
-const sRetMsg=r=>r.ret?`Target recall is now ${r.ret}%, the rate Jiten scheduled your cards for. You can change it under Settings > Study > Reviews.`:`Jiten's backup doesn't include its target recall, so Tsumiage uses ${Math.round(sPref().ret*100)}%. If Jiten used another rate, set it under Settings > Study > Reviews.`;
+const sRetMsg=r=>r.ret?`Target recall is now ${r.ret}%, the rate Jiten scheduled your cards for. You can change it under Settings > Reviews.`:`Jiten's backup doesn't include its target recall, so Tsumiage uses ${Math.round(sPref().ret*100)}%. If Jiten used another rate, set it under Settings > Reviews.`;
 async function srsSave(c){c.u=Date.now();SR.cards.set(c.id,c);await sPutCards([c]);srsChanged()}
 
 // Today's queue: cards in learning that are due, then reviews, then new cards up to the daily limit.
@@ -521,7 +521,7 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
 function sHist(c){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.values()].filter(r=>r.c===c.id&&!r.undone).sort((a,b)=>b.t-a.t),q=c.q,dt=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
   // Jiten reviews come in with the backup. A card brought over before they were kept says so, with how to add them.
   const nj=rs.filter(r=>r.jt).length,jt=nj?`<p class="mute small">${nj===rs.length?'All':`${nj} of`} these ${nj===1&&rs.length===1?'is':'are'} from Jiten.</p>`
-    :(c.src==='Jiten'||c.jw)&&q.reps>rs.length?`<p class="mute small">${(q.reps-rs.length).toLocaleString()} review${q.reps-rs.length===1?' was':'s were'} done in Jiten. To see them here, bring in your Jiten backup again under Settings, Import, Jiten. Your cards keep their schedules.</p>`:'';
+    :(c.src==='Jiten'||c.jw)&&q.reps>rs.length?`<p class="mute small">${(q.reps-rs.length).toLocaleString()} review${q.reps-rs.length===1?' was':'s were'} done in Jiten. To see them here, bring in your Jiten backup again under Settings, Account and data, Import, Jiten. Your cards keep their schedules.</p>`:'';
   const f=q.st===2||q.S?`<div class="sehf"><div><span>Next review</span><b>${q.st===0?'Not yet':dt(q.due)}</b></div><div><span>Stability</span><b>${q.S?Math.round(q.S*10)/10+' days':'Not yet'}</b></div><div><span>Difficulty</span><b>${q.D?Math.round(q.D*10)/10+' of 10':'Not yet'}</b></div><div><span>First studied</span><b>${q.first?dt(q.first):'Not here'}</b></div></div>
     <p class="mute small">Stability is about how long you'd remember it with a 90% chance. Difficulty goes up when you forget it and down when it's easy.</p>`:'';
   return `<details class="srsmore sehist"><summary>Review history${rs.length?` (${rs.length})`:''}</summary>${f}
@@ -656,7 +656,7 @@ async function srsMeName(){try{if(!tokenOk()||(sPref().dkn||{})[SME])return;
   const r=await api('https://www.googleapis.com/drive/v3/about?fields=user(displayName)'),f=lbFirst(r&&r.user&&r.user.displayName);
   if(f&&!(sPref().dkn||{})[SME])sDkSet({dkn:Object.assign({},sPref().dkn,{[SME]:f+"'s deck"})})}catch(e){}}
 function sDkSet(o){st.srs=Object.assign({},st.srs,o);save();srsDraw();srsBadge()}
-// Settings > Study > Reviews and Cards show the saved values. Settings fills them each time it opens (openSettings), from
+// Settings > Reviews shows the saved values. Settings fills them each time it opens (openSettings), from
 // any tab, and the SRS page fills them when it draws, so they never show blank because the SRS page hasn't drawn yet.
 function srsSetFill(){const pr=sPref();$('srsNw').value=pr.nw;$('srsMx').value=pr.mx||0;$('srsLc').value=pr.lc||0;$('srsRet').value=Math.round(pr.ret*100);$('srsNo').value=pr.no||'after';sFitShow();$('srsLook').checked=dOn();['kf','an','tb','kp','au'].forEach(k=>{const e=$('srsO-'+k);if(e)e.checked=!!pr[k]})}
 function srsDraw(){const p=$('p-words');if(!p||p.hidden)return;const k=srsCounts(),pr=sPref();

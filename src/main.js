@@ -129,7 +129,7 @@ function pace(i){const el=$('pace');$('paceOn').checked=!!st.pace;el.hidden=!st.
   const mo=Math.max(1,Math.round(d/30.4)),when=new Date(today().getTime()+d*864e5).toLocaleDateString('en-US',{month:'short',year:'numeric'});
   el.textContent=d<1?`You're at ${label}.`:`${label} in about ${mo} month${mo===1?'':'s'}, around ${when}`;
   el.title=d<1?'':`At ${Math.round(wr*30.4)} words`+(kr?` and ${Math.round(kr*30.4)} kanji`:'')+' a month'}
-$('knSet').onclick=()=>{$('gear').click();setTimeout(()=>{const x=$('lvSet');if(x){x.scrollIntoView({block:'start'})}},80)};
+$('knSet').onclick=()=>setGo('sfLevel');
 $('paceOn').onchange=()=>{st.pace=$('paceOn').checked;refresh()};
 // ---------- recap ----------
 function recap(){if(!$('recap'))return;const s=series(),t=today(),mk=(y,mo)=>{const a=s.filter(x=>x.d.getFullYear()===y&&x.d.getMonth()===mo);const f=st.finished.filter(r=>r[0].slice(0,7)===y+'-'+String(mo+1).padStart(2,'0')).length;

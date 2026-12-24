@@ -296,8 +296,8 @@ function clPut(o){try{if(o&&o.id)localStorage.setItem(CL_KEY,JSON.stringify({id:
 function clDraw(){clSetDraw()}
 async function clLoad(force){let ok=false;try{ok=cloudOk()&&tokenOk()}catch(e){}if(clBusy||!ok||!navigator.onLine)return;if(!force&&Date.now()-clAt<10*60e3)return;clBusy=true;clAt=Date.now();
   try{const j=await cloud('/library');clPut(j.lib)}catch(e){if(!(e&&e.auth))clAt=0}clBusy=false;clDraw()}
-// Settings > Class library (Jeff only, in the same section as the class leaderboard).
-function clSetDraw(){if(!$('clSetNote'))return;const c=clGet();$('clClear').hidden=!c;$('clPick').textContent=c?'Choose another folder':'Choose a folder';
+// Settings > Your class (Jeff only, with the class leaderboard).
+function clSetDraw(){if(!$('clSetNote'))return;setVals();const c=clGet();$('clClear').hidden=!c;$('clPick').textContent=c?'Choose another folder':'Choose a folder';
   $('clSetNote').textContent=c?`Students see Class library under + Add, which opens ${c.name?'"'+c.name+'"':'your folder'}. Share the folder with each student in Google Drive too, since the app only opens what they can see.`
     :'Choose the Google Drive folder with books and manga for your students. They see it under + Add. Share the folder with each student in Google Drive too.'}
 function clSay(t){$('clSt').textContent=t||''}

@@ -220,7 +220,7 @@ function gShuf(a,seed){a=a.slice();let s=seed>>>0;const rnd=()=>{s=(s+0x6D2B79F5
 function grPulled(){const p=$('p-grammar');if(p&&!p.hidden&&(gV.v==='home'||gV.v==='gk'))grDraw()}
 
 // ---------- Reset ----------
-// Settings > Study > Grammar practice. Clears grammar progress on every device (gramReset in sync.js) and nothing else: logged time, test
+// Settings > Kana and grammar. Clears grammar progress on every device (gramReset in sync.js) and nothing else: logged time, test
 // scores, cards and known words stay, and so do the settings for how drills work.
 function gRsAsk(){const L=GL(),n=o=>Object.keys(o||{}).length,sets=n(L.g)+n(L.gx)+n(L.gr),left=Object.values(st.gset||{}).filter(e=>e&&e.i&&!e.z).length,ticks=Object.values(GKL().c).reduce((a,c)=>a+n(c),0),rev=n(L.sr);
   const li=[[sets,'finished drill set'],[left,'set left partway'],[rev,'sentence to review'],[ticks,'checkmark on lesson pages','checkmarks on lesson pages']].filter(x=>x[0]).map(([c,a,b])=>`${c.toLocaleString()} ${c===1?a:b||a.replace(/^(set|sentence|finished drill set)/,'$1s')}`);
@@ -235,7 +235,7 @@ $('gRsGo').onclick=gRsAsk;
 function grCleared(){if(gFsOn())return;gD=null;gS=null;if(gV.v==='drill'||gV.v==='conj')gV={v:'home'};grDraw()}
 
 // ---------- A right answer: a soft chime and a small pop ----------
-// Both can be turned off in Settings > Study > Grammar practice. They're kept on this device, like the dictionary popup.
+// Both can be turned off in Settings > Kana and grammar. They're kept on this device, like the dictionary popup.
 // The chime is two short soft notes made in the browser (no sound file). The pop is the word "Right" growing in and the
 // answer glowing green once. Phones set to reduce motion get no pop.
 const gWinOn=k=>{try{return localStorage.getItem(STORE+'-g'+k)!=='0'}catch(e){return true}};
@@ -246,7 +246,7 @@ function gChime(notes){try{gAC=gAC||new (window.AudioContext||window.webkitAudio
     o.connect(g).connect(gAC.destination);o.start(t0+at);o.stop(t0+at+.4)})}catch(e){}}
 function gWin(){if(gWinOn('snd'))gChime();if(!gWinOn('anim'))return;
   gBody().querySelectorAll('.grres.ok,.grfill,.grch button.ok').forEach(el=>el.classList.add('grwin'))}
-// fSnd and fAnim are the same two switches for finishing a volume or a book (Settings > Study > Books and manga).
+// fSnd and fAnim are the same two switches for finishing a volume or a book (Settings > Books, manga and video).
 (()=>{[['gSnd','snd'],['gAnim','anim'],['fSnd','fsnd'],['fAnim','fanim']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
   c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(c.checked&&k==='snd')gChime();if(c.checked&&k==='fsnd')gChime(FN_NOTES)}})})();
 

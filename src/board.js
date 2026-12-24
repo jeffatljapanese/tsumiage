@@ -1,6 +1,6 @@
 
 // ---------- Class leaderboard ----------
-// Students who share with Jeff can tick "Show me on the class leaderboard" in Settings > Share your progress, with a name they pick.
+// Students who share with Jeff can tick "Show me on the class leaderboard" in Settings > Sharing, with a name they pick.
 // Tsumiage's Cloudflare Worker ranks them each time someone looks: days studied, then minutes, over the past 7 days.
 // It answers with the top 10 and the asker's own spot, and only names, days and minutes. Jeff turns the board on or off in Settings.
 const LBD_KEY=STORE+'-lbd2',ME_KEY=STORE+'-me',LB_TOP=10;
@@ -30,11 +30,11 @@ async function lbDraw(noLoad){const card=$('lbCard');if(!card||!window.__syncRea
   const d=lbData,on=d?d.on:lbOnNow;let body='',note='';
   if(jeff){$('lbOnB').hidden=on!==false;$('lbOffB').hidden=on!==true;
     $('lbSetNote').textContent=on?`On. ${d&&d.total?d.total+(d.total===1?' student is':' students are')+' on it.':'No students have opted in yet.'} Students see the top ${LB_TOP} and their own spot.`
-      :'Rank students who opt in by days studied, then minutes, over the past 7 days. Students turn it on under Share your progress and pick the name shown. Only students on it can see it.'}
-  if(card.hidden)return;
+      :'Rank students who opt in by days studied, then minutes, over the past 7 days. Students turn it on in Settings, under Sharing, and pick the name shown. Only students on it can see it.'}
+  setVals();if(card.hidden)return;
   if(!d)note='Loading…';
-  else if(!d.on)note=jeff?'Turn it on in Settings, under Class leaderboard.':"You're on the list. Jeff hasn't turned on the class leaderboard yet.";
-  else if(!d.rows.length)note=jeff?'No students have opted in yet. They turn it on in Settings > Share your progress.':'Nobody is on the leaderboard yet.';
+  else if(!d.on)note=jeff?'Turn it on in Settings, under Your class.':"You're on the list. Jeff hasn't turned on the class leaderboard yet.";
+  else if(!d.rows.length)note=jeff?'No students have opted in yet. They turn it on in Settings > Sharing.':'Nobody is on the leaderboard yet.';
   else{const top=d.rows.slice(0,LB_TOP),me=d.rows.find(x=>x[4]);
     body=`<ol class="lblist">${top.map(lbRow).join('')}${me&&!top.includes(me)?`<li class="lbgap" aria-hidden="true">⋯</li>${lbRow(me)}`:''}</ol>`;
     if(jeff&&d.rows.length>LB_TOP)note=`Students see the top ${LB_TOP} and their own spot. ${d.rows.length} students are on it.`}

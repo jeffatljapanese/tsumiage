@@ -182,7 +182,7 @@ async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.i
 // One chooser takes every kind of file (EPUB, CBZ, ZIP, page images, .mokuro). Phones hide files the accept list doesn't name,
 // so it lists the comic-book types too, and application/octet-stream for pickers that don't know .cbz.
 const R_ACC='.epub,.cbz,.zip,.mokuro,application/epub+zip,application/zip,application/x-zip-compressed,application/x-cbz,application/vnd.comicbook+zip,application/octet-stream,image/jpeg,image/png,image/webp,image/gif,image/avif';
-// This device (in + Add > Read a file, and on a card's Add file) opens the device's file chooser straight away. Settings > Files on
+// This device (in + Add > Read a file, and on a card's Add file) opens the device's file chooser straight away. Settings > Books, manga and video > Files on
 // this device has Open a folder, for a folder of page images, and the Jiten Reader setup. Files stay in this browser.
 function rDevPick(dir){let i=$(dir?'rDevDir':'rDevIn');if(!i){i=document.createElement('input');i.type='file';i.id=dir?'rDevDir':'rDevIn';i.multiple=true;i.hidden=true;
     if(dir)i.webkitdirectory=true;else i.accept=R_ACC;i.onchange=()=>{const fs=[...i.files];i.value='';if(fs.length)rFilesIn(fs)};document.body.append(i)}

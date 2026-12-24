@@ -88,7 +88,7 @@ async function who1(t){const r=await fetch('https://www.googleapis.com/drive/v3/
   if(r.status===401)return;if(!r.ok)throw new Error(r.status+' account check'); // an expired sign-in shows itself in the call this was for
   const u=((await r.json())||{}).user||{},e=String(u.emailAddress||'').toLowerCase(),p=String(u.permissionId||''),w=whoGet();
   if(w&&(w.p&&p?w.p!==p:w.e&&e&&w.e!==e)){if(tok&&tok.t===t){tok=null;ls.del(K.tok);ls.del(K.rk)}
-    banner(`This browser holds the log for ${w.e||'another account'}, and you picked ${e||'a different one'}. Sign in with ${w.e||'the first one'}, or sign out at the bottom of Settings to switch.`,true);throw{auth:true,who:true}}
+    banner(`This browser holds the log for ${w.e||'another account'}, and you picked ${e||'a different one'}. Sign in with ${w.e||'the first one'}, or sign out in Settings, under Account and data, to switch.`,true);throw{auth:true,who:true}}
   if(e||p)ls.set(WHO,JSON.stringify({e,p,t:fpHash(t)}))}
 
 async function api(url,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};await whoOk();
@@ -290,7 +290,7 @@ function mergeGram(l,b,r){const done=(x,y)=>!x||!y?x||y:Object.assign({},x.d>=y.
   const form=(x,y,z)=>{if(!x||!y)return x||y;const sum=i=>z?Math.max(x[i],y[i],x[i]+y[i]-z[i]):Math.max(x[i],y[i]),s=x[3]===y[3]?Math.min(x[2],y[2]):x[3]>y[3]?x[2]:y[2];return[sum(0),sum(1),s,Math.max(x[3],y[3])]};
   return gTrim(merge3(l,b,r,(x,y,z,k)=>k==='g'||k==='gx'||k==='gr'?merge3(x,z,y,done):k==='c'?merge3(x,z,y,form):k==='sr'?merge3(x,z,y,(p,q)=>!p||!q?p||q:q.d<p.d?q:p)
     :k==='cf'?merge3(x,Object.assign({},GCF0,z),y,mine3):k==='best'?Math.max(x||0,y||0):x))}
-// Reset grammar (Settings > Study > Grammar practice) clears drills, sentences to review, places in a set, Conjugation and lesson ticks, and
+// Reset grammar (Settings > Kana and grammar) clears drills, sentences to review, places in a set, Conjugation and lesson ticks, and
 // leaves when it was done in st.gramL.rz. Merging adds up what both devices did, so without that mark a device that still has the old
 // progress would bring it back: any copy older than the mark is cut down to what was done after it (gramCut) before the merge.
 // Finished sets, ticks and answers only have a day, so what's kept starts the day after. prof: the copy's Profile rows, as text. all: keep nothing.
@@ -400,7 +400,7 @@ function afterSave(){if(inSync||!everSigned())return;if(!localChanged())return;
   clearTimeout(syncTimer);syncTimer=setTimeout(sync,1200);setSync('busy','Saving…')}
 
 function setSync(state,txt){syncState=state;const b=$('sync');if(!b)return;
-  b.className='sync '+state;const gr=$('gear');if(gr)gr.dataset.sync=state;b.querySelector('span').textContent=state==='local'?'Not signed in':txt||'';
+  b.className='sync '+state;const gr=$('gear');if(gr)gr.dataset.sync=state;b.querySelector('span').textContent=state==='local'?'Not signed in':txt||'';try{setVals()}catch(e){}
   b.title=state==='bad'&&lastErr?lastErr:'';b.setAttribute('aria-label','Sync: '+(state==='local'?'not signed in':txt||state));
   const rb=$('rebar');if(rb){const show=state==='warn'&&everSigned()&&!(rkHas()&&!navigator.onLine);rb.hidden=!show;if(show)$('rebarTxt').textContent=localChanged()?'Your Google sign-in expired, so your latest changes are only on this device.':'Your Google sign-in expired. Reconnect to get changes from your other devices.'}acct()}
 
@@ -492,12 +492,28 @@ let setSavedT=0;
 $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('input,select')||t.type==='file')return;
   if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet'))return;
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
-function openSettings(){acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}}
+// Settings is one fold per area, all closed when it opens. setGo opens it at one place: that fold (and any it sits in) open, scrolled to.
+function openSettings(){document.querySelectorAll('#settings .setfold').forEach(d=>{d.open=false});acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}setVals()}
+function setGo(id){openSettings();const t=$(id);if(!t)return;for(let d=t;d;d=d.parentElement)if(d.matches('.setfold'))d.open=true;t.scrollIntoView({block:'start'})}
+// The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
+const SETV={
+  sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},
+  sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),jaOn()?'Japanese labels':''].filter(Boolean).join(', ')},
+  sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}, ${setOnOff('chime',gWinOn('snd'),'animation',gWinOn('anim'))}`,
+  sfRead:()=>`Dictionary popup ${dOn()?'on':'off'}, ${setOnOff('chime',gWinOn('fsnd'),'confetti',gWinOn('fanim'))}`,
+  sfLevel:()=>{const w=+st.words||0;return`${w.toLocaleString()} ${w===1?'word':'words'}, ${(+st.kanji||0).toLocaleString()} kanji, learning path ${st.noPath?'hidden':'shown'}`},
+  sfShare:()=>{if(!everSigned()||!ls.get(K.sid))return'Sign in to share';const c=st.shc||{};return c.on?'Shared with Jeff'+(c.lb?', on the leaderboard':''):'Not shared'},
+  viewSet:()=>{const d=lbData,on=d?d.on:lbOnNow;return[on==null?'':'Leaderboard '+(on?'on':'off'),d&&d.goal?`goal ${d.goal.toLocaleString()} ${d.goal===1?'hour':'hours'} a week`:'',clGet()?'library set':''].filter(Boolean).join(', ')||'Leaderboard, goal and library'},
+  sfAcct:()=>{const last=+ls.get(K.last)||0;return!everSigned()?'Not signed in, saved on this device only':!live()?['Sign-in expired, reconnect to sync',1]:syncState==='bad'?['Sync problem',1]:syncState==='warn'?'Offline, will sync later':syncState==='busy'?'Saving…':'Synced'+(last?' '+ago(last):'')}};
+const setOnOff=(a,x,b,y)=>x===y?`${a} and ${b} ${x?'on':'off'}`:`${x?a:b} on`;
+function setVals(){const s=$('settings');if(!s||s.hidden)return;
+  for(const k in SETV){let v='';try{v=SETV[k]()}catch(e){}const[t,bad]=Array.isArray(v)?v:[v],el=$(k).querySelector('.sval');if(el.textContent!==t)el.textContent=t;el.classList.toggle('bad',!!bad)}}
+['change','click'].forEach(n=>$('settings').addEventListener(n,()=>setTimeout(setVals,0)));
 function closeSettings(){$('settings').hidden=true}
-$('sync').onclick=()=>{resetTold=false;if(!everSigned())openSettings();else if(!live())connect(false);else{setSync('busy','Saving…');sync()}};
+$('sync').onclick=()=>{resetTold=false;if(!everSigned())setGo('sfAcct');else if(!live())connect(false);else{setSync('busy','Saving…');sync()}};
 $('gear').onclick=openSettings;
-// The SRS tab's Review settings link opens Settings at the Reviews section, so review settings are one tap from where you review.
-$('srsSetGo').onclick=()=>{openSettings();const r=$('cardSet');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'start'}))};$('setClose').onclick=closeSettings;
+// The SRS tab's Review settings link opens Settings at Reviews, so review settings are one tap from where you review.
+$('srsSetGo').onclick=()=>setGo('sfRev');$('setClose').onclick=closeSettings;
 $('settings').onclick=e=>{if(bgTap(e,$('settings')))closeSettings()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();closeSettings()}});
 $('wSign').onclick=()=>connect(true);
@@ -526,7 +542,7 @@ function acct(){const s=ls.get(K.sid),signed=everSigned(),fresh=live(),last=+ls.
     :syncState==='bad'?'The last sync failed. Tap Sync now to try again.'
     :syncState==='warn'?'You\'re offline. Anything you log will sync when you\'re back online.'
     :syncState==='busy'?'Saving to your Google Drive…'
-    :'Saved to your Google Drive'+(last?', '+ago(last):'')+'. Syncs across your devices.'}
+    :'Saved to your Google Drive'+(last?', '+ago(last):'')+'. Syncs across your devices.';setVals()}
 // ---------- install ----------
 let deferred=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('aInstall').hidden=false;$('instSet').hidden=false});

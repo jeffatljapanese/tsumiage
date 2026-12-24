@@ -356,9 +356,8 @@ input.bad{border-color:var(--red)}
 .shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.shead h2{margin:0;font-size:22px}
 .shead .x{border:0;font-size:26px;width:44px;color:var(--mute)}
 .sset{border-top:1px solid var(--line);padding:16px 0}.sset:first-of-type{border-top:0}
-.sgrp{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:28px 0 0;padding-bottom:6px;border-bottom:2px solid var(--line)}.scard>.shead+.sgrp{margin-top:6px}.sgrp+.sset{border-top:0;padding-top:12px}
 .setfoot{margin:14px 0 0;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.setfoot a,.setfoot .linkbtn{color:var(--pur)}.linkbtn{border:0;background:none;padding:0;min-height:44px;font:inherit;cursor:pointer;text-decoration:underline}.setfoot a{min-height:44px;display:inline-flex;align-items:center}
-.sset h3{font-size:15px;font-weight:700;margin:0 0 10px}
+.sset h4.ssub{font-size:15px;font-weight:700;margin:0 0 10px}.sset *+h4.ssub{margin-top:22px}
 
 .pshrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px}.pshrow span{overflow:hidden;text-overflow:ellipsis}.pshrow button{min-height:36px;padding:0 12px;font-size:13px}
 .pshwhat{margin-top:12px}.pshwhat summary{font-weight:600;font-size:14px;cursor:pointer}.pshprev{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px}
@@ -407,7 +406,7 @@ input.bad{border-color:var(--red)}
 /* Look: Shippori Mincho (a book-style Japanese serif) for headings and big numbers, so the app reads like a study notebook rather than a generic dashboard. Body text stays Noto Sans JP. */
 :root{--bg:#0b0b0d;--card:#141417;--card2:#1c1c20;--line:#26262c;--serif:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif}
 .card{border-radius:10px}
-.card h2,.sset h3,.lcard h3,.wcard h2,.lsheet h3,.brand h1,.numeral,.ringtxt b,.fig1 b,.lnums b,.clock,.streak b{font-family:var(--serif);font-weight:800;letter-spacing:.01em}
+.card h2,.sset h4.ssub,.lcard h3,.wcard h2,.lsheet h3,.brand h1,.numeral,.ringtxt b,.fig1 b,.lnums b,.clock,.streak b{font-family:var(--serif);font-weight:800;letter-spacing:.01em}
 .card h2 .jp{font-family:var(--serif);font-weight:600}
 .brand h1{font-size:24px;line-height:1.1}
 .brand small{letter-spacing:.24em}
@@ -1037,10 +1036,17 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 #settings .setfold>summary>span{display:flex;flex-direction:column;min-width:0;font-weight:600;font-size:16px;color:var(--ink)}
 #settings .setfold>summary h3{margin:0}
 #settings .setfold>summary small{display:block;letter-spacing:0;text-transform:none;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
-#settings #cardSet>.setfold{border-top:1px solid var(--line)}#settings #cardSet>.knvset+p+.setfold{margin-top:14px}
+#settings #cardSet>.setfold{border-top:1px solid var(--line);margin-top:14px}
 #settings .setfold[open]{padding-bottom:6px}
 #settings details.how>summary,#settings .pshwhat>summary{display:flex;font-size:15px;font-weight:600;color:var(--ink)}
-#cardSet>h3{margin-bottom:10px}
+/* v407: Settings is one fold per area. The line under a closed area's name says what's set in it; open, the settings themselves say it. */
+#settings .sarea{border-top:1px solid var(--line)}#settings .shead+.sarea{border-top:0}
+#settings .sarea>summary{min-height:64px;padding:10px 0}#settings .sarea>summary h3{font-family:var(--serif);font-size:18px;font-weight:800;letter-spacing:.01em}
+#settings .sarea .setfold>summary>span{font-family:var(--serif);font-size:15px;font-weight:800;letter-spacing:.01em}#settings .setfold>summary small{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
+#settings .sset:has(>.setfold:only-child),#settings #impSec{padding:6px 0}#settings .sset:has(>#aOut[hidden]:only-child){display:none}
+#settings .sarea[open]>summary .sval{display:none}#settings .sarea>summary .sval.bad{color:var(--red);font-weight:600}
+#settings .sarea[open]::details-content{margin:0;padding-left:0;border-left:0}#settings .sarea[open]{padding-bottom:10px}
+#settings .sarea>.sset:first-of-type{padding-top:4px}#settings .setend{border-top:1px solid var(--line);padding:6px 0 0}#settings .setend .setfoot{margin:0}
 .knvset{margin-bottom:0}.knvset select{min-width:0;text-overflow:ellipsis}#kanaVoiceTry,#wvTry{flex:none;width:48px;min-height:44px;padding:0;font-size:18px}
 /* v225: Your cards */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -1425,9 +1431,8 @@ body.ycbulking #p-words{padding-bottom:140px}
 <div class="welcome" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="wcard scard">
     <div class="shead"><h2 id="setTitle">Settings <span class="jp">設定</span></h2><button type="button" class="x" id="setClose" aria-label="Close settings">×</button></div>
-    <h3 class="sgrp">Study</h3>
+    <details class="setfold sarea" id="sfRev"><summary><span><h3>Reviews</h3><small class="sval"></small></span></summary>
     <section class="sset" id="cardSet">
-      <h3>Reviews</h3>
       <label class="srsl">Reviews a day<input id="srsMx" type="number" min="0" max="9999" inputmode="numeric"></label>
       <p class="mute small" style="margin:-4px 0 10px">0 for no limit. Reviews past the limit move to tomorrow.</p>
       <label class="srsl">New cards a day<input id="srsNw" type="number" min="0" max="200" inputmode="numeric"></label>
@@ -1447,23 +1452,51 @@ body.ycbulking #p-words{padding-bottom:140px}
       <label class="chkrow"><input type="checkbox" id="srsO-kp"><span>Show the kanji in word cards, with meaning, strokes and JLPT level</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-au"><span>Play the word when the answer shows</span></label>
       </details>
-      <details id="gWinFold" class="setfold"><summary><span>Grammar practice<small>Sound, animation, start over</small></span></summary>
+    </section>
+    </details>
+    <details class="setfold sarea" id="sfLook"><summary><span><h3>Theme and language</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <div class="throw"><span class="small mute">Style</span><div class="seg thseg" id="thStyle"><button type="button" data-ts="pop">City pop</button><button type="button" data-ts="paper">Paper</button><button type="button" data-ts="classic">Classic</button></div></div>
+      <div class="throw" id="thTimeRow"><span class="small mute">Time</span><div class="seg thseg" id="thTime"><button type="button" data-tt="auto">Automatic</button><button type="button" data-tt="day">Day</button><button type="button" data-tt="night">Night</button></div></div>
+    </section>
+    <section class="sset">
+      <h4 class="ssub">Language</h4>
+      <label class="chkrow"><input type="checkbox" id="jaSet"><span>Show labels in Japanese (日本語表示)</span></label>
+      <p class="mute small" style="margin:6px 0 0">Good practice from Stage II on. Settings and import steps stay in English.</p>
+    </section>
+    </details>
+    <details class="setfold sarea" id="sfKana"><summary><span><h3>Kana and grammar</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <h4 class="ssub">Kana</h4>
+      <label class="chkrow"><input type="checkbox" id="kanaTabSet"><span>Show Kana (かな) under Study</span></label>
+      <p class="mute small" style="margin:6px 0 0">Kana stays under Study until you can read it.</p>
+    </section>
+    <section class="sset">
+      <h4 class="ssub">Grammar practice</h4>
         <label class="chkrow"><input type="checkbox" id="gSnd"><span>Play a soft chime when I get it right</span></label>
         <label class="chkrow"><input type="checkbox" id="gAnim"><span>Show a small animation when I get it right</span></label>
-        <p class="mute small" style="margin:14px 0 8px">Reset clears your grammar progress and starts it over. Your logged time stays.</p>
+        <p class="mute small" style="margin:16px 0 8px">Reset clears your grammar progress and starts it over. Your logged time stays.</p>
         <div class="srsrow" style="margin-top:0"><button type="button" id="gRsGo" class="danger">Reset grammar</button></div><p id="gRsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
-      </details>
-      <details id="lookFold" class="setfold"><summary><span>Dictionary popup<small>Tap a word to look it up</small></span></summary>
+    </section>
+    </details>
+    <details class="setfold sarea" id="sfRead"><summary><span><h3>Books, manga and video</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <h4 class="ssub">Dictionary popup</h4>
         <label class="chkrow"><input type="checkbox" id="srsLook"><span>Look up a word when I tap it in books, manga and subtitles</span></label>
         <p class="mute small">Turn this off if you use Yomitan, Jiten Reader or another popup dictionary, so only one popup opens. Also turn it off if tapping to turn a manga page opens the dictionary.</p>
+    </section>
+    <section class="sset">
+      <h4 class="ssub">Finishing a volume or book</h4>
+        <label class="chkrow"><input type="checkbox" id="fSnd"><span>Play a soft chime when I finish one</span></label>
+        <label class="chkrow"><input type="checkbox" id="fAnim"><span>Show confetti when I finish one</span></label>
+    </section>
+    <section class="sset" id="rsSet" hidden>
+      <details class="setfold" id="rsDet"><summary><span>Reading speed<small>Titles to leave out</small></span></summary>
+      <p class="mute small" style="margin:0 0 8px">Untick a title with little text, or one you skimmed, to leave it out of characters per minute. Its characters and time still count.</p>
+      <div id="rsSetList"></div>
       </details>
     </section>
     <section class="sset" id="rdFileSet">
-      <h3>Books and manga</h3>
-      <details id="finFold" class="setfold"><summary><span>Finishing a volume or book<small>Sound and animation on the last page</small></span></summary>
-        <label class="chkrow"><input type="checkbox" id="fSnd"><span>Play a soft chime when I finish one</span></label>
-        <label class="chkrow"><input type="checkbox" id="fAnim"><span>Show confetti when I finish one</span></label>
-      </details>
       <details id="rdFileFold" class="setfold"><summary><span>Files on this device<small>A folder of manga pages, and Jiten Reader</small></span></summary>
         <p class="mute small">Open a folder of a manga's page images (JPG, PNG or WebP), with its .mokuro file if you have one. It gets a card in Now and opens in Tsumiage. Files stay in this browser and aren't uploaded anywhere.</p>
         <button type="button" id="rdDirBtn">Open a folder</button>
@@ -1471,50 +1504,25 @@ body.ycbulking #p-words{padding-bottom:140px}
         <pre id="jrMeta" style="white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0 0 8px">[{&quot;host&quot;:&quot;tsumiage.atljapanese.com&quot;,&quot;auto&quot;:true,&quot;allFrames&quot;:false,&quot;parseVisibleObserver&quot;:true,&quot;addedObserver&quot;:{&quot;notifyFor&quot;:&quot;#rTxt > .rch, .mblk&quot;,&quot;checkNested&quot;:&quot;.mpg&quot;}}]</pre><button type="button" id="jrCopy">Copy</button> <span id="jrMsg" class="mute small"></span>
       </details>
     </section>
-    <section class="sset" id="rsSet" hidden>
-      <details class="setfold" id="rsDet"><summary><span><h3>Reading speed</h3><small>Titles to leave out</small></span></summary>
-      <p class="mute small" style="margin:0 0 8px">Untick a title with little text, or one you skimmed, to leave it out of characters per minute. Its characters and time still count.</p>
-      <div id="rsSetList"></div>
-      </details>
-    </section>
-    <h3 class="sgrp">Theme</h3>
-    <section class="sset">
-      <div class="throw"><span class="small mute">Style</span><div class="seg thseg" id="thStyle"><button type="button" data-ts="pop">City pop</button><button type="button" data-ts="paper">Paper</button><button type="button" data-ts="classic">Classic</button></div></div>
-      <div class="throw" id="thTimeRow"><span class="small mute">Time</span><div class="seg thseg" id="thTime"><button type="button" data-tt="auto">Automatic</button><button type="button" data-tt="day">Day</button><button type="button" data-tt="night">Night</button></div></div>
-    </section>
-    <h3 class="sgrp">You</h3>
-    <section class="sset">
-      <h3>Sync</h3>
-      <p id="acctTxt" class="small" style="margin:0 0 12px"></p>
-      <div class="acctbtns">
-        <button type="button" id="aSign" class="prim">Sign in with Google</button>
-        <button type="button" id="aSync" hidden>Sync now</button>
-        <a id="aSheet" class="btnlink" target="_blank" rel="noopener" hidden>Open my sheet</a>
-      </div>
-    </section>
+    </details>
+    <details class="setfold sarea" id="sfLevel"><summary><span><h3>Level and path</h3><small class="sval"></small></span></summary>
     <section class="sset" id="lvSet">
-      <h3>Your level</h3>
+      <h4 class="ssub">Your level</h4>
       <div class="nums">
         <div><label for="nWords">Known words</label><input id="nWords" inputmode="numeric"></div>
         <div><label for="nKanji">Known kanji</label><input id="nKanji" inputmode="numeric"></div>
       </div>
     </section>
     <section class="sset">
-      <h3>Language</h3>
-      <label class="chkrow"><input type="checkbox" id="jaSet"><span>Show labels in Japanese (日本語表示)</span></label>
-      <p class="mute small" style="margin:6px 0 0">Good practice from Stage II on. Settings and import steps stay in English.</p>
-    </section>
-    <section class="sset">
-      <h3>Learning path</h3>
+      <h4 class="ssub">Learning path</h4>
       <label class="chkrow"><input type="checkbox" id="pathSet"><span>Show the ATLJapanese learning path (stages 0 to VI)</span></label>
       <p class="mute small" style="margin:4px 0 8px">Your teacher's stages, with tips for each.</p>
       <label class="chkrow pacerow"><input type="checkbox" id="paceOn"><span>Show my pace to the next stage</span></label>
-      <label class="chkrow" style="margin-top:10px"><input type="checkbox" id="kanaTabSet"><span>Show Kana (かな) under Study</span></label>
-      <p class="mute small" style="margin:6px 0 0">Kana stays under Study until you can read it.</p>
     </section>
-    <h3 class="sgrp">Sharing</h3>
+    </details>
+    <details class="setfold sarea" id="sfShare"><summary><span><h3>Sharing</h3><small class="sval"></small></span></summary>
     <section class="sset" id="pshSet">
-      <h3>Share your progress</h3>
+      <h4 class="ssub">Share your progress</h4>
       <p class="mute small" style="margin:0 0 10px">Let your teacher follow your study. Nothing is shared until you turn it on.</p>
       <p id="pshOff" class="mute small" style="margin:0">Sign in with Google to share your progress.</p>
       <div id="pshOn" hidden>
@@ -1544,29 +1552,40 @@ body.ycbulking #p-words{padding-bottom:140px}
       <p id="dcSt" class="mute small" style="margin:6px 0 0"></p>
       </div>
     </section>
-    <section class="sset" id="viewSet" hidden>
-      <h3>Class leaderboard</h3>
+    </details>
+    <details class="setfold sarea" id="viewSet" hidden><summary><span><h3>Your class</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <h4 class="ssub">Class leaderboard</h4>
       <p id="lbSetNote" class="mute small" style="margin:0 0 8px"></p>
       <div class="acctbtns"><button type="button" id="lbOnB" class="prim" hidden>Turn on</button><button type="button" id="lbOffB" hidden>Turn off</button><span id="lbSt2" class="mute small" role="status" style="align-self:center"></span></div>
       <label class="srsl" style="margin-top:12px">Class goal, hours a week for everyone on the leaderboard together (blank turns the bar off)<input id="lbGoal" type="number" min="0" max="10000" step="1" inputmode="numeric"></label>
-      <h3 style="margin-top:20px">Class library</h3>
+      <h4 class="ssub">Class library</h4>
       <p id="clSetNote" class="mute small" style="margin:0 0 8px"></p>
       <div class="acctbtns"><button type="button" id="clPick">Choose a folder</button><button type="button" id="clClear" hidden>Remove</button><span id="clSt" class="mute small" role="status" style="align-self:center"></span></div>
     </section>
-    <h3 class="sgrp">Data and help</h3>
+    </details>
+    <details class="setfold sarea" id="sfAcct"><summary><span><h3>Account and data</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <h4 class="ssub">Sync</h4>
+      <p id="acctTxt" class="small" style="margin:0 0 12px"></p>
+      <div class="acctbtns">
+        <button type="button" id="aSign" class="prim">Sign in with Google</button>
+        <button type="button" id="aSync" hidden>Sync now</button>
+        <a id="aSheet" class="btnlink" target="_blank" rel="noopener" hidden>Open my sheet</a>
+      </div>
+      <p class="mute small" style="margin:12px 0 0">Your log is saved to a Google Sheet called Tsumiage in your own Google Drive. The app can only see files it created.</p>
+    </section>
     <section class="sset" id="dataSet">
-      <details id="dataDet" class="setfold"><summary><span><h3>Your data</h3><small>Backups and downloads</small></span></summary>
+      <details id="dataDet" class="setfold"><summary><span>Your data<small>Backups and downloads</small></span></summary>
       <p class="mute small" style="margin:0 0 10px">A backup holds your whole log, titles, settings, cards, reviews and mined words. Restore it here or in another account. Book and manga files are too big to include, so you'd add those again. If you don't sign in, everything lives only in this browser, so download a backup now and then.</p>
       <div class="acctbtns"><button type="button" id="exJson">Download a backup</button><button type="button" id="exDays">Days as CSV</button><button type="button" id="exLib">Titles as CSV</button><button type="button" id="exSess">Sessions as CSV</button><button type="button" id="srsCsv">Cards as CSV</button></div>
       <label class="btnlink" style="display:inline-flex;align-items:center;margin-top:10px;cursor:pointer">Restore a backup<input type="file" id="imJson" accept=".json,application/json" hidden></label>
       <p id="exSt" class="mute small" style="margin:6px 0 0"></p>
-      <p class="mute small" style="margin:18px 0 8px">Reset erases everything you've saved and starts you over. You can download a backup first.</p>
-      <div class="acctbtns"><button type="button" id="rsGo" class="danger">Reset account</button></div>
       </details>
     </section>
         <section class="imp sset" id="impSec">
         <div class="obret" id="obRet" hidden><span class="small">Done here? Go back to finish setting up.</span><button type="button" id="obRetB" class="prim">Back to setup</button></div>
-        <details id="impDet" class="setfold"><summary><span><h3>Import</h3><small>History from another app</small></span></summary>
+        <details id="impDet" class="setfold"><summary><span>Import<small>History from another app</small></span></summary>
         <p class="mute small" style="margin:0 0 10px">Bring in history you tracked somewhere else when you start using the app. After that, log here. Imports can go in any order. They only fill in days you haven't logged unless you check Replace.</p>
         <label class="obh">Rough hours from before Tsumiage<input id="preH" inputmode="numeric" placeholder="0"></label>
         <p class="mute small" style="margin:0 0 12px">Optional. Counts toward all-time hours and Hours badges, not any one day.</p>
@@ -1585,7 +1604,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           </div>
           <p id="jxSt" class="mute small"></p>
           <h4 class="ih" style="margin-top:18px">Or import a backup file</h4>
-          <p class="mute small" style="margin:0 0 8px">Use this once to bring in your past review time and counts. After that, update your known words and kanji in Settings &gt; Your level, or connect Jiten above so they update by themselves.</p>
+          <p class="mute small" style="margin:0 0 8px">Use this once to bring in your past review time and counts. After that, update your known words and kanji in Settings &gt; Level and path, or connect Jiten above so they update by themselves.</p>
         </div>
         <ol><li>On jiten.moe, go to Settings → Vocabulary.</li><li>Choose Export, then Complete Backup. When it asks whether to include word readings, say yes so your kanji can be counted.</li><li>Choose the .json file it downloads here.</li></ol>
         <input type="file" id="impFile" accept=".json,application/json" aria-label="Jiten backup file">
@@ -1622,7 +1641,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 406</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 407</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1687,7 +1706,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <div id="wkBox"></div><p id="wkAuto" class="mute small" hidden></p>
         </div>
         <div class="ipan" data-src="jpdb" hidden>
-          <ol><li>On jpdb.io, open Settings and scroll to the export section near the bottom.</li><li>Export your reviews as a .json file and choose it here.</li><li>Use this once to bring in your history. After that, update your known words and kanji in Settings &gt; Your level.</li><li>JPDB doesn't record how long reviews take, so time is estimated from the number of reviews each day. Kanji are counted from the words you know, so a kanji counts once a known word uses it.</li></ol>
+          <ol><li>On jpdb.io, open Settings and scroll to the export section near the bottom.</li><li>Export your reviews as a .json file and choose it here.</li><li>Use this once to bring in your history. After that, update your known words and kanji in Settings &gt; Level and path.</li><li>JPDB doesn't record how long reviews take, so time is estimated from the number of reviews each day. Kanji are counted from the words you know, so a kanji counts once a known word uses it.</li></ol>
           <input type="file" id="jpFile" accept=".json,application/json" aria-label="JPDB review export">
           <div id="jpBox"></div>
         </div>
@@ -1699,7 +1718,7 @@ body.ycbulking #p-words{padding-bottom:140px}
         </details>
       </section>
     <section class="sset" id="extSet">
-      <h3>Browser extension</h3>
+      <h4 class="ssub">Browser extension</h4>
       <p class="mute small" style="margin:0 0 10px">Counts your time on Netflix, YouTube, Crunchyroll and Twitch as Listening, and lets you tap Netflix subtitles and YouTube captions to look up words. On Tadoku's book pages, it reads the text in a box you draw so you can look words up. For Chrome or Edge on a computer. Phones can't use it.</p>
       <a class="btnlink" id="extDl" href="extension/tsumiage-for-netflix.zip" download>Download</a>
       <p class="mute small" id="extOn" hidden style="margin:8px 0 0">The extension is on in this browser. Download again to update it.</p>
@@ -1712,14 +1731,18 @@ body.ycbulking #p-words{padding-bottom:140px}
       </ol><p style="margin:6px 0 0">Keep the folder where it is. The browser runs the extension from it. To update, download again, replace the folder and click the reload arrow on the extension.</p></details>
     </section>
     <section class="sset" id="instSet" hidden>
-      <h3>Install</h3>
+      <h4 class="ssub">Install</h4>
       <button type="button" id="aInstall" hidden class="prim">Install app</button>
       <p id="iosTip" class="mute small" hidden style="margin:0">On iPhone or iPad: tap the Share button in Safari, then Add to Home Screen.</p>
       <p id="ffTip" class="mute small" hidden style="margin:0">In Firefox: tap ⋮, then Install or Add to Home screen.</p>
     </section>
     <section class="sset">
-      <p class="mute small" style="margin:0">Your log is saved to a Google Sheet called Tsumiage in your own Google Drive. The app can only see files it created.</p>
       <button type="button" id="aOut" class="textbtn" hidden>Sign out</button>
+      <p class="mute small" style="margin:18px 0 8px">Reset erases everything you've saved and starts you over. You can download a backup first.</p>
+      <div class="acctbtns"><button type="button" id="rsGo" class="danger">Reset account</button></div>
+    </section>
+    </details>
+    <section class="sset setend">
       <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></p>
     </section>
   </div>
@@ -1858,7 +1881,7 @@ function pace(i){const el=$('pace');$('paceOn').checked=!!st.pace;el.hidden=!st.
   const mo=Math.max(1,Math.round(d/30.4)),when=new Date(today().getTime()+d*864e5).toLocaleDateString('en-US',{month:'short',year:'numeric'});
   el.textContent=d<1?`You're at ${label}.`:`${label} in about ${mo} month${mo===1?'':'s'}, around ${when}`;
   el.title=d<1?'':`At ${Math.round(wr*30.4)} words`+(kr?` and ${Math.round(kr*30.4)} kanji`:'')+' a month'}
-$('knSet').onclick=()=>{$('gear').click();setTimeout(()=>{const x=$('lvSet');if(x){x.scrollIntoView({block:'start'})}},80)};
+$('knSet').onclick=()=>setGo('sfLevel');
 $('paceOn').onchange=()=>{st.pace=$('paceOn').checked;refresh()};
 // ---------- recap ----------
 function recap(){if(!$('recap'))return;const s=series(),t=today(),mk=(y,mo)=>{const a=s.filter(x=>x.d.getFullYear()===y&&x.d.getMonth()===mo);const f=st.finished.filter(r=>r[0].slice(0,7)===y+'-'+String(mo+1).padStart(2,'0')).length;
@@ -2023,7 +2046,7 @@ function ttlApply(delta){const sel=$('fT');if(!sel||!sel.value)return null;const
   if(delta>0){x.min=(x.min||0)+delta;tlAdd($('date').value,x.t,delta)}const pv=parseInt($('fTr').value,10);if(pv>=0)x.r=x.v?Math.min(x.v,pv):pv;$('fTr').value='';sel.value='';ttlShow();return x}
 // First-run setup for a brand-new student, after the welcome screen. One sheet, at most two steps:
 // 1. can they read hiragana and katakana, and a daily goal. "Not yet" (or no answer) ends setup here, so Today opens on Start kana;
-// 2. only after "Yes": what they're reading or watching now, known words and kanji, and a small link to bring in history from other apps (Settings > Import).
+// 2. only after "Yes": what they're reading or watching now, known words and kanji, and a small link to bring in history from other apps (Settings > Account and data > Import).
 // Titles already finished can still be added on Titles, and imports stay in Settings. The tour doesn't start by itself: Today offers it once (tour.js).
 function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e){}if(st.days.length||st.words||st.kana||st.finished.length||st.bc.length)return;
   try{localStorage.setItem(STORE+'-setup','1');localStorage.setItem(STORE+'-touroffer','1')}catch(e){}
@@ -2054,14 +2077,13 @@ function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e
       <p class="small" style="margin:12px 0 0"><button type="button" class="linkbtn obimp" data-ob="imp">Bring in from Jiten or other apps</button></p>`+nav(now.length||st.words||st.kanji?'Done':'Skip for now');
       el.querySelectorAll('#suW,#suJ').forEach(i=>i.oninput=()=>{const b=el.querySelector('#obNext'),go=now.length||[...el.querySelectorAll('#suW,#suJ')].some(x=>x.value.trim());b.textContent=go?'Done':'Skip for now';b.className=go?'prim':'obskip'})}}
   // Import: hide this sheet, open Settings on Import, and come back here when Settings closes.
-  function obImp(){keep();$('impDet').open=true;$('obRet').hidden=false;sh.el.hidden=true;inSet=true;openSettings();
-    setTimeout(()=>$('impSec').scrollIntoView({block:'start'}),60)}
+  function obImp(){keep();$('obRet').hidden=false;sh.el.hidden=true;inSet=true;setGo('impDet');$('impSec').scrollIntoView({block:'start'})}
   new MutationObserver(()=>{if(inSet&&$('settings').hidden&&document.body.contains(sh.el)){inSet=false;$('obRet').hidden=true;sh.el.hidden=false;draw()}}).observe($('settings'),{attributes:true,attributeFilter:['hidden']});
   // Titles added from step 2 (or by an import) redraw the list.
   new MutationObserver(()=>{if(step===2&&!sh.el.hidden&&document.body.contains(sh.el))draw()}).observe($('lnow'),{childList:true});
   draw()}
 $('obRetB').onclick=()=>closeSettings();
-// Rough hours from before Tsumiage (Settings → Import). Counts toward all-time hours and Hours badges only.
+// Rough hours from before Tsumiage (Settings > Account and data > Import). Counts toward all-time hours and Hours badges only.
 $('preH').onchange=()=>{st.pre=Math.max(0,parseInt($('preH').value.replace(/,/g,''),10)||0);$('preH').value=st.pre||'';refresh()};
 $('fT').onchange=()=>{$('fTr').value='';ttlShow()};
 function bookclub(){ttlFill();
@@ -2778,7 +2800,7 @@ async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.i
 // One chooser takes every kind of file (EPUB, CBZ, ZIP, page images, .mokuro). Phones hide files the accept list doesn't name,
 // so it lists the comic-book types too, and application/octet-stream for pickers that don't know .cbz.
 const R_ACC='.epub,.cbz,.zip,.mokuro,application/epub+zip,application/zip,application/x-zip-compressed,application/x-cbz,application/vnd.comicbook+zip,application/octet-stream,image/jpeg,image/png,image/webp,image/gif,image/avif';
-// This device (in + Add > Read a file, and on a card's Add file) opens the device's file chooser straight away. Settings > Files on
+// This device (in + Add > Read a file, and on a card's Add file) opens the device's file chooser straight away. Settings > Books, manga and video > Files on
 // this device has Open a folder, for a folder of page images, and the Jiten Reader setup. Files stay in this browser.
 function rDevPick(dir){let i=$(dir?'rDevDir':'rDevIn');if(!i){i=document.createElement('input');i.type='file';i.id=dir?'rDevDir':'rDevIn';i.multiple=true;i.hidden=true;
     if(dir)i.webkitdirectory=true;else i.accept=R_ACC;i.onchange=()=>{const fs=[...i.files];i.value='';if(fs.length)rFilesIn(fs)};document.body.append(i)}
@@ -3682,8 +3704,8 @@ function clPut(o){try{if(o&&o.id)localStorage.setItem(CL_KEY,JSON.stringify({id:
 function clDraw(){clSetDraw()}
 async function clLoad(force){let ok=false;try{ok=cloudOk()&&tokenOk()}catch(e){}if(clBusy||!ok||!navigator.onLine)return;if(!force&&Date.now()-clAt<10*60e3)return;clBusy=true;clAt=Date.now();
   try{const j=await cloud('/library');clPut(j.lib)}catch(e){if(!(e&&e.auth))clAt=0}clBusy=false;clDraw()}
-// Settings > Class library (Jeff only, in the same section as the class leaderboard).
-function clSetDraw(){if(!$('clSetNote'))return;const c=clGet();$('clClear').hidden=!c;$('clPick').textContent=c?'Choose another folder':'Choose a folder';
+// Settings > Your class (Jeff only, with the class leaderboard).
+function clSetDraw(){if(!$('clSetNote'))return;setVals();const c=clGet();$('clClear').hidden=!c;$('clPick').textContent=c?'Choose another folder':'Choose a folder';
   $('clSetNote').textContent=c?`Students see Class library under + Add, which opens ${c.name?'"'+c.name+'"':'your folder'}. Share the folder with each student in Google Drive too, since the app only opens what they can see.`
     :'Choose the Google Drive folder with books and manga for your students. They see it under + Add. Share the folder with each student in Google Drive too.'}
 function clSay(t){$('clSt').textContent=t||''}
@@ -3908,7 +3930,7 @@ async function imLevels(sec){const box=$('im-'+sec+'-lv');if(!box)return;const a
     const isT=x=>x.k==='tdk'||x.k==='tdka',td=all.filter(isT),yj=all.filter(x=>x.g==='yomu'),pick=all.filter(x=>!isT(x)&&!x.g&&x.j),rest=all.filter(x=>!isT(x)&&!x.g&&!x.j);
     const nls=[...new Set(td.map(x=>x.nl))];
     const tdBox=td.length?`<details class="imgrp" data-g="tdk${lv}"${gOpen('tdk'+lv)}><summary><b>${sec!=='read'?'Tadoku read-aloud books':'Tadoku picture books'}</b> ${cnt(td.length+(td.length===1?' book':' books'))}</summary>
-      <p class="mute small">${sec!=='read'?'Recordings of the free graded readers from NPO多言語多読, easiest first by their level on Natively.':'Free graded readers from NPO多言語多読, easiest first by their level on Natively. Read opens the book on Tadoku with the timer. On a computer, the Tsumiage extension reads the text on the pages and looks words up (Settings &gt; Browser extension).'}</p>
+      <p class="mute small">${sec!=='read'?'Recordings of the free graded readers from NPO多言語多読, easiest first by their level on Natively.':'Free graded readers from NPO多言語多読, easiest first by their level on Natively. Read opens the book on Tadoku with the timer. On a computer, the Tsumiage extension reads the text on the pages and looks words up (Settings &gt; Account and data).'}</p>
       ${nls.map(nl=>{const b=td.filter(x=>x.nl===nl);return `<details class="imgrp sub" data-g="tdk${lv}-${nl}"${gOpen('tdk'+lv+'-'+nl)}><summary>Natively level ${nl} ${cnt(b.length+(b.length===1?' book':' books'))}</summary>${b.map(x=>imRow(x,saved)).join('')}</details>`}).join('')}</details>`:'';
     // YomuJP: only its free articles, one row each, in the site's order (newest first; the site gives no finer level).
     const yjBox=yj.length?`<details class="imgrp" data-g="yomu${lv}"${gOpen('yomu'+lv)}><summary><b>YomuJP articles</b> ${cnt(yj.length+(yj.length===1?' article':' articles'))}</summary>
@@ -4608,12 +4630,12 @@ function dSentence(p,len,max){const b=p.before,a=p.txt,s=b.search(/[^。！？!?
 // (Cloudflare Workers AI), signed in with Google like the shadowing check. Answers are kept for this visit.
 const trMem=new Map();
 // Why it can't be asked right now, or ''.
-const trStop=()=>!navigator.onLine?'Translate needs an internet connection.':!tokenOk()?(everSigned()?'Reconnect to Google under Sync to translate.':'Sign in with Google under Settings, Sync to translate.'):'';
+const trStop=()=>!navigator.onLine?'Translate needs an internet connection.':!tokenOk()?(everSigned()?'Reconnect to Google in Settings, under Account and data, to translate.':'Sign in with Google in Settings, under Account and data, to translate.'):'';
 const trHtml=r=>r.en?`<p class="dtren" lang="en">${esc(r.en)}</p><p class="mute small">Machine translation. It can be wrong.</p>`:`<p class="mute small">${esc(r.msg)}</p>`;
 async function trAsk(v){const m=trMem.get(v);if(m)return{en:m};const no=trStop();if(no)return{msg:no};
   try{const r=await fetch(sttBase()+'/tr',{method:'POST',headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'},body:JSON.stringify({text:v})});let j={};try{j=await r.json()}catch(e){}
     if(r.status===200&&j.en){trMem.set(v,j.en);return{en:j.en}}
-    const msg=r.status===401?'Reconnect to Google under Sync to translate.':j.err==='cap'?"You've used today's translations. They come back tomorrow.":j.err==='day'?'Translations are full for today. They come back tomorrow.':j.err==='text'?'Translate takes up to 300 characters of Japanese.':'';if(msg)return{msg}}catch(e){}
+    const msg=r.status===401?'Reconnect to Google in Settings, under Account and data, to translate.':j.err==='cap'?"You've used today's translations. They come back tomorrow.":j.err==='day'?'Translations are full for today. They come back tomorrow.':j.err==='text'?'Translate takes up to 300 characters of Japanese.':'';if(msg)return{msg}}catch(e){}
   return{msg:"Translate didn't answer this time. Tap to try again."}}
 // The popup's part of it: a Translate link beside Fix text, and the English above the bottom line. ctx.tr is the text: the whole
 // bubble, the sentence in a book, or the subtitle line. The popup is placed again as it grows, so it doesn't run over that text.
@@ -4655,7 +4677,7 @@ function dSpeak(t){t=String(t||'').trim();if(!/^[ぁ-ゖァ-ヺー]+$/.test(t)||
 // Other voices (VOICEVOX Nemo) are too big for this site, so they live in the voices bucket at <base><voice>/<reading>.mp3.
 // audio/voices.json gives the bucket's address and the voices. Every voice has the same readings, so audio/v.txt is the one list the app
 // downloads. The recording job records 四国めたん last, so a reading is only in that list once every voice has it (tools/voicevox_make.py).
-// Settings > Word audio picks a voice or Mix (any of the four voices, at random each time). A word with no recording,
+// Settings > Reviews > Word audio picks a voice or Mix (any of the four voices, at random each time). A word with no recording,
 // or whose file can't play, uses the device's Japanese voice.
 let vvSet=null,vvP=null,vvA=null,wvX=[],wvXP=null;
 const WV_K='-wvoice',wvPref=()=>{try{return localStorage.getItem(STORE+WV_K)||'mix'}catch(e){return 'mix'}};
@@ -4675,7 +4697,7 @@ function vvPlay(t,fall){if(!vvHas(t)){fall&&fall();return null}try{if(vvA)vvA.pa
 function dDevSay(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(dSpeak(t));u.lang='ja-JP';u.rate=.9;const v=typeof kBestVoice==='function'&&kBestVoice();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 // Waits for the list of recordings when it hasn't loaded yet, so an early tap still gets the VOICEVOX recording.
 const dSay=t=>{const go=()=>vvPlay(t,()=>dDevSay(t));if(vvSet)go();else{const p=vvLoad();p?p.then(go):dDevSay(t)}};
-// Settings > Word audio. The row shows once a second voice has recordings; until then every word plays in 四国めたん.
+// Settings > Reviews > Word audio. The row shows once a second voice has recordings; until then every word plays in 四国めたん.
 function wvFill(){const s=$('wvSet'),row=$('wvRow');if(!s||!row)return;row.hidden=!wvX.length;if(!wvX.length)return;const p=wvPref();
   s.innerHTML=[['mix','Mix'],['metan','Woman 1'],...wvX.map(v=>[v.id,v.name])].map(([v,n])=>`<option value="${esc(v)}"${v===p?' selected':''}>${esc(n)}</option>`).join('')}
 (()=>{const s=$('wvSet'),b=$('wvTry');if(s)s.onchange=()=>{try{localStorage.setItem(STORE+WV_K,s.value)}catch(e){}uiPut();dSay('ありがとう')};
@@ -5079,7 +5101,7 @@ async function sLeechResched(was,now){if(was===now)return 0;await SR.ready;const
 // Card display options (anchor word, Tatoeba, kanji buttons, audio) redraw the card you're looking at if its back is showing.
 function sRedrawCard(){try{if(sv&&sv.card&&sv.show){sv.show=false;sShow(1)}}catch(e){}}
 // What the import says about target recall.
-const sRetMsg=r=>r.ret?`Target recall is now ${r.ret}%, the rate Jiten scheduled your cards for. You can change it under Settings > Study > Reviews.`:`Jiten's backup doesn't include its target recall, so Tsumiage uses ${Math.round(sPref().ret*100)}%. If Jiten used another rate, set it under Settings > Study > Reviews.`;
+const sRetMsg=r=>r.ret?`Target recall is now ${r.ret}%, the rate Jiten scheduled your cards for. You can change it under Settings > Reviews.`:`Jiten's backup doesn't include its target recall, so Tsumiage uses ${Math.round(sPref().ret*100)}%. If Jiten used another rate, set it under Settings > Reviews.`;
 async function srsSave(c){c.u=Date.now();SR.cards.set(c.id,c);await sPutCards([c]);srsChanged()}
 
 // Today's queue: cards in learning that are due, then reviews, then new cards up to the daily limit.
@@ -5420,7 +5442,7 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
 function sHist(c){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.values()].filter(r=>r.c===c.id&&!r.undone).sort((a,b)=>b.t-a.t),q=c.q,dt=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
   // Jiten reviews come in with the backup. A card brought over before they were kept says so, with how to add them.
   const nj=rs.filter(r=>r.jt).length,jt=nj?`<p class="mute small">${nj===rs.length?'All':`${nj} of`} these ${nj===1&&rs.length===1?'is':'are'} from Jiten.</p>`
-    :(c.src==='Jiten'||c.jw)&&q.reps>rs.length?`<p class="mute small">${(q.reps-rs.length).toLocaleString()} review${q.reps-rs.length===1?' was':'s were'} done in Jiten. To see them here, bring in your Jiten backup again under Settings, Import, Jiten. Your cards keep their schedules.</p>`:'';
+    :(c.src==='Jiten'||c.jw)&&q.reps>rs.length?`<p class="mute small">${(q.reps-rs.length).toLocaleString()} review${q.reps-rs.length===1?' was':'s were'} done in Jiten. To see them here, bring in your Jiten backup again under Settings, Account and data, Import, Jiten. Your cards keep their schedules.</p>`:'';
   const f=q.st===2||q.S?`<div class="sehf"><div><span>Next review</span><b>${q.st===0?'Not yet':dt(q.due)}</b></div><div><span>Stability</span><b>${q.S?Math.round(q.S*10)/10+' days':'Not yet'}</b></div><div><span>Difficulty</span><b>${q.D?Math.round(q.D*10)/10+' of 10':'Not yet'}</b></div><div><span>First studied</span><b>${q.first?dt(q.first):'Not here'}</b></div></div>
     <p class="mute small">Stability is about how long you'd remember it with a 90% chance. Difficulty goes up when you forget it and down when it's easy.</p>`:'';
   return `<details class="srsmore sehist"><summary>Review history${rs.length?` (${rs.length})`:''}</summary>${f}
@@ -5555,7 +5577,7 @@ async function srsMeName(){try{if(!tokenOk()||(sPref().dkn||{})[SME])return;
   const r=await api('https://www.googleapis.com/drive/v3/about?fields=user(displayName)'),f=lbFirst(r&&r.user&&r.user.displayName);
   if(f&&!(sPref().dkn||{})[SME])sDkSet({dkn:Object.assign({},sPref().dkn,{[SME]:f+"'s deck"})})}catch(e){}}
 function sDkSet(o){st.srs=Object.assign({},st.srs,o);save();srsDraw();srsBadge()}
-// Settings > Study > Reviews and Cards show the saved values. Settings fills them each time it opens (openSettings), from
+// Settings > Reviews shows the saved values. Settings fills them each time it opens (openSettings), from
 // any tab, and the SRS page fills them when it draws, so they never show blank because the SRS page hasn't drawn yet.
 function srsSetFill(){const pr=sPref();$('srsNw').value=pr.nw;$('srsMx').value=pr.mx||0;$('srsLc').value=pr.lc||0;$('srsRet').value=Math.round(pr.ret*100);$('srsNo').value=pr.no||'after';sFitShow();$('srsLook').checked=dOn();['kf','an','tb','kp','au'].forEach(k=>{const e=$('srsO-'+k);if(e)e.checked=!!pr[k]})}
 function srsDraw(){const p=$('p-words');if(!p||p.hidden)return;const k=srsCounts(),pr=sPref();
@@ -8886,7 +8908,7 @@ function gShuf(a,seed){a=a.slice();let s=seed>>>0;const rnd=()=>{s=(s+0x6D2B79F5
 function grPulled(){const p=$('p-grammar');if(p&&!p.hidden&&(gV.v==='home'||gV.v==='gk'))grDraw()}
 
 // ---------- Reset ----------
-// Settings > Study > Grammar practice. Clears grammar progress on every device (gramReset in sync.js) and nothing else: logged time, test
+// Settings > Kana and grammar. Clears grammar progress on every device (gramReset in sync.js) and nothing else: logged time, test
 // scores, cards and known words stay, and so do the settings for how drills work.
 function gRsAsk(){const L=GL(),n=o=>Object.keys(o||{}).length,sets=n(L.g)+n(L.gx)+n(L.gr),left=Object.values(st.gset||{}).filter(e=>e&&e.i&&!e.z).length,ticks=Object.values(GKL().c).reduce((a,c)=>a+n(c),0),rev=n(L.sr);
   const li=[[sets,'finished drill set'],[left,'set left partway'],[rev,'sentence to review'],[ticks,'checkmark on lesson pages','checkmarks on lesson pages']].filter(x=>x[0]).map(([c,a,b])=>`${c.toLocaleString()} ${c===1?a:b||a.replace(/^(set|sentence|finished drill set)/,'$1s')}`);
@@ -8901,7 +8923,7 @@ $('gRsGo').onclick=gRsAsk;
 function grCleared(){if(gFsOn())return;gD=null;gS=null;if(gV.v==='drill'||gV.v==='conj')gV={v:'home'};grDraw()}
 
 // ---------- A right answer: a soft chime and a small pop ----------
-// Both can be turned off in Settings > Study > Grammar practice. They're kept on this device, like the dictionary popup.
+// Both can be turned off in Settings > Kana and grammar. They're kept on this device, like the dictionary popup.
 // The chime is two short soft notes made in the browser (no sound file). The pop is the word "Right" growing in and the
 // answer glowing green once. Phones set to reduce motion get no pop.
 const gWinOn=k=>{try{return localStorage.getItem(STORE+'-g'+k)!=='0'}catch(e){return true}};
@@ -8912,7 +8934,7 @@ function gChime(notes){try{gAC=gAC||new (window.AudioContext||window.webkitAudio
     o.connect(g).connect(gAC.destination);o.start(t0+at);o.stop(t0+at+.4)})}catch(e){}}
 function gWin(){if(gWinOn('snd'))gChime();if(!gWinOn('anim'))return;
   gBody().querySelectorAll('.grres.ok,.grfill,.grch button.ok').forEach(el=>el.classList.add('grwin'))}
-// fSnd and fAnim are the same two switches for finishing a volume or a book (Settings > Study > Books and manga).
+// fSnd and fAnim are the same two switches for finishing a volume or a book (Settings > Books, manga and video).
 (()=>{[['gSnd','snd'],['gAnim','anim'],['fSnd','fsnd'],['fAnim','fanim']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
   c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(c.checked&&k==='snd')gChime();if(c.checked&&k==='fsnd')gChime(FN_NOTES)}})})();
 
@@ -10217,7 +10239,7 @@ function speedCard(){const c=$('rsCard');if(!c)return;const all=st.rs||[];c.hidd
   const srt=[...by.entries()].sort((a,b)=>{const la=a[1].reduce((p,r)=>r[1]>p?r[1]:p,''),lb=b[1].reduce((p,r)=>r[1]>p?r[1]:p,'');return la<lb?1:la>lb?-1:0}),ts=srt.slice(0,8).concat(srt.slice(8).filter(([t])=>rsHid(t)));
   rsSetDraw(srt);$('rsTSum').textContent=`By title (${ts.length})`;$('rsTitles').innerHTML=ts.map(([t,a])=>{const s=rsCpm(a.filter(rsOk)),pg=rsSum(a,6);
     const h=rsHid(t);return `<div class="rsrow"><b>${esc(t)}</b><span class="mute small">${h?'Left out of speed · ':s?s.toLocaleString()+' per minute · ':''}${rsSum(a,5).toLocaleString()} characters${pg?' · '+pg.toLocaleString()+' pages':''} · ${hm(rsSum(a,4)/60)}</span></div>`}).join('')}
-// Leave a title out of reading speed, or count it again, from Settings > Reading speed or the title's ⋯ menu on the Titles tab. Synced with the sheet's Profile tab.
+// Leave a title out of reading speed, or count it again, from Settings > Books, manga and video or the title's ⋯ menu on the Titles tab. Synced with the sheet's Profile tab.
 function rsSetDraw(srt){const box=$('rsSetList'),sec=$('rsSet');if(!box)return;sec.hidden=!srt.length;
   const ts=srt.slice(0,12).concat(srt.slice(12).filter(([t])=>rsHid(t)));
   box.innerHTML=ts.map(([t])=>`<label class="chkrow"><input type="checkbox" data-rsc="${esc(t)}"${rsHid(t)?'':' checked'}><span>${esc(t)}</span></label>`).join('')}
@@ -11117,7 +11139,7 @@ async function who1(t){const r=await fetch('https://www.googleapis.com/drive/v3/
   if(r.status===401)return;if(!r.ok)throw new Error(r.status+' account check'); // an expired sign-in shows itself in the call this was for
   const u=((await r.json())||{}).user||{},e=String(u.emailAddress||'').toLowerCase(),p=String(u.permissionId||''),w=whoGet();
   if(w&&(w.p&&p?w.p!==p:w.e&&e&&w.e!==e)){if(tok&&tok.t===t){tok=null;ls.del(K.tok);ls.del(K.rk)}
-    banner(`This browser holds the log for ${w.e||'another account'}, and you picked ${e||'a different one'}. Sign in with ${w.e||'the first one'}, or sign out at the bottom of Settings to switch.`,true);throw{auth:true,who:true}}
+    banner(`This browser holds the log for ${w.e||'another account'}, and you picked ${e||'a different one'}. Sign in with ${w.e||'the first one'}, or sign out in Settings, under Account and data, to switch.`,true);throw{auth:true,who:true}}
   if(e||p)ls.set(WHO,JSON.stringify({e,p,t:fpHash(t)}))}
 
 async function api(url,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};await whoOk();
@@ -11319,7 +11341,7 @@ function mergeGram(l,b,r){const done=(x,y)=>!x||!y?x||y:Object.assign({},x.d>=y.
   const form=(x,y,z)=>{if(!x||!y)return x||y;const sum=i=>z?Math.max(x[i],y[i],x[i]+y[i]-z[i]):Math.max(x[i],y[i]),s=x[3]===y[3]?Math.min(x[2],y[2]):x[3]>y[3]?x[2]:y[2];return[sum(0),sum(1),s,Math.max(x[3],y[3])]};
   return gTrim(merge3(l,b,r,(x,y,z,k)=>k==='g'||k==='gx'||k==='gr'?merge3(x,z,y,done):k==='c'?merge3(x,z,y,form):k==='sr'?merge3(x,z,y,(p,q)=>!p||!q?p||q:q.d<p.d?q:p)
     :k==='cf'?merge3(x,Object.assign({},GCF0,z),y,mine3):k==='best'?Math.max(x||0,y||0):x))}
-// Reset grammar (Settings > Study > Grammar practice) clears drills, sentences to review, places in a set, Conjugation and lesson ticks, and
+// Reset grammar (Settings > Kana and grammar) clears drills, sentences to review, places in a set, Conjugation and lesson ticks, and
 // leaves when it was done in st.gramL.rz. Merging adds up what both devices did, so without that mark a device that still has the old
 // progress would bring it back: any copy older than the mark is cut down to what was done after it (gramCut) before the merge.
 // Finished sets, ticks and answers only have a day, so what's kept starts the day after. prof: the copy's Profile rows, as text. all: keep nothing.
@@ -11429,7 +11451,7 @@ function afterSave(){if(inSync||!everSigned())return;if(!localChanged())return;
   clearTimeout(syncTimer);syncTimer=setTimeout(sync,1200);setSync('busy','Saving…')}
 
 function setSync(state,txt){syncState=state;const b=$('sync');if(!b)return;
-  b.className='sync '+state;const gr=$('gear');if(gr)gr.dataset.sync=state;b.querySelector('span').textContent=state==='local'?'Not signed in':txt||'';
+  b.className='sync '+state;const gr=$('gear');if(gr)gr.dataset.sync=state;b.querySelector('span').textContent=state==='local'?'Not signed in':txt||'';try{setVals()}catch(e){}
   b.title=state==='bad'&&lastErr?lastErr:'';b.setAttribute('aria-label','Sync: '+(state==='local'?'not signed in':txt||state));
   const rb=$('rebar');if(rb){const show=state==='warn'&&everSigned()&&!(rkHas()&&!navigator.onLine);rb.hidden=!show;if(show)$('rebarTxt').textContent=localChanged()?'Your Google sign-in expired, so your latest changes are only on this device.':'Your Google sign-in expired. Reconnect to get changes from your other devices.'}acct()}
 
@@ -11521,12 +11543,28 @@ let setSavedT=0;
 $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('input,select')||t.type==='file')return;
   if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet'))return;
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
-function openSettings(){acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}}
+// Settings is one fold per area, all closed when it opens. setGo opens it at one place: that fold (and any it sits in) open, scrolled to.
+function openSettings(){document.querySelectorAll('#settings .setfold').forEach(d=>{d.open=false});acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}setVals()}
+function setGo(id){openSettings();const t=$(id);if(!t)return;for(let d=t;d;d=d.parentElement)if(d.matches('.setfold'))d.open=true;t.scrollIntoView({block:'start'})}
+// The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
+const SETV={
+  sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},
+  sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),jaOn()?'Japanese labels':''].filter(Boolean).join(', ')},
+  sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}, ${setOnOff('chime',gWinOn('snd'),'animation',gWinOn('anim'))}`,
+  sfRead:()=>`Dictionary popup ${dOn()?'on':'off'}, ${setOnOff('chime',gWinOn('fsnd'),'confetti',gWinOn('fanim'))}`,
+  sfLevel:()=>{const w=+st.words||0;return`${w.toLocaleString()} ${w===1?'word':'words'}, ${(+st.kanji||0).toLocaleString()} kanji, learning path ${st.noPath?'hidden':'shown'}`},
+  sfShare:()=>{if(!everSigned()||!ls.get(K.sid))return'Sign in to share';const c=st.shc||{};return c.on?'Shared with Jeff'+(c.lb?', on the leaderboard':''):'Not shared'},
+  viewSet:()=>{const d=lbData,on=d?d.on:lbOnNow;return[on==null?'':'Leaderboard '+(on?'on':'off'),d&&d.goal?`goal ${d.goal.toLocaleString()} ${d.goal===1?'hour':'hours'} a week`:'',clGet()?'library set':''].filter(Boolean).join(', ')||'Leaderboard, goal and library'},
+  sfAcct:()=>{const last=+ls.get(K.last)||0;return!everSigned()?'Not signed in, saved on this device only':!live()?['Sign-in expired, reconnect to sync',1]:syncState==='bad'?['Sync problem',1]:syncState==='warn'?'Offline, will sync later':syncState==='busy'?'Saving…':'Synced'+(last?' '+ago(last):'')}};
+const setOnOff=(a,x,b,y)=>x===y?`${a} and ${b} ${x?'on':'off'}`:`${x?a:b} on`;
+function setVals(){const s=$('settings');if(!s||s.hidden)return;
+  for(const k in SETV){let v='';try{v=SETV[k]()}catch(e){}const[t,bad]=Array.isArray(v)?v:[v],el=$(k).querySelector('.sval');if(el.textContent!==t)el.textContent=t;el.classList.toggle('bad',!!bad)}}
+['change','click'].forEach(n=>$('settings').addEventListener(n,()=>setTimeout(setVals,0)));
 function closeSettings(){$('settings').hidden=true}
-$('sync').onclick=()=>{resetTold=false;if(!everSigned())openSettings();else if(!live())connect(false);else{setSync('busy','Saving…');sync()}};
+$('sync').onclick=()=>{resetTold=false;if(!everSigned())setGo('sfAcct');else if(!live())connect(false);else{setSync('busy','Saving…');sync()}};
 $('gear').onclick=openSettings;
-// The SRS tab's Review settings link opens Settings at the Reviews section, so review settings are one tap from where you review.
-$('srsSetGo').onclick=()=>{openSettings();const r=$('cardSet');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'start'}))};$('setClose').onclick=closeSettings;
+// The SRS tab's Review settings link opens Settings at Reviews, so review settings are one tap from where you review.
+$('srsSetGo').onclick=()=>setGo('sfRev');$('setClose').onclick=closeSettings;
 $('settings').onclick=e=>{if(bgTap(e,$('settings')))closeSettings()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();closeSettings()}});
 $('wSign').onclick=()=>connect(true);
@@ -11555,7 +11593,7 @@ function acct(){const s=ls.get(K.sid),signed=everSigned(),fresh=live(),last=+ls.
     :syncState==='bad'?'The last sync failed. Tap Sync now to try again.'
     :syncState==='warn'?'You\'re offline. Anything you log will sync when you\'re back online.'
     :syncState==='busy'?'Saving to your Google Drive…'
-    :'Saved to your Google Drive'+(last?', '+ago(last):'')+'. Syncs across your devices.'}
+    :'Saved to your Google Drive'+(last?', '+ago(last):'')+'. Syncs across your devices.';setVals()}
 // ---------- install ----------
 let deferred=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('aInstall').hidden=false;$('instSet').hidden=false});
@@ -11632,8 +11670,8 @@ async function pshStop(){const c=st.shc||{};
 function pshErr(e){if(e&&e.msg)return e.msg;if(e&&e.auth)return'Your Google sign-in expired. Reconnect and try again.';
   return"Couldn't change sharing. Check your connection and try again."}
 
-// ----- Settings: Share your progress -----
-async function pshDraw(){const box=$('pshSet');if(!box)return;const signed=everSigned()&&!!ls.get(K.sid);$('pshOff').hidden=signed;$('pshOn').hidden=!signed;if(!signed)return;
+// ----- Settings > Sharing -----
+async function pshDraw(){const box=$('pshSet');if(!box)return;const signed=everSigned()&&!!ls.get(K.sid);$('pshOff').hidden=signed;$('pshOn').hidden=!signed;setVals();if(!signed)return;
   const c=st.shc||{};if(document.activeElement!==$('pshName'))$('pshName').value=c.n||(st.dc&&st.dc.n)||'';try{lbSetDraw()}catch(e){}
   $('pshPrev').innerHTML=swDetail(myCard(),true);
   $('pshJeff').checked=!!c.on;$('lbTick').hidden=!c.on;$('pshJeff').disabled=!cloudOk()||!tokenOk();
@@ -11719,7 +11757,7 @@ $('swExp').onclick=async()=>{if(!tokenOk()){try{await connect(false)}catch(e){re
   b.disabled=false};
 
 // ---------- Class leaderboard ----------
-// Students who share with Jeff can tick "Show me on the class leaderboard" in Settings > Share your progress, with a name they pick.
+// Students who share with Jeff can tick "Show me on the class leaderboard" in Settings > Sharing, with a name they pick.
 // Tsumiage's Cloudflare Worker ranks them each time someone looks: days studied, then minutes, over the past 7 days.
 // It answers with the top 10 and the asker's own spot, and only names, days and minutes. Jeff turns the board on or off in Settings.
 const LBD_KEY=STORE+'-lbd2',ME_KEY=STORE+'-me',LB_TOP=10;
@@ -11749,11 +11787,11 @@ async function lbDraw(noLoad){const card=$('lbCard');if(!card||!window.__syncRea
   const d=lbData,on=d?d.on:lbOnNow;let body='',note='';
   if(jeff){$('lbOnB').hidden=on!==false;$('lbOffB').hidden=on!==true;
     $('lbSetNote').textContent=on?`On. ${d&&d.total?d.total+(d.total===1?' student is':' students are')+' on it.':'No students have opted in yet.'} Students see the top ${LB_TOP} and their own spot.`
-      :'Rank students who opt in by days studied, then minutes, over the past 7 days. Students turn it on under Share your progress and pick the name shown. Only students on it can see it.'}
-  if(card.hidden)return;
+      :'Rank students who opt in by days studied, then minutes, over the past 7 days. Students turn it on in Settings, under Sharing, and pick the name shown. Only students on it can see it.'}
+  setVals();if(card.hidden)return;
   if(!d)note='Loading…';
-  else if(!d.on)note=jeff?'Turn it on in Settings, under Class leaderboard.':"You're on the list. Jeff hasn't turned on the class leaderboard yet.";
-  else if(!d.rows.length)note=jeff?'No students have opted in yet. They turn it on in Settings > Share your progress.':'Nobody is on the leaderboard yet.';
+  else if(!d.on)note=jeff?'Turn it on in Settings, under Your class.':"You're on the list. Jeff hasn't turned on the class leaderboard yet.";
+  else if(!d.rows.length)note=jeff?'No students have opted in yet. They turn it on in Settings > Sharing.':'Nobody is on the leaderboard yet.';
   else{const top=d.rows.slice(0,LB_TOP),me=d.rows.find(x=>x[4]);
     body=`<ol class="lblist">${top.map(lbRow).join('')}${me&&!top.includes(me)?`<li class="lbgap" aria-hidden="true">⋯</li>${lbRow(me)}`:''}</ol>`;
     if(jeff&&d.rows.length>LB_TOP)note=`Students see the top ${LB_TOP} and their own spot. ${d.rows.length} students are on it.`}

@@ -335,9 +335,8 @@
 <div class="welcome" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="wcard scard">
     <div class="shead"><h2 id="setTitle">Settings <span class="jp">設定</span></h2><button type="button" class="x" id="setClose" aria-label="Close settings">×</button></div>
-    <h3 class="sgrp">Study</h3>
+    <details class="setfold sarea" id="sfRev"><summary><span><h3>Reviews</h3><small class="sval"></small></span></summary>
     <section class="sset" id="cardSet">
-      <h3>Reviews</h3>
       <label class="srsl">Reviews a day<input id="srsMx" type="number" min="0" max="9999" inputmode="numeric"></label>
       <p class="mute small" style="margin:-4px 0 10px">0 for no limit. Reviews past the limit move to tomorrow.</p>
       <label class="srsl">New cards a day<input id="srsNw" type="number" min="0" max="200" inputmode="numeric"></label>
@@ -357,23 +356,51 @@
       <label class="chkrow"><input type="checkbox" id="srsO-kp"><span>Show the kanji in word cards, with meaning, strokes and JLPT level</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-au"><span>Play the word when the answer shows</span></label>
       </details>
-      <details id="gWinFold" class="setfold"><summary><span>Grammar practice<small>Sound, animation, start over</small></span></summary>
+    </section>
+    </details>
+    <details class="setfold sarea" id="sfLook"><summary><span><h3>Theme and language</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <div class="throw"><span class="small mute">Style</span><div class="seg thseg" id="thStyle"><button type="button" data-ts="pop">City pop</button><button type="button" data-ts="paper">Paper</button><button type="button" data-ts="classic">Classic</button></div></div>
+      <div class="throw" id="thTimeRow"><span class="small mute">Time</span><div class="seg thseg" id="thTime"><button type="button" data-tt="auto">Automatic</button><button type="button" data-tt="day">Day</button><button type="button" data-tt="night">Night</button></div></div>
+    </section>
+    <section class="sset">
+      <h4 class="ssub">Language</h4>
+      <label class="chkrow"><input type="checkbox" id="jaSet"><span>Show labels in Japanese (日本語表示)</span></label>
+      <p class="mute small" style="margin:6px 0 0">Good practice from Stage II on. Settings and import steps stay in English.</p>
+    </section>
+    </details>
+    <details class="setfold sarea" id="sfKana"><summary><span><h3>Kana and grammar</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <h4 class="ssub">Kana</h4>
+      <label class="chkrow"><input type="checkbox" id="kanaTabSet"><span>Show Kana (かな) under Study</span></label>
+      <p class="mute small" style="margin:6px 0 0">Kana stays under Study until you can read it.</p>
+    </section>
+    <section class="sset">
+      <h4 class="ssub">Grammar practice</h4>
         <label class="chkrow"><input type="checkbox" id="gSnd"><span>Play a soft chime when I get it right</span></label>
         <label class="chkrow"><input type="checkbox" id="gAnim"><span>Show a small animation when I get it right</span></label>
-        <p class="mute small" style="margin:14px 0 8px">Reset clears your grammar progress and starts it over. Your logged time stays.</p>
+        <p class="mute small" style="margin:16px 0 8px">Reset clears your grammar progress and starts it over. Your logged time stays.</p>
         <div class="srsrow" style="margin-top:0"><button type="button" id="gRsGo" class="danger">Reset grammar</button></div><p id="gRsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
-      </details>
-      <details id="lookFold" class="setfold"><summary><span>Dictionary popup<small>Tap a word to look it up</small></span></summary>
+    </section>
+    </details>
+    <details class="setfold sarea" id="sfRead"><summary><span><h3>Books, manga and video</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <h4 class="ssub">Dictionary popup</h4>
         <label class="chkrow"><input type="checkbox" id="srsLook"><span>Look up a word when I tap it in books, manga and subtitles</span></label>
         <p class="mute small">Turn this off if you use Yomitan, Jiten Reader or another popup dictionary, so only one popup opens. Also turn it off if tapping to turn a manga page opens the dictionary.</p>
+    </section>
+    <section class="sset">
+      <h4 class="ssub">Finishing a volume or book</h4>
+        <label class="chkrow"><input type="checkbox" id="fSnd"><span>Play a soft chime when I finish one</span></label>
+        <label class="chkrow"><input type="checkbox" id="fAnim"><span>Show confetti when I finish one</span></label>
+    </section>
+    <section class="sset" id="rsSet" hidden>
+      <details class="setfold" id="rsDet"><summary><span>Reading speed<small>Titles to leave out</small></span></summary>
+      <p class="mute small" style="margin:0 0 8px">Untick a title with little text, or one you skimmed, to leave it out of characters per minute. Its characters and time still count.</p>
+      <div id="rsSetList"></div>
       </details>
     </section>
     <section class="sset" id="rdFileSet">
-      <h3>Books and manga</h3>
-      <details id="finFold" class="setfold"><summary><span>Finishing a volume or book<small>Sound and animation on the last page</small></span></summary>
-        <label class="chkrow"><input type="checkbox" id="fSnd"><span>Play a soft chime when I finish one</span></label>
-        <label class="chkrow"><input type="checkbox" id="fAnim"><span>Show confetti when I finish one</span></label>
-      </details>
       <details id="rdFileFold" class="setfold"><summary><span>Files on this device<small>A folder of manga pages, and Jiten Reader</small></span></summary>
         <p class="mute small">Open a folder of a manga's page images (JPG, PNG or WebP), with its .mokuro file if you have one. It gets a card in Now and opens in Tsumiage. Files stay in this browser and aren't uploaded anywhere.</p>
         <button type="button" id="rdDirBtn">Open a folder</button>
@@ -381,50 +408,25 @@
         <pre id="jrMeta" style="white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0 0 8px">[{&quot;host&quot;:&quot;tsumiage.atljapanese.com&quot;,&quot;auto&quot;:true,&quot;allFrames&quot;:false,&quot;parseVisibleObserver&quot;:true,&quot;addedObserver&quot;:{&quot;notifyFor&quot;:&quot;#rTxt > .rch, .mblk&quot;,&quot;checkNested&quot;:&quot;.mpg&quot;}}]</pre><button type="button" id="jrCopy">Copy</button> <span id="jrMsg" class="mute small"></span>
       </details>
     </section>
-    <section class="sset" id="rsSet" hidden>
-      <details class="setfold" id="rsDet"><summary><span><h3>Reading speed</h3><small>Titles to leave out</small></span></summary>
-      <p class="mute small" style="margin:0 0 8px">Untick a title with little text, or one you skimmed, to leave it out of characters per minute. Its characters and time still count.</p>
-      <div id="rsSetList"></div>
-      </details>
-    </section>
-    <h3 class="sgrp">Theme</h3>
-    <section class="sset">
-      <div class="throw"><span class="small mute">Style</span><div class="seg thseg" id="thStyle"><button type="button" data-ts="pop">City pop</button><button type="button" data-ts="paper">Paper</button><button type="button" data-ts="classic">Classic</button></div></div>
-      <div class="throw" id="thTimeRow"><span class="small mute">Time</span><div class="seg thseg" id="thTime"><button type="button" data-tt="auto">Automatic</button><button type="button" data-tt="day">Day</button><button type="button" data-tt="night">Night</button></div></div>
-    </section>
-    <h3 class="sgrp">You</h3>
-    <section class="sset">
-      <h3>Sync</h3>
-      <p id="acctTxt" class="small" style="margin:0 0 12px"></p>
-      <div class="acctbtns">
-        <button type="button" id="aSign" class="prim">Sign in with Google</button>
-        <button type="button" id="aSync" hidden>Sync now</button>
-        <a id="aSheet" class="btnlink" target="_blank" rel="noopener" hidden>Open my sheet</a>
-      </div>
-    </section>
+    </details>
+    <details class="setfold sarea" id="sfLevel"><summary><span><h3>Level and path</h3><small class="sval"></small></span></summary>
     <section class="sset" id="lvSet">
-      <h3>Your level</h3>
+      <h4 class="ssub">Your level</h4>
       <div class="nums">
         <div><label for="nWords">Known words</label><input id="nWords" inputmode="numeric"></div>
         <div><label for="nKanji">Known kanji</label><input id="nKanji" inputmode="numeric"></div>
       </div>
     </section>
     <section class="sset">
-      <h3>Language</h3>
-      <label class="chkrow"><input type="checkbox" id="jaSet"><span>Show labels in Japanese (日本語表示)</span></label>
-      <p class="mute small" style="margin:6px 0 0">Good practice from Stage II on. Settings and import steps stay in English.</p>
-    </section>
-    <section class="sset">
-      <h3>Learning path</h3>
+      <h4 class="ssub">Learning path</h4>
       <label class="chkrow"><input type="checkbox" id="pathSet"><span>Show the ATLJapanese learning path (stages 0 to VI)</span></label>
       <p class="mute small" style="margin:4px 0 8px">Your teacher's stages, with tips for each.</p>
       <label class="chkrow pacerow"><input type="checkbox" id="paceOn"><span>Show my pace to the next stage</span></label>
-      <label class="chkrow" style="margin-top:10px"><input type="checkbox" id="kanaTabSet"><span>Show Kana (かな) under Study</span></label>
-      <p class="mute small" style="margin:6px 0 0">Kana stays under Study until you can read it.</p>
     </section>
-    <h3 class="sgrp">Sharing</h3>
+    </details>
+    <details class="setfold sarea" id="sfShare"><summary><span><h3>Sharing</h3><small class="sval"></small></span></summary>
     <section class="sset" id="pshSet">
-      <h3>Share your progress</h3>
+      <h4 class="ssub">Share your progress</h4>
       <p class="mute small" style="margin:0 0 10px">Let your teacher follow your study. Nothing is shared until you turn it on.</p>
       <p id="pshOff" class="mute small" style="margin:0">Sign in with Google to share your progress.</p>
       <div id="pshOn" hidden>
@@ -454,29 +456,40 @@
       <p id="dcSt" class="mute small" style="margin:6px 0 0"></p>
       </div>
     </section>
-    <section class="sset" id="viewSet" hidden>
-      <h3>Class leaderboard</h3>
+    </details>
+    <details class="setfold sarea" id="viewSet" hidden><summary><span><h3>Your class</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <h4 class="ssub">Class leaderboard</h4>
       <p id="lbSetNote" class="mute small" style="margin:0 0 8px"></p>
       <div class="acctbtns"><button type="button" id="lbOnB" class="prim" hidden>Turn on</button><button type="button" id="lbOffB" hidden>Turn off</button><span id="lbSt2" class="mute small" role="status" style="align-self:center"></span></div>
       <label class="srsl" style="margin-top:12px">Class goal, hours a week for everyone on the leaderboard together (blank turns the bar off)<input id="lbGoal" type="number" min="0" max="10000" step="1" inputmode="numeric"></label>
-      <h3 style="margin-top:20px">Class library</h3>
+      <h4 class="ssub">Class library</h4>
       <p id="clSetNote" class="mute small" style="margin:0 0 8px"></p>
       <div class="acctbtns"><button type="button" id="clPick">Choose a folder</button><button type="button" id="clClear" hidden>Remove</button><span id="clSt" class="mute small" role="status" style="align-self:center"></span></div>
     </section>
-    <h3 class="sgrp">Data and help</h3>
+    </details>
+    <details class="setfold sarea" id="sfAcct"><summary><span><h3>Account and data</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <h4 class="ssub">Sync</h4>
+      <p id="acctTxt" class="small" style="margin:0 0 12px"></p>
+      <div class="acctbtns">
+        <button type="button" id="aSign" class="prim">Sign in with Google</button>
+        <button type="button" id="aSync" hidden>Sync now</button>
+        <a id="aSheet" class="btnlink" target="_blank" rel="noopener" hidden>Open my sheet</a>
+      </div>
+      <p class="mute small" style="margin:12px 0 0">Your log is saved to a Google Sheet called Tsumiage in your own Google Drive. The app can only see files it created.</p>
+    </section>
     <section class="sset" id="dataSet">
-      <details id="dataDet" class="setfold"><summary><span><h3>Your data</h3><small>Backups and downloads</small></span></summary>
+      <details id="dataDet" class="setfold"><summary><span>Your data<small>Backups and downloads</small></span></summary>
       <p class="mute small" style="margin:0 0 10px">A backup holds your whole log, titles, settings, cards, reviews and mined words. Restore it here or in another account. Book and manga files are too big to include, so you'd add those again. If you don't sign in, everything lives only in this browser, so download a backup now and then.</p>
       <div class="acctbtns"><button type="button" id="exJson">Download a backup</button><button type="button" id="exDays">Days as CSV</button><button type="button" id="exLib">Titles as CSV</button><button type="button" id="exSess">Sessions as CSV</button><button type="button" id="srsCsv">Cards as CSV</button></div>
       <label class="btnlink" style="display:inline-flex;align-items:center;margin-top:10px;cursor:pointer">Restore a backup<input type="file" id="imJson" accept=".json,application/json" hidden></label>
       <p id="exSt" class="mute small" style="margin:6px 0 0"></p>
-      <p class="mute small" style="margin:18px 0 8px">Reset erases everything you've saved and starts you over. You can download a backup first.</p>
-      <div class="acctbtns"><button type="button" id="rsGo" class="danger">Reset account</button></div>
       </details>
     </section>
         <section class="imp sset" id="impSec">
         <div class="obret" id="obRet" hidden><span class="small">Done here? Go back to finish setting up.</span><button type="button" id="obRetB" class="prim">Back to setup</button></div>
-        <details id="impDet" class="setfold"><summary><span><h3>Import</h3><small>History from another app</small></span></summary>
+        <details id="impDet" class="setfold"><summary><span>Import<small>History from another app</small></span></summary>
         <p class="mute small" style="margin:0 0 10px">Bring in history you tracked somewhere else when you start using the app. After that, log here. Imports can go in any order. They only fill in days you haven't logged unless you check Replace.</p>
         <label class="obh">Rough hours from before Tsumiage<input id="preH" inputmode="numeric" placeholder="0"></label>
         <p class="mute small" style="margin:0 0 12px">Optional. Counts toward all-time hours and Hours badges, not any one day.</p>
@@ -495,7 +508,7 @@
           </div>
           <p id="jxSt" class="mute small"></p>
           <h4 class="ih" style="margin-top:18px">Or import a backup file</h4>
-          <p class="mute small" style="margin:0 0 8px">Use this once to bring in your past review time and counts. After that, update your known words and kanji in Settings &gt; Your level, or connect Jiten above so they update by themselves.</p>
+          <p class="mute small" style="margin:0 0 8px">Use this once to bring in your past review time and counts. After that, update your known words and kanji in Settings &gt; Level and path, or connect Jiten above so they update by themselves.</p>
         </div>
         <ol><li>On jiten.moe, go to Settings → Vocabulary.</li><li>Choose Export, then Complete Backup. When it asks whether to include word readings, say yes so your kanji can be counted.</li><li>Choose the .json file it downloads here.</li></ol>
         <input type="file" id="impFile" accept=".json,application/json" aria-label="Jiten backup file">
@@ -597,7 +610,7 @@
           <div id="wkBox"></div><p id="wkAuto" class="mute small" hidden></p>
         </div>
         <div class="ipan" data-src="jpdb" hidden>
-          <ol><li>On jpdb.io, open Settings and scroll to the export section near the bottom.</li><li>Export your reviews as a .json file and choose it here.</li><li>Use this once to bring in your history. After that, update your known words and kanji in Settings &gt; Your level.</li><li>JPDB doesn't record how long reviews take, so time is estimated from the number of reviews each day. Kanji are counted from the words you know, so a kanji counts once a known word uses it.</li></ol>
+          <ol><li>On jpdb.io, open Settings and scroll to the export section near the bottom.</li><li>Export your reviews as a .json file and choose it here.</li><li>Use this once to bring in your history. After that, update your known words and kanji in Settings &gt; Level and path.</li><li>JPDB doesn't record how long reviews take, so time is estimated from the number of reviews each day. Kanji are counted from the words you know, so a kanji counts once a known word uses it.</li></ol>
           <input type="file" id="jpFile" accept=".json,application/json" aria-label="JPDB review export">
           <div id="jpBox"></div>
         </div>
@@ -609,7 +622,7 @@
         </details>
       </section>
     <section class="sset" id="extSet">
-      <h3>Browser extension</h3>
+      <h4 class="ssub">Browser extension</h4>
       <p class="mute small" style="margin:0 0 10px">Counts your time on Netflix, YouTube, Crunchyroll and Twitch as Listening, and lets you tap Netflix subtitles and YouTube captions to look up words. On Tadoku's book pages, it reads the text in a box you draw so you can look words up. For Chrome or Edge on a computer. Phones can't use it.</p>
       <a class="btnlink" id="extDl" href="extension/tsumiage-for-netflix.zip" download>Download</a>
       <p class="mute small" id="extOn" hidden style="margin:8px 0 0">The extension is on in this browser. Download again to update it.</p>
@@ -622,14 +635,18 @@
       </ol><p style="margin:6px 0 0">Keep the folder where it is. The browser runs the extension from it. To update, download again, replace the folder and click the reload arrow on the extension.</p></details>
     </section>
     <section class="sset" id="instSet" hidden>
-      <h3>Install</h3>
+      <h4 class="ssub">Install</h4>
       <button type="button" id="aInstall" hidden class="prim">Install app</button>
       <p id="iosTip" class="mute small" hidden style="margin:0">On iPhone or iPad: tap the Share button in Safari, then Add to Home Screen.</p>
       <p id="ffTip" class="mute small" hidden style="margin:0">In Firefox: tap ⋮, then Install or Add to Home screen.</p>
     </section>
     <section class="sset">
-      <p class="mute small" style="margin:0">Your log is saved to a Google Sheet called Tsumiage in your own Google Drive. The app can only see files it created.</p>
       <button type="button" id="aOut" class="textbtn" hidden>Sign out</button>
+      <p class="mute small" style="margin:18px 0 8px">Reset erases everything you've saved and starts you over. You can download a backup first.</p>
+      <div class="acctbtns"><button type="button" id="rsGo" class="danger">Reset account</button></div>
+    </section>
+    </details>
+    <section class="sset setend">
       <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></p>
     </section>
   </div>
