@@ -88,7 +88,7 @@ const sMid=ms=>{const d=new Date(ms);d.setHours(0,0,0,0);return d.getTime()};
 const sDayDue=(now,n)=>{const d=new Date(sMid(now));d.setDate(d.getDate()+n);return d.getTime()};
 // The card's next state after a grade (1 Again, 2 Hard, 3 Good, 4 Easy). Pure: returns a new state and the wait as text.
 function fNext(q,g,now,fz){q=Object.assign({st:0,S:0,D:0,reps:0,lap:0,last:0,step:0,due:0},q);const o=Object.assign({},q);o.reps++;o.last=now;o.v=FSRS_V;
-  const t=q.last&&q.S?(now-q.last)/SDAY:0,grad=days=>{o.st=2;o.step=0;o.ivl=days;o.due=sDayDue(now,days)},set=m=>{o.S=m.S;o.Sf=m.Sf;o.D=m.D};
+  const t=q.last&&q.S?(now-q.last)/SDAY:0,grad=days=>{o.st=2;o.step=0;o.ivl=days;o.due=sDayDue(now,days);o.r=sPref().ret},set=m=>{o.S=m.S;o.Sf=m.Sf;o.D=m.D};
   const ivls=()=>{const v=[2,3,4].map(x=>fIvl(fStep(q,t,x),fz));v[0]=Math.min(v[0],v[1]);v[1]=Math.max(v[1],v[0]+(q.st===2?1:0));v[2]=Math.max(v[2],v[1]+1);return v};
   set(fStep(q,t,g));
   if(q.st===0){o.first=now;
@@ -114,7 +114,9 @@ if(tabCh)tabCh.onmessage=async e=>{const {k,a}=e.data||{};if(!Array.isArray(a))r
   if(k==='w'||k==='s'){if(!MN.ready)return;await mnLoad();if(k==='s')a.forEach(h=>MN.snt.add(h));else a.forEach(r=>{const l=MN.w.get(r.id);if(!l)MN.w.set(r.id,r);else{Object.keys(l).forEach(x=>{if(!(x in r))delete l[x]});Object.assign(l,r)}})}
   else{await SR.ready;if(k==='c')a.forEach(c=>{const l=SR.cards.get(c.id);if(!l||!(l.u>c.u))SR.cards.set(c.id,c)});else if(k==='r')a.forEach(r=>SR.revs.set(r.id,r));else if(k==='x')a.forEach(i=>SR.revs.delete(i));sGen++}
   clearTimeout(tabHT);tabHT=setTimeout(()=>{sPaceC=null;sKPC.n=-1;srsChanged(true);try{MN.kw=null;mnDraw()}catch(e){}},300)};
-SR.ready=(async()=>{try{(await sIdb('cards','readonly',o=>o.getAll())||[]).forEach(c=>SR.cards.set(c.id,c));(await sIdb('revs','readonly',o=>o.getAll())||[]).forEach(r=>SR.revs.set(r.id,r))}catch(e){}setTimeout(()=>{try{srsBadge();if(!$('p-words').hidden)srsDraw()}catch(e){}srsLAShow()},0)})();
+SR.ready=(async()=>{try{(await sIdb('cards','readonly',o=>o.getAll())||[]).forEach(c=>SR.cards.set(c.id,c));(await sIdb('revs','readonly',o=>o.getAll())||[]).forEach(r=>SR.revs.set(r.id,r));
+    // Saved only over the same copy, so a card another tab has just graded isn't put back.
+    const a=sRateFill(SR.cards.values());if(a.length)sIdb('cards','readwrite',o=>{a.forEach(c=>{o.get(c.id).onsuccess=e=>{const l=e.target.result;if(l&&l.u===c.u)o.put(c)}})}).catch(()=>{})}catch(e){}setTimeout(()=>{try{srsBadge();if(!$('p-words').hidden)srsDraw()}catch(e){}srsLAShow()},0)})();
 const sId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const sLive=()=>[...SR.cards.values()].filter(c=>!c.x);
 function srsFind(w,r){for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&c.w===w&&(c.r===r||!r))return c;return null}
@@ -171,15 +173,11 @@ async function srsKanjiKnown(){await kjLoad();const km=sKMap(),now=Date.now(),pu
     SR.cards.set(c.id,c);km.set(k,c);put.push(c)}
   if(put.length){await sPutCards(put);srsChanged()}return put.length}
 async function srsKanjiAll(){if(!sPref().kf)return[];const cs=sLive().filter(c=>c.t!=='k'&&c.q.st===0&&kjAny(c.w));if(!cs.length)return[];try{return await srsKanjiFor(cs)}catch(e){return[]}}
-// A new target recall moves every review card's due date at once, keeping each card's own schedule in proportion: the wait
-// since its last review is stretched or shrunk by how much longer the card takes to fall to the new target than to the old one.
-// So a lower target only ever moves dates later and a higher one earlier, and dates that came from Jiten keep Jiten's spacing
-// (a full recompute with Tsumiage's model pulled many Jiten cards earlier, v218-v220).
-async function sRetResched(was,now){if(!(was>0)||!(now>0)||was===now)return 0;await SR.ready;const put=[],t=Date.now();
-  for(const c of sLive()){const q=c.q;if(!q||q.st!==2||!q.last||!q.due||!(q.S>0))continue;const m=fM(q),a=fDays(m,was),b=fDays(m,now);if(!(a>0)||!(b>0))continue;
-    const old=Math.max(1,(sMid(q.due)-sMid(q.last))/SDAY),n=Math.min(36500,Math.max(1,Math.round(old*b/a))),due=sDayDue(q.last,n);
-    if(due!==q.due){c.q=Object.assign({},q,{due,ivl:n});c.u=t;put.push(c)}}
-  if(put.length){await sPutCards(put);srsChanged()}return put.length}
+// A new target recall applies to a card the next time it's graded, as on Jiten. Changing it moves no due dates.
+// So review cards can sit at different rates, and each one keeps the rate its date was set for (q.r). It's set wherever a review date is:
+// a grade, a Jiten import, Set due date. A card without one (from before v409, or written to the sheet by an older version) gets the
+// setting it was made under, which was the same for every card then, because changing it used to move them all.
+function sRateFill(cs,r=sPref().ret){const out=[];for(const c of cs)if(c.q&&c.q.st===2&&!(c.q.r>0)){c.q.r=r;out.push(c)}return out}
 // A new leech limit applies at once. Lower: cards already forgotten that many times are suspended now (only ones the old limit
 // hadn't reached, so a leech you brought back stays back). Higher or off: leeches the old limit suspended, now under the new one, come back.
 async function sLeechResched(was,now){if(was===now)return 0;await SR.ready;const put=[],t=Date.now();
@@ -571,7 +569,7 @@ function sJq(x){const logs=Array.isArray(x.l)?x.l:[],st=+x.s,first=logs.reduce((
   else if(q.st){q.S=Math.max(1,q.last?(q.due-q.last)/SDAY:30);q.D=5}
   if(st===0){q.st=0;q.due=0}if(q.st===2)q.ivl=Math.max(1,Math.round((sMid(q.due)-sMid(q.last||Date.now()))/SDAY));return q}
 async function srsJiten(j,say){await SR.ready;const cards=Array.isArray(j.cards)?j.cards:null,kc=Array.isArray(j.kanjiCards)?j.kanjiCards:[];if(!cards&&!kc.length)throw new Error('not a backup');
-  const now=Date.now(),put=[],res={add:0,upd:0,same:0,noText:0,byId:0,black:0,kan:0,sent:0,notes:0},byId=new Map();
+  const now=Date.now(),put=[],dated=[],res={add:0,upd:0,same:0,noText:0,byId:0,black:0,kan:0,sent:0,notes:0},byId=new Map();
   // Backups made without "Include word readings" carry only Jiten's word ids, which are JMdict ids: find the words in the dictionary.
   let ids=new Map();const bare=(cards||[]).filter(x=>x&&!(typeof x.t==='string'&&x.t.trim())&&+x.w>0);
   if(bare.length){if(say)say(`Looking up ${bare.length.toLocaleString()} words in the dictionary…`);try{ids=await dBySeq(bare.map(x=>+x.w))}catch(e){}}
@@ -581,8 +579,8 @@ async function srsJiten(j,say){await SR.ready;const cards=Array.isArray(j.cards)
     if(c.id&&SR.cards.has(c.id)&&(q.last||0)<=(c.q.last||0)){
       // Same last review, so nothing was studied here since: put back Jiten's schedule if it was changed here (a target recall
       // change before v221 recomputed Jiten's dates), and keep what was set here, like Acquired or Suspended.
-      if(q.last&&q.last===c.q.last&&q.st===c.q.st&&(q.due!==c.q.due||q.S!==c.q.S)){c.q=Object.assign({},c.q,{due:q.due,ivl:q.ivl,S:q.S,D:q.D,Sf:q.Sf,v:q.v});c.u=now;res.back=(res.back||0)+1;return true}
-      res.same++;return false}c.q=q;c.sus=sus;c.u=now;return true};
+      if(q.last&&q.last===c.q.last&&q.st===c.q.st&&(q.due!==c.q.due||q.S!==c.q.S)){c.q=Object.assign({},c.q,{due:q.due,ivl:q.ivl,S:q.S,D:q.D,Sf:q.Sf,v:q.v});dated.push(c);c.u=now;res.back=(res.back||0)+1;return true}
+      res.same++;return false}c.q=q;dated.push(c);c.sus=sus;c.u=now;return true};
   // Each review done in Jiten goes into the card's history, marked jt, and syncs on the Reviews tab like any other review. Ids come from the card,
   // the time and the answer, so the same backup brought in twice adds nothing twice.
   const revs=[],rid=new Set(),logs=(c,x)=>{for(const l of (Array.isArray(x.l)?x.l:[])){const t=sJt(l.dt),g=+l.r;if(!t||!(g>=1&&g<=4))continue;
@@ -607,16 +605,17 @@ async function srsJiten(j,say){await SR.ready;const cards=Array.isArray(j.cards)
     const m=x.s.match(/\*\*(.+?)\*\*/);c.s=x.s.replace(/\*\*/g,'').trim();c.f=m?m[1]:'';if(x.src&&!c.src.includes(x.src))c.src=String(x.src);c.u=now;if(!put.includes(c))put.push(c);res.sent++}
   for(const x of (Array.isArray(j.customMeanings)?j.customMeanings:[])){if(!x||typeof x.m!=='string')continue;const c=byId.get(String(x.w));if(!c||c.n)continue;c.n=x.m.trim();c.u=now;if(!put.includes(c))put.push(c);res.notes++}
   for(const x of (Array.isArray(j.kanjiNotes)?j.kanjiNotes:[])){if(!x||!x.c)continue;const c=sFindK(x.c);if(!c||c.n)continue;c.n=[x.k,x.m].filter(Boolean).join(' · ');if(!c.n)continue;c.u=now;if(!put.includes(c))put.push(c);res.notes++}
-  await sPutCards(put);
-  const nr=revs.filter(r=>!SR.revs.has(r.id));res.logs=nr.length;res.logsAll=revs.length;
-  if(revs.length){if(say)say(`Adding ${revs.length.toLocaleString()} Jiten reviews to your card histories…`);revs.forEach(r=>{const o=SR.revs.get(r.id);if(o)r.sent=o.sent;SR.revs.set(r.id,r)});
-    for(let i=0;i<revs.length;i+=5000)await sPutRevs(revs.slice(i,i+5000))}
-  srsChanged();
   // Jiten's backup doesn't say what target recall it used, but its due dates do: the recall each review card is scheduled for,
   // in Tsumiage's own memory model, sits close to that target. The middle value becomes Tsumiage's setting, so the due dates
   // that came in and the ones Tsumiage sets from now on aim for the same thing. Too few review cards: keep the setting as it is.
   {const rs=[];for(const x of cards||[]){if(!x||+x.s!==2||!(+x.st>0))continue;const q=sJq(x);const t=(q.due-q.last)/SDAY;if(q.st===2&&t>=1)rs.push(fR(t,fM(q)))}
     if(rs.length>=30){rs.sort((a,b)=>a-b);const v=Math.max(70,Math.min(97,Math.round(rs[rs.length>>1]*100)));res.ret=v;st.srs=Object.assign({},st.srs,{ret:v/100});save()}else res.ret=0}
+  dated.forEach(c=>{delete c.q.r});sRateFill(dated);
+  await sPutCards(put);
+  const nr=revs.filter(r=>!SR.revs.has(r.id));res.logs=nr.length;res.logsAll=revs.length;
+  if(revs.length){if(say)say(`Adding ${revs.length.toLocaleString()} Jiten reviews to your card histories…`);revs.forEach(r=>{const o=SR.revs.get(r.id);if(o)r.sent=o.sent;SR.revs.set(r.id,r)});
+    for(let i=0;i<revs.length;i+=5000)await sPutRevs(revs.slice(i,i+5000))}
+  srsChanged();
   const need=put.filter(c=>c.t!=='k'&&!c.m);if(need.length)srsMeanings(need,say).catch(()=>{});
   return res}
 // Fills in meanings from the dictionary, a few words at a time, saving as it goes.
@@ -731,7 +730,7 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   $('srsNw').onchange=e=>{const v=Math.max(0,Math.min(200,Math.round(+e.target.value||0)));st.srs=Object.assign({},st.srs,{nw:v});save();srsDraw();srsBadge()};
   $('srsMx').onchange=e=>{const v=Math.max(0,Math.min(9999,Math.round(+e.target.value||0)));sDkSet({mx:v})};
   $('srsLc').onchange=async e=>{const v=Math.max(0,Math.min(99,Math.round(+e.target.value||0))),was=sPref().lc||0;sDkSet({lc:v});await sLeechResched(was,v);srsDraw();srsBadge()};
-  $('srsRet').onchange=async e=>{const v=Math.max(70,Math.min(97,Math.round(+e.target.value||90)));e.target.value=v;const was=sPref().ret;st.srs=Object.assign({},st.srs,{ret:v/100});save();await sRetResched(was,v/100);srsDraw();sRedrawCard()};
+  $('srsRet').onchange=e=>{const v=Math.max(70,Math.min(97,Math.round(+e.target.value||90)));e.target.value=v;st.srs=Object.assign({},st.srs,{ret:v/100});save();srsDraw();sRedrawCard()};
   $('srsLook').onchange=e=>{try{localStorage.setItem(STORE+'-look',e.target.checked?'1':'0')}catch(x){}uiPut()};
   $('srsCsv').onclick=srsCsv;srsJitenWire();
   $('srsNo').onchange=e=>sDkSet({no:e.target.value});$('srsFit').onclick=sFitGo;$('srsFitOff').onclick=()=>{const o=Object.assign({},st.srs);delete o.w;delete o.wd;st.srs=o;save();sApplyW();sFitShow();$('srsFitSt').textContent='Back to the default schedule.';srsDraw()};
@@ -743,11 +742,14 @@ setInterval(()=>{try{srsBadge()}catch(e){}},60e3);
 const SWH=['ID','Word','Reading','Meaning','Sentence','Word in sentence','Source','Notes','Added','State','Due','Stability','Difficulty','Reviews','Lapses','Last review','Step','First studied','Suspended','Deleted','Updated','JMdict','Type','Parts','Anchor','Fast stability','List','Tags and bury'],
   SRH=['ID','Card','Word','Time','Grade','State before','Seconds','Undone','From'],SSTN=['new','learning','review','relearning'];
 const sIso=ms=>ms?new Date(ms).toISOString():'',sMs=v=>{if(!v)return 0;if(typeof v==='number')return v;const t=Date.parse(v);return isNaN(t)?0:t};
-const sRow=c=>[c.id,c.w,c.r,c.m,c.s,c.f||'',c.src||'',c.n||'',sIso(c.a),SSTN[c.q.st]||'new',sIso(c.q.due),c.q.S?Math.round(c.q.S*1000)/1000:'',c.q.D?Math.round(c.q.D*1000)/1000:'',c.q.reps||0,c.q.lap||0,sIso(c.q.last),c.q.step||0,sIso(c.q.first),c.sus||'',c.x?1:'',c.u,c.seq||'',c.t==='k'?'kanji':'word',c.p||'',c.an||'',c.q.Sf?Math.round(c.q.Sf*1000)/1000:'',c.wl||'',(ycTags(c).length||c.bur)?JSON.stringify({i:c.id,g:ycTags(c),b:c.bur||0}):''];
+// The last cell: tags, buried until, and the target recall the date was set for (r). i: the card it belongs to, because an older version
+// writes the rows without it. Empty parts are left out.
+const sXtra=c=>{const g=ycTags(c),r=c.q.st===2&&c.q.r||0;if(!g.length&&!c.bur&&!r)return '';const o={i:c.id};if(g.length)o.g=g;if(c.bur)o.b=c.bur;if(r)o.r=r;return JSON.stringify(o)};
+const sRow=c=>[c.id,c.w,c.r,c.m,c.s,c.f||'',c.src||'',c.n||'',sIso(c.a),SSTN[c.q.st]||'new',sIso(c.q.due),c.q.S?Math.round(c.q.S*1000)/1000:'',c.q.D?Math.round(c.q.D*1000)/1000:'',c.q.reps||0,c.q.lap||0,sIso(c.q.last),c.q.step||0,sIso(c.q.first),c.sus||'',c.x?1:'',c.u,c.seq||'',c.t==='k'?'kanji':'word',c.p||'',c.an||'',c.q.Sf?Math.round(c.q.Sf*1000)/1000:'',c.wl||'',sXtra(c)];
 function sUnrow(x){const st0=SSTN.indexOf(String(x[9]||'new'));const c={id:String(x[0]),w:String(x[1]||''),r:String(x[2]||''),m:String(x[3]||''),s:String(x[4]||''),f:String(x[5]||''),src:String(x[6]||''),n:String(x[7]||''),a:sMs(x[8]),
   q:{st:st0<0?0:st0,due:sMs(x[10]),S:+x[11]||0,D:+x[12]||0,reps:+x[13]||0,lap:+x[14]||0,last:sMs(x[15]),step:+x[16]||0,first:sMs(x[17])||0,Sf:+x[25]||0},sus:Math.min(3,+x[18]||0),x:+x[19]?1:0,u:+x[20]||0,seq:+x[21]||0,t:x[22]==='kanji'?'k':'',p:String(x[23]||''),an:String(x[24]||''),wl:String(x[26]||'')};
   if(c.q.Sf)c.q.v=FSRS_V;
-  try{const o=x[27]?JSON.parse(x[27]):null;if(o&&o.i===c.id){if(Array.isArray(o.g)&&o.g.length)c.g=o.g.map(String);if(+o.b)c.bur=+o.b}}catch(e){}
+  try{const o=x[27]?JSON.parse(x[27]):null;if(o&&o.i===c.id){if(Array.isArray(o.g)&&o.g.length)c.g=o.g.map(String);if(+o.b)c.bur=+o.b;if(+o.r>0&&+o.r<1)c.q.r=+o.r}}catch(e){}
   if(c.q.st===2&&c.q.last&&c.q.due)c.q.ivl=Math.max(1,Math.round((sMid(c.q.due)-sMid(c.q.last))/SDAY));return c}
 // OKC: when the cards last went to the sheet, so signing out can tell which haven't.
 const OKC=STORE+'-okc',SK2={tab:STORE+'-srstab',rows:STORE+'-srsrows-'};
@@ -769,9 +771,13 @@ async function srsSync(id){await SR.ready;const t0=Date.now();
   const [wv,rv]=r.valueRanges.map(v=>v.values||[]);
   // Cards: the newer edit wins, card by card.
   const remote=new Map();wv.forEach(x=>{if(x[0])remote.set(String(x[0]),sUnrow(x))});const got=[];
-  for(const [k,c] of remote){const l=SR.cards.get(k);if(!l||c.u>l.u){SR.cards.set(k,c);got.push(c)}}
+  for(const [k,c] of remote){const l=SR.cards.get(k);if(!l||c.u>l.u){SR.cards.set(k,c);got.push(c)}
+    // The same version of a card has one rate: what the sheet says holds.
+    else if(c.u===l.u&&c.q.r&&c.q.due===l.q.due&&c.q.r!==l.q.r){l.q.r=c.q.r;got.push(l)}}
+  // Rows without a rate (an older version wrote them) get one here, and go back to the sheet with it.
+  const bare=sRateFill(got).length>0;
   if(got.length)await sPutCards(got);
-  const push=[...SR.cards.values()].some(c=>{const x=remote.get(c.id);return !x||x.u<c.u});
+  const push=bare||[...SR.cards.values()].some(c=>{const x=remote.get(c.id);return !x||x.u<c.u||(x.u===c.u&&c.q.st===2&&c.q.r&&!x.q.r)});
   if(push){const rows=[...SR.cards.values()].sort((a,b)=>a.a-b.a).map(sRow);
     await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:[{range:'Words!A1',values:[SWH,...rows]}]})});
     await api(`${SHEETS}/${id}/values:batchClear`,{method:'POST',body:JSON.stringify({ranges:[`Words!A${rows.length+2}:AB`]})})}

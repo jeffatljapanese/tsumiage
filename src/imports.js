@@ -314,7 +314,7 @@ $('exLib').onclick=()=>{const rows=[...st.bc.map(b=>[b.t,b.y,b.st==='hold'?'On h
   dl(`tsumiage-titles-${stamp()}.csv`,csvOut([['Title','Type','Status','Finished on','Progress','Total','Tracked by','Minutes logged','Cover'],...rows]),'text/csv');say('exSt','Titles downloaded.')};
 // Restoring puts the backup's log, titles and settings in place of what's here, as it always has. Cards, reviews and mined words are added to
 // what's here, so nothing studied since is lost: a card in both keeps its newer version, and one deleted since comes back.
-async function bkCards(b){await SR.ready;const now=Date.now(),put=[],rv=[],parts=async(a,f)=>{for(let i=0;i<a.length;i+=5000)await f(a.slice(i,i+5000))};
+async function bkCards(b){await SR.ready;sRateFill((b.cards||[]).filter(c=>c&&c.q),((b.data||{}).srs||{}).ret||.9);const now=Date.now(),put=[],rv=[],parts=async(a,f)=>{for(let i=0;i<a.length;i+=5000)await f(a.slice(i,i+5000))};
   for(const c of b.cards||[]){if(!c||!c.id||!c.w||!c.q)continue;const l=SR.cards.get(c.id),back=l&&l.x&&!c.x;if(l&&!back&&!((+c.u||0)>(+l.u||0)))continue;
     if(back)c.u=now;SR.cards.set(c.id,c);put.push(c)}
   for(const r of b.reviews||[]){if(!r||!r.id||!r.c||SR.revs.has(r.id))continue;r.sent=0;SR.revs.set(r.id,r);rv.push(r)}
