@@ -66,14 +66,14 @@ function gkHero(){const c=gkCur();
 function gkListView(){const row=l=>{const n=gkCount(l),N=gkN(l);return`<button type="button" class="grpt gkrow" data-gk="l${l}"><span><b>${l}</b> <span lang="ja">${gRuby(GKT[l-1][0])}</span></span><em class="${n>=N?'':'mute'}">${n>=N?'✓':n?n+'/'+N:''}</em></button>`};
   const ms=l=>{const M=GKM[l],r=gkMock(M.lv);return`<button type="button" class="grpt gkrow gkms" data-gk="m${l}"><span>Mock JLPT ${M.lv}</span><em>${r?'✓':''}</em></button>`};
   const book=(a,b,t)=>`<section class="card grles"><h3 class="grh">${t}</h3>${Array.from({length:b-a+1},(_,i)=>row(a+i)).join('')}${ms(b)}</section>`;
-  return`<div class="grtop"><b>Genki chapters</b><button type="button" data-gg="home">Back</button></div>${book(1,12,'Genki I')}${book(13,23,'Genki II')}`}
+  return`<div class="grtop"><b>Genki chapters</b>${gUpB()}</div>${book(1,12,'Genki I')}${book(13,23,'Genki II')}`}
 // The button for a lesson's grammar drills (d) or extra credit (x). A set left partway says Continue, with how far you got.
 function gkGo(a,l,w){const at=gLeft((a==='d'?'l':'r')+l);return`<span class="grgo">${at?`<small class="mute">${at}</small>`:''}<button type="button" class="gkgo" data-gk="${a}${l}">${at?'Continue':w}</button></span>`}
 function gkLessonView(l){const T=GKT[l-1],c=GKL().c[l]||{},dOK=gkGramOK(l),xr=GL().gr[l];
   // The readers are for ATLJapanese students (Jeff shares the Drive folders), so a line above the two says so.
   const row=x=>{const on=!!c[x.id],link=x.u||'';
     return`${x.id==='r1'?'<p class="gkrdn mute">Readers are only available to students</p>':''}<div class="gkitem${on?' on':''}"><label class="chkrow"><input type="checkbox" data-gkc="${x.id}" ${on?'checked':''}><span>${esc(x.n)}${x.s?`<small class="mute" lang="ja">${esc(x.s)}</small>`:''}</span></label>${link?`<a class="gkgo" href="${link}" target="_blank" rel="noopener" data-out="${x.c||1}" data-on="${esc(x.on||x.n)}">${x.a}</a>`:''}</div>`};
-  return`<div class="grtop"><span class="mute small">Lesson ${l} · ${gkBook(l)}</span><button type="button" data-gg="genki">Back</button></div>
+  return`<div class="grtop"><span class="mute small">Lesson ${l} · ${gkBook(l)}</span>${gUpB()}</div>
   <section class="card"><h2 class="grpth" lang="ja">${gRuby(T[0])}</h2><p class="mute small">${esc(T[1])}</p>
    <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':''}</span><span>Grammar drills<small class="mute">This lesson's grammar, mixed</small></span></div>${gkGo('d',l,dOK?'Again':'Start')}</div>
    ${l>=2?`<div class="gkitem gkx"><div class="chkrow"><span class="gkauto" aria-hidden="true">★</span><span>Extra credit<small class="mute">Review lessons 1 to ${l}${xr?` · best ${xr.b} of ${xr.n||10}`:''}</small></span></div>${gkGo('x',l,'Start')}</div>`:''}
@@ -81,7 +81,7 @@ function gkLessonView(l){const T=GKT[l-1],c=GKL().c[l]||{},dOK=gkGramOK(l),xr=GL
   ${GKM[l]?`<button type="button" class="prim knwide" data-gk="m${l}">Next: mock JLPT ${GKM[l].lv}</button>`:l<23?`<button type="button" class="knlink" data-gk="l${l+1}">Lesson ${l+1}</button>`:''}`}
 function gkMockView(l){const M=GKM[l],r=gkMock(M.lv),e=r&&typeof mockEst==='function'?mockEst(r):null,w=+st.words||0,k=+st.kanji||0;
   const when=r?parse(r.d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
-  return`<div class="grtop"><span class="mute small">After ${M.book}</span><button type="button" data-gg="${l>100?'quartet':'genki'}">Back</button></div>
+  return`<div class="grtop"><span class="mute small">After ${M.book}</span>${gUpB()}</div>
   <section class="card"><h2>Mock JLPT ${M.lv} <span class="jp">模試</span></h2>
    <p class="small">Review for a class or two, then take a full ${M.lv} practice test, timed, start to finish. There's no grade. It shows what you've got down and what needs review.</p>
    ${r?`<p class="small gkdone">✓ Logged ${when}${e?`, about ${e.tot}/180`:''}</p>`:''}
@@ -111,9 +111,9 @@ function qkHero(){if(!qkHas(101))return'';const c=qkCur(),l=c.l;
 function qkListView(){const row=l=>{const ok=gkGramOK(l);return`<button type="button" class="grpt gkrow" data-gk="l${l}"><span><b>${l-100}</b> ${QKT[l]?`<span lang="ja">${gRuby(QKT[l][0])}</span>`:`<span class="mute small">${gkDr(l).length} grammar points</span>`}</span><em>${ok?'✓':''}</em></button>`};
   const ms=l=>{const M=GKM[l];if(!M)return'';const r=gkMock(M.lv);return`<button type="button" class="grpt gkrow gkms" data-gk="m${l}"><span>Mock JLPT ${M.lv}</span><em>${r?'✓':''}</em></button>`};
   const book=(a,b,t)=>{const ls=Array.from({length:b-a+1},(_,i)=>a+i).filter(qkHas);return ls.length?`<section class="card grles"><h3 class="grh">${t}</h3>${ls.map(row).join('')}${ms(b)}</section>`:''};
-  return`<div class="grtop"><b>Quartet chapters</b><button type="button" data-gg="home">Back</button></div>${book(101,106,'Quartet I')}${book(107,112,'Quartet II')}`}
+  return`<div class="grtop"><b>Quartet chapters</b>${gUpB()}</div>${book(101,106,'Quartet I')}${book(107,112,'Quartet II')}`}
 function qkLessonView(l){const dOK=gkGramOK(l),xr=GL().gr[l],n=l-100;
-  return`<div class="grtop"><span class="mute small">Lesson ${n} · ${qkBook(l)}</span><button type="button" data-gg="quartet">Back</button></div>
+  return`<div class="grtop"><span class="mute small">Lesson ${n} · ${qkBook(l)}</span>${gUpB()}</div>
   <section class="card">${QKT[l]?`<h2 class="grpth" lang="ja">${gRuby(QKT[l][0])}</h2>${QKT[l][1].map((r,i)=>`<p class="mute small" lang="ja">読み物${i+1}　${gRuby(r)}</p>`).join('')}`:`<h2 class="grpth">Lesson ${n}</h2><p class="mute small">${qkBook(l)}</p>`}
    <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':''}</span><span>Grammar drills<small class="mute">This lesson's grammar, mixed</small></span></div>${gkGo('d',l,dOK?'Again':'Start')}</div>
    ${n>=2?`<div class="gkitem gkx"><div class="chkrow"><span class="gkauto" aria-hidden="true">★</span><span>Extra credit<small class="mute">Review Quartet lessons 1 to ${n}${xr?` · best ${xr.b} of ${xr.n||10}`:''}</small></span></div>${gkGo('x',l,'Start')}</div>`:''}</section>

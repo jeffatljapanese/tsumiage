@@ -1647,7 +1647,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 415</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 416</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -9029,6 +9029,15 @@ function gFsSync(){document.body.classList.toggle('grfs',gFsOn())}
 // Closes the set (its place is kept, see gPlacePut) or ends Conjugation, the same as its × button.
 function gFsEnd(){if(gV.v==='conj'){gS=null;gV={v:'home'}}else if(gD){const bk=gD.back;gD=null;gV=bk||{v:'home'}}else gV={v:'home'};grDraw();scrollTo(0,0)}
 
+// ---------- Pages ----------
+// The page each page's own Back (or Done) goes up to. The button (gUpB) and the browser's back (back.js) both read it here, so they
+// always land on the same page. Grammar's first page has none.
+const gUpOf=v=>v.v==='gk'||v.v==='gkm'?(v.l>100?'quartet':'genki'):['genki','quartet','lessons','forms'].includes(v.v)?'home':'';
+const gUpB=t=>`<button type="button" data-gg="${gUpOf(gV)}">${t||'Back'}</button>`;
+// How many pages up the first page is: 2 on a lesson, 1 on a list. Under a set, it's from the page the set closes to.
+function gUps(){const p=$('p-grammar');if(!p||p.hidden)return 0;let n=0,v=gV.v==='drill'?(gD&&gD.back)||{v:'home'}:gV;while((v={v:gUpOf(v)}).v)n++;return n}
+function gUp(){gV={v:gUpOf(gV)||'home'};grDraw();scrollTo(0,0)}
+
 // ---------- Drawing ----------
 const gBody=()=>$('grBody');
 function grDraw(){gFsSync();const p=$('p-grammar');if(!p||p.hidden)return;const v=gV.v;let h='';
@@ -9073,7 +9082,7 @@ function gFormsView(){const c=gCf(),on=new Set(gForms());
   const tys=[['ru','ru-verbs'],['u','u-verbs'],['irr','する, くる, 行く, ある'],['i','い-adjectives'],['na','な-adjectives']];
   // Start is here too (at the top and under the list), so a student can begin right after picking a lesson or forms.
   const n=gPool().length,go=w=>`<button type="button" class="prim${w?' knwide':''}" data-gg="conj" ${n?'':'disabled'}>Start</button>`;
-  return`<div class="grtop"><b>Forms</b><span class="grtopb"><button type="button" data-gg="home">Done</button>${go(0)}</span></div>
+  return`<div class="grtop"><b>Forms</b><span class="grtopb">${gUpB('Done')}${go(0)}</span></div>
   <section class="card"><label class="grup">Up to Genki lesson <select id="grUp">${GLESSONS.map(n=>`<option value="${n}" ${!c.forms&&c.up===n?'selected':''}>${n}</option>`).join('')}${c.forms?'<option selected>Your own pick</option>':''}</select></label>
    <p class="mute small">This picks every word and form Genki has taught by that lesson. You can also tick forms one by one.</p>
    <div class="grunall"><button type="button" data-gu="forms" ${on.size?'':'disabled'}>Uncheck all</button></div>
@@ -9090,7 +9099,7 @@ function gLessonsView(){const L=GL(),by={},np=gNextPoint(),nl=np>=0?GDRILLS[np].
   const ls=Object.keys(by).map(Number).sort((a,b)=>a-b),done=i=>!!L.g[gPid(i)];
   const les=l=>{const n=by[l].filter(done).length,N=by[l].length;return`<details class="imgrp"${l===nl?' open':''}><summary><span>${esc(gLes(l))}</span><em class="${n>=N?'':'mute'}">${n>=N?'✓':n?n+'/'+N:''}</em></summary>
    <div class="grles">${by[l].map(i=>{const w=gLeft(gPid(i));return`<button type="button" class="grpt" data-gp="${i}"><span>${gRuby(GDRILLS[i].t)}</span>${w?`<small class="mute grlft">Continue ${w}</small>`:''}<em>${done(i)?'✓':''}</em></button>`}).join('')}</div></details>`};
-  return`<div class="grtop"><b>Grammar drills</b><button type="button" data-gg="home">Back</button></div>
+  return`<div class="grtop"><b>Grammar drills</b>${gUpB()}</div>
   <div class="grfold">${GBOOKS.map(([b,f])=>{const bl=ls.filter(f);if(!bl.length)return'';return`<details class="imlvl"${bl.includes(nl)?' open':''}><summary><b>${b}</b></summary>${bl.map(les).join('')}</details>`}).join('')}</div>`}
 // One drill set: the note, then each item, then a short summary. Missed items come back at the end.
 // Two ways through a set, picked on its first screen and remembered: type the missing part (Show choices gives the three
@@ -9325,14 +9334,14 @@ function gkHero(){const c=gkCur();
 function gkListView(){const row=l=>{const n=gkCount(l),N=gkN(l);return`<button type="button" class="grpt gkrow" data-gk="l${l}"><span><b>${l}</b> <span lang="ja">${gRuby(GKT[l-1][0])}</span></span><em class="${n>=N?'':'mute'}">${n>=N?'✓':n?n+'/'+N:''}</em></button>`};
   const ms=l=>{const M=GKM[l],r=gkMock(M.lv);return`<button type="button" class="grpt gkrow gkms" data-gk="m${l}"><span>Mock JLPT ${M.lv}</span><em>${r?'✓':''}</em></button>`};
   const book=(a,b,t)=>`<section class="card grles"><h3 class="grh">${t}</h3>${Array.from({length:b-a+1},(_,i)=>row(a+i)).join('')}${ms(b)}</section>`;
-  return`<div class="grtop"><b>Genki chapters</b><button type="button" data-gg="home">Back</button></div>${book(1,12,'Genki I')}${book(13,23,'Genki II')}`}
+  return`<div class="grtop"><b>Genki chapters</b>${gUpB()}</div>${book(1,12,'Genki I')}${book(13,23,'Genki II')}`}
 // The button for a lesson's grammar drills (d) or extra credit (x). A set left partway says Continue, with how far you got.
 function gkGo(a,l,w){const at=gLeft((a==='d'?'l':'r')+l);return`<span class="grgo">${at?`<small class="mute">${at}</small>`:''}<button type="button" class="gkgo" data-gk="${a}${l}">${at?'Continue':w}</button></span>`}
 function gkLessonView(l){const T=GKT[l-1],c=GKL().c[l]||{},dOK=gkGramOK(l),xr=GL().gr[l];
   // The readers are for ATLJapanese students (Jeff shares the Drive folders), so a line above the two says so.
   const row=x=>{const on=!!c[x.id],link=x.u||'';
     return`${x.id==='r1'?'<p class="gkrdn mute">Readers are only available to students</p>':''}<div class="gkitem${on?' on':''}"><label class="chkrow"><input type="checkbox" data-gkc="${x.id}" ${on?'checked':''}><span>${esc(x.n)}${x.s?`<small class="mute" lang="ja">${esc(x.s)}</small>`:''}</span></label>${link?`<a class="gkgo" href="${link}" target="_blank" rel="noopener" data-out="${x.c||1}" data-on="${esc(x.on||x.n)}">${x.a}</a>`:''}</div>`};
-  return`<div class="grtop"><span class="mute small">Lesson ${l} · ${gkBook(l)}</span><button type="button" data-gg="genki">Back</button></div>
+  return`<div class="grtop"><span class="mute small">Lesson ${l} · ${gkBook(l)}</span>${gUpB()}</div>
   <section class="card"><h2 class="grpth" lang="ja">${gRuby(T[0])}</h2><p class="mute small">${esc(T[1])}</p>
    <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':''}</span><span>Grammar drills<small class="mute">This lesson's grammar, mixed</small></span></div>${gkGo('d',l,dOK?'Again':'Start')}</div>
    ${l>=2?`<div class="gkitem gkx"><div class="chkrow"><span class="gkauto" aria-hidden="true">★</span><span>Extra credit<small class="mute">Review lessons 1 to ${l}${xr?` · best ${xr.b} of ${xr.n||10}`:''}</small></span></div>${gkGo('x',l,'Start')}</div>`:''}
@@ -9340,7 +9349,7 @@ function gkLessonView(l){const T=GKT[l-1],c=GKL().c[l]||{},dOK=gkGramOK(l),xr=GL
   ${GKM[l]?`<button type="button" class="prim knwide" data-gk="m${l}">Next: mock JLPT ${GKM[l].lv}</button>`:l<23?`<button type="button" class="knlink" data-gk="l${l+1}">Lesson ${l+1}</button>`:''}`}
 function gkMockView(l){const M=GKM[l],r=gkMock(M.lv),e=r&&typeof mockEst==='function'?mockEst(r):null,w=+st.words||0,k=+st.kanji||0;
   const when=r?parse(r.d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
-  return`<div class="grtop"><span class="mute small">After ${M.book}</span><button type="button" data-gg="${l>100?'quartet':'genki'}">Back</button></div>
+  return`<div class="grtop"><span class="mute small">After ${M.book}</span>${gUpB()}</div>
   <section class="card"><h2>Mock JLPT ${M.lv} <span class="jp">模試</span></h2>
    <p class="small">Review for a class or two, then take a full ${M.lv} practice test, timed, start to finish. There's no grade. It shows what you've got down and what needs review.</p>
    ${r?`<p class="small gkdone">✓ Logged ${when}${e?`, about ${e.tot}/180`:''}</p>`:''}
@@ -9370,9 +9379,9 @@ function qkHero(){if(!qkHas(101))return'';const c=qkCur(),l=c.l;
 function qkListView(){const row=l=>{const ok=gkGramOK(l);return`<button type="button" class="grpt gkrow" data-gk="l${l}"><span><b>${l-100}</b> ${QKT[l]?`<span lang="ja">${gRuby(QKT[l][0])}</span>`:`<span class="mute small">${gkDr(l).length} grammar points</span>`}</span><em>${ok?'✓':''}</em></button>`};
   const ms=l=>{const M=GKM[l];if(!M)return'';const r=gkMock(M.lv);return`<button type="button" class="grpt gkrow gkms" data-gk="m${l}"><span>Mock JLPT ${M.lv}</span><em>${r?'✓':''}</em></button>`};
   const book=(a,b,t)=>{const ls=Array.from({length:b-a+1},(_,i)=>a+i).filter(qkHas);return ls.length?`<section class="card grles"><h3 class="grh">${t}</h3>${ls.map(row).join('')}${ms(b)}</section>`:''};
-  return`<div class="grtop"><b>Quartet chapters</b><button type="button" data-gg="home">Back</button></div>${book(101,106,'Quartet I')}${book(107,112,'Quartet II')}`}
+  return`<div class="grtop"><b>Quartet chapters</b>${gUpB()}</div>${book(101,106,'Quartet I')}${book(107,112,'Quartet II')}`}
 function qkLessonView(l){const dOK=gkGramOK(l),xr=GL().gr[l],n=l-100;
-  return`<div class="grtop"><span class="mute small">Lesson ${n} · ${qkBook(l)}</span><button type="button" data-gg="quartet">Back</button></div>
+  return`<div class="grtop"><span class="mute small">Lesson ${n} · ${qkBook(l)}</span>${gUpB()}</div>
   <section class="card">${QKT[l]?`<h2 class="grpth" lang="ja">${gRuby(QKT[l][0])}</h2>${QKT[l][1].map((r,i)=>`<p class="mute small" lang="ja">読み物${i+1}　${gRuby(r)}</p>`).join('')}`:`<h2 class="grpth">Lesson ${n}</h2><p class="mute small">${qkBook(l)}</p>`}
    <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':''}</span><span>Grammar drills<small class="mute">This lesson's grammar, mixed</small></span></div>${gkGo('d',l,dOK?'Again':'Start')}</div>
    ${n>=2?`<div class="gkitem gkx"><div class="chkrow"><span class="gkauto" aria-hidden="true">★</span><span>Extra credit<small class="mute">Review Quartet lessons 1 to ${n}${xr?` · best ${xr.b} of ${xr.n||10}`:''}</small></span></div>${gkGo('x',l,'Start')}</div>`:''}</section>
@@ -10276,8 +10285,9 @@ document.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(
    const h=nbHost(e.target);if(h&&!nbCanScroll(e.target,h,dy))e.preventDefault()},{passive:false,capture:true})}
 // ---------- the phone's back button ----------
 // Back closes what's open inside Tsumiage, one step at a time, top first: the word popup, the tour, a sheet,
-// the dictionary, Settings, then a full screen (a review, a grammar set, a player, a reader; full view first). With nothing open, back on any
-// tab goes to Today, and back on Today leaves the app, as in other apps.
+// the dictionary, Settings, then a full screen (a review, a grammar set, a player, a reader; full view first). With nothing open, back on a
+// page inside Grammar goes up a page, like that page's own Back button, back on any tab goes to Today, and back on Today leaves the app.
+// A mouse's back button and Alt+Left do the same.
 // Each open step holds one entry in the browser's history ({tsd: depth}), added soon after the tap that opened
 // it. Closing something with its own button takes its entry back off, so back never has to be pressed twice.
 const BACK=[
@@ -10302,24 +10312,27 @@ const BACK=[
 ];
 const bkOn=f=>{try{return !!f()}catch(e){return false}};
 const bkTab=()=>{const p=document.querySelector('.panel:not([hidden])');return p?p.id.slice(2):'today'};
-// How many back steps there are now: one per open sheet and full screen, and one for being on a tab other than Today.
+// How many back steps there are now: one per open sheet and full screen, one per page up inside Grammar, and one for being on a tab other than Today.
 // A sheet or popup with a ‹ of its own (kanji to kanji, a word in Composed of) holds one more for each ‹, and what waits under a sheet or the dictionary still counts.
 const bkDeep=e=>1+(e&&e._deep?e._deep():0);
 function bkWant(){let n=0;for(const x of BACK)if(bkOn(x[0]))n+=x===BACK[0]?bkDeep(dPop):x===BACK[2]?[...document.querySelectorAll('.lscrim:not([hidden])')].reduce((a,s)=>a+bkDeep(s),0):1;
-  for(const p of dPk)n+=bkDeep(p.el);for(const r of window.dictBack?dictBack():[])n+=bkDeep(r.s)+(r.was?1:0);return n+(bkTab()!=='today'?1:0)}
+  for(const p of dPk)n+=bkDeep(p.el);for(const r of window.dictBack?dictBack():[])n+=bkDeep(r.s)+(r.was?1:0);return n+gUps()+(bkTab()!=='today'?1:0)}
 let bkHave=(history.state&&history.state.tsd)||0,bkTapped=false;
 addEventListener('pointerdown',()=>{bkTapped=true},true);addEventListener('keydown',()=>{bkTapped=true},true);
 function bkSync(){const w=bkWant();
   // Browsers skip history entries a page adds before anyone has tapped it, so wait for the first tap.
-  if(w>bkHave&&bkTapped){bkHave++;history.pushState({tsd:bkHave},'')}
+  // One tap can add more than one (Open goes to a lesson, two pages down), so all are added at once.
+  if(w>bkHave&&bkTapped)while(w>bkHave){bkHave++;history.pushState({tsd:bkHave},'')}
   else if(w<bkHave){const n=bkHave-w;bkHave=w;history.go(-n)}}
 setInterval(bkSync,300);
 addEventListener('popstate',e=>{const d=(e.state&&e.state.tsd)||0;bkHave=d;
   // Close from the top until the steps left match where history now stands (a skipped entry can mean two).
   const used=new Set();for(let i=0;i<24&&bkWant()>d;i++){const L=BACK.find(x=>!used.has(x)&&bkOn(x[0]));
     if(L){if(L!==BACK[0]&&L!==BACK[2]&&L!==BACK[3])used.add(L);try{L[1]()}catch(err){used.add(L)}}
-    // Something that closes in the background (the reader saves first) still counts until it's gone; the tab waits for it.
-    else{if(![...used].some(x=>bkOn(x[0]))&&bkTab()!=='today')show('today');break}}});
+    // Something that closes in the background (the reader saves first) still counts until it's gone; the page and the tab wait for it.
+    else if([...used].some(x=>bkOn(x[0])))break;
+    else if(gUps())gUp();
+    else{if(bkTab()!=='today')show('today');break}}});
 
 $('wGoal').onchange=()=>{const raw=$('wGoal').value.trim(),v=parseFloat(raw);if(!raw||v===0){st.wgoal=0;refresh()}else if(v>0&&v<=100){st.wgoal=Math.round(v*4)/4;refresh()}else $('wGoal').value=wGoalH()||''};
 // Goals: month and year bars and the goal boxes stay folded until this is pressed.

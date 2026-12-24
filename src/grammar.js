@@ -259,6 +259,15 @@ function gFsSync(){document.body.classList.toggle('grfs',gFsOn())}
 // Closes the set (its place is kept, see gPlacePut) or ends Conjugation, the same as its × button.
 function gFsEnd(){if(gV.v==='conj'){gS=null;gV={v:'home'}}else if(gD){const bk=gD.back;gD=null;gV=bk||{v:'home'}}else gV={v:'home'};grDraw();scrollTo(0,0)}
 
+// ---------- Pages ----------
+// The page each page's own Back (or Done) goes up to. The button (gUpB) and the browser's back (back.js) both read it here, so they
+// always land on the same page. Grammar's first page has none.
+const gUpOf=v=>v.v==='gk'||v.v==='gkm'?(v.l>100?'quartet':'genki'):['genki','quartet','lessons','forms'].includes(v.v)?'home':'';
+const gUpB=t=>`<button type="button" data-gg="${gUpOf(gV)}">${t||'Back'}</button>`;
+// How many pages up the first page is: 2 on a lesson, 1 on a list. Under a set, it's from the page the set closes to.
+function gUps(){const p=$('p-grammar');if(!p||p.hidden)return 0;let n=0,v=gV.v==='drill'?(gD&&gD.back)||{v:'home'}:gV;while((v={v:gUpOf(v)}).v)n++;return n}
+function gUp(){gV={v:gUpOf(gV)||'home'};grDraw();scrollTo(0,0)}
+
 // ---------- Drawing ----------
 const gBody=()=>$('grBody');
 function grDraw(){gFsSync();const p=$('p-grammar');if(!p||p.hidden)return;const v=gV.v;let h='';
@@ -303,7 +312,7 @@ function gFormsView(){const c=gCf(),on=new Set(gForms());
   const tys=[['ru','ru-verbs'],['u','u-verbs'],['irr','する, くる, 行く, ある'],['i','い-adjectives'],['na','な-adjectives']];
   // Start is here too (at the top and under the list), so a student can begin right after picking a lesson or forms.
   const n=gPool().length,go=w=>`<button type="button" class="prim${w?' knwide':''}" data-gg="conj" ${n?'':'disabled'}>Start</button>`;
-  return`<div class="grtop"><b>Forms</b><span class="grtopb"><button type="button" data-gg="home">Done</button>${go(0)}</span></div>
+  return`<div class="grtop"><b>Forms</b><span class="grtopb">${gUpB('Done')}${go(0)}</span></div>
   <section class="card"><label class="grup">Up to Genki lesson <select id="grUp">${GLESSONS.map(n=>`<option value="${n}" ${!c.forms&&c.up===n?'selected':''}>${n}</option>`).join('')}${c.forms?'<option selected>Your own pick</option>':''}</select></label>
    <p class="mute small">This picks every word and form Genki has taught by that lesson. You can also tick forms one by one.</p>
    <div class="grunall"><button type="button" data-gu="forms" ${on.size?'':'disabled'}>Uncheck all</button></div>
@@ -320,7 +329,7 @@ function gLessonsView(){const L=GL(),by={},np=gNextPoint(),nl=np>=0?GDRILLS[np].
   const ls=Object.keys(by).map(Number).sort((a,b)=>a-b),done=i=>!!L.g[gPid(i)];
   const les=l=>{const n=by[l].filter(done).length,N=by[l].length;return`<details class="imgrp"${l===nl?' open':''}><summary><span>${esc(gLes(l))}</span><em class="${n>=N?'':'mute'}">${n>=N?'✓':n?n+'/'+N:''}</em></summary>
    <div class="grles">${by[l].map(i=>{const w=gLeft(gPid(i));return`<button type="button" class="grpt" data-gp="${i}"><span>${gRuby(GDRILLS[i].t)}</span>${w?`<small class="mute grlft">Continue ${w}</small>`:''}<em>${done(i)?'✓':''}</em></button>`}).join('')}</div></details>`};
-  return`<div class="grtop"><b>Grammar drills</b><button type="button" data-gg="home">Back</button></div>
+  return`<div class="grtop"><b>Grammar drills</b>${gUpB()}</div>
   <div class="grfold">${GBOOKS.map(([b,f])=>{const bl=ls.filter(f);if(!bl.length)return'';return`<details class="imlvl"${bl.includes(nl)?' open':''}><summary><b>${b}</b></summary>${bl.map(les).join('')}</details>`}).join('')}</div>`}
 // One drill set: the note, then each item, then a short summary. Missed items come back at the end.
 // Two ways through a set, picked on its first screen and remembered: type the missing part (Show choices gives the three
