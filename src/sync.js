@@ -107,14 +107,18 @@ async function pull(id){const r=await api(`${SHEETS}/${id}/values:batchGet?range
   return{days,bc,fin,prof,rs,ss,empty:!d.length&&!l.length&&!p.length}}
 
 function merge(R){const L=proj(st),B=baseProj();
-  const days=Object.assign({},R.days);
+  const days=Object.assign({},R.days),ssl=JSON.parse(L.ss),ssb=JSON.parse(B.ss),ssm=R.ss?ssNorm(mergeList(ssl,ssb,R.ss,x=>x[0],ssBoth)):null;
+  // Minutes that changed on both sides: the sessions from both, each counted once by its id, plus any time that has no session.
+  // A sheet without a Sessions tab yet goes by the totals. pick chooses the sessions: a day's of one kind, or a title's.
+  const mins=(l,b,r,pick)=>{if(l===b)return r;if(r===b||!ssm&&l===r)return l;if(!ssm)return Math.max(0,l+r-b);
+    const S=a=>a.reduce((n,x)=>pick(x)?n+x[4]:n,0),x=l-S(ssl),y=r-S(R.ss),z=b-S(ssb),rest=x===z?y:y===z||x===y?x:x+y-z;return Math.max(0,Math.round((S(ssm)+rest)*100)/100)};
   const ks=new Set([...Object.keys(L.days),...Object.keys(B.days)]);
   ks.forEach(k=>{const l=L.days[k]||[0,0,0],b=B.days[k]||[0,0,0],r=R.days[k]||[0,0,0];
     if(JSON.stringify(l)===JSON.stringify(b))return;
-    const v=[0,1,2].map(i=>l[i]!==b[i]?l[i]:r[i]);if(v[0]||v[1]||v[2])days[k]=v;else delete days[k]});
+    const v=[0,1,2].map(i=>mins(l[i],b[i],r[i],x=>x[1]===k&&x[3]===i));if(v[0]||v[1]||v[2])days[k]=v;else delete days[k]});
   st.days=Object.keys(days).sort().map(k=>[k,...days[k],0,0]);
-  if(!R.empty){const lb=JSON.parse(L.lib),bb=JSON.parse(B.lib);st.bc=mergeList(lb.bc,bb.bc,R.bc,b=>b.t);st.finished=mergeList(lb.fin,bb.fin,R.fin,f=>f[0]+'|'+f[1]+'|'+f[2])}
-  {const P=s=>{try{return JSON.parse(s||'null')||[]}catch(e){return[]}};if(R.prof.drv!==undefined)st.drv=mergeList(P(L.prof.drv),P(B.prof.drv),P(R.prof.drv),x=>x.i)}
+  if(!R.empty){const lb=JSON.parse(L.lib),bb=JSON.parse(B.lib);[st.bc,st.finished]=mergeTitles(lb,bb,{bc:R.bc,fin:R.fin},mins)}
+  {const P=s=>{try{return JSON.parse(s||'null')||[]}catch(e){return[]}};if(R.prof.drv!==undefined)st.drv=mergeList(P(L.prof.drv),P(B.prof.drv),P(R.prof.drv),x=>x.i,mine3)}
   PROF.forEach(k=>{if(k!=='pos'&&k!=='drv'&&k!=='gset'&&L.prof[k]===B.prof[k]&&R.prof[k]!==undefined){try{st[k]=JSON.parse(R.prof[k])}catch(e){}}});
   {const ch=[];DEVN.forEach(n=>{const k='dev:'+n,v=devMerge(L.prof[k],B.prof[k],R.prof[k]);if(v===undefined)return;if(JSON.stringify(v)!==L.prof[k]){devSet(n,v);ch.push(n)}});if(ch.length)devApplied(ch)}
   if(!R.empty)try{fnMerge(L,B,R)}catch(e){}
@@ -126,8 +130,8 @@ function merge(R){const L=proj(st),B=baseProj();
   for(const [k,h] of [['words','wH'],['kanji','kH']])if(both(k)){const last=S=>(val(S,h)||[]).reduce((a,p)=>p[0]>a?p[0]:a,'');if(last(R)>last(L))st[k]=val(R,k)}
   for(const k in PMERGE)if(both(k))try{st[k]=PMERGE[k](val(L,k),val(B,k),val(R,k))}catch(e){}
   try{const was=JSON.stringify(st.gset);st.gset=mergeGset(st.gset,JSON.parse(R.prof.gset||'null'));if(JSON.stringify(st.gset)!==was)setTimeout(grPulled,0)}catch(e){}
-  if(R.rs)st.rs=rsNorm(mergeList(JSON.parse(L.rs),JSON.parse(B.rs),R.rs,x=>x[0]));
-  if(R.ss)st.ss=ssNorm(mergeList(JSON.parse(L.ss),JSON.parse(B.ss),R.ss,x=>x[0]))}
+  if(R.rs)st.rs=rsNorm(mergeList(JSON.parse(L.rs),JSON.parse(B.rs),R.rs,x=>x[0],mine3));
+  if(ssm)st.ss=ssm}
 // Three-way merge of a list, one title at a time: a title changed on this device keeps this device's version,
 // anything else takes the sheet's version, so changes made on two devices both survive. Same keys are told apart by count.
 // A title the sheet has unchanged stays the same object, so a sheet that's open on it (Titles ⋯) still points at it.
@@ -137,6 +141,8 @@ function mergeList(L,B,R,key,both){const ix=a=>{const m=new Map(),seen={};(a||[]
   // New titles from the sheet go first (new titles are added at the top), then this device's order.
   for(const [k,x] of r)if(!l.has(k)&&!b.has(k))out.set(k,x);
   for(const [k,x] of l){const same=J(x)===J(b.get(k));if(!same){if(!both||!b.has(k)&&!r.has(k))out.set(k,x);else if(r.has(k)){const y=r.get(k);out.set(k,J(y)===J(b.get(k))||J(y)===J(x)?x:both(x,y,b.get(k)))}}else if(r.has(k)){const y=r.get(k);out.set(k,J(y)===J(x)?x:y)}}
+  // When this device didn't reorder the list since the last sync, it follows the sheet's order, so two devices settle on one.
+  if(both){const seq=(m,o)=>[...m.keys()].filter(k=>o.has(k)).join('\n');if(seq(l,b)===seq(b,l))return[...[...out.keys()].filter(k=>!r.has(k)),...[...r.keys()].filter(k=>out.has(k))].map(k=>out.get(k))}
   return[...out.values()]}
 // Reading places in uploaded books and manga, by file fingerprint: the newer one wins. Keeps the 150 most recent.
 function mergePos(a,b){const o=Object.assign({},a||{});for(const [k,v] of Object.entries(b||{}))if(v&&(!o[k]||(+v.t||0)>(+o[k].t||0)))o[k]=v;
@@ -169,7 +175,32 @@ const addUp=(x,y,z)=>{x=+x||0;y=+y||0;return z==null?Math.max(x,y):Math.max(0,x+
 function mergeShd(l,b,r){const it=(x,y,z)=>{const o=Object.assign({},y,x,{l:Math.max(x.l||0,y.l||0),n:addUp(x.n,y.n,z&&z.n)});if(x.ls||y.ls)o.ls=Math.max(x.ls||0,y.ls||0);return o},f=(k,key)=>mergeList((l||{})[k],(b||{})[k],(r||{})[k],key,it);
   return{w:f('w',x=>x.w+'|'+(x.r||'')),s:f('s',x=>String(x.id))}}
 const mergeSet=(l,b,r)=>merge3(l,b,r,mine3),mergeHist=(l,b,r)=>mergeList(l,b,r,x=>x[0],mine3).sort((x,y)=>x[0]<y[0]?-1:1);
-const PMERGE={gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:mergeShd,wH:mergeHist,kH:mergeHist,
+// A session changed on both (one sitting picked up again on the other device): its minutes add up, from the earlier start to the later end.
+function ssBoth(x,y,z){const o=x.slice();o[4]=addUp(x[4],y[4],z&&z[4]);o[2]=x[2]&&y[2]?Math.min(x[2],y[2]):x[2]||y[2];o[8]=Math.max(x[8],y[8]);if(z)[1,3,5,6,9].forEach(i=>{if(x[i]===z[i])o[i]=y[i]});return o}
+// Reading and Finished. A title changed on both devices keeps each change: its minutes add up, and progress that went up on both goes to the
+// further one. A title finished or removed on either device leaves Reading, and time logged to it on the other goes along to the shelf.
+const BC_KEYS=['t','y','v','r','u','st','lv','s','c','min','rt'];
+function mergeTitles(l,b,r,mins){const J=JSON.stringify,find=(a,t)=>(a||[]).find(x=>x.t===t),m=x=>+(x&&x.min)||0,time=(x,y,z,t)=>mins(m(x),m(z),m(y),s=>s[9]===t);
+  const title=(x,y,z)=>{const o=merge3(x,z,y,(p,q,s,k)=>k==='r'&&p>(s||0)&&q>(s||0)?Math.max(p,q):p),n=time(x,y,z,x.t);if(n)o.min=n;else delete o.min;
+    const out={};BC_KEYS.concat(Object.keys(o)).forEach(k=>{if(o[k]!=null)out[k]=o[k]});return out};
+  // What a shelf entry was before: itself, the same title under another date, or the title while it was in Reading.
+  const was=f=>{const e=(b.fin||[]).find(z=>z[2]===f[2]&&z[1]===f[1])||null,t=find(b.bc,f[2]);return e?e[3]||{}:t?{min:t.min}:null};
+  const shelf=(x,y,z)=>{const p=x[3]||{},q=y[3]||{},w=z?z[3]||{}:was(x),o=merge3(p,w,q,mine3),n=w?time(p,q,w,x[2]):Math.max(m(p),m(q));if(n)o.min=n;else delete o.min;return Object.keys(o).length?[x[0],x[1],x[2],o]:x.slice(0,3)};
+  const bc=mergeList(l.bc,b.bc,r.bc,x=>x.t,title),key=f=>f[0]+'|'+f[1]+'|'+f[2];let fin=mergeList(l.fin,b.fin,r.fin,key,shelf);
+  const isNew=f=>!(b.fin||[]).some(z=>z[2]===f[2]&&z[1]===f[1]),at=f=>fin.findIndex(x=>key(x)===key(f));
+  for(const z of b.bc||[]){const x=find(l.bc,z.t),y=find(r.bc,z.t);if(x&&y)continue;const same=f=>f[2]===z.t&&f[1]===z.y&&isNew(f),fl=l.fin.filter(same),fr=r.fin.filter(same);
+    // Finished on both, on different days: one entry, on the earlier day.
+    if(!x&&!y){if(fl.length===1&&fr.length===1&&fl[0][0]!==fr[0][0]){const e=shelf(fl[0],fr[0],null);e[0]=fl[0][0]&&(!fr[0][0]||fl[0][0]<fr[0][0])?fl[0][0]:fr[0][0];fin=fin.filter(f=>key(f)!==key(fl[0])&&key(f)!==key(fr[0]));fin.push(e)}continue}
+    // Finished on one while the other logged time to it.
+    const f=(x?fr:fl)[0],still=x||y;if(!f||m(still)===m(z))continue;const i=at(f);if(i<0)continue;const o=Object.assign({},fin[i][3]),n=x?time(x,o,z,z.t):time(o,y,z,z.t);if(n)o.min=n;fin[i]=[f[0],f[1],f[2],o]}
+  // By date. On one day: the sheet's order, then what's new here.
+  const pos=new Map([...l.fin.map((f,i)=>[key(f),1e6+i]),...r.fin.map((f,i)=>[key(f),i])]);
+  return[bc,fin.sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:pos.get(key(x))-pos.get(key(y))||0)]}
+// Which titles got time on which day (st.tl: [day, title, minutes]): what this device added or took back goes onto the sheet's list.
+function mergeTl(l,b,r){const sum=a=>{const o={};(a||[]).forEach(e=>{const k=e[0]+'|'+e[1];o[k]=(o[k]||0)+e[2]});return o},x=sum(l),z=sum(b),out=(r||[]).map(e=>e.slice());
+  for(const k of new Set([...Object.keys(x),...Object.keys(z)])){let d=(x[k]||0)-(z[k]||0);const i=k.indexOf('|'),day=k.slice(0,i),t=k.slice(i+1);if(d>0)out.push([day,t,d]);
+    else for(let j=out.length-1;j>=0&&d<0;j--)if(out[j][0]===day&&out[j][1]===t){const n=Math.min(-d,out[j][2]);out[j][2]-=n;d+=n}}return out.filter(e=>e[2]>0)}
+const PMERGE={tl:mergeTl,gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:mergeShd,wH:mergeHist,kH:mergeHist,
   mock:(l,b,r)=>mergeList(l,b,r,x=>JSON.stringify([x.d,x.lv,x.s]),mine3),            // practice test results
   bd:(l,b,r)=>merge3(l,b,r,(x,y)=>!x||!y?x||y:x<y?x:y),                              // badges: the first day it was earned
   rsHide:(l,b,r)=>mergeList(l,b,r,x=>x,mine3),                                       // titles left out of reading speed
