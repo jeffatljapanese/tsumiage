@@ -148,7 +148,7 @@ function gToKana(s,end){s=s.normalize('NFKC').replace(/[‘’ʼ`]/g,"'").toLowe
 
 // ---------- State ----------
 const GL=()=>{const L=st.gramL||(st.gramL={});L.c=L.c||{};L.g=L.g||{};L.gx=L.gx||{};L.gr=L.gr||{};L.sr=L.sr||{};L.cf=L.cf||{};return L};
-const gCf=()=>Object.assign({up:3,forms:null,types:['ru','u','irr','i','na'],furi:true},GL().cf);
+const GCF0={up:3,forms:null,types:['ru','u','irr','i','na'],furi:true},gCf=()=>Object.assign({},GCF0,GL().cf);
 const gTypeOf=w=>/^(suru|kuru|iku|aru)$/.test(w.t)?'irr':w.t==='ii'?'i':w.t;
 function gForms(){const c=gCf();return c.forms?c.forms.filter(f=>GFORM[f]):GFORMS.filter(f=>f.l<=c.up&&f.l<99).map(f=>f.id)}
 function gPool(){const fs=gForms(),ty=new Set(gCf().types),out=[];
@@ -163,8 +163,11 @@ function gNext(){const S=gS,pool=gPool();if(!pool.length)return null;
     if(c){const[n,m,s,d]=c;x=s===0&&m?8:s===1?2:s===2?1:.4;if(s>=3&&today-d>=7)x=1}return x/per[f]});
   let sum=wt.reduce((a,b)=>a+b,0);if(!sum)return pool[0];let r=Math.random()*sum;
   for(let i=0;i<pool.length;i++){r-=wt[i];if(r<=0)return pool[i]}return pool[pool.length-1]}
-function gRecord(w,f,ok){const L=GL(),k=w.k+'.'+f,c=L.c[k]||[0,0,0,0];c[0]++;if(!ok){c[1]++;c[2]=0}else c[2]++;c[3]=gDay();L.c[k]=c;
-  const ks=Object.keys(L.c);if(ks.length>600){ks.sort((a,b)=>(L.c[b][2]-L.c[a][2])||(L.c[a][3]-L.c[b][3]));ks.slice(0,ks.length-600).forEach(x=>delete L.c[x])}}
+function gRecord(w,f,ok){const L=GL(),k=w.k+'.'+f,c=L.c[k]||[0,0,0,0];c[0]++;if(!ok){c[1]++;c[2]=0}else c[2]++;c[3]=gDay();L.c[k]=c;gTrim(L)}
+// Keeps the record small enough to sync: 600 forms (well-known ones go first) and 500 sentences to review.
+function gTrim(L){const c=L.c||{},sr=L.sr||{},ks=Object.keys(c),rs=Object.keys(sr);
+  if(ks.length>600){ks.sort((a,b)=>(c[b][2]-c[a][2])||(c[a][3]-c[b][3]));ks.slice(0,ks.length-600).forEach(x=>delete c[x])}
+  if(rs.length>500)rs.sort((a,b)=>sr[b].d-sr[a].d).slice(500).forEach(x=>delete sr[x]);return L}
 // Practice time runs on the Today timer, the same bar as reading and listening, counted as SRS and Grammar.
 // Any answer, tap or typing in a drill or in Conjugation starts it if no timer is running, and keeps it going.
 // With no activity for a minute it pauses on its own (that minute still counts), and the next answer starts it again.
@@ -341,7 +344,7 @@ function gStartDue(mode){const items=gDueKeys().slice(0,15).map(k=>{const[p,q]=k
 function gSpace(it,ok){const L=GL(),k=it.pi+'.'+it.qi,e=L.sr[k],t=gDay();
   if(gD.mix==='due'&&e&&e.d<=t){if(ok){if(e.s>=2)delete L.sr[k];else{e.s++;e.d=t+G_NEXT[e.s-1]}}else{e.s=0;e.d=t+1}}
   else if(!ok)L.sr[k]={s:0,d:t+1};
-  const ks=Object.keys(L.sr);if(ks.length>500)ks.sort((a,b)=>L.sr[b].d-L.sr[a].d).slice(500).forEach(x=>delete L.sr[x])}
+  gTrim(L)}
 function gDrGo(i,P,items,mode){
   gD={i,P,items,mode:mode||(GL().dm==='build'?'build':'type'),order:items.map((x,j)=>j).sort(()=>Math.random()-.5),k:-1,first:0,seed:Math.floor(Math.random()*2**31),miss:new Set(),pick:null,ch:null,t:Date.now()};gV={v:'drill'};grDraw();scrollTo(0,0)}
 // × on a sentence. Once one is answered, closing keeps your place.

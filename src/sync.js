@@ -120,6 +120,9 @@ function merge(R){const L=proj(st),B=baseProj();
   if(!R.empty)try{fnMerge(L,B,R)}catch(e){}
   try{uiPull()}catch(e){}
   let rp={};try{rp=JSON.parse(R.prof.pos||'null')||{}}catch(e){}st.pos=mergePos(st.pos,rp);
+  // The grammar record and the Genki and Quartet lesson ticks: when both sides changed since the last sync, what each did is kept, entry by entry.
+  for(const [k,f] of [['gramL',mergeGram],['genkiL',mergeGenki]]){const l=L.prof[k],b=B.prof[k],r=R.prof[k];if(r===undefined||l===r||l===b||r===b)continue;
+    try{const o=x=>{const v=JSON.parse(x||'null');return devIsObj(v)?v:{}};st[k]=f(o(l),o(b),o(r))}catch(e){}}
   try{const was=JSON.stringify(st.gset);st.gset=mergeGset(st.gset,JSON.parse(R.prof.gset||'null'));if(JSON.stringify(st.gset)!==was)setTimeout(grPulled,0)}catch(e){}
   if(R.rs)st.rs=rsNorm(mergeList(JSON.parse(L.rs),JSON.parse(B.rs),R.rs,x=>x[0]));
   if(R.ss)st.ss=ssNorm(mergeList(JSON.parse(L.ss),JSON.parse(B.ss),R.ss,x=>x[0]))}
@@ -135,6 +138,21 @@ function mergeList(L,B,R,key){const ix=a=>{const m=new Map(),seen={};(a||[]).for
 // Reading places in uploaded books and manga, by file fingerprint: the newer one wins. Keeps the 150 most recent.
 function mergePos(a,b){const o=Object.assign({},a||{});for(const [k,v] of Object.entries(b||{}))if(v&&(!o[k]||(+v.t||0)>(+o[k].t||0)))o[k]=v;
   const ks=Object.keys(o).sort((x,y)=>(o[y].t||0)-(o[x].t||0));ks.slice(150).forEach(k=>delete o[k]);return o}
+
+// Three-way merge of one object: an entry changed on one side only takes that side's (a deletion too); changed on both, both() decides.
+function merge3(l,b,r,both){l=devIsObj(l)?l:{};b=devIsObj(b)?b:{};r=devIsObj(r)?r:{};const J=x=>JSON.stringify(x===undefined?null:x),o={};
+  for(const k of new Set([...Object.keys(r),...Object.keys(l),...Object.keys(b)])){const x=l[k],y=r[k],z=b[k];
+    const v=J(x)===J(y)||J(y)===J(z)?x:J(x)===J(z)?y:both(x,y,z,k);if(v!=null)o[k]=v}return o}
+const mine3=(x,y)=>x;
+// Grammar (st.gramL). Finished sets (g, gx, gr) keep the best score and the latest day. A sentence to review (sr) that both devices touched
+// comes back on the earlier day, so a miss on either counts. A Conjugation form (c: times, misses, right in a row, day) adds up both
+// devices' answers and takes the row from the one that practiced it last, or the shorter row when that was the same day.
+function mergeGram(l,b,r){const done=(x,y)=>!x||!y?x||y:Object.assign({},x.d>=y.d?x:y,{b:Math.max(x.b||0,y.b||0)});
+  const form=(x,y,z)=>{if(!x||!y)return x||y;const sum=i=>z?Math.max(x[i],y[i],x[i]+y[i]-z[i]):Math.max(x[i],y[i]),s=x[3]===y[3]?Math.min(x[2],y[2]):x[3]>y[3]?x[2]:y[2];return[sum(0),sum(1),s,Math.max(x[3],y[3])]};
+  return gTrim(merge3(l,b,r,(x,y,z,k)=>k==='g'||k==='gx'||k==='gr'?merge3(x,z,y,done):k==='c'?merge3(x,z,y,form):k==='sr'?merge3(x,z,y,(p,q)=>!p||!q?p||q:q.d<p.d?q:p)
+    :k==='cf'?merge3(x,Object.assign({},GCF0,z),y,mine3):k==='best'?Math.max(x||0,y||0):x))}
+// Lesson ticks (st.genkiL): c is {lesson: {item: day ticked}}, so a tick or untick on each device stands.
+function mergeGenki(l,b,r){return merge3(l,b,r,(x,y,z,k)=>k==='c'?merge3(x,z,y,(p,q,s)=>{const o=merge3(p,s,q,(m,n)=>m||n);return Object.keys(o).length?o:null}):x)}
 
 async function push(id){const days=st.days.filter(r=>r[1]||r[2]||r[3]).map(r=>[r[0],r[1],r[2],r[3]]);
   const lib=[...st.bc.map(b=>[b.t,b.y,b.v,b.r,'',b.u||'',b.st||'',b.lv||'','',b.s||'',b.c||'',b.min||'',b.rt!=null?b.rt:'']),...st.finished.map(f=>{const m=f[3]||{};return[f[2],f[1],'','',f[0]||'Date unknown','','',m.lv||'',m.p||'',m.s||'',m.c||(m.nc?'-':''),m.min||'','']})];
