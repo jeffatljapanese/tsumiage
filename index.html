@@ -1054,7 +1054,7 @@ body.ycbulking #p-words{padding-bottom:140px}
 div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>button{flex:1 1 40%;min-height:44px;font-size:15px}
 .srvsa{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0}
 .srvmeta{display:flex;align-items:baseline;justify-content:center;gap:12px;font-size:13px;color:var(--mute)}.srvfq{font-variant-numeric:tabular-nums}
-.srvm.list{width:min(560px,100%);text-align:left}.srvsn{margin:0;padding-left:26px}.srvsn li{margin:3px 0;line-height:1.45}.srvsn li::marker{color:var(--mute)}.srvsn i{color:var(--mute);font-size:13px;font-style:normal}
+.srvm.list{width:fit-content;max-width:min(560px,100%);text-align:left}.srvsn{margin:0;padding-left:26px}.srvsn.one{list-style:none;padding-left:0}.srvback .srvsn.one{text-align:center}.srvsn li{margin:3px 0;line-height:1.45}.srvsn li::marker{color:var(--mute)}.srvsn i{color:var(--mute);font-size:13px;font-style:normal}
 .srvtg{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--card2);color:var(--mute);vertical-align:2px}
 .srvkjr{display:inline-flex;align-items:center;gap:8px;text-align:left;margin:2px 8px}.srvkjt{display:flex;flex-direction:column;font-size:14px;line-height:1.35}.srvkjt .mute{font-size:12px}
 .srsfit{border-top:1px solid var(--line);margin:12px 0;padding-top:10px}.srsfit p{margin:4px 0 8px}.srsfit .srsrow{margin-top:6px}
@@ -1584,7 +1584,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 339</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 340</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4641,18 +4641,30 @@ async function sEntry(c){const k=c.seq+'|'+c.w+'|'+c.r;if(sEC.has(k))return sEC.
   if(!e)try{const es=await dGet(c.w),rd=dHira(c.r||'');e=es.find(x=>x[1].some(f=>f[0]===c.w)&&(!rd||x[2].some(r=>dHira(r[0])===rd)))||es.find(x=>x[1].some(f=>f[0]===c.w))||es.find(x=>!x[1].length&&x[2].some(r=>r[0]===c.w))||null}catch(x){}
   sEC.set(k,e);return e}
 // Composed of: a word with kanji, split into the fewest dictionary words that spell it exactly (お祝い: お + 祝い), each with its
-// first meaning. A part in plain hiragana must be a prefix or suffix (お, ご, さん), so 見つける doesn't split into 見 + つける.
-// Words that don't split into dictionary words show nothing.
-async function sParts(w){if(!sKj.test(w)||[...w].length<2||[...w].length>10)return null;const n=w.length,pick=new Map();
-  const best=async(a,b)=>{const k=a+'|'+b;if(pick.has(k))return pick.get(k);const sub=w.slice(a,b);let r=null;
-    try{const es=(await dGet(sub)).filter(e=>e[1].some(x=>x[0]===sub)||e[2].some(x=>x[0]===sub)),af=e=>[...dPos(e)].some(x=>MNAF.has(x)),gr=e=>[...dPos(e)].every(x=>MNG.has(x));
-      const ok=es.filter(e=>!gr(e)&&(!/^[ぁ-ゖー]+$/.test(sub)||af(e)));
-      const sc=e=>(af(e)?(a===0&&[...dPos(e)].some(x=>/pref/.test(x))||b===n&&[...dPos(e)].some(x=>/suf/.test(x))?0:5):0)+(e[1].some(x=>x[1])||e[2].some(x=>x[1])?0:2)+(e[1].some(x=>x[0]===sub)?0:1);
-      r=ok.sort((x,y)=>sc(x)-sc(y))[0]||null}catch(e){}pick.set(k,r);return r};
-  const P=new Array(n+1).fill(null);P[0]=[];
-  for(let a=0;a<n;a++){if(!P[a])continue;for(let b=n;b>a;b--){if(a===0&&b===n)continue;if(P[b]&&P[b].length<=P[a].length+1)continue;const e=await best(a,b);if(e)P[b]=[...P[a],[a,b,e]]}}
-  if(!P[n]||P[n].length<2||P[n].length>4)return null;
-  return P[n].map(([a,b,e])=>{const sub=w.slice(a,b),v=dView({e,form:sub}),segs=sKj.test(sub)?sAlign(sub,v.r):null,g=String((v.senses[0]||e[3][0])[2]).split('; ').slice(0,2).join('; ');
+// first meaning. The parts' readings must also join up to the word's own reading (手紙, てがみ: て + かみ), so 公平 (こうへい) isn't
+// shown as 公 (きみ) + 平 (ひら). One kanji with its Chinese-style reading (公, こう) is a piece of a word, not a word, unless it's a
+// prefix or suffix, or a common word like 本 or 駅 beside a part that isn't such a piece. A part in plain hiragana must be a prefix or suffix too (お, ご, さん), so 見つける doesn't split into 見 + つける.
+// Words that don't split this way show nothing.
+const SRNK={'か':'が','き':'ぎ','く':'ぐ','け':'げ','こ':'ご','さ':'ざ','し':'じ','す':'ず','せ':'ぜ','そ':'ぞ','た':'だ','ち':'ぢじ','つ':'づず','て':'で','と':'ど','は':'ばぱ','ひ':'びぴ','ふ':'ぶぷ','へ':'べぺ','ほ':'ぼぽ'};
+// How much of reading r, from place at, this part's reading x covers: x itself, or x with its first sound voiced after another part.
+const sRd=(r,at,x,first)=>r.startsWith(x,at)||!first&&(SRNK[x[0]]||'').includes(r[at]||'-')&&r.startsWith(x.slice(1),at+1);
+const SKON=x=>String(x[5]||'').split(' ').filter(Boolean).map(dHira);
+async function sParts(w,r){r=dHira(r||'');if(!r||!sKj.test(w)||[...w].length<2||[...w].length>10)return null;const n=w.length,pick=new Map();
+  let KJ={};try{KJ=await kjLoad()||{}}catch(e){}
+  // Every way to read w from a to b as one dictionary word: [entry, reading], best entry first.
+  const ways=async(a,b)=>{const k=a+'|'+b;if(pick.has(k))return pick.get(k);const sub=w.slice(a,b),kana=/^[ぁ-ゖー]+$/.test(sub);let out=[];
+    try{const af=e=>[...dPos(e)].some(x=>a===0&&/pref/.test(x)||b===n&&/suf/.test(x)),gr=e=>[...dPos(e)].every(x=>MNG.has(x)),
+        afOn=e=>b===n&&af(e)||a===0&&e[3][0][0].split(',').every(x=>/pref/.test(x)),on=new Set([...sub].length===1&&KJ[sub]?SKON(KJ[sub]):[]);
+      const sc=e=>(e[1].some(x=>x[1])||e[2].some(x=>x[1])?0:2)+(e[1].some(x=>x[0]===sub)?0:1);
+      for(const e of (await dGet(sub)).filter(e=>!gr(e)&&(e[1].some(x=>x[0]===sub)||e[2].some(x=>x[0]===sub))&&([...dPos(e)].some(x=>!MNAF.has(x))&&!kana||af(e))).sort((x,y)=>sc(x)-sc(y)))
+        for(const x of e[1].some(k=>k[0]===sub)?e[2]:[[sub]]){const h=dHira(x[0]);if(x[2]&&!x[2].includes(sub)||on.has(h)&&!afOn(e)&&!(x[1]&&e[1].some(k=>k[0]===sub&&k[1])&&![...dPos(e)].some(p=>/pref/.test(p))))continue;out.push([e,h,on.has(h)&&!af(e)])}}catch(e){}
+    pick.set(k,out);return out};
+  // best[a]: for each place in the reading reached with w up to a, the fewest parts that got there.
+  const best=Array.from({length:n+1},()=>new Map());best[0].set(0,[]);
+  for(let a=0;a<n;a++)for(const [at,ps] of best[a])for(let b=a+1;b<=n;b++){if(a===0&&b===n)continue;
+    for(const [e,h,sj] of await ways(a,b)){if(!sRd(r,at,h,a===0)||sj&&ps.some(p=>p[4]))continue;const q=at+h.length,o=best[b].get(q);if(!o||o.length>ps.length+1)best[b].set(q,[...ps,[a,b,e,h,sj]])}}
+  const P=best[n].get(r.length);if(!P||P.length<2||P.length>4)return null;
+  return P.map(([a,b,e,h])=>{const sub=w.slice(a,b),v=dView({e,form:sub}),segs=sKj.test(sub)?sAlign(sub,h):null,g=String((v.senses[0]||e[3][0])[2]).split('; ').slice(0,2).join('; ');
     return{w:sub,g,ruby:segs?segs.map(x=>x.r&&dHira(x.r)!==x.t?`<ruby>${esc(x.t)}<rt>${esc(x.r)}</rt></ruby>`:esc(x.t)).join(''):esc(sub)}})}
 // The answer side's dictionary extras, filled in once the entry has loaded: the part of speech, Jiten's frequency rank (the same number
 // as the dictionary box) and the meanings with their tags.
@@ -4671,7 +4683,7 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
   // A meaning you wrote or edited stays as you wrote it.
   const mEl=b.querySelector('.srvm'),n=x=>String(x||'').replace(/\s+/g,' ').trim();
   if(mEl&&v.senses.length&&(!c.m||[dMeaning(v),dMeaning({senses:e[3]})].some(x=>n(x)===n(c.m)))){let last=v.senses[0][0];
-    mEl.innerHTML=`<ol class="srvsn">${v.senses.slice(0,5).map(s=>{const pt=s[0]!==last?dPosTxt(s[0]):'';last=s[0];
+    mEl.innerHTML=`<ol class="srvsn${v.senses.length===1?' one':''}">${v.senses.slice(0,5).map(s=>{const pt=s[0]!==last?dPosTxt(s[0]):'';last=s[0];
       const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}${sa(s)}</li>`}).join('')}</ol>`;mEl.classList.add('list')}
   // A meaning you wrote keeps its text, with the entry's links on one line under it.
   else if(mEl&&X&&X.length)mEl.insertAdjacentHTML('afterend',`<div class="srvsa2">See also ${[...new Set(X.map(x=>x[1]))].slice(0,6).map(sXrHtml).join(' ')}</div>`);
@@ -4680,7 +4692,7 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
     const row=x=>`<span class="srvst"><span class="mute">×${x[1]}</span> ${esc(x[0])}</span>`;
     sn.innerHTML=`<span class="mute small">Seen in</span><span class="srvsts">${ts.slice(0,3).map(row).join('')}</span>${ts.length>3?`<button type="button" class="lnk small" data-seenall>View all ${ts.length}</button>`:''}`;sn.hidden=false;
     const all=sn.querySelector('[data-seenall]');if(all)all.onclick=ev=>{ev.stopPropagation();sn.querySelector('.srvsts').innerHTML=ts.map(row).join('');all.remove()}}).catch(()=>{});
-  const cp=b.querySelector('.srvcmp');if(cp)sParts(c.w).then(ps=>{if(!ps||!cp.isConnected)return;
+  const cp=b.querySelector('.srvcmp');if(cp)sParts(c.w,c.r).then(ps=>{if(!ps||!cp.isConnected)return;
     cp.innerHTML=`<span class="mute small">Composed of</span><span class="srvcps">${ps.map(x=>`<span class="srvcp"><span class="tslook" lang="ja">${x.ruby}</span> <span class="srvcg">${esc(x.g)}</span></span>`).join('')}</span>`;cp.hidden=false}).catch(()=>{})}
 
 // A card's review history, newest first, with its schedule. Shown in the edit sheet.
