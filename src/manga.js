@@ -407,9 +407,13 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
   {const P=posNewer(m,m.page||0);if(P&&P.p<mg.names.length){m.page=P.p;m.pt=P.t;posTip('mJump','Picked up on page '+(P.p+1)+', where you stopped on your other device.')}}
   if((m.page||0)>=mg.names.length)m.page=0;mShow();const v=$('mView');v.focus();
   let drag=null,box=null,pan=null,mouse=false,flip=0;
-  v.addEventListener('pointerdown',e=>{mouse=e.pointerType==='mouse';if(!mg.zm||!mouse||e.button||mg.ocrMode||e.target.closest('.mblk'))return;e.preventDefault();v.focus();pan={x:e.clientX,y:e.clientY,l:v.scrollLeft,t:v.scrollTop,on:false}});
+  // With the mouse, a drag that starts on the picture moves the pages: sideways in the scrolling view, any way when zoomed in. One that starts
+  // on a bubble selects its text. Under 5 pixels it's still a click.
+  // It moves by steps, so a picture that loads during the drag and shifts the row (mKeep) doesn't make the pages jump. Touch scrolls by itself.
+  v.addEventListener('pointerdown',e=>{mouse=e.pointerType==='mouse';if(!mg.zm&&!mg.pref.scroll||!mouse||e.button||mg.ocrMode||dPop&&dPop._fix||e.target.closest('.mblk')||e.target===v&&e.offsetY>=v.clientHeight)return;v.focus({preventScroll:true});pan={x:e.clientX,y:e.clientY,on:false}});
+  v.addEventListener('mousedown',e=>{if(pan)e.preventDefault()});
   v.addEventListener('pointermove',e=>{if(!pan)return;if(!(e.buttons&1)){pan=null;v.classList.remove('drag');return}const x=e.clientX-pan.x,y=e.clientY-pan.y;if(!pan.on&&Math.hypot(x,y)<5)return;
-    if(!pan.on){pan.on=true;v.classList.add('drag');try{v.setPointerCapture(e.pointerId)}catch(_){}}v.scrollLeft=pan.l-x;v.scrollTop=pan.t-y});
+    if(!pan.on){pan.on=true;if(dPop){dClose();dLast=null}v.classList.add('drag');try{v.setPointerCapture(e.pointerId)}catch(_){}}v.scrollLeft-=x;if(mg.zm)v.scrollTop-=y;pan.x=e.clientX;pan.y=e.clientY});
   ['pointerup','pointercancel'].forEach(k=>v.addEventListener(k,()=>{if(pan&&pan.on)mg.panned=Date.now();pan=null;v.classList.remove('drag')}));
   v.addEventListener('dblclick',e=>{if(!mouse||mg.ocrMode||dPop&&dPop._fix||e.target.closest('.mblk')||Date.now()-(mg.panned||0)<300)return;clearTimeout(flip);e.preventDefault();getSelection().removeAllRanges();mZoom(e)});
   v.addEventListener('pointerdown',e=>{const w=e.target.closest('.mpg');if(!w)return;if(mg.ocrMode){e.preventDefault();const R=w.getBoundingClientRect();drag={w,R,x:e.clientX-R.left,y:e.clientY-R.top};box=document.createElement('div');box.className='mbox';w.append(box);v.setPointerCapture(e.pointerId);return}});
@@ -417,7 +421,7 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
     Object.assign(box.style,{left:Math.min(x,drag.x)+'px',top:Math.min(y,drag.y)+'px',width:Math.abs(x-drag.x)+'px',height:Math.abs(y-drag.y)+'px'});drag.r={x:Math.min(x,drag.x),y:Math.min(y,drag.y),w:Math.abs(x-drag.x),h:Math.abs(y-drag.y)}});
   v.addEventListener('pointerover',e=>{const b=e.target.closest('.mblk');if(b&&!(e.relatedTarget&&b.contains(e.relatedTarget)))mOver(b)});
   v.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;box.remove();if(d.r&&d.r.w>8&&d.r.h>8)mOcr(d.w,d.r)});
-  v.addEventListener('click',e=>{if(mg.selOff){mg.selOff=false;return}if(mg.ocrMode||e.target.closest('.mblk')||getSelection().toString())return;const R=v.getBoundingClientRect(),fx=(e.clientX-R.left)/R.width;
+  v.addEventListener('click',e=>{if(mg.selOff){mg.selOff=false;return}if(Date.now()-(mg.panned||0)<300)return;if(mg.ocrMode||e.target.closest('.mblk')||getSelection().toString())return;const R=v.getBoundingClientRect(),fx=(e.clientX-R.left)/R.width;
     // On a phone, a tap in the middle third of the page hides the bars above and below it, and the next one brings them back.
     if(rTapBars(e)&&fx>1/3&&fx<2/3){wrap.classList.toggle('hb');return}if(mg.pref.scroll||mg.zm)return;const left=fx<.5,go=()=>{if(mg)mGo((left===mg.pref.rtl)?1:-1)};
     // With a mouse, a page turn waits a quarter second, in case the click is the first half of a double-click.
