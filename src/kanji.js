@@ -67,8 +67,9 @@ const kjTop=svg=>{const top=svg.querySelector('[id^="kvg:StrokePaths"] > g');if(
 // Your words with this kanji: known means acquired, or reviewed and past learning. Each opens in the dictionary.
 const kjKnown=c=>c.sus===2||c.q.st===2&&c.q.reps>0;
 const kjWords=list=>list.map(c=>`<button type="button" class="lnk kjwd" data-dw="${esc(c.w)}">${esc(c.w)}</button>`).join('');
-async function kjOpen(k){try{await Promise.all([kjLoad(),kjwLoad().catch(()=>{})])}catch(e){banner("The kanji list couldn't load. Check your connection and try again.",true);return}
-  dClose();const sh=lsheet('<div id="kjBody"></div>'),box=sh.el.querySelector('#kjBody'),hist=[];
+// from: the word popup it was opened from, which comes back when this page closes.
+async function kjOpen(k,from){try{await Promise.all([kjLoad(),kjwLoad().catch(()=>{})])}catch(e){banner("The kanji list couldn't load. Check your connection and try again.",true);return}
+  const up=from?dPark(from):null;if(dPop)dClose();const sh=lsheet('<div id="kjBody"></div>',null,up),box=sh.el.querySelector('#kjBody'),hist=[];
   const draw=k=>{const x=KJD[k]||[0,0,0,0,0,'','','',''],card=sFindK(k),g20=+x[11]>=5?11-x[11]:0,grade=g20?'school grade '+g20:x[1]?(x[1]<=6?'school grade '+x[1]:x[1]===8?'jōyō, secondary school':'name kanji'):'',
       rad=x[4]?KRAD[x[4]-1]:'',ui=kjUsedIn(k),like=kjLike(k),cw=kjCommon(k),cws=new Set(cw.map(x=>x.w)),mm=kjMine(k),mine=sLive().filter(c=>c.t!=='k'&&c.sus!==3&&c.w.includes(k)&&!cws.has(c.w)),knw=mine.filter(kjKnown).slice(0,16),lrn=mine.filter(c=>!kjKnown(c)).slice(0,16),parts=kjParts(k,1);
     box.innerHTML=`<h3><span>${hist.length?'<button type="button" class="kjback" aria-label="Back">‹</button> ':''}Kanji</span><button class="x" data-close aria-label="Close">×</button></h3>
@@ -90,9 +91,12 @@ async function kjOpen(k){try{await Promise.all([kjLoad(),kjwLoad().catch(()=>{})
       .catch(()=>{if(sv.isConnected)sv.innerHTML='<span class="mute small">Stroke order couldn\'t load.</span>'});
     const a=box.querySelector('#kjAnim');a.onclick=()=>{const s=box.querySelector('.kjsvg');if(s)kjAnimate(s)};
     const ad=box.querySelector('#kjAdd');if(ad)ad.onclick=async()=>{await srsAddKanji([k],Date.now());draw(k)};
-    const ed=box.querySelector('#kjCard');if(ed)ed.onclick=()=>{sh.close();srsEdit(card.id,!!sv)};
-    const bk=box.querySelector('.kjback');if(bk)bk.onclick=()=>{draw(hist.pop())}};
-  box.addEventListener('click',e=>{const dw=e.target.closest('[data-dw]');if(dw){sh.close();dLookFor(dw.dataset.dw);return}const b=e.target.closest('[data-kj]');if(b){const cur=box.querySelector('.kjbig').textContent;if(b.dataset.kj!==cur){hist.push(cur);draw(b.dataset.kj);box.closest('.lsheet').scrollTop=0}}});
+    const ed=box.querySelector('#kjCard');if(ed)ed.onclick=()=>srsEdit(card.id,true,again);
+    const bk=box.querySelector('.kjback');if(bk)bk.onclick=()=>sh.el._back()};
+  // What opened from here (Edit kanji card, a word in the dictionary) closes back to this page: same kanji, same place, cards up to date.
+  const again=()=>{if(!sh.el.isConnected)return;const s=box.closest('.lsheet'),t=s.scrollTop;draw(box.querySelector('.kjbig').textContent);s.scrollTop=t};
+  sh.el._again=again;sh.el._deep=()=>hist.length;sh.el._back=()=>hist.length?(draw(hist.pop()),true):false;
+  box.addEventListener('click',e=>{const dw=e.target.closest('[data-dw]');if(dw){dLookFor(dw.dataset.dw,sh.el);return}const b=e.target.closest('[data-kj]');if(b){const cur=box.querySelector('.kjbig').textContent;if(b.dataset.kj!==cur){hist.push(cur);draw(b.dataset.kj);box.closest('.lsheet').scrollTop=0}}});
   draw(k)}
 
 // Tatoeba: a sentence with the word, i+1 first (the word is the only one you don't know yet, see ipRank in shadow.js), its English translation (hidden until you point at it or tap it) and a recording when there is one.

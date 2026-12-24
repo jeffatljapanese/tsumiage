@@ -95,15 +95,18 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     const mb=el.querySelector('.dlmn');if(mb&&!(ctx&&ctx.noMine))mnHint(mb,v.it,v,true,ctx).catch(()=>{})};
   draw();if(!MN.fq)mnFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});if(!MN.jt)jtFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});
   (host||fsTop()).append(el);dPop=el;
+  // For sheets opened from here (dPark) and the back button: draw again, how many ‹ steps there are, and take one.
+  const up=()=>{const b=back.pop();views=b.views;ix=b.ix;more=false;draw();el.scrollTop=0;dRoom(el,ctx)};
+  el._draw=()=>{draw();dRoom(el,ctx)};el._deep=()=>back.length;el._back=()=>back.length?(up(),true):false;
   if(ctx&&ctx.x!=null){const W=innerWidth,H=innerHeight;if(ctx.avoid)dBeside(el,ctx.avoid,ctx.y,W,H);else if(W<640){el.classList.add('sheet')}else{const w=Math.min(420,W-16);el.style.width=w+'px';const r=el.getBoundingClientRect();
     let L=ctx.x+12,Tp=ctx.y+16;if(L+w>W-8)L=Math.max(8,ctx.x-w-12);if(Tp+r.height>H-8){el._up=true;Tp=Math.max(8,ctx.y-r.height-16)}el.style.left=L+'px';el.style.top=Tp+'px'}}
   el.onclick=async e=>{e.stopPropagation();if(e.target.closest('.dlkx'))return dClose();const s=e.target.closest('[data-say]');if(s)return dSay(s.dataset.say);
     const sw=e.target.closest('[data-shw]');if(sw){const v=views[ix];return shWBtnSet(sw,shToggleW({w:v.w,r:v.r,m:dMeaning(v),seq:v.seq}))}
     if(e.target.closest('[data-fx=go]'))return mFxOpen(el,ctx,draw);if(el._fix)return;if(e.target.closest('[data-tr]'))return trTap(el,ctx,draw);
-    const kj=e.target.closest('[data-kj]');if(kj)return kjOpen(kj.dataset.kj);
-    // A word in Composed of opens in this same popup, and ‹ goes back. The buttons then act on the word that's showing.
+    const kj=e.target.closest('[data-kj]');if(kj)return kjOpen(kj.dataset.kj,el);
+    // A word in Made of opens in this same popup, and ‹ goes back. The buttons then act on the word that's showing.
     const mk=e.target.closest('[data-mk]');if(mk){const p=views[ix].mk[+mk.dataset.mk];back.push({views,ix});views=[Object.assign(dView({e:p.e,form:p.form}),{why:[],it:{e:p.e,form:p.form,len:p.w.length,why:[]},f:p.w})];ix=0;more=false;draw();el.scrollTop=0;dRoom(el,ctx);const b=el.querySelector('.dlbk');if(b)b.focus({preventScroll:true});return}
-    if(e.target.closest('[data-bk]')){const b=back.pop();views=b.views;ix=b.ix;more=false;draw();el.scrollTop=0;return dRoom(el,ctx)}
+    if(e.target.closest('[data-bk]'))return up();
     const a=e.target.closest('[data-v]');if(a){ix=+a.dataset.v;more=false;return draw()}
     const v=views[ix],c=card(v),g=e.target.closest('[data-g]');
     if(g&&c){if(grOf(c)===+g.dataset.g)return;const p=gr.get(c.id)||{};gr.set(c.id,p);const at=await wcGrade(c,+g.dataset.g,p);note=`Next review in ${at}.`;return draw()}
@@ -115,5 +118,5 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     if(!c)return;
     if(d==='sus'){await wcSus(c,v,ctx,1);note=c.sus===1?'Suspended.':'Back in your reviews.';return draw()}
     if(d==='fg'){if(!confirm(`Start ${c.w} over as a new card?`))return;c.q=sQ0();c.sus=0;await srsSave(c);note='Starts over as a new card.';return draw()}
-    if(d==='ed')srsEdit(c.id)};
+    if(d==='ed')srsEdit(c.id,false,dPark(el))};
   return el}

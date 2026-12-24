@@ -321,7 +321,7 @@ body.haspod{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
 .lnums{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
 .lnums div{background:var(--card2);border-radius:12px;padding:12px}.lnums b{display:block;font-size:26px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.lnums span{font-size:13px;color:var(--mute)}
 .lhl{display:flex;gap:12px;align-items:center;background:var(--card2);border-radius:12px;padding:10px;margin:10px 0}.lhl .lcv{width:54px}
-.lscrim{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:98}
+.lscrim[hidden]{display:none!important}.lscrim{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:98}
 .lsheet{background:var(--card);border:1px solid var(--line);border-radius:16px 16px 0 0;width:min(560px,100%);max-height:88vh;overflow:auto;padding:18px}
 @media(min-width:700px){.lscrim{align-items:center}.lsheet{border-radius:16px}}
 .lsheet h3{margin:0 0 12px;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}

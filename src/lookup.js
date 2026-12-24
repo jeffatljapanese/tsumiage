@@ -201,6 +201,11 @@ function dRoom(el,ctx){if(!ctx||ctx.x==null)return;const W=innerWidth,H=innerHei
   if(el._up){el.style.top='auto';el.style.bottom=Math.round(H-ctx.y+16)+'px';el.style.maxHeight=`min(70vh,520px,${Math.max(120,Math.round(ctx.y-24))}px)`}
   else el.style.maxHeight=`min(70vh,520px,${Math.max(120,Math.round(H-8-(parseFloat(el.style.top)||0)))}px)`}
 let dPop=null,dLast=null;
+// A sheet opened from the popup (a kanji's page, Edit card) lies over it. The popup is set aside while the sheet is open, so taps, Escape and
+// Back act on the sheet. When the sheet closes, the function this gives back brings the popup back as it was, with its cards' news.
+const dPk=[];
+function dPark(el){const re=()=>{if(el.isConnected&&el._draw)el._draw()};if(!el||dPop!==el)return el?re:null;const p={el,l:dLast};dPk.push(p);dPop=null;dLast=null;
+  return ()=>{const i=dPk.indexOf(p);if(i<0)return;dPk.splice(i,1);if(!el.isConnected)return;if(dPop)dClose();dPop=el;dLast=p.l;if(el._mk)el._mk();re();if(yt||sc)dShield()}}
 function dMark(p,len){try{const mb=mMb(p.map[0][0]);dUnlook();if(mb||window.CSS&&CSS.highlights&&window.Highlight){const r=document.createRange(),e=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(e[0],e[1]+1);if(mb){mLook={mb,r};mOvPut(mb)}else CSS.highlights.set('tslook',new Highlight(r))}}catch(e){}}
 const dUnlook=()=>{if(mLook){mOvPut(mLook.mb);mLook=null}};
 function dClose(){dUnlook();if(dPop){if(dPop._off)dPop._off();dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}
@@ -267,7 +272,7 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub'))scPause();
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // A popup opened by holding Shift and pointing is only a peek: it closes by itself once the mouse has left both the word and the popup.
 // The wait starts over while the mouse is on its way to the popup. A click inside the popup keeps it open like a clicked one.
 // (The YouTube line has its own version of this, ytPopWatch, which also starts the video again.)

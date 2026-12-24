@@ -5,9 +5,9 @@
 // Each open step holds one entry in the browser's history ({tsd: depth}), added soon after the tap that opened
 // it. Closing something with its own button takes its entry back off, so back never has to be pressed twice.
 const BACK=[
-  [()=>dPop,()=>dClose()],
+  [()=>dPop,()=>{if(!(dPop._back&&!dPop._fix&&dPop._back()))dClose()}],
   [()=>tourOn,()=>tourOn.end()],
-  [()=>document.querySelector('.lscrim:not([hidden])'),()=>{const v=[...document.querySelectorAll('.lscrim:not([hidden])')],t=v[v.length-1];t&&t._close&&t._close()}],
+  [()=>document.querySelector('.lscrim:not([hidden])'),()=>{const v=[...document.querySelectorAll('.lscrim:not([hidden])')],t=v[v.length-1];t&&!(t._back&&t._back())&&t._close&&t._close()}],
   [()=>!$('dictOv').hidden,()=>$('dictClose').click()],
   [()=>!$('settings').hidden,()=>closeSettings()],
   [()=>sv,()=>srsClose()],
@@ -26,7 +26,10 @@ const BACK=[
 const bkOn=f=>{try{return !!f()}catch(e){return false}};
 const bkTab=()=>{const p=document.querySelector('.panel:not([hidden])');return p?p.id.slice(2):'today'};
 // How many back steps there are now: one per open sheet and full screen, and one for being on a tab other than Today.
-function bkWant(){let n=0;for(const [o] of BACK)if(bkOn(o))n+=o===BACK[2][0]?document.querySelectorAll('.lscrim:not([hidden])').length:1;return n+(bkTab()!=='today'?1:0)}
+// A sheet or popup with a ‹ of its own (kanji to kanji, a word in Made of) holds one more for each ‹, and what waits under a sheet or the dictionary still counts.
+const bkDeep=e=>1+(e&&e._deep?e._deep():0);
+function bkWant(){let n=0;for(const x of BACK)if(bkOn(x[0]))n+=x===BACK[0]?bkDeep(dPop):x===BACK[2]?[...document.querySelectorAll('.lscrim:not([hidden])')].reduce((a,s)=>a+bkDeep(s),0):1;
+  for(const p of dPk)n+=bkDeep(p.el);for(const r of window.dictBack?dictBack():[])n+=bkDeep(r.s)+(r.was?1:0);return n+(bkTab()!=='today'?1:0)}
 let bkHave=(history.state&&history.state.tsd)||0,bkTapped=false;
 addEventListener('pointerdown',()=>{bkTapped=true},true);addEventListener('keydown',()=>{bkTapped=true},true);
 function bkSync(){const w=bkWant();
@@ -36,7 +39,7 @@ function bkSync(){const w=bkWant();
 setInterval(bkSync,300);
 addEventListener('popstate',e=>{const d=(e.state&&e.state.tsd)||0;bkHave=d;
   // Close from the top until the steps left match where history now stands (a skipped entry can mean two).
-  const used=new Set();for(let i=0;i<8&&bkWant()>d;i++){const L=BACK.find(x=>!used.has(x)&&bkOn(x[0]));
-    if(L){if(L!==BACK[2])used.add(L);try{L[1]()}catch(err){used.add(L)}}
+  const used=new Set();for(let i=0;i<24&&bkWant()>d;i++){const L=BACK.find(x=>!used.has(x)&&bkOn(x[0]));
+    if(L){if(L!==BACK[0]&&L!==BACK[2]&&L!==BACK[3])used.add(L);try{L[1]()}catch(err){used.add(L)}}
     // Something that closes in the background (the reader saves first) still counts until it's gone; the tab waits for it.
     else{if(![...used].some(x=>bkOn(x[0]))&&bkTab()!=='today')show('today');break}}});
