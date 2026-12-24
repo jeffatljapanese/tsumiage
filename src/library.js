@@ -438,7 +438,10 @@ async function nearSearch(q,f){const kind=NM_EN[f]?f:'all',out=new Map(),ja=NM_J
   if(ja){fromJa(await nmFind('ja',q+NM_JP[kind],'categories|pageimages',{...NM_CAT,...NM_PIC}));return end()}
   const z=()=>[],hira=dRomaji(q),kata=hira&&q.trim().split(/\s+/).map(w=>(dRomaji(w)||'').replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)).replace(/([ァ-ヺ])([アイウオエ])/g,(m,a,b)=>NM_LV[a]===b?a+'ー':m)).join(' ');
   const eq=q.trim().split(/\s+/).map(w=>/^[a-z]{2,}wa$/i.test(w)?`(${w} OR "${w.slice(0,-2)} wa")`:/^[a-z]+$/i.test(w)&&nmLat(w.toLowerCase())!==w.toLowerCase()&&/o[uo]|uu|aa|ii|sy|ty/i.test(w)?`(${w} OR ${nmLat(w.toLowerCase())})`:w).join(' ');
-  const [en,h,k]=await Promise.all([nmFind('en',eq+' '+NM_EN[kind],'langlinks|pageimages',{lllang:'ja',lllimit:20,...NM_PIC}).catch(z),...[hira,kata].map(x=>x?nmFind('ja',x+NM_JP[kind],'categories|pageimages',{...NM_CAT,...NM_PIC}).catch(z):[])]);
+  // The words as typed, and again with other romaji spellings added. Kept apart, because a changed English word (you, yo) can push the right page out.
+  const enF=x=>nmFind('en',x+' '+NM_EN[kind],'langlinks|pageimages',{lllang:'ja',lllimit:20,...NM_PIC}).catch(z),typed=q.trim().split(/\s+/).join(' ');
+  const [e1,e2,h,k]=await Promise.all([enF(typed),eq===typed?[]:enF(eq),...[hira,kata].map(x=>x?nmFind('ja',x+NM_JP[kind],'categories|pageimages',{...NM_CAT,...NM_PIC}).catch(z):[])]);
+  const en=[...e1,...e2.filter(p=>!e1.some(o=>o.title===p.title))];
   // English pages: the Japanese title is the linked page's, or the one in the first line. The Japanese page says what else it covers.
   const E=en.map(p=>{const x=p.extract||'',lead=x.split(/ (?:is|was) (?:an?|the) /)[0].slice(0,250),m=lead.match(/[(;]\s*(?:Japanese:\s*)?([^,;()]*[\u3040-\u30ff\u4e00-\u9fff][^,;()]*)/),ll=((p.langlinks||[])[0]||{}).title||'',lt=ll.includes('#')?'':ll,own=m&&m[1].replace(/（[^）]*）/g,'').trim();return{p,x,own,lt:lt||!ll&&own,t:nmBare(lt)||own,n:nmScore(q,[nmBare(p.title),nmBare(lt),own],lead)}}).filter(e=>e.n&&(e.t&&NM_JA.test(e.t+(e.own||''))||!/Japan/.test(e.x)));
   const J=E.some(e=>e.lt)?await nmApi('ja',{titles:E.map(e=>e.lt).filter(Boolean).join('|'),prop:'categories',...NM_CAT}).catch(()=>({})):{},go=t=>{for(const m of [...(J.normalized||[]),...(J.redirects||[])])if(m.from===t)t=m.to;return t};
