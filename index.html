@@ -873,7 +873,7 @@ body.grfs .top,body.grfs #subnav{display:none!important}body.grfs .runbar{top:ca
 .grup{display:flex;align-items:center;gap:10px;font-size:15px}.grup select{width:auto;flex:0 0 auto;min-width:96px}
 .grles .grpt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 2px;min-height:48px;font-size:16px}
 .grles .grh+.grpt{border-top:0}.grfold{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 12px;overflow:hidden}.grfold details.imgrp>summary em{font-style:normal;font-weight:700;color:var(--grn)}.grfold details.imgrp>summary em.mute{font-weight:400;color:var(--mute);font-size:14px}.grfold details.imgrp>summary em:empty{display:none}.grfold .grles .grpt:first-child{border-top:0}.grfold details.imgrp>summary>span{flex:1}.grfold details.imgrp>summary::after{margin-left:0}.grpt em{font-style:normal;color:var(--grn);font-weight:700}
-.grpth{font-size:22px}
+.grpth{font-size:22px;display:block}
 .grgo{flex:none;display:flex;align-items:center;gap:10px}.grgo small{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}.grlft{margin-left:auto;flex:none;font-size:13px;font-variant-numeric:tabular-nums}.grlft+em:empty{display:none}@media(max-width:520px){.grgo{flex-direction:column-reverse;gap:3px}.grgo small{line-height:1.3}.gkitem .grgo:has(small){padding:5px 0 3px}}
 .gkitem{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:4px 0}.gkitem .chkrow{margin:0;flex:1;min-height:48px}
 .gkitem .chkrow span{display:flex;flex-direction:column}.gkitem small{font-size:12px}.gkitem.on .chkrow>span:last-child{color:var(--mute)}
@@ -885,7 +885,7 @@ body.grfs .top,body.grfs #subnav{display:none!important}body.grfs .runbar{top:ca
 .grsent{font-size:22px;line-height:2.1;margin:4px 0 6px}.grsent rt,.grch rt,.grpth rt,.grnote rt,.grpt rt,.knnext rt{font-size:.55em;color:var(--mute)}
 .grblank{display:inline-block;min-width:3em;border-bottom:2px solid var(--pur);color:transparent}
 .grfill{color:var(--grn);font-weight:700;border-bottom:2px solid var(--grn);white-space:nowrap}
-.grsent ruby,.grch ruby,.grword ruby{ruby-align:center}
+ruby{ruby-align:center}#rdr ruby{ruby-align:space-around}
 .grch{display:grid;gap:8px;margin:14px 0 4px}
 .grch button{display:flex;align-items:center;gap:12px;min-height:54px;font-size:19px;text-align:left;padding:4px 14px}
 .grch button small{font-size:12px;color:var(--mute);width:1em}
@@ -1616,7 +1616,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 385</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 386</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
