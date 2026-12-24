@@ -98,13 +98,16 @@ async function api(url,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};
   return r.status===204?null:r.json()}
 
 let freshSheet=false,sheetChecked=false;
+async function newSheet(props){const s=await api(SHEETS,{method:'POST',body:JSON.stringify({properties:{title:'Tsumiage'},sheets:[
+    {properties:{title:'Days',gridProperties:{frozenRowCount:1}}},{properties:{title:'Library',gridProperties:{frozenRowCount:1}}},{properties:{title:'Profile'}}]})});
+  await api(`https://www.googleapis.com/drive/v3/files/${s.spreadsheetId}`,{method:'PATCH',body:JSON.stringify({appProperties:Object.assign({tsumiageApp:'1'},props)})});return s.spreadsheetId}
 // Picks this app's sheet. Drive's drive.file permission only lists files this app created,
 // so other sheets (like a personal tracker) are never visible here, whatever their name.
 async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
   if(id&&sheetChecked)return id;
   const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and appProperties has { key='tsumiageApp' and value='1' }");
   const l=await api(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=createdTime&fields=files(id,name,appProperties)&pageSize=20`);
-  let files=(l&&l.files)||[],pick=null;const own=[...files];
+  let files=((l&&l.files)||[]).filter(f=>!(f.appProperties||{}).tsumiageReset),pick=null;const own=[...files];
   // A sheet this device already used, from before the app was named Tsumiage, is kept if it has the app's own Days and Library headers. Any other sheet (like one picked to import from) is never written to.
   if(id&&!own.some(f=>f.id===id)){try{const r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Days!A1:B1&ranges=Library!A1:F1`),d=((r.valueRanges[0]||{}).values||[])[0]||[],lb=((r.valueRanges[1]||{}).values||[])[0]||[];
     if(d[0]==='Date'&&d[1]==='SRS and Grammar (min)'&&lb[0]==='Title'&&lb[5]==='Count by')own.push({id,name:'',appProperties:{}})}catch(e){if(e.auth)throw e}}
@@ -114,11 +117,9 @@ async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
       if(n>best){best=n;pick=f}}}
   // The app's sheet is tagged and named Tsumiage (older sheets get renamed the first time they're found).
   if(pick){if(!(pick.appProperties&&pick.appProperties.tsumiageApp==='1')||pick.name!=='Tsumiage'){try{await api(`https://www.googleapis.com/drive/v3/files/${pick.id}`,{method:'PATCH',body:JSON.stringify({name:'Tsumiage',appProperties:{tsumiageApp:'1'}})})}catch(e){if(e.auth)throw e}}
-    if(pick.id!==id){ls.del(K.base);id=pick.id}}
-  else{const s=await api(SHEETS,{method:'POST',body:JSON.stringify({properties:{title:'Tsumiage'},sheets:[
-      {properties:{title:'Days',gridProperties:{frozenRowCount:1}}},{properties:{title:'Library',gridProperties:{frozenRowCount:1}}},{properties:{title:'Profile'}}]})});
-    id=s.spreadsheetId;freshSheet=true;ls.del(K.base);
-    await api(`https://www.googleapis.com/drive/v3/files/${id}`,{method:'PATCH',body:JSON.stringify({appProperties:{tsumiageApp:'1'}})})}
+    // A sheet made by a reset, and this device was on another one: the account was reset since, and the old sheet is gone for good.
+    if(pick.id!==id){const from=+(pick.appProperties||{}).tsumiageFrom;if(id&&from)throw{reset:from};ls.del(K.base);id=pick.id}}
+  else{id=await newSheet();freshSheet=true;ls.del(K.base)}
   ls.set(K.sid,id);sheetChecked=true;return id}
 
 const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rcp','srs','ui','mine','gset'];
@@ -383,7 +384,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!tokenOk()){setSync('warn',rkHas()&&!navigator.onLine?'Offline':'Tap to reconnect');return}}
   if(!navigator.onLine){setSync('warn','Offline');return}
   if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');const turnOver=await tabTurn();
-  try{const had=ls.get(K.sid),id=await ensureSheet();if(!had)await oldHere(id);await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);
+  try{const had=ls.get(K.sid),rs=had?wasReset(had):Promise.resolve();rs.catch(()=>{});if(!sheetChecked)await rs;const id=await ensureSheet();if(!had)await oldHere(id);await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);await rs;
     if(R){const over=await pvBase(id,R);inSync=true;merge(R,over);quiet=true;refresh();quiet=false;inSync=false;if(window.posPulled)posPulled()}
     let L=proj(st),tv=svNote(R);
     const same=R&&JSON.stringify(L.days)===JSON.stringify(R.days)&&L.rs===JSON.stringify(R.rs)&&(!R.ss||L.ss===JSON.stringify(R.ss))&&L.lib===JSON.stringify({bc:R.bc,fin:R.fin})&&PK.every(k=>R.prof[k]===L.prof[k]);
@@ -391,7 +392,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
     // What this device last had is kept too, before the new one takes its place.
     const was=svMine();if(was&&JSON.stringify(was)!==JSON.stringify(tv))await pvAdd(id,was,JSON.parse(ls.get(K.base)));
     ls.set(K.base,JSON.stringify(Object.assign({},L,{tv})));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
-  catch(e){inSync=false;gridP=null;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
+  catch(e){inSync=false;gridP=null;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.reset)resetSeen(e.reset);else if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
   turnOver();syncing=false;if(again){again=false;sync()}}
 
 function afterSave(){if(inSync||!everSigned())return;if(!localChanged())return;
@@ -410,6 +411,48 @@ async function oldHere(id){const was=(ls.get(SK2.tab)||'').split('|')[0];if(!was
   await wipeDb('tsumiage-srs');await wipeDb('tsumiage-mine');const keep=new Set([STORE,WHO,...Object.values(K),...['-setup','-touroffer','-devid',...Object.values(UIK)].map(k=>STORE+k)]);
   wipeLs(k=>keep.has(k));location.reload();return new Promise(()=>{})}
 const cnt=(n,w)=>n.toLocaleString()+' '+w+(n===1?'':'s');
+// ---------- Reset ----------
+// Resetting puts the account's sheet in the Drive trash, marked with when (tsumiageReset), and starts an empty one (tsumiageFrom). Then this device is
+// cleared and signed out. A new sheet, rather than emptying the old one, means a device that's still open, or offline for a month, can't write its
+// old copy back: it's still on the old sheet, sees the mark (or finds that sheet gone and the new one in its place) and clears itself.
+// Sharing with the teacher stops first, since the summary is on Tsumiage's server and not in the sheet.
+async function wasReset(id){let f=null;try{f=await api(`${DRV}${id}?fields=trashed,appProperties`)}catch(e){if(!/^404/.test(String(e&&e.message)))throw e}
+  const at=+((f&&f.appProperties)||{}).tsumiageReset;if(at)throw{reset:at}}
+async function resetSheet(){const id=ls.get(K.sid),at=String(Date.now()),mark=x=>api(DRV+x,{method:'PATCH',body:JSON.stringify({name:'Tsumiage (reset '+key(today())+')',trashed:true,appProperties:{tsumiageApp:'reset',tsumiageReset:at}})});
+  if((st.shc||{}).on){await cloud('/share',{method:'DELETE'});await tchSheet(false)}
+  const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and appProperties has { key='tsumiageApp' and value='1' }"),l=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
+  for(const f of(l&&l.files)||[])if(f.id!==id)await mark(f.id);
+  await newSheet({tsumiageFrom:at});if(id)await mark(id)}
+async function resetAsk(){const b=$('rsGo'),signed=everSigned();if(b.disabled)return;say('exSt','');
+  if(signed&&(!live()||!navigator.onLine)){say('exSt',navigator.onLine?'Your Google sign-in expired. Reconnect first, so your sheet is reset too.':"You're offline. Your sheet can be reset once you're back online.",true);return}
+  let f=0;b.disabled=true;b.textContent='Checking…';
+  try{if(signed){await syncDone();if(syncState!=='ok'){say('exSt',"Couldn't reach your sheet, so nothing was reset. Try again in a moment.",true);return}}await SR.ready;await mnLoad();f=await filesHere()}finally{b.disabled=false;b.textContent='Reset account'}
+  const B={data:st,cards:sLive(),reviews:[...SR.revs.values()],mined:[...MN.w.values()]},c=bkSaysC(B),jeff=signed&&lbIsJeff===true;
+  const sh=lsheet(`<h3>Reset your account?<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 6px">This erases everything, and you start over:</p>
+    <ul class="rslist"><li>${bkSays(B)}</li>${c.length?`<li>${listed(c)}</li>`:''}<li>Your settings, badges, and kana and grammar progress</li>${f?`<li>${f===1?'1 book or manga file':f+' book and manga files'} saved in this browser</li>`:''}</ul>
+    ${signed?`<p class="mute small" style="margin:0 0 12px">You'll be signed out, and your other devices clear themselves when they're next online.${(st.shc||{}).on?' Sharing with Jeff stops.':''} Your sheet goes to the trash in your Google Drive, and Google deletes it for good after 30 days.${jeff?' Your class list and class settings stay.':''}</p>`:''}
+    <div class="acctbtns"><button type="button" id="rsBk">Download a backup</button></div><p id="rsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
+    <label class="chkrow"><input type="checkbox" id="rsOk" data-nofocus><span>I have a backup, or I don't need one</span></label>
+    <div class="obnav"><button type="button" data-close>Cancel</button><button type="button" class="danger" id="rsDo" disabled>Reset account</button></div>`,async e=>{const t=e.target;
+      if(t.id==='rsOk')$('rsDo').disabled=!t.checked;
+      if(t.id==='rsBk'){t.disabled=true;try{await bkSave();say('rsSt','Backup downloaded. You can restore it after you sign in again.')}catch(x){say('rsSt',"Couldn't make the backup. Try again.",true)}t.disabled=false}
+      if(t.id==='rsDo'){[...sh.el.querySelectorAll('button,input')].forEach(x=>x.disabled=true);t.textContent='Resetting…';
+        const end=Date.now()+20e3;while(syncing&&Date.now()<end)await new Promise(r=>setTimeout(r,150));syncing=true;const over=await tabTurn();
+        try{if(signed)await resetSheet()}catch(x){console.warn('reset',x);over();syncing=false;[...sh.el.querySelectorAll('button,input')].forEach(y=>y.disabled=false);t.textContent='Reset account';
+          say('rsSt',x&&x.auth?'Your Google sign-in expired. Close this, reconnect, and try again.':"Couldn't finish, so nothing in this browser was erased. Check your connection and try again.",true);return}
+        wipeHere(signed?'Your account was reset. Sign in to start again.':'Everything was erased. You can start again.')}});}
+$('rsGo').onclick=resetAsk;
+// This device finds out that the account was reset on another one. With nothing unsaved it clears itself. Otherwise it stops syncing and asks first.
+let resetAt=0,resetBusy=false,resetTold=false;
+async function resetSeen(at){resetAt=at;setSync('bad','Account reset');if(resetBusy)return;resetBusy=true;try{const un=await unsaved(),day=new Date(at).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+    if(!un.length){wipeHere(`Your account was reset on another device on ${day}, so this one was cleared too. Sign in to start again.`);return}
+    if(resetTold||document.querySelector('.lscrim'))return;resetTold=true;
+    lsheet(`<h3>Your account was reset<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 10px">It was reset on another device on ${day}. This device still has things that never reached your sheet: ${listed(un)}.</p>
+      <p style="margin:0">To keep them, download a backup first. You can restore it after you sign in again.</p><p id="rsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
+      <div class="obnav"><button type="button" id="rsBk">Save a backup</button><button type="button" class="danger" id="rsClr">Clear this device</button></div>`,async e=>{
+        if(e.target.id==='rsBk'){try{await bkSave();say('rsSt','Backup downloaded.')}catch(x){say('rsSt',"Couldn't make the backup. Try again.",true)}}
+        if(e.target.id==='rsClr')wipeHere('This device was cleared. Sign in to start again.')})}
+  finally{resetBusy=false}}
 // What this device has that its account's sheet doesn't yet, in words. Empty when everything is saved.
 async function unsaved(){const out=[];await SR.ready;await mnLoad();const id=ls.get(K.sid)||'',at=k=>+ls.get(k)||0,add=(n,w)=>{if(n)out.push(cnt(n,w))};
   if(localChanged())out.push('changes to your log or settings');if(DEVN.some(n=>devStr(n)==='"__big"'))out.push('a list too long for your sheet');
@@ -437,8 +480,8 @@ const cloudBase=()=>{const h=location.hostname==='localhost'&&(location.hash.mat
 async function cloud(path,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};await whoOk();
   const r=await fetch(cloudBase()+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'}}));let j={};try{j=await r.json()}catch(e){}
   if(r.status===401)throw{auth:true};if(!r.ok)throw new Error(r.status+' '+(j.err||''));return j}
-async function tchFind(id){const r=await api(`${DRV}${id}/permissions?fields=permissions(id,emailAddress)`);return((r&&r.permissions)||[]).find(p=>(p.emailAddress||'').toLowerCase()===TEACHER)}
-async function tchSheet(on){const id=ls.get(K.sid);if(!id)return;const p=await tchFind(id);
+// The teacher's own sheet has nothing to share or stop sharing: it's theirs already.
+async function tchSheet(on){const id=ls.get(K.sid);if(!id)return;const r=await api(`${DRV}${id}/permissions?fields=permissions(id,emailAddress,role)`),p=((r&&r.permissions)||[]).find(p=>(p.emailAddress||'').toLowerCase()===TEACHER);if(p&&p.role==='owner')return;
   if(on&&!p)await api(`${DRV}${id}/permissions?sendNotificationEmail=false`,{method:'POST',body:JSON.stringify({role:'reader',type:'user',emailAddress:TEACHER})});
   else if(!on&&p)await api(`${DRV}${id}/permissions/${p.id}`,{method:'DELETE'})}
 // Settings save the moment they change. A short "Saved" note confirms it, so nobody looks for a Save button.
@@ -451,7 +494,7 @@ $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('inpu
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
 function openSettings(){acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}}
 function closeSettings(){$('settings').hidden=true}
-$('sync').onclick=()=>{if(!everSigned())openSettings();else if(!live())connect(false);else{setSync('busy','Saving…');sync()}};
+$('sync').onclick=()=>{resetTold=false;if(!everSigned())openSettings();else if(!live())connect(false);else{setSync('busy','Saving…');sync()}};
 $('gear').onclick=openSettings;
 // The SRS tab's Review settings link opens Settings at the Reviews section, so review settings are one tap from where you review.
 $('srsSetGo').onclick=()=>{openSettings();const r=$('cardSet');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'start'}))};$('setClose').onclick=closeSettings;
@@ -461,7 +504,7 @@ $('wSign').onclick=()=>connect(true);
 $('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;maybeSetup()};
 $('aSign').onclick=()=>connect(!everSigned());
 $('rebarGo').onclick=()=>connect(false);
-$('aSync').onclick=()=>{if(!live())connect(false);else sync()};
+$('aSync').onclick=()=>{resetTold=false;if(!live())connect(false);else sync()};
 // Signing out forgets this device's keys. It doesn't cancel the access at Google, because Google can only cancel it for every device at once.
 // First everything is saved to the sheet. Anything that couldn't be is named, so nothing is lost without a word.
 $('aOut').onclick=async()=>{const b=$('aOut');if(b.disabled)return;b.disabled=true;b.textContent='Checking…';let un=[],f=0;
@@ -479,6 +522,7 @@ function acct(){const s=ls.get(K.sid),signed=everSigned(),fresh=live(),last=+ls.
   $('aOut').hidden=!signed;$('aSheet').hidden=!s;if(s)$('aSheet').href='https://docs.google.com/spreadsheets/d/'+s+'/edit';
   $('acctTxt').textContent=!signed?'Not signed in. Your log is saved on this device only. Sign in to save it to your Google Drive and use it on other devices.'
     :!fresh?'Your Google sign-in expired. Reconnect to keep syncing. Nothing is lost, and anything you log now will sync after you reconnect.'
+    :resetAt?'Your account was reset on another device, and this one still has changes that were never saved. Tap Sync now to see your choices.'
     :syncState==='bad'?'The last sync failed. Tap Sync now to try again.'
     :syncState==='warn'?'You\'re offline. Anything you log will sync when you\'re back online.'
     :syncState==='busy'?'Saving to your Google Drive…'
