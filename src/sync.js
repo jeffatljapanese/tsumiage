@@ -57,7 +57,7 @@ const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath'
 // Kept on each device on purpose: chime and animation (Grammar), the subtitle bar's spot (screen size), sign-in, keys for other
 // sites (WaniKani, Jiten), caches, and which tab was open.
 const DEV={done:{k:'-done'},tdk:{k:'-tdk'},eps:{k:'-eps'},scene:{k:'-scene'},rdr:{k:'-rdr'},mgr:{k:'-mgr'},rth:{k:'-rth'},shadow:{k:'-shadow'},
-  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'}};
+  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'},vfin:{k:'-vfin'}};
 const DEVN=Object.keys(DEV),PK=[...PROF,...DEVN.map(n=>'dev:'+n)],DEVK=new Map(DEVN.map(n=>[STORE+DEV[n].k,n]));
 const devIsObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function devGet(n){let raw=null;try{raw=localStorage.getItem(STORE+DEV[n].k)}catch(e){}if(raw==null)return null;let v=raw;
@@ -117,6 +117,7 @@ function merge(R){const L=proj(st),B=baseProj();
   {const P=s=>{try{return JSON.parse(s||'null')||[]}catch(e){return[]}};if(R.prof.drv!==undefined||st.drv)st.drv=mergeList(P(L.prof.drv),P(B.prof.drv),P(R.prof.drv),x=>x.i)}
   PROF.forEach(k=>{if(k!=='pos'&&k!=='drv'&&L.prof[k]===B.prof[k]&&R.prof[k]!==undefined){try{st[k]=JSON.parse(R.prof[k])}catch(e){}}});
   {const ch=[];DEVN.forEach(n=>{const k='dev:'+n,v=devMerge(L.prof[k],B.prof[k],R.prof[k]);if(v===undefined)return;if(JSON.stringify(v)!==L.prof[k]){devSet(n,v);ch.push(n)}});if(ch.length)devApplied(ch)}
+  if(!R.empty)try{fnMerge(L,B,R)}catch(e){}
   try{uiPull()}catch(e){}
   let rp={};try{rp=JSON.parse(R.prof.pos||'null')||{}}catch(e){}st.pos=mergePos(st.pos,rp);
   if(R.rs)st.rs=rsNorm(mergeList(JSON.parse(L.rs),JSON.parse(B.rs),R.rs,x=>x[0]));

@@ -183,14 +183,15 @@ setInterval(gIdle,5000);document.addEventListener('visibilitychange',()=>{if(!do
 // answer glowing green once. Phones set to reduce motion get no pop.
 const gWinOn=k=>{try{return localStorage.getItem(STORE+'-g'+k)!=='0'}catch(e){return true}};
 let gAC=null;
-function gChime(){try{gAC=gAC||new (window.AudioContext||window.webkitAudioContext)();if(gAC.state==='suspended')gAC.resume();const t0=gAC.currentTime;
-  [[659.25,0],[987.77,.11]].forEach(([f,at])=>{const o=gAC.createOscillator(),g=gAC.createGain();o.type='sine';o.frequency.value=f;
+function gChime(notes){try{gAC=gAC||new (window.AudioContext||window.webkitAudioContext)();if(gAC.state==='suspended')gAC.resume();const t0=gAC.currentTime;
+  (notes||[[659.25,0],[987.77,.11]]).forEach(([f,at])=>{const o=gAC.createOscillator(),g=gAC.createGain();o.type='sine';o.frequency.value=f;
     g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(.12,t0+at+.015);g.gain.exponentialRampToValueAtTime(.001,t0+at+.35);
     o.connect(g).connect(gAC.destination);o.start(t0+at);o.stop(t0+at+.4)})}catch(e){}}
 function gWin(){if(gWinOn('snd'))gChime();if(!gWinOn('anim'))return;
   gBody().querySelectorAll('.grres.ok,.grfill,.grch button.ok').forEach(el=>el.classList.add('grwin'))}
-(()=>{[['gSnd','snd'],['gAnim','anim']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
-  c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(c.checked&&k==='snd')gChime()}})})();
+// fSnd and fAnim are the same two switches for finishing a volume or a book (Settings > Study > Books and manga).
+(()=>{[['gSnd','snd'],['gAnim','anim'],['fSnd','fsnd'],['fAnim','fanim']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
+  c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(c.checked&&k==='snd')gChime();if(c.checked&&k==='fsnd')gChime(FN_NOTES)}})})();
 
 // ---------- Full screen ----------
 // Start on a drill set or on Conjugation fills the screen: the header, the tabs and the Study switcher hide, from the set's

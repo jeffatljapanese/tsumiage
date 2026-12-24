@@ -459,6 +459,9 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 .svnote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:99;max-width:calc(100% - 32px);background:var(--card);color:var(--ink);border:1px solid var(--grn);border-radius:10px;padding:10px 16px;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.4);transition:opacity .6s}.svnote.out{opacity:0}.svnote{display:flex;align-items:center;gap:14px}.svnote button{flex:none;font-weight:700;color:var(--grn);background:transparent;border:1px solid var(--grn);border-radius:8px;padding:4px 12px;min-height:0}
 .mnnote{display:flex;align-items:center;gap:10px;border-color:#fbbf24;padding:8px 8px 8px 16px}.mnnote button{margin:0;padding:6px 12px;font-size:14px}.mnnote button.x{background:none;border:0;color:var(--ink);padding:4px 8px}
 #mnCard .mntop{margin:0 0 10px}#mnCard .mntop summary{margin-top:4px}.mnnote{bottom:calc(144px + env(safe-area-inset-bottom))}@media(min-width:760px){.mnnote{bottom:84px}}@media(min-width:760px){.svnote{bottom:24px}}
+.fnnote{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:10px;width:min(480px,calc(100% - 32px));padding:14px 16px}.fnr{display:flex;align-items:center;justify-content:space-between;gap:14px}.fnr>span{flex:1;min-width:0}.fnr b{font-size:17px}.fnr small{display:block;margin-top:2px;font-size:14px}.fn2{padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.fnnote~.mnnote{bottom:calc(96px + var(--fnh,110px) + env(safe-area-inset-bottom))}@media(min-width:760px){.fnnote~.mnnote{bottom:calc(36px + var(--fnh,110px))}}
+@keyframes fnin{from{opacity:0;transform:translateX(-50%) scale(.92)}to{opacity:1;transform:translateX(-50%)}}.fnin{animation:fnin .35s ease-out}
 .rbk{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.rbk>span{display:flex;gap:6px;flex:none}
 .ltopb{display:flex;gap:8px;flex-wrap:wrap}
 .laddf{display:flex;flex-direction:column;gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.laddf .ltopb button{flex:1}.lfiles{margin-top:22px}.lfh{display:flex;align-items:center;justify-content:space-between;gap:12px}.lfh h3{margin:0;font-size:17px}.lfh button{min-height:40px;padding:0 14px}.lfiles>p{margin:4px 0 0}.lfiles details.fold{margin-top:8px}.lfiles details.fold>summary{font-size:15px;font-weight:500;min-height:44px;align-items:center;padding-top:0}.lfiles details>p{margin:0 0 8px}
@@ -1452,6 +1455,10 @@ body.ycbulking #p-words{padding-bottom:140px}
     </section>
     <section class="sset" id="rdFileSet">
       <h3>Books and manga</h3>
+      <details id="finFold" class="setfold"><summary><span>Finishing a volume or book<small>Sound and animation on the last page</small></span></summary>
+        <label class="chkrow"><input type="checkbox" id="fSnd"><span>Play a soft chime when I finish one</span></label>
+        <label class="chkrow"><input type="checkbox" id="fAnim"><span>Show confetti when I finish one</span></label>
+      </details>
       <details id="rdFileFold" class="setfold"><summary><span>Files on this device<small>A folder of manga pages, and Jiten Reader</small></span></summary>
         <p class="mute small">Open a folder of a manga's page images (JPG, PNG or WebP), with its .mokuro file if you have one. It gets a card in Now and opens in Tsumiage. Files stay in this browser and aren't uploaded anywhere.</p>
         <button type="button" id="rdDirBtn">Open a folder</button>
@@ -1608,7 +1615,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 378</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 379</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2077,8 +2084,10 @@ let nowCovRun=false;const nowTried=new Set();
 async function nowCovers(){if(nowCovRun||$('p-library').hidden)return;const todo=st.bc.filter(x=>!x.st&&!x.c&&!nowTried.has(x.t)&&(KIND(x.y)==='manga'||KIND(x.y)==='book'));if(!todo.length)return;nowCovRun=true;let any=false;
   try{for(const x of todo){nowTried.add(x.t);const c=await coverFor([null,x.y,x.t,x.s?{s:x.s}:{}],{vol:isVolT(x.t)});if(c&&!x.c&&st.bc.includes(x)){x.c=c;any=true}}}finally{nowCovRun=false}
   if(any){save();refresh()}}
-function libFinish(i,d,pre){const snap=pre||libSnap(),x=st.bc.splice(i,1)[0],m={};if(x.c)m.c=x.c;if(x.min)m.min=x.min;if(x.lv)m.lv=x.lv;if(x.s)m.s=x.s;if(uOf(x)==='pages')m.p=x.v;
-  st.finished.push([d||key(today()),x.y,x.t,...(Object.keys(m).length?[m]:[])]);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);const fe=st.finished.find(f=>f[2]===x.t&&f[1]===x.y&&f[0]===(d||key(today())));refresh();undoBar(d?`Finished ${x.t}. It's on your shelf.`:`Finished ${x.t} today. It's on your shelf.`,snap,['Change date',()=>{const i=st.finished.indexOf(fe);if(i>=0)tileSheet([i])}]);setTimeout(()=>confetti(center(),140,1.6),30)}
+// Moves title i from Reading now to the shelf. Returns its shelf entry.
+function libMove(i,d){const x=st.bc.splice(i,1)[0],m={};if(x.c)m.c=x.c;if(x.min)m.min=x.min;if(x.lv)m.lv=x.lv;if(x.s)m.s=x.s;if(uOf(x)==='pages')m.p=x.v;
+  const fe=[d||key(today()),x.y,x.t,...(Object.keys(m).length?[m]:[])];st.finished.push(fe);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);return fe}
+function libFinish(i,d,pre){const snap=pre||libSnap(),x=st.bc[i],fe=libMove(i,d);refresh();undoBar(d?`Finished ${x.t}. It's on your shelf.`:`Finished ${x.t} today. It's on your shelf.`,snap,['Change date',()=>{const i=st.finished.indexOf(fe);if(i>=0)tileSheet([i])}]);setTimeout(()=>confetti(center(),140,1.6),30)}
 $('lnow').onclick=e=>{let b=e.target.closest('button');
   // A tap on the card itself (cover, title or the line under it) does what its Read or Add file button does.
   if(!b&&!e.target.closest('input,select,textarea,a,details')){const c=e.target.closest('.lni[data-li]');if(c)b=c.querySelector('[data-rd],[data-af]')}
@@ -2532,10 +2541,10 @@ function rPos(){if(!rd)return;const sc=$('rScr');rMark();const best=rd.an&&rd.an
   rStatus();mnBook()}
 function rPosWrite(now){if(!rd)return;clearTimeout(rd.pn);if(posPut(rd.meta,rd.pos,'b')){rMetaPut(rd.meta).catch(()=>{});const j=$('rJump');if(j&&!j._t)j.hidden=true;if(now)posPush()}}
 function rPosCheck(){if(!rd||!rd.leaves.length)return;const P=posNewer(rd.meta,rd.pos);if(!P)return;
-  posTip('rJump','Your other device is further along. Go there',()=>{rd.pos=rd.hi=rd.meta.pos=P.p;rd.reb=true;rd.meta.pt=P.t;const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=P.p);if(at)at.scrollIntoView({block:'start',inline:'start'});rMetaPut(rd.meta).catch(()=>{})})}
-async function rClose(){if(!rd)return;dictAway();clearInterval(rd.tick);rCommit(true);rPosWrite(true);const m=rd.meta,s=rd.sec,added=Math.round(rd.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';
+  posTip('rJump','Your other device is further along. Go there',()=>{rd.pos=rd.p0=rd.hi=rd.meta.pos=P.p;rd.reb=true;rd.meta.pt=P.t;const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=P.p);if(at)at.scrollIntoView({block:'start',inline:'start'});rMetaPut(rd.meta).catch(()=>{})})}
+async function rClose(){if(!rd)return;const w=fnBook();dictAway();clearInterval(rd.tick);rCommit(true);rPosWrite(true);const m=rd.meta,s=rd.sec,added=Math.round(rd.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';
   m.sec=(m.sec||0)+s;m.ch=(m.ch||0)+rd.chs;rsNote(rd);
-  await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const d=key(today());savedNote({m:added,cat:2,to:lk,from:lk?'':tagless(m.title||m.name||''),undo:()=>ssBack(d,2,added,lk)});mnAfter()}
+  await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);fnClose(m,w,{m:added,to:lk,d:key(today()),k:'b'});mnAfter()}
 // Full screen (F): fills the screen (the whole page, so popups and sheets show over the reader) and hides the bars. They come back when the pointer reaches the top or bottom edge.
 function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.classList.contains('focus'):on;rMark();
   w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('rFs'),on);rd.reb=true;
@@ -2896,7 +2905,7 @@ function mScrollAt(i){if(mg.pref.auto&&!mHasMk(i))mQueue([i].concat(mNextIdx([i]
 function mPosNote(){clearTimeout(mg.pn);mg.pn=setTimeout(()=>mPosWrite(),6000)}
 function mPosWrite(now){if(!mg)return;clearTimeout(mg.pn);if(posPut(mg.meta,mg.meta.page||0,'m')){mMetaPut(mg.meta).catch(()=>{});const j=$('mJump');if(j&&!j._t)j.hidden=true;if(now)posPush()}}
 function mPosCheck(){if(!mg)return;const P=posNewer(mg.meta,mg.meta.page||0);if(!P||P.p>=mg.names.length)return;
-  posTip('mJump','Your other device is on page '+(P.p+1)+'. Go there',()=>{mg.meta.page=P.p;mg.meta.pt=P.t;mMetaPut(mg.meta).catch(()=>{});if(mg.pref.scroll){mScrollTo(P.p,false);mScrollAt(P.p)}else mShow()})}
+  posTip('mJump','Your other device is on page '+(P.p+1)+'. Go there',()=>{mg.meta.page=mg.p0=P.p;mg.meta.pt=P.t;mMetaPut(mg.meta).catch(()=>{});if(mg.pref.scroll){mScrollTo(P.p,false);mScrollAt(P.p)}else mShow()})}
 function mScrollOff(){$('mView').onscroll=null;mg.anc=null;if(mg.obs)mg.obs.forEach(o=>o.disconnect());mg.obs=null;$('mView').classList.remove('scroll','rtl')}
 // Bring page i to the reading edge: the right edge when reading right to left, the left edge otherwise.
 function mScrollTo(i,smooth){const v=$('mView'),w=v.querySelector(`.mpg[data-i="${i}"]`);if(!w)return;const R=v.getBoundingClientRect(),P=w.getBoundingClientRect(),dx=mg.pref.rtl?P.right-R.right:P.left-R.left;if(!smooth){mg.anc={i,o:0};mKeep();return}v.scrollBy({left:dx,behavior:'smooth'})}
@@ -2942,11 +2951,11 @@ function mStatus(){if(!mg)return;if(mg.ocrMode)$('mScanT').textContent=mg.ocrMsg
     `Page ${last+1} of ${mg.names.length}`+(pv?` · ${pv} page${pv===1?'':'s'} and ${mg.ch.toLocaleString()} characters this session`:'')+(sp?` · ${sp.toLocaleString()} per minute`:'')}
 function mCommit(final){if(!mg)return;rsNote(mg);const left=mg.sec-mg.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;mg.done+=m*60;
   ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh()}
-async function mClose(){if(!mg)return;dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
+async function mClose(){if(!mg)return;const w=fnManga();dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
   // A title counted in pages takes the page you stopped on, so its bar moves and other devices see it. Reaching the last page shows Mark finished.
   {const b=lk&&st.bc.find(b=>b.t===lk&&!b.st);if(b&&uOf(b)==='pages'){if(!b.v&&m.pages)b.v=m.pages;const p=(m.page||0)+1;if(p>(b.r||0)){b.r=b.v?Math.min(b.v,p):p;refresh()}}}m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
   if(m.tdk&&(m.page||0)>=(m.pages||1)-1&&typeof imDoneSet==='function')imDoneSet(m.tdk,true);
-  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();const d=key(today());savedNote({m:added,cat:2,to:lk,from:lk?'':m.title||m.name||'',undo:()=>ssBack(d,2,added,lk)});mnAfter()}
+  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();fnClose(m,w,{m:added,to:lk,d:key(today()),k:'m'});mnAfter()}
 // Reading a bubble: crop the box from the full-size page and run manga-ocr (the model mokuro uses) in the browser.
 // All model work runs in a background worker, so the page never freezes (Chrome closes tabs that stop responding).
 const MWORK=`importScripts('ORTBASEort.webgpu.min.js');ort.env.wasm.wasmPaths='ORTBASE';ort.env.wasm.numThreads=1;let det,enc,dec,runs=0;const o={executionProviders:['wasm']};
@@ -3026,7 +3035,7 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
   if(!m.fp){try{const n=mg.names,a=await z.get(n[0]),b=await z.get(n[n.length-1]),L=x=>x?(x.byteLength||x.length||0):0;m.fp='m'+fpHash(n.length+'|'+n.map(x=>x.split('/').pop()).join('/')+'|'+L(a)+'|'+L(b));mMetaPut(m).catch(()=>{})}catch(e){}}
   drvNote(m,mg.names.length);if(!m.cov)rdCover(z,mg.names[0]).then(c=>{if(c){m.cov=c;mMetaPut(m).catch(()=>{})}});
   {const P=posNewer(m,m.page||0);if(P&&P.p<mg.names.length){m.page=P.p;m.pt=P.t;posTip('mJump','Picked up on page '+(P.p+1)+', where you stopped on your other device.')}}
-  if((m.page||0)>=mg.names.length)m.page=0;mShow();const v=$('mView');v.focus();
+  if((m.page||0)>=mg.names.length)m.page=0;mg.p0=m.page||0;mShow();const v=$('mView');v.focus();
   let drag=null,box=null,pan=null,mouse=false,flip=0;
   // With the mouse, a drag that starts on the picture moves the pages: sideways in the scrolling view, any way when zoomed in. One that starts
   // on a bubble selects its text. Under 5 pixels it's still a click.
@@ -3452,6 +3461,99 @@ $('clPick').onclick=async()=>{if(!tokenOk()){try{await requestToken(false)}catch
 $('clClear').onclick=()=>{if(confirm('Remove the class library? Students stop seeing the row on Titles. The folder stays in your Google Drive.'))clSet(null)};
 
 
+// ---------- Finishing a volume or a book in the readers ----------
+// Save on the last page: a small celebration, and it's logged. One volume or one book moves to Finished with today's date. A volume of a
+// series adds one to the series, which stays in Reading until its last volume. Save in the last few pages asks first, since many
+// volumes end with ads or credits. The reading time is saved the same as always, and each has its own Undo.
+// What has been finished is kept as {key: date}, so nothing counts twice. It syncs entry by entry (DEV in sync.js), so two devices agree.
+// A series volume's key is the series and the volume's number: the same volume counts once whichever file or device it's read from.
+// Anything else goes by the file's fingerprint, as reading places do.
+const FNK=STORE+'-vfin',FN_KEEP=1000,FN_NOTES=[[523.25,0],[659.25,.13],[783.99,.26],[1046.5,.39]];
+const fnAll=()=>{try{return JSON.parse(localStorage.getItem(FNK)||'{}')||{}}catch(e){return{}}};
+function fnPut(o){const ks=Object.keys(o);if(ks.length>FN_KEEP)ks.sort((a,b)=>o[a]<o[b]?-1:1).slice(0,ks.length-FN_KEEP).forEach(k=>delete o[k]);try{localStorage.setItem(FNK,JSON.stringify(o))}catch(e){}}
+// A name without its brackets, so Berserk v04 (2004) (Digital) still reads as volume 4. A number alone in brackets, like (3), is a volume number.
+const fnName=t=>tagless(String(t||'')).replace(RD_EXT,'').normalize('NFKC').replace(/\s*[\[【(]([^\]】)]*)[\]】)]\s*/g,(m,x)=>/^\s*\d{1,3}\s*$/.test(x)?' '+x.trim()+' ':' ').trim();
+const fnNumOf=t=>{const m=fnName(t).match(/(\d+(?:\.\d+)?)\D*$/);return m&&+m[1]>0&&+m[1]<500?+m[1]:null};
+// The volume number a file holds, or null. In a series ZIP it's the number in the volume's name, or its place in the ZIP when the names don't give each its own.
+function fnNum(m){if(!m.vol)return isVolT(fnName(m.title))?fnNumOf(m.title):null;
+  const e=drvList().find(e=>e.i===m.drv),vt=(e&&Array.isArray(e.vt)&&e.vt)||[],ns=vt.map(fnNumOf);
+  if(!vt.length)return fnNumOf(m.title)||m.vol;return ns.includes(null)||new Set(ns).size<ns.length?m.vol:ns[m.vol-1]||m.vol}
+// What finishing this file does to its title: 'ser' one more volume, 'one' the title itself is finished, 'keep' the title stays as it is
+// (a volume of a series that's tracked by chapters, pages or time, so there are no volumes to add to).
+function fnKind(x,m){const n=fnNum(m),xv=isVolT(fnName(x.t));
+  if(xv)return n==null||n===fnNumOf(x.t)?'one':'keep';
+  if(uOf(x)==='vols')return x.v>1||x.r>0||n!=null?'ser':'one';
+  return n!=null?'keep':'one'}
+const fnSer=t=>fpHash(String(t))+'#',fnFile=m=>'f#'+(m.fp||m.id);
+const fnKey=(x,m,kind)=>kind==='ser'?fnSer(x.t)+(fnNum(m)??fnFile(m)):fnFile(m);
+// Counted before? For a series, volumes added by hand (+1 volume) are taken to be the lowest numbers not on record,
+// so with 3 volumes added by hand, volume 4 is new and volume 2 isn't.
+function fnHad(x,m,kind){const all=fnAll();if(kind==='ser')fnTrim(x,all);if(all[fnKey(x,m,kind)])return true;
+  if(kind==='one')return st.finished.some(f=>f[1]===x.y&&lnowKey(f[2])===lnowKey(x.t));if(kind!=='ser')return false;
+  const p=fnSer(x.t),nums=new Set(Object.keys(all).filter(k=>k.startsWith(p)).map(k=>k.slice(p.length))),n=fnNum(m);if(n==null)return false;
+  for(let left=(x.r||0)-nums.size,i=1;left>0;i++)if(!nums.has(String(i))){if(i===n)return true;left--}return false}
+// The count was lowered by hand (or the title was added again from zero): volumes on record past the count aren't counted anymore.
+function fnTrim(x,all){const p=fnSer(x.t),ks=Object.keys(all).filter(k=>k.startsWith(p));if(ks.length<=(x.r||0))return;
+  ks.sort((a,b)=>(parseFloat(a.slice(p.length))||1e9)-(parseFloat(b.slice(p.length))||1e9)).slice(x.r||0).forEach(k=>delete all[k])}
+// The last few pages: 5% of a volume, from 2 to 10 pages. In a book, 5% of its characters, up to about 10 printed pages.
+const fnZone=n=>Math.min(10,Math.max(2,Math.ceil(n*.05)),Math.floor(n/4)),fnZoneCh=n=>Math.min(6000,Math.max(n*.05,Math.min(600,n*.2)));
+// Where a reader is as it closes. at: 'end' on the last page, 'near' in the last few, or ''. arr: this sitting read its way there,
+// and didn't just open there. pg: the place, so Not yet and Undo aren't asked about again until you move. where: the place in words.
+function fnManga(){const n=mg.names.length,z=fnZone(n),i=mSpread().slice(-1)[0]||0,p=mg.meta.page||0;
+  return{at:n<2?'':i>=n-1?'end':i>=n-1-z?'near':'',arr:p-(mg.p0||0)>z||mg.viewed.size>=n/2,pg:p,where:`page ${i+1} of ${n}`}}
+function fnBook(){const sc=$('rScr'),T=rd.meta.total||0,none={at:''};if(!sc||!rd.leaves.length||!T||!sc.clientHeight)return none;
+  const v=rd.pref.v,max=v?sc.scrollWidth-sc.clientWidth:sc.scrollHeight-sc.clientHeight,z=fnZoneCh(T),R=sc.getBoundingClientRect();let e=0;
+  // e: how many characters come before the far edge of the page. A paragraph that runs past the edge counts from its start.
+  for(let k=rd.leaves.length-1;k>=0;k--){const el=rd.leaves[k],b=el.getBoundingClientRect();if(v?b.right<=R.left:b.top>=R.bottom)continue;e=+el.dataset.c+((v?b.left>=R.left-2:b.bottom<=R.bottom+2)?rCount(el):0);break}
+  return{at:Math.abs(rOff())>=max-8||e>=T?'end':T-e<=z?'near':'',arr:rd.pos-(rd.p0||0)>z||rd.chs>=T/2,pg:rd.pos,where:`${Math.min(99,Math.floor(e/T*100))}%`}}
+// Called by both readers once they've closed. w: from fnManga or fnBook. o: {m minutes saved, to the title they went to, d the day, k 'm' or 'b'}.
+function fnClose(m,w,o){const x=o.to?st.bc.find(b=>b.t===o.to&&!b.st):null,note=()=>savedNote({m:o.m,cat:2,to:o.to,from:o.to?'':o.k==='m'?m.title||m.name||'':tagless(m.title||m.name||''),undo:()=>ssBack(o.d,2,o.m,o.to)});
+  if(!w.at||/^wp:/.test(m.id||''))return note();
+  const kind=x?fnKind(x,m):'',had=x?fnHad(x,m,kind):!!fnAll()[fnFile(m)];if(!w.arr&&(had||m.fno===w.pg))return note();
+  if(w.at==='end')return fnGo(m,w,o,x,kind,had);
+  if(had||m.fno===w.pg||kind!=='one'&&kind!=='ser')return note();
+  let yes=false;lsheet(`<h3>Finished this ${o.k==='m'?'volume':'book'}?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0"><span lang="ja">${esc(tagless(m.title||m.name))}</span><br>You stopped at ${w.where}.</p>
+    <div class="lopt"><button type="button" class="prim" data-fn="1">Yes, I finished it</button><button type="button" data-fn="0">Not yet</button></div>`,
+    (e,close)=>{const b=e.target.closest('[data-fn]');if(!b)return;yes=b.dataset.fn==='1';close()},
+    ()=>{const y=yes&&st.bc.find(b=>b.t===o.to&&!b.st);if(y)fnGo(m,w,o,y,fnKind(y,m),fnHad(y,m,fnKind(y,m)));else{fnNo(m,w,o);note()}})}
+const fnNo=(m,w,o)=>{m.fno=w.pg;(o.k==='m'?mMetaPut(m):rMetaPut(m)).catch(()=>{})};
+// Logs it and celebrates.
+function fnGo(m,w,o,x,kind,had){const name=tagless(m.title||m.name||'').replace(RD_EXT,''),all=fnAll(),key0=x?fnKey(x,m,kind):fnFile(m),was=all[key0];let line='',mv=null,add=0,old=null,at=-1;
+  if(kind==='ser'&&!had){fnTrim(x,all);x.r=(x.r||0)+1;add=1}
+  all[key0]=was||key(today());fnPut(all);
+  if(kind==='ser'){if(add&&x.v&&x.r>=x.v){at=st.bc.indexOf(x);mv=libMove(at);line=`That was the last volume. ${x.t} is on your shelf.`}
+    else line=(had?'You finished it before, so it isn\'t counted again. ':'')+`${x.t}: ${x.r}${x.v?` of ${x.v} volumes`:x.r===1?' volume so far':' volumes so far'}.`}
+  else if(kind==='one'){at=st.bc.indexOf(x);
+    // Read again: it's on the shelf already, so it goes back there and its time joins the time it had.
+    old=had&&st.finished.find(f=>f[1]===x.y&&lnowKey(f[2])===lnowKey(x.t));
+    if(old){st.bc.splice(at,1);if(x.min)(old[3]=old[3]||{}).min=(old[3].min||0)+x.min;line="You finished it before, so it isn't counted again. It's back on your shelf."}
+    else{mv=libMove(at);line="It's on your shelf."}}
+  if(x)refresh();
+  // Undo puts the title, its count and its finish date back. It looks titles up by name, since a sync can swap in the sheet's copy.
+  const undo=()=>{const a=fnAll();if(!was)delete a[key0];fnPut(a);
+    if(add){const y=mv?x:st.bc.find(b=>b.t===x.t);if(y)y.r=Math.max(0,(y.r||0)-1)}
+    if(mv){let i=st.finished.indexOf(mv);if(i<0)i=st.finished.findIndex(f=>f[2]===mv[2]&&f[1]===mv[1]&&f[0]===mv[0]);if(i>=0)st.finished.splice(i,1)}
+    if(old&&x.min)old[3].min=Math.max(0,(old[3].min||0)-x.min);
+    if((mv||old)&&!st.bc.some(b=>b.t===x.t))st.bc.splice(Math.min(at,st.bc.length),0,x);fnNo(m,w,o);if(x)refresh()};
+  // The time just saved, taken back off. When the title has left Reading, it comes off the title there too.
+  const back=()=>{const f=(mv||old)&&!st.bc.some(b=>b.t===x.t)&&(mv||old);if(f&&f[3]&&f[3].min){f[3].min=Math.max(0,f[3].min-o.m);x.min=Math.max(0,(x.min||0)-o.m)}ssBack(o.d,2,o.m,o.to)};
+  fnNote(name,line,o,undo,back,!!x)}
+// The note: what was finished on top, the reading time under it, each with its own Undo. It stays 10 seconds, or until it's closed.
+function fnNote(name,line,o,undo,back,can){document.querySelectorAll('.svnote').forEach(e=>e.remove());const t=o.m>=60?hm(o.m)+' hr':o.m+' min',el=document.createElement('div');el.className='svnote fnnote';el.setAttribute('role','status');
+  el.innerHTML=`<div class="fnr"><span><b>Finished <span lang="ja">${esc(name)}</span></b>${line?`<small>${esc(line)}</small>`:''}</span>${can?'<button type="button" aria-label="Undo finishing it">Undo</button>':''}</div>
+    <div class="fnr fn2"><span>${o.m>0?`Saved ${t} of Reading${o.to?' to '+esc(o.to):''}.`:'Less than a minute, so no time was added.'}</span>${o.m>0?'<button type="button" aria-label="Undo the reading time">Undo</button>':''}</div>`;
+  let a,b;const stop=()=>{clearTimeout(a);clearTimeout(b)},fade=ms=>{stop();a=setTimeout(()=>el.classList.add('out'),ms);b=setTimeout(()=>el.remove(),ms+700)};
+  el.querySelectorAll('.fnr').forEach((r,i)=>{const u=r.querySelector('button');if(u)u.onclick=()=>{u.remove();i?back():undo();r.querySelector('span').textContent=i?`Took the ${t} back off.`:`${name} isn't marked finished.`;fade(el.querySelector('.fnr button')?10000:2000)}});
+  noteX(el,()=>{stop();el.remove()});document.body.append(el);document.body.style.setProperty('--fnh',el.offsetHeight+'px');fade(10000);
+  if(gWinOn('fsnd'))gChime(FN_NOTES);
+  if(gWinOn('fanim')&&!calm){el.classList.add('fnin');setTimeout(()=>confetti(center(),140,1.6),30)}}
+// Two devices can finish different volumes of one series before either syncs, or one can log time to the series while the other finishes
+// a volume. The title merge keeps one device's copy of it, so its count is worked out again here: the volumes added by hand
+// (merged the same way) plus the volumes on record from both.
+function fnMerge(L,B,R){const P=s=>{try{const o=JSON.parse(s||'null');return o==='__big'?null:o||{}}catch(e){return null}},l=P(L.prof['dev:vfin']),b=P(B.prof['dev:vfin']),r=R.prof['dev:vfin']===undefined?b:P(R.prof['dev:vfin']);if(!l||!b||!r)return;
+  const now=fnAll(),n=(o,p)=>Object.keys(o).filter(k=>k.startsWith(p)).length,lb=JSON.parse(L.lib).bc,bb=JSON.parse(B.lib).bc;
+  for(const x of st.bc){if(uOf(x)!=='vols')continue;const p=fnSer(x.t),c=n(now,p),f=a=>a.find(y=>y.t===x.t&&uOf(y)==='vols'),y=f(lb),z=f(bb),w=f(R.bc);if(!y||!z||!w||!c&&!n(l,p)&&!n(r,p))continue;
+    const hl=(y.r||0)-n(l,p),hb=(z.r||0)-n(b,p),hr=(w.r||0)-n(r,p),v=Math.max(0,(hl!==hb?hl:hr)+c);x.r=x.v?Math.min(x.v,v):v}}
 // ---------- Immersion tab: Read, Watch and Listen ----------
 // Read holds free texts by level (your own files live on Titles, readtab.js). Aozora Bunko works and Japanese Wikipedia
 // articles are turned into a small EPUB in the browser and open in the book reader, so reading time, characters and
@@ -8438,14 +8540,15 @@ setInterval(gIdle,5000);document.addEventListener('visibilitychange',()=>{if(!do
 // answer glowing green once. Phones set to reduce motion get no pop.
 const gWinOn=k=>{try{return localStorage.getItem(STORE+'-g'+k)!=='0'}catch(e){return true}};
 let gAC=null;
-function gChime(){try{gAC=gAC||new (window.AudioContext||window.webkitAudioContext)();if(gAC.state==='suspended')gAC.resume();const t0=gAC.currentTime;
-  [[659.25,0],[987.77,.11]].forEach(([f,at])=>{const o=gAC.createOscillator(),g=gAC.createGain();o.type='sine';o.frequency.value=f;
+function gChime(notes){try{gAC=gAC||new (window.AudioContext||window.webkitAudioContext)();if(gAC.state==='suspended')gAC.resume();const t0=gAC.currentTime;
+  (notes||[[659.25,0],[987.77,.11]]).forEach(([f,at])=>{const o=gAC.createOscillator(),g=gAC.createGain();o.type='sine';o.frequency.value=f;
     g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(.12,t0+at+.015);g.gain.exponentialRampToValueAtTime(.001,t0+at+.35);
     o.connect(g).connect(gAC.destination);o.start(t0+at);o.stop(t0+at+.4)})}catch(e){}}
 function gWin(){if(gWinOn('snd'))gChime();if(!gWinOn('anim'))return;
   gBody().querySelectorAll('.grres.ok,.grfill,.grch button.ok').forEach(el=>el.classList.add('grwin'))}
-(()=>{[['gSnd','snd'],['gAnim','anim']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
-  c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(c.checked&&k==='snd')gChime()}})})();
+// fSnd and fAnim are the same two switches for finishing a volume or a book (Settings > Study > Books and manga).
+(()=>{[['gSnd','snd'],['gAnim','anim'],['fSnd','fsnd'],['fAnim','fanim']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
+  c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(c.checked&&k==='snd')gChime();if(c.checked&&k==='fsnd')gChime(FN_NOTES)}})})();
 
 // ---------- Full screen ----------
 // Start on a drill set or on Conjugation fills the screen: the header, the tabs and the Study switcher hide, from the set's
@@ -10569,7 +10672,7 @@ const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath'
 // Kept on each device on purpose: chime and animation (Grammar), the subtitle bar's spot (screen size), sign-in, keys for other
 // sites (WaniKani, Jiten), caches, and which tab was open.
 const DEV={done:{k:'-done'},tdk:{k:'-tdk'},eps:{k:'-eps'},scene:{k:'-scene'},rdr:{k:'-rdr'},mgr:{k:'-mgr'},rth:{k:'-rth'},shadow:{k:'-shadow'},
-  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'}};
+  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'},vfin:{k:'-vfin'}};
 const DEVN=Object.keys(DEV),PK=[...PROF,...DEVN.map(n=>'dev:'+n)],DEVK=new Map(DEVN.map(n=>[STORE+DEV[n].k,n]));
 const devIsObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function devGet(n){let raw=null;try{raw=localStorage.getItem(STORE+DEV[n].k)}catch(e){}if(raw==null)return null;let v=raw;
@@ -10629,6 +10732,7 @@ function merge(R){const L=proj(st),B=baseProj();
   {const P=s=>{try{return JSON.parse(s||'null')||[]}catch(e){return[]}};if(R.prof.drv!==undefined||st.drv)st.drv=mergeList(P(L.prof.drv),P(B.prof.drv),P(R.prof.drv),x=>x.i)}
   PROF.forEach(k=>{if(k!=='pos'&&k!=='drv'&&L.prof[k]===B.prof[k]&&R.prof[k]!==undefined){try{st[k]=JSON.parse(R.prof[k])}catch(e){}}});
   {const ch=[];DEVN.forEach(n=>{const k='dev:'+n,v=devMerge(L.prof[k],B.prof[k],R.prof[k]);if(v===undefined)return;if(JSON.stringify(v)!==L.prof[k]){devSet(n,v);ch.push(n)}});if(ch.length)devApplied(ch)}
+  if(!R.empty)try{fnMerge(L,B,R)}catch(e){}
   try{uiPull()}catch(e){}
   let rp={};try{rp=JSON.parse(R.prof.pos||'null')||{}}catch(e){}st.pos=mergePos(st.pos,rp);
   if(R.rs)st.rs=rsNorm(mergeList(JSON.parse(L.rs),JSON.parse(B.rs),R.rs,x=>x[0]));
