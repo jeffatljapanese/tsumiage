@@ -154,8 +154,8 @@ function mnManga(i,count){if(!mg||!(mnPref().on||wcOn()))return;document.querySe
 function mnSub(){const el=$('ytSub');if(!el||!yt)return;MN.q=MN.q.then(()=>{mnClear()});mnScan(el,true,yt.title||'YouTube')}
 
 // The lookup popup: one line on what the guide says about this word. Its Acquire button is in the popup itself (words.js).
-const MNSAY={g:'Grammar word. Learn it with your grammar, not as a card.',o:'Old or rare word. Skip it.',l:'Loanword. Mark it acquired if you know the English.',a:'Prefix or suffix. Mark it acquired.',
-  p:'Set phrase. If its parts already tell you the meaning, Mark it acquired.',c:'Compound verb. Mark it acquired if you know both verbs.'};
+const MNSAY={g:'Grammar word. Learn it with your grammar, not as a card.',o:'Old or rare word. Skip it.',l:'Loanword. Press Acquire if you know the English.',a:'Prefix or suffix. Press Acquire.',
+  p:'Set phrase. If its parts already tell you the meaning, press Acquire.',c:'Compound verb. Press Acquire if you know both verbs.'};
 async function mnHint(box,it,v,full,ctx){if(!mnPref().on||!box)return;await mnLoad();await SR.ready;try{await mnFreq()}catch(e){}if(!box.isConnected)return;
   const e=it.e,cl=mnClass(e,v.w),rec=MN.w.get(e[0])||{id:e[0],n:0,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),cl,fs:mnForms(e)};if(mnIsKnown(rec))return;
   const r=mnRank(e[0]),cut=mnCut(),inCut=cut===Infinity||r&&r<=cut,seen=`Seen ${rec.n} time${rec.n===1?'':'s'}`,top=mnTop(r);let txt,good=false;
@@ -183,7 +183,7 @@ async function mnDraw(){const box=$('mnList');if(!box)return;const pr=mnPref();$
   const list=[...MN.w.values()].filter(r=>mnGood(r,cut)).sort((a,b)=>b.n-a.n||kn(b)-kn(a)||(mnRank(a.id)||1e9)-(mnRank(b.id)||1e9)),today=mnAddedToday();
   $('mnHead').textContent=`${list.length} word${list.length===1?'':'s'} ready. Added today: ${today}. The guide says 5 to 10 new words a day.`;
   $('mnSum').textContent=list.length?`${list.length.toLocaleString()} word${list.length===1?'':'s'} ready · ${today} added today`:'No words ready yet';
-  const fl=mnFloor();$('mnFloor').hidden=!fl;if(fl)$('mnFloor').textContent=`You have fewer cards here than known words, so the ${fl.toLocaleString()} most common words count as known. Import your Jiten words below and Tsumiage goes by your own list.`;
+  const fl=mnFloor();$('mnFloor').hidden=!fl;if(fl)$('mnFloor').textContent=`You have fewer cards here than known words, so the ${fl.toLocaleString()} most common words count as known. Import your Jiten words in Settings and Tsumiage goes by your own list.`;
   if(!list.length){box.innerHTML=`<p class="mute small">${MN.w.size?'Nothing yet. Words show up here once you have seen them 3 times in immersion.':'Read a book, manga or subtitles here, and words you meet 3 times show up in this list.'}</p>`;return}
   const show=mnMore?list.slice(0,200):list.slice(0,12);
   box.innerHTML=show.map(r=>`<div class="mnr" data-id="${r.id}"><div class="mnw"><b lang="ja">${esc(r.w)}</b>${r.r&&r.r!==r.w?` <span class="mute" lang="ja">${esc(r.r)}</span>`:''} <span class="mnn">${r.n}×</span>${kn(r)?'<span class="mnkk">known kanji</span>':''}</div>

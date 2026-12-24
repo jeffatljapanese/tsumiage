@@ -226,14 +226,14 @@ function sNext(){if(!sv)return;dClose();const now=Date.now(),c=sv.pq?(sv.pq.shif
   if(!c&&sv.pq){$('srvC').innerHTML=`<div class="srvdone"><b>Done</b><p class="mute">You reviewed ${sv.n} card${sv.n===1?'':'s'} ahead.</p></div>`;
     $('srvF').innerHTML=`<button type="button" class="prim" id="srvEnd">Close</button>`;$('srvEnd').onclick=srsClose;return}
   if(!c){const later=sLive().filter(x=>!x.sus&&(x.q.st===1||x.q.st===3)).sort((a,b)=>a.q.due-b.q.due)[0];
-    $('srvC').innerHTML=`<div class="srvdone"><b>${sv.n?'Done for now':'Nothing to review'}</b><p class="mute">${sv.n?`You reviewed ${sv.n} card${sv.n===1?'':'s'}.`:''}${later?` A card in learning comes back ${new Date(later.q.due).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`:k.revAll>k.rev?` You've reached today's review limit. ${k.revAll-k.rev} more wait until tomorrow.`:k.nwAll&&!k.nw?' You have reached today\'s new cards. You can change the number on the Words page.':''}</p></div>`;
+    $('srvC').innerHTML=`<div class="srvdone"><b>${sv.n?'Done for now':'Nothing to review'}</b><p class="mute">${sv.n?`You reviewed ${sv.n} card${sv.n===1?'':'s'}.`:''}${later?` A card in learning comes back ${new Date(later.q.due).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`:k.revAll>k.rev?` You've reached today's review limit. ${k.revAll-k.rev} more wait until tomorrow.`:k.nwAll&&!k.nw?' You\'ve reached today\'s new cards. You can change the number in Review settings.':''}</p></div>`;
     $('srvF').innerHTML=`<button type="button" class="prim" id="srvEnd">Close</button>`;$('srvEnd').onclick=srsClose;return}
   sFront(c)}
 // The card's sentence with its play button at the end. On the front the button's room is kept but it isn't shown (playing it
 // would give the reading away), so nothing moves when the card turns over. Also used by the card's info in Your cards.
 const sSentBox=c=>c.s?`<div class="srvs" lang="ja"><span class="srvst0">${sHl(c.s,c.f,c.w)}</span>${c.t==='k'?'':`<button type="button" class="dlsay srvsp" data-say="${esc(c.s)}" aria-label="Play the sentence" title="Play the sentence">▶</button>`}</div>`:'';
 function sFront(c){sv.el.classList.remove('back');const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
-  $('srvC').innerHTML=`<div>${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c)}<div class="srvback" id="srvB" hidden></div>`;
+  $('srvC').innerHTML=`<div class="srvtags">${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c)}<div class="srvback" id="srvB" hidden></div>`;
   $('srvF').innerHTML=`<div class="srvfw"><button type="button" class="prim srvshow" id="srvS">Show answer</button>${sKnBtns(c)}</div>`;$('srvS').onclick=()=>sShow();$('srvK').onclick=()=>sKnown();if($('srvBl'))$('srvBl').onclick=sBlack;
   if(sPref().tb)setTimeout(()=>{try{if(sv&&sv.card===c)tbAhead([c,...sUpcoming(5).filter(x=>x!==c)])}catch(e){}},50)
   if(c.s&&c.t!=='k')sSent(c,false)}
