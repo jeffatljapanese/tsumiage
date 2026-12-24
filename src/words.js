@@ -73,7 +73,7 @@ function dBeside(el,A,y,W,H){const m=10,ph=W<640;if(ph)el.classList.add('tight')
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
   const views=res.items.map(it=>Object.assign(dView(it),{why:it.why,sv:it.sv,it}));let ix=0,more=false,note='';const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
   const card=v=>wcCard(v.seq,v.w)||srsFind(v.w,v.r);
-  const draw=()=>{const v=views[ix],c=card(v),k=wcStat(c),r=jtRank(v.seq),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
+  const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),k=wcStat(c),r=jtRank(v.seq),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
     const pr=(x,on)=>`aria-pressed="${on?'true':'false'}"`;
     // After a tap, Also lists only other dictionary entries for the same text, not shorter pieces of it.
     const alt=views.map((x,i)=>i).filter(i=>i!==ix&&(!ctx||views[i].it.len===views[0].it.len));
@@ -88,7 +88,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
         <div class="dlrow">${c?'':'<button type="button" class="prim" data-do="add">+ Add</button>'}<button type="button" data-do="acq" ${pr(0,k==='acq')} title="${k==='acq'?'Acquired. Tap to put it back in your reviews.':'Acquire: you understand it without studying it, so it stays out of reviews.'}">${k==='acq'?'Acquired':'Acquire'}</button><button type="button" data-do="bl" ${pr(0,k==='bl')} title="Never color or review this word">Blacklist</button>${c?`<button type="button" data-do="more" aria-expanded="${more}" aria-label="More">⋯</button>`:''}</div>
         ${c&&more?`<div class="dlrow"><button type="button" data-do="sus" ${pr(0,k==='sus')}>Suspend</button><button type="button" data-do="fg" title="Start this card over as new">Forget</button><button type="button" data-do="ed">Edit card</button></div>`:''}
         ${note?`<div class="dlnote" role="status">${esc(note)}</div>`:''}</div>
-      <div class="dlf" lang="en">JMdict, frequency from Jiten, CC BY-SA 4.0</div>`;note='';
+      <div class="dlf" lang="en">${ctx&&ctx.fix?'<button type="button" class="lnk" data-fx="go">Fix text</button>':''}JMdict, frequency from Jiten, CC BY-SA 4.0</div>`;note='';
     const mb=el.querySelector('.dlmn');if(mb&&!(ctx&&ctx.noMine))mnHint(mb,v.it,v,true,ctx).catch(()=>{})};
   draw();if(!MN.fq)mnFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});if(!MN.jt)jtFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});
   (host||document.fullscreenElement||document.body).append(el);dPop=el;
@@ -96,6 +96,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     let L=ctx.x+12,Tp=ctx.y+16;if(L+w>W-8)L=Math.max(8,ctx.x-w-12);if(Tp+r.height>H-8)Tp=Math.max(8,ctx.y-r.height-16);el.style.left=L+'px';el.style.top=Tp+'px'}}
   el.onclick=async e=>{e.stopPropagation();if(e.target.closest('.dlkx'))return dClose();const s=e.target.closest('[data-say]');if(s)return dSay(s.dataset.say);
     const sw=e.target.closest('[data-shw]');if(sw){const v=views[ix];return shWBtnSet(sw,shToggleW({w:v.w,r:v.r,m:dMeaning(v),seq:v.seq}))}
+    if(e.target.closest('[data-fx=go]'))return mFxOpen(el,ctx,draw);if(el._fix)return;
     const kj=e.target.closest('[data-kj]');if(kj)return kjOpen(kj.dataset.kj);
     const a=e.target.closest('[data-v]');if(a){ix=+a.dataset.v;more=false;return draw()}
     const v=views[ix],c=card(v),g=e.target.closest('[data-g]');

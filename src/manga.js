@@ -39,7 +39,7 @@ function mDrawBlock(w,b,im){const W=im.clientWidth,H=im.clientHeight,V=!!b.v,d=d
   // MLH is the line height in the style sheet (.mln): the line's box is that much wider than its characters, evenly on both sides.
   for(const g of G){const s=document.createElement('span');s.className='mln';const side=g.c-g.f*MLH/2;
     Object.assign(s.style,{left:((V?side:g.s)-x0)/bw*100+'%',top:((V?g.s:side)-y0)/bh*100+'%',fontSize:g.f+'px',letterSpacing:g.gap+'px'});mFill(s,g.cs);d.append(s)}
-  w.append(d)}
+  d._ln=G.map(g=>mShown(g.cs));w.append(d);return d}
 const MLH=1.5;
 // Text with no line boxes: share it over as many columns (or rows) as fit the box, keeping the line breaks it came with.
 function mRows(b,W,H){const V=!!b.v,long=V?b.h*H:b.w*W,short=V?b.w*W:b.h*H;let R=b.t.split('\n').map(mCells).filter(r=>r.length);
@@ -60,8 +60,9 @@ function mOver(mb){mb.querySelectorAll('.mov').forEach(e=>e.remove());mb.querySe
     if(k)for(let e=pe;e&&e!==mb&&!e.classList.contains('mln');e=e.parentElement)e.classList.add('mbk')};
   for(const [r,,,x] of MN.marks)if(x===mb)put(r,'mine');if(mLook&&mLook.mb===mb)put(mLook.r,'look');for(const m of WC.marks)if(m.mb===mb&&m.c)put(m.r,'wc',m.c)}
 function mOvPut(mb){if(!mb)return;if(!mOvQ.size)requestAnimationFrame(()=>{const a=[...mOvQ];mOvQ.clear();for(const x of a)if(x.isConnected)mOver(x)});mOvQ.add(mb)}
+const mHalf=s=>s.replace(/[！？]/g,x=>x==='！'?'!':'?');
 // Put text in an overlay: dots read as ．．． show as …, and !! or !? sit side by side in one character space as in print.
-function mFill(el,cs){el.textContent='';for(const c of cs){if(c.tcy){const t=document.createElement('span');t.className='tcy';t.textContent=c.s.replace(/[！？]/g,x=>x==='！'?'!':'?');el.append(t)}else el.append(c.s)}}
+function mFill(el,cs){el.textContent='';for(const c of cs){if(c.tcy){const t=document.createElement('span');t.className='tcy';t.textContent=mHalf(c.s);el.append(t)}else el.append(c.s)}}
 // Find the text columns (or rows) inside a box from the pieces of ink that make up the lettering, skip furigana, art and the bubble's outline,
 // and share the read text across the columns so each holds about as many characters as fit its length.
 // The box's shape doesn't say which way the text runs (a square bubble can hold three vertical columns), so both ways are tried
@@ -165,9 +166,76 @@ function mLines(img,b){try{const NW=img.naturalWidth,NH=img.naturalHeight,bx=b.x
   const L=use.map((u,k)=>{const {a0,a1,q0,q1}=u.o,part=cells.slice(cut[k],cut[k+1]),X=V?a0:q0,Y=V?q0:a0,WW=V?a1-a0:q1-q0,HH=V?q1-q0:a1-a0;
     return{x:(bx+X/s)/NW,y:(by+Y/s)/NH,w:(WW/s)/NW,h:(HH/s)/NH,t:part.map(c=>c.s).join(''),f}}).filter(l=>l.t);
   return{v:V,L:L.length?L:null}}catch(e){return null}}
+// ---- Fix text: correcting a word the .mokuro file (or a scan) misread ----
+// Only the text laid over the page changes. The file and the picture stay as they are. A correction holds the bubble's text as it was read (o)
+// and as it should be (n), one line per printed column, with the volume (its fingerprint, as for your reading place), the page and where the bubble is.
+// So it finds its bubble again after the volume is removed and added again, and on your other devices. n is empty once a correction is undone.
+// Kept in this browser and on the sheet's Fixes tab, one row each; the newer change wins.
+const MFX=STORE+'-mfix';let mFxM=null;
+const mFxAll=()=>mFxM||(mFxM=(()=>{try{return JSON.parse(localStorage.getItem(MFX)||'{}')||{}}catch(e){return{}}})());
+const mFxKeep=()=>{try{localStorage.setItem(MFX,JSON.stringify(mFxAll()));return true}catch(e){return false}};
+const mFxVol=()=>mg.meta.fp||'t'+fpHash(mg.meta.title||mg.meta.name||''),mShown=cs=>cs.map(c=>c.s).join(''),mFlat=s=>s.replace(/\n/g,'');
+// The corrections for page i, by bubble. When two bubbles on a page read the same, each correction goes to the nearer one.
+function mFxOn(i,bs){const out=new Map(),k=mFxVol();for(const f of Object.values(mFxAll()).filter(f=>f.k===k&&f.i===i&&f.n).sort((a,b)=>a.u-b.u)){let best=null,bd=Infinity;
+    for(const b of bs){if(b.t!==f.o)continue;const d=Math.abs(b.x-f.x)+Math.abs(b.y-f.y);if(d<bd){bd=d;best=b}}if(best)out.set(best,f)}return out}
+// Draw a bubble, with its correction when it has one. fx is what Fix text needs to know about it; was is the text as read, one entry per line.
+function mFxDraw(w,b,im,i,f){let v=b,was=null;if(f){const L=f.n.split('\n');v=Object.assign({},b,{t:f.n,L:b.L&&b.L.length===L.length?b.L.map((l,k)=>Object.assign({},l,{t:L[k]})):null});
+    was=(b.L&&b.L.length?b.L:mRows(b,im.clientWidth,im.clientHeight)).map(l=>mShown(mCells(l.t)))}
+  const d=mDrawBlock(w,v,im);d._fx={i,o:b.t,x:b.x,y:b.y,f:f||null,ln:d._ln,was:was||d._ln}}
+const mFxEl=fx=>[...document.querySelectorAll(`#mView .mpg[data-i="${fx.i}"] .mblk`)].find(e=>e._fx&&e._fx.o===fx.o&&e._fx.x===fx.x&&e._fx.y===fx.y);
+// The text as it was read, the way it showed on the page (!! and !? in one space are half width).
+const mFxWas=fx=>fx.was.map(l=>mCells(l).map(c=>c.tcy?mHalf(c.s):c.s).join('')).join('');
+// Which lines hold characters i to i+len of a bubble: [first line, last line, where the first one starts].
+function mFxSpan(ln,i,len){let a=0,at=0;while(a<ln.length-1&&i>=at+ln[a].length)at+=ln[a++].length;let b=a,e=at+ln[a].length;while(b<ln.length-1&&i+len>e)e+=ln[++b].length;return[a,b,at]}
+// A corrected text goes back into the lines it came from: the part that didn't change keeps its lines.
+function mFxSplit(old,t){if(old.length<2)return[t];const j=old.join(''),n=Math.min(j.length,t.length);let p=0,s=0;while(p<n&&j[p]===t[p])p++;while(s<n-p&&j[j.length-1-s]===t[t.length-1-s])s++;
+  const out=[];let c=0,from=0;for(let k=0;k<old.length;k++){c+=old[k].length;const to=k===old.length-1?t.length:c<=p?c:c>=j.length-s?c+t.length-j.length:Math.min(c,t.length-s);out.push(t.slice(from,to));from=to}return out}
+// Save a line's new text (empty, or the text as it was read, takes the correction off), draw the page again and look the word up again.
+async function mFxSave(fx,a,b,t){t=t.replace(/\s+/g,' ').trim();const old=fx.ln.slice(a,b+1),same=fx.was.length===fx.ln.length;let ln;
+  if(!t)ln=same?[...fx.ln.slice(0,a),...fx.was.slice(a,b+1),...fx.ln.slice(b+1)]:fx.was;else ln=[...fx.ln.slice(0,a),...mFxSplit(old,t),...fx.ln.slice(b+1)];
+  const now=ln.join(''),off=now===fx.was.join('');if(now===fx.ln.join(''))return null;
+  const k=mFxVol(),id=fx.f?fx.f.id:fpHash([k,fx.i,fx.o,fx.x.toFixed(3),fx.y.toFixed(3)].join('|'));
+  const m=mFxAll(),prev=m[id];m[id]={id,k,i:fx.i,x:+fx.x.toFixed(4),y:+fx.y.toFixed(4),o:fx.o,n:off?'':ln.join('\n'),u:Date.now(),ti:mg.meta.title||mg.meta.name||''};
+  if(!mFxKeep()){if(prev)m[id]=prev;else delete m[id];banner("This browser's storage is full, so the correction wasn't saved.",true);return null}
+  posPush();mRedraw(fx.i);mCount(fx.i);const was=fx.ln.join('');let p=0;while(p<was.length&&p<now.length&&was[p]===now[p])p++;return Math.min(p,now.length-1)}
+// The popup turns into one box with the printed line the word is in. The word is picked, so typing replaces it.
+function mFxOpen(el,ctx,back){const c=ctx.fix,fx=c.fx,[a,b,at]=mFxSpan(fx.ln,c.i,c.len),t=fx.ln.slice(a,b+1).join('');
+  el.innerHTML=`<button type="button" class="dlkx" aria-label="Close">×</button><form class="dlfx" lang="en"><label for="mFxT">Type what the page shows</label>
+    <input id="mFxT" lang="ja" type="text" value="${esc(t)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <div class="dlrow"><button type="submit" class="prim">Save</button><button type="button" data-fx="no">Cancel</button>${fx.f&&(fx.was.length!==fx.ln.length||fx.was.slice(a,b+1).join('')!==t)?'<button type="button" data-fx="un">Undo fix</button>':''}</div></form>`;
+  const q=el.querySelector('input'),V=window.visualViewport,A=ctx.avoid,v=$('mView');
+  // On a phone the keyboard takes the lower half of the screen. The box goes under the bubble in what's left, and a bubble low on the page is
+  // lifted out from behind the keyboard while you type, so you can read it.
+  const place=()=>{if(!el.isConnected)return;el.style.maxHeight='none';if(innerWidth>=640&&(!V||V.height>innerHeight-120)){v.style.transform='';return}
+    const m=10,H=V?V.height:innerHeight,o=V?V.offsetTop:0,R=el.getBoundingClientRect(),h=R.height,side=R.left>=A.right||R.right<=A.left,low=side?A.bottom:A.bottom+m+h,up=Math.max(0,Math.min(low+m-o-H,A.top-o-m));
+    v.style.transform=up?`translateY(${-Math.round(up)}px)`:'';let y=side?A.top-up:A.bottom-up+m;if(!side&&y+h>o+H-m&&A.top-up-m-h>=o)y=A.top-up-m-h;y=Math.min(Math.max(o+m,y),o+H-h-m);Object.assign(el.style,{top:Math.round(y)+'px',bottom:'auto'})};
+  const end=()=>{el._fix=el._off=null;v.style.transform='';if(V)V.removeEventListener('resize',place),V.removeEventListener('scroll',place)};el._off=end;
+  el._fix=()=>{end();back();dBeside(el,A,ctx.y,innerWidth,innerHeight)};
+  const done=async x=>{const n=await mFxSave(fx,a,b,x),e=n===null?null:mFxEl(fx);if(n===null)return el._fix&&el._fix();end();dClose();dLast=null;if(!e)return;const{t,map}=mnText(e);if(map[n])await dGo(dCut({full:t,all:map,blk:e},n),ctx.x,ctx.y,true)};
+  q.onkeydown=e=>{if(mg)mg.last=Date.now();if(e.key!=='Escape')e.stopPropagation()};
+  el.querySelector('form').onsubmit=e=>{e.preventDefault();done(q.value)};
+  el.querySelector('[data-fx=no]').onclick=()=>el._fix();const u=el.querySelector('[data-fx=un]');if(u)u.onclick=()=>done('');
+  place();if(V)V.addEventListener('resize',place),V.addEventListener('scroll',place);q.focus({preventScroll:true});q.setSelectionRange(c.i-at,c.i-at+c.len)}
+// A tap on characters that aren't a dictionary word: just Fix text.
+function mFxNone(full,ctx){const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');
+  const draw=()=>{el.innerHTML=`<button type="button" class="dlkx" aria-label="Close">×</button><div class="dlst" lang="en">No match for <b lang="ja">${esc(full.substr(ctx.fix.i,ctx.fix.len))}</b></div><div class="dlf" lang="en"><button type="button" class="lnk" data-fx="go">Fix text</button></div>`};
+  draw();(document.fullscreenElement||document.body).append(el);dPop=el;dBeside(el,ctx.avoid,ctx.y,innerWidth,innerHeight);
+  el.onclick=e=>{e.stopPropagation();if(e.target.closest('.dlkx'))dClose();else if(e.target.closest('[data-fx=go]'))mFxOpen(el,ctx,draw)}}
+// Corrections sync on the sheet's Fixes tab, one row each. Rows changed on another device since are taken in; newer ones here are written.
+const MFXH=['ID','Title','Page','Read as','Corrected to','Changed','Volume','Place'],mFxRow=f=>[f.id,f.ti||'',f.i+1,f.o,f.n,f.u,f.k,f.x+','+f.y];
+async function mFxSync(id){const TK=STORE+'-fixtab';if(ls.get(TK)!==id){const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`),have=((r&&r.sheets)||[]).map(s=>s.properties&&s.properties.title);
+    if(!have.includes('Fixes')){await api(`${SHEETS}/${id}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:[{addSheet:{properties:{title:'Fixes',gridProperties:{frozenRowCount:1}}}}]})});
+      await api(`${SHEETS}/${id}/values/Fixes!A1?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[MFXH]})})}ls.set(TK,id)}
+  let r;try{r=await api(`${SHEETS}/${id}/values/Fixes!A2:H?valueRenderOption=UNFORMATTED_VALUE`)}catch(e){ls.del(TK);throw e}
+  const m=mFxAll(),row=new Map(),got=new Set();((r&&r.values)||[]).forEach((x,i)=>{if(!x[0]||!x[6])return;const [px,py]=String(x[7]||'').split(',').map(Number),f={id:String(x[0]),k:String(x[6]),i:(+x[2]||1)-1,x:px||0,y:py||0,o:String(x[3]??''),n:String(x[4]??''),u:+x[5]||0,ti:String(x[1]??'')},o=row.get(f.id);
+    if(o&&o[1]>=f.u)return;row.set(f.id,[i+2,f.u]);if(!m[f.id]||f.u>m[f.id].u){m[f.id]=f;got.add(f)}});
+  if(got.size){mFxKeep();if(mg&&!(dPop&&dPop._fix))new Set([...got].filter(f=>f.k===mFxVol()).map(f=>f.i)).forEach(mRedraw)}
+  const out=Object.values(m).filter(f=>!row.has(f.id)||f.u>row.get(f.id)[1]),upd=out.filter(f=>row.has(f.id)),add=out.filter(f=>!row.has(f.id));
+  if(upd.length)await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:upd.map(f=>({range:`Fixes!A${row.get(f.id)[0]}`,values:[mFxRow(f)]}))})});
+  if(add.length)await api(`${SHEETS}/${id}/values/Fixes!A1:H:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:add.map(mFxRow)})})}
 function mSpread(){const p=mg.pref,i=mg.meta.page||0;if(p.scroll)return[i];if(!p.two||i===0)return[i];return i+1<mg.names.length?[i,i+1]:[i]}
 function mPage(i,u){const w=document.createElement('div');w.className='mpg';w.dataset.i=i;const im=document.createElement('img');im.alt='';im.draggable=false;w.append(im);
-  w._draw=()=>{if(!im.complete||!im.naturalWidth)return;w._cw=im.clientWidth;w.querySelectorAll('.mblk').forEach(e=>e.remove());let fresh=false;for(const b of mBlocks(i)){if(!b.fs&&b.lv!==8){const r=mLines(im,b);if(r){b.v=r.v;b.L=r.L||0}else b.L=0;b.lv=8;fresh=true}mDrawBlock(w,b,im)}
+  w._draw=()=>{if(!im.complete||!im.naturalWidth)return;w._cw=im.clientWidth;w.querySelectorAll('.mblk').forEach(e=>e.remove());let fresh=false;const bs=mBlocks(i),fx=mFxOn(i,bs);for(const b of bs){if(!b.fs&&b.lv!==8){const r=mLines(im,b);if(r){b.v=r.v;b.L=r.L||0}else b.L=0;b.lv=8;fresh=true}mFxDraw(w,b,im,i,fx.get(b))}
     if(fresh)mMetaPut(mg.meta).catch(()=>{});mnManga(i,false)};
   im.onload=()=>{if(mg&&!mg.ar){mg.ar=im.naturalHeight/im.naturalWidth;$('mView').style.setProperty('--ar',mg.ar)}w.classList.add('in');w._draw()};if(u)im.src=u;w._img=im;
   // The picture can change size after its text was laid out (the page beside it loads, a bar opens), so the text is laid out again.
@@ -331,7 +399,7 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
   v.addEventListener('pointermove',e=>{if(!pan)return;if(!(e.buttons&1)){pan=null;v.classList.remove('drag');return}const x=e.clientX-pan.x,y=e.clientY-pan.y;if(!pan.on&&Math.hypot(x,y)<5)return;
     if(!pan.on){pan.on=true;v.classList.add('drag');try{v.setPointerCapture(e.pointerId)}catch(_){}}v.scrollLeft=pan.l-x;v.scrollTop=pan.t-y});
   ['pointerup','pointercancel'].forEach(k=>v.addEventListener(k,()=>{if(pan&&pan.on)mg.panned=Date.now();pan=null;v.classList.remove('drag')}));
-  v.addEventListener('dblclick',e=>{if(!mouse||mg.ocrMode||e.target.closest('.mblk')||Date.now()-(mg.panned||0)<300)return;clearTimeout(flip);e.preventDefault();getSelection().removeAllRanges();mZoom(e)});
+  v.addEventListener('dblclick',e=>{if(!mouse||mg.ocrMode||dPop&&dPop._fix||e.target.closest('.mblk')||Date.now()-(mg.panned||0)<300)return;clearTimeout(flip);e.preventDefault();getSelection().removeAllRanges();mZoom(e)});
   v.addEventListener('pointerdown',e=>{const w=e.target.closest('.mpg');if(!w)return;if(mg.ocrMode){e.preventDefault();const R=w.getBoundingClientRect();drag={w,R,x:e.clientX-R.left,y:e.clientY-R.top};box=document.createElement('div');box.className='mbox';w.append(box);v.setPointerCapture(e.pointerId);return}});
   v.addEventListener('pointermove',e=>{if(!drag)return;const x=Math.max(0,Math.min(drag.R.width,e.clientX-drag.R.left)),y=Math.max(0,Math.min(drag.R.height,e.clientY-drag.R.top));
     Object.assign(box.style,{left:Math.min(x,drag.x)+'px',top:Math.min(y,drag.y)+'px',width:Math.abs(x-drag.x)+'px',height:Math.abs(y-drag.y)+'px'});drag.r={x:Math.min(x,drag.x),y:Math.min(y,drag.y),w:Math.abs(x-drag.x),h:Math.abs(y-drag.y)}});

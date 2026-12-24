@@ -171,13 +171,18 @@ async function dWord(p){try{for(const [at,s] of mnSentences(p.full)){if(p.i<at||
 // Put the word that the split found first, with its own length.
 function dPrefer(res,w){if(!res||!w)return res;const all=res.all||res.items,top=all.find(it=>it.e[0]===w.it.e[0]&&it.len===w.len)||w.it;
   return Object.assign({},res,{len:w.len,items:[top,...res.items.filter(it=>it.e[0]!==top.e[0])].slice(0,8)})}
+// What Fix text picks: the word plus any hiragana right after it that belong to no word of their own (the ぐ of 抗ぐ, misread from 捥ぐ).
+// With no word there (any), all the characters around the spot that belong to no word. Gives where it starts and how long it is.
+async function dLoose(p,len,any){let a=p.i,b=p.i+len;try{for(const [at,s] of mnSentences(p.full)){if(a<at||a>=at+s.length)continue;const own=new Set(),end=at+s.length;
+    for(const [q,l,it] of await mnTok(s))if(l>1||/^(prt|cop|conj)/.test(it.e[3][0]&&it.e[3][0][0]))for(let k=0;k<l;k++)own.add(at+q+k);
+    const free=k=>(any?dJa:/[ぁ-ゖ]/).test(p.full[k])&&!own.has(k);while(b<end&&free(b))b++;while(any&&a>at&&free(a-1))a--}}catch(x){}return[a,b-a]}
 // The sentence the word sits in, for its card.
 function dSentence(p,len){const b=p.before,a=p.txt,s=b.search(/[^。！？!?\n」』]*$/),head=b.slice(s<0?0:s).replace(/^[\s「『（(]+/,'');
   const m=a.slice(len).match(/^[^。！？!?\n]*[。！？!?]?[」』]?/),tail=m?m[0]:'';return(head+a.slice(0,len)+tail).replace(/\s+/g,' ').trim().slice(0,200)}
 let dPop=null,dLast=null;
 function dMark(p,len){try{const mb=mMb(p.map[0][0]);dUnlook();if(mb||window.CSS&&CSS.highlights&&window.Highlight){const r=document.createRange(),e=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(e[0],e[1]+1);if(mb){mLook={mb,r};mOvPut(mb)}else CSS.highlights.set('tslook',new Highlight(r))}}catch(e){}}
 const dUnlook=()=>{if(mLook){mOvPut(mLook.mb);mLook=null}};
-function dClose(){dUnlook();if(dPop){dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}
+function dClose(){dUnlook();if(dPop){if(dPop._off)dPop._off();dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}
   // The cover over a video stays a moment, so the rest of the tap that closed the popup doesn't reach the video.
   document.querySelectorAll('.dshield').forEach(s=>setTimeout(()=>{if(!dPop)s.remove()},400))}
 // A tap on a YouTube video goes into YouTube's own frame, which the page never hears about. While the popup is open, a
@@ -227,19 +232,24 @@ setTimeout(vvLoad,1500);
 function dSrc(){try{if(rd)return rd.meta.title||rd.meta.name;if(mg)return mg.meta.title||mg.meta.name;if(yt)return yt.title||'YouTube';if(sc)return sc.title;if(gm)return gm.title}catch(e){}return ''}
 // The popup itself, dShow, is in words.js.
 function dOn(){try{return localStorage.getItem(STORE+'-look')!=='0'}catch(e){return true}}
-async function dAt(x,y,ev){let p=dPoint(x,y);if(!p||!dJa.test(p.txt[0]||''))return false;const w=await dWord(p);if(w&&w.i!==p.i)p=dCut(p,w.i);const key0=p.map[0];if(dLast&&dLast.n===key0[0]&&dLast.o===key0[1]&&dPop)return true;
+function dAt(x,y,ev){return dGo(dPoint(x,y),x,y,ev&&ev.type==='click')}
+async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const w=await dWord(p);if(w&&w.i!==p.i)p=dCut(p,w.i);const key0=p.map[0];if(dLast&&dLast.n===key0[0]&&dLast.o===key0[1]&&dPop)return true;
   dLast={n:key0[0],o:key0[1]};let res=null;try{res=await dLookup(p.txt)}catch(e){banner("The dictionary couldn't load. Check your connection and try again.",true);return true}
-  if(!res){dClose();return true}res=dPrefer(res,w);dMark(p,res.len);
+  const mb=p.blk.closest&&p.blk.closest('#mView .mblk'),fix=async(len,any)=>{const [i,n]=await dLoose(p,len,any);return{fx:mb._fx,i,len:n}};
+  // A misread in manga often isn't a word at all. A tap on it still offers Fix text.
+  if(!res){dClose();if(tap&&mb&&mb._fx)mFxNone(p.full,{x,y,avoid:mb.getBoundingClientRect(),fix:await fix(1,true)});return true}res=dPrefer(res,w);dMark(p,res.len);
   // A lookup on the YouTube line pauses the video. yt.lp remembers that the lookup (or pointing at the line) paused it, so
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub'))scPause();
-  const mb=p.blk.closest&&p.blk.closest('#mView .mblk');
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null});if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null});if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // Taps: capture first, so the manga reader's page turn doesn't also happen. A tap off a word closes the popup.
-document.addEventListener('click',e=>{if(dPop&&!dPop.contains(e.target)&&!(e.detail&&downAt&&dPop.contains(downAt))){const z=e.target.closest&&e.target.closest(DZONE);dClose();dLast=null;if((!z||!dOn())&&!(e.target.closest&&e.target.closest('#srv .srvbar,#srv .srvf,.lscrim'))){e.stopPropagation();e.preventDefault();return}}
+document.addEventListener('click',e=>{
+  // While Fix text is open, a tap on the page doesn't turn it or throw away what's typed.
+  if(dPop&&dPop._fix&&!dPop.contains(e.target)&&e.target.closest&&e.target.closest('#mView')){e.stopPropagation();e.preventDefault();return}
+  if(dPop&&!dPop.contains(e.target)&&!(e.detail&&downAt&&dPop.contains(downAt))){const z=e.target.closest&&e.target.closest(DZONE);dClose();dLast=null;if((!z||!dOn())&&!(e.target.closest&&e.target.closest('#srv .srvbar,#srv .srvf,.lscrim'))){e.stopPropagation();e.preventDefault();return}}
   if(!dOn()||e.button!==0||!e.target.closest||!e.target.closest(DZONE)||(getSelection()+'').length)return;
   const p=dPoint(e.clientX,e.clientY);if(!p||!dJa.test(p.txt[0]||''))return;e.stopPropagation();e.preventDefault();dAt(e.clientX,e.clientY,e)},true);
 // On a computer, holding Shift while pointing looks words up without clicking.
-let dHov=0;document.addEventListener('mousemove',e=>{if(!e.shiftKey||!dOn()||!e.target.closest||!e.target.closest(DZONE))return;const now=Date.now();if(now-dHov<120)return;dHov=now;dAt(e.clientX,e.clientY,e)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dPop){dClose();e.stopPropagation()}},true);
+let dHov=0;document.addEventListener('mousemove',e=>{if(!e.shiftKey||dPop&&dPop._fix||!dOn()||!e.target.closest||!e.target.closest(DZONE))return;const now=Date.now();if(now-dHov<120)return;dHov=now;dAt(e.clientX,e.clientY,e)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dPop){e.stopPropagation();if(!dPop._fix)dClose();else if(!e.isComposing&&e.keyCode!==229)dPop._fix()}},true);

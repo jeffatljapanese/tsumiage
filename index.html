@@ -581,6 +581,9 @@ details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{displ
 .dlrow button[aria-pressed=true]{background:var(--card2);border-color:var(--ink);font-weight:600}
 .dlnote{font-size:13px;color:var(--mute)}
 .dlk .dls{margin-top:8px}
+.dlf .lnk{float:left;min-height:32px;margin:-8px 0 -4px;padding:0 8px 0 0;font-size:13px}.dlk.tight .dlf .lnk{min-height:30px;font-size:12px}
+
+.dlf:has(.lnk){min-height:20px}.dlfx{display:flex;flex-direction:column;gap:8px;margin:0;padding-bottom:6px}.dlfx label{font-size:13px;color:var(--mute);padding-right:26px}.dlfx input{width:100%;box-sizing:border-box;font-size:19px}
 /* Word colors (words.js). Dark backgrounds first, then light ones. */
 ::highlight(tw-nc){color:#c8a2ff;-webkit-text-fill-color:#c8a2ff}
 ::highlight(tw-new){color:#7fb6ff;-webkit-text-fill-color:#7fb6ff}
@@ -1586,7 +1589,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 344</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 345</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2616,7 +2619,7 @@ function mDrawBlock(w,b,im){const W=im.clientWidth,H=im.clientHeight,V=!!b.v,d=d
   // MLH is the line height in the style sheet (.mln): the line's box is that much wider than its characters, evenly on both sides.
   for(const g of G){const s=document.createElement('span');s.className='mln';const side=g.c-g.f*MLH/2;
     Object.assign(s.style,{left:((V?side:g.s)-x0)/bw*100+'%',top:((V?g.s:side)-y0)/bh*100+'%',fontSize:g.f+'px',letterSpacing:g.gap+'px'});mFill(s,g.cs);d.append(s)}
-  w.append(d)}
+  d._ln=G.map(g=>mShown(g.cs));w.append(d);return d}
 const MLH=1.5;
 // Text with no line boxes: share it over as many columns (or rows) as fit the box, keeping the line breaks it came with.
 function mRows(b,W,H){const V=!!b.v,long=V?b.h*H:b.w*W,short=V?b.w*W:b.h*H;let R=b.t.split('\n').map(mCells).filter(r=>r.length);
@@ -2637,8 +2640,9 @@ function mOver(mb){mb.querySelectorAll('.mov').forEach(e=>e.remove());mb.querySe
     if(k)for(let e=pe;e&&e!==mb&&!e.classList.contains('mln');e=e.parentElement)e.classList.add('mbk')};
   for(const [r,,,x] of MN.marks)if(x===mb)put(r,'mine');if(mLook&&mLook.mb===mb)put(mLook.r,'look');for(const m of WC.marks)if(m.mb===mb&&m.c)put(m.r,'wc',m.c)}
 function mOvPut(mb){if(!mb)return;if(!mOvQ.size)requestAnimationFrame(()=>{const a=[...mOvQ];mOvQ.clear();for(const x of a)if(x.isConnected)mOver(x)});mOvQ.add(mb)}
+const mHalf=s=>s.replace(/[！？]/g,x=>x==='！'?'!':'?');
 // Put text in an overlay: dots read as ．．． show as …, and !! or !? sit side by side in one character space as in print.
-function mFill(el,cs){el.textContent='';for(const c of cs){if(c.tcy){const t=document.createElement('span');t.className='tcy';t.textContent=c.s.replace(/[！？]/g,x=>x==='！'?'!':'?');el.append(t)}else el.append(c.s)}}
+function mFill(el,cs){el.textContent='';for(const c of cs){if(c.tcy){const t=document.createElement('span');t.className='tcy';t.textContent=mHalf(c.s);el.append(t)}else el.append(c.s)}}
 // Find the text columns (or rows) inside a box from the pieces of ink that make up the lettering, skip furigana, art and the bubble's outline,
 // and share the read text across the columns so each holds about as many characters as fit its length.
 // The box's shape doesn't say which way the text runs (a square bubble can hold three vertical columns), so both ways are tried
@@ -2742,9 +2746,76 @@ function mLines(img,b){try{const NW=img.naturalWidth,NH=img.naturalHeight,bx=b.x
   const L=use.map((u,k)=>{const {a0,a1,q0,q1}=u.o,part=cells.slice(cut[k],cut[k+1]),X=V?a0:q0,Y=V?q0:a0,WW=V?a1-a0:q1-q0,HH=V?q1-q0:a1-a0;
     return{x:(bx+X/s)/NW,y:(by+Y/s)/NH,w:(WW/s)/NW,h:(HH/s)/NH,t:part.map(c=>c.s).join(''),f}}).filter(l=>l.t);
   return{v:V,L:L.length?L:null}}catch(e){return null}}
+// ---- Fix text: correcting a word the .mokuro file (or a scan) misread ----
+// Only the text laid over the page changes. The file and the picture stay as they are. A correction holds the bubble's text as it was read (o)
+// and as it should be (n), one line per printed column, with the volume (its fingerprint, as for your reading place), the page and where the bubble is.
+// So it finds its bubble again after the volume is removed and added again, and on your other devices. n is empty once a correction is undone.
+// Kept in this browser and on the sheet's Fixes tab, one row each; the newer change wins.
+const MFX=STORE+'-mfix';let mFxM=null;
+const mFxAll=()=>mFxM||(mFxM=(()=>{try{return JSON.parse(localStorage.getItem(MFX)||'{}')||{}}catch(e){return{}}})());
+const mFxKeep=()=>{try{localStorage.setItem(MFX,JSON.stringify(mFxAll()));return true}catch(e){return false}};
+const mFxVol=()=>mg.meta.fp||'t'+fpHash(mg.meta.title||mg.meta.name||''),mShown=cs=>cs.map(c=>c.s).join(''),mFlat=s=>s.replace(/\n/g,'');
+// The corrections for page i, by bubble. When two bubbles on a page read the same, each correction goes to the nearer one.
+function mFxOn(i,bs){const out=new Map(),k=mFxVol();for(const f of Object.values(mFxAll()).filter(f=>f.k===k&&f.i===i&&f.n).sort((a,b)=>a.u-b.u)){let best=null,bd=Infinity;
+    for(const b of bs){if(b.t!==f.o)continue;const d=Math.abs(b.x-f.x)+Math.abs(b.y-f.y);if(d<bd){bd=d;best=b}}if(best)out.set(best,f)}return out}
+// Draw a bubble, with its correction when it has one. fx is what Fix text needs to know about it; was is the text as read, one entry per line.
+function mFxDraw(w,b,im,i,f){let v=b,was=null;if(f){const L=f.n.split('\n');v=Object.assign({},b,{t:f.n,L:b.L&&b.L.length===L.length?b.L.map((l,k)=>Object.assign({},l,{t:L[k]})):null});
+    was=(b.L&&b.L.length?b.L:mRows(b,im.clientWidth,im.clientHeight)).map(l=>mShown(mCells(l.t)))}
+  const d=mDrawBlock(w,v,im);d._fx={i,o:b.t,x:b.x,y:b.y,f:f||null,ln:d._ln,was:was||d._ln}}
+const mFxEl=fx=>[...document.querySelectorAll(`#mView .mpg[data-i="${fx.i}"] .mblk`)].find(e=>e._fx&&e._fx.o===fx.o&&e._fx.x===fx.x&&e._fx.y===fx.y);
+// The text as it was read, the way it showed on the page (!! and !? in one space are half width).
+const mFxWas=fx=>fx.was.map(l=>mCells(l).map(c=>c.tcy?mHalf(c.s):c.s).join('')).join('');
+// Which lines hold characters i to i+len of a bubble: [first line, last line, where the first one starts].
+function mFxSpan(ln,i,len){let a=0,at=0;while(a<ln.length-1&&i>=at+ln[a].length)at+=ln[a++].length;let b=a,e=at+ln[a].length;while(b<ln.length-1&&i+len>e)e+=ln[++b].length;return[a,b,at]}
+// A corrected text goes back into the lines it came from: the part that didn't change keeps its lines.
+function mFxSplit(old,t){if(old.length<2)return[t];const j=old.join(''),n=Math.min(j.length,t.length);let p=0,s=0;while(p<n&&j[p]===t[p])p++;while(s<n-p&&j[j.length-1-s]===t[t.length-1-s])s++;
+  const out=[];let c=0,from=0;for(let k=0;k<old.length;k++){c+=old[k].length;const to=k===old.length-1?t.length:c<=p?c:c>=j.length-s?c+t.length-j.length:Math.min(c,t.length-s);out.push(t.slice(from,to));from=to}return out}
+// Save a line's new text (empty, or the text as it was read, takes the correction off), draw the page again and look the word up again.
+async function mFxSave(fx,a,b,t){t=t.replace(/\s+/g,' ').trim();const old=fx.ln.slice(a,b+1),same=fx.was.length===fx.ln.length;let ln;
+  if(!t)ln=same?[...fx.ln.slice(0,a),...fx.was.slice(a,b+1),...fx.ln.slice(b+1)]:fx.was;else ln=[...fx.ln.slice(0,a),...mFxSplit(old,t),...fx.ln.slice(b+1)];
+  const now=ln.join(''),off=now===fx.was.join('');if(now===fx.ln.join(''))return null;
+  const k=mFxVol(),id=fx.f?fx.f.id:fpHash([k,fx.i,fx.o,fx.x.toFixed(3),fx.y.toFixed(3)].join('|'));
+  const m=mFxAll(),prev=m[id];m[id]={id,k,i:fx.i,x:+fx.x.toFixed(4),y:+fx.y.toFixed(4),o:fx.o,n:off?'':ln.join('\n'),u:Date.now(),ti:mg.meta.title||mg.meta.name||''};
+  if(!mFxKeep()){if(prev)m[id]=prev;else delete m[id];banner("This browser's storage is full, so the correction wasn't saved.",true);return null}
+  posPush();mRedraw(fx.i);mCount(fx.i);const was=fx.ln.join('');let p=0;while(p<was.length&&p<now.length&&was[p]===now[p])p++;return Math.min(p,now.length-1)}
+// The popup turns into one box with the printed line the word is in. The word is picked, so typing replaces it.
+function mFxOpen(el,ctx,back){const c=ctx.fix,fx=c.fx,[a,b,at]=mFxSpan(fx.ln,c.i,c.len),t=fx.ln.slice(a,b+1).join('');
+  el.innerHTML=`<button type="button" class="dlkx" aria-label="Close">×</button><form class="dlfx" lang="en"><label for="mFxT">Type what the page shows</label>
+    <input id="mFxT" lang="ja" type="text" value="${esc(t)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <div class="dlrow"><button type="submit" class="prim">Save</button><button type="button" data-fx="no">Cancel</button>${fx.f&&(fx.was.length!==fx.ln.length||fx.was.slice(a,b+1).join('')!==t)?'<button type="button" data-fx="un">Undo fix</button>':''}</div></form>`;
+  const q=el.querySelector('input'),V=window.visualViewport,A=ctx.avoid,v=$('mView');
+  // On a phone the keyboard takes the lower half of the screen. The box goes under the bubble in what's left, and a bubble low on the page is
+  // lifted out from behind the keyboard while you type, so you can read it.
+  const place=()=>{if(!el.isConnected)return;el.style.maxHeight='none';if(innerWidth>=640&&(!V||V.height>innerHeight-120)){v.style.transform='';return}
+    const m=10,H=V?V.height:innerHeight,o=V?V.offsetTop:0,R=el.getBoundingClientRect(),h=R.height,side=R.left>=A.right||R.right<=A.left,low=side?A.bottom:A.bottom+m+h,up=Math.max(0,Math.min(low+m-o-H,A.top-o-m));
+    v.style.transform=up?`translateY(${-Math.round(up)}px)`:'';let y=side?A.top-up:A.bottom-up+m;if(!side&&y+h>o+H-m&&A.top-up-m-h>=o)y=A.top-up-m-h;y=Math.min(Math.max(o+m,y),o+H-h-m);Object.assign(el.style,{top:Math.round(y)+'px',bottom:'auto'})};
+  const end=()=>{el._fix=el._off=null;v.style.transform='';if(V)V.removeEventListener('resize',place),V.removeEventListener('scroll',place)};el._off=end;
+  el._fix=()=>{end();back();dBeside(el,A,ctx.y,innerWidth,innerHeight)};
+  const done=async x=>{const n=await mFxSave(fx,a,b,x),e=n===null?null:mFxEl(fx);if(n===null)return el._fix&&el._fix();end();dClose();dLast=null;if(!e)return;const{t,map}=mnText(e);if(map[n])await dGo(dCut({full:t,all:map,blk:e},n),ctx.x,ctx.y,true)};
+  q.onkeydown=e=>{if(mg)mg.last=Date.now();if(e.key!=='Escape')e.stopPropagation()};
+  el.querySelector('form').onsubmit=e=>{e.preventDefault();done(q.value)};
+  el.querySelector('[data-fx=no]').onclick=()=>el._fix();const u=el.querySelector('[data-fx=un]');if(u)u.onclick=()=>done('');
+  place();if(V)V.addEventListener('resize',place),V.addEventListener('scroll',place);q.focus({preventScroll:true});q.setSelectionRange(c.i-at,c.i-at+c.len)}
+// A tap on characters that aren't a dictionary word: just Fix text.
+function mFxNone(full,ctx){const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');
+  const draw=()=>{el.innerHTML=`<button type="button" class="dlkx" aria-label="Close">×</button><div class="dlst" lang="en">No match for <b lang="ja">${esc(full.substr(ctx.fix.i,ctx.fix.len))}</b></div><div class="dlf" lang="en"><button type="button" class="lnk" data-fx="go">Fix text</button></div>`};
+  draw();(document.fullscreenElement||document.body).append(el);dPop=el;dBeside(el,ctx.avoid,ctx.y,innerWidth,innerHeight);
+  el.onclick=e=>{e.stopPropagation();if(e.target.closest('.dlkx'))dClose();else if(e.target.closest('[data-fx=go]'))mFxOpen(el,ctx,draw)}}
+// Corrections sync on the sheet's Fixes tab, one row each. Rows changed on another device since are taken in; newer ones here are written.
+const MFXH=['ID','Title','Page','Read as','Corrected to','Changed','Volume','Place'],mFxRow=f=>[f.id,f.ti||'',f.i+1,f.o,f.n,f.u,f.k,f.x+','+f.y];
+async function mFxSync(id){const TK=STORE+'-fixtab';if(ls.get(TK)!==id){const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`),have=((r&&r.sheets)||[]).map(s=>s.properties&&s.properties.title);
+    if(!have.includes('Fixes')){await api(`${SHEETS}/${id}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:[{addSheet:{properties:{title:'Fixes',gridProperties:{frozenRowCount:1}}}}]})});
+      await api(`${SHEETS}/${id}/values/Fixes!A1?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[MFXH]})})}ls.set(TK,id)}
+  let r;try{r=await api(`${SHEETS}/${id}/values/Fixes!A2:H?valueRenderOption=UNFORMATTED_VALUE`)}catch(e){ls.del(TK);throw e}
+  const m=mFxAll(),row=new Map(),got=new Set();((r&&r.values)||[]).forEach((x,i)=>{if(!x[0]||!x[6])return;const [px,py]=String(x[7]||'').split(',').map(Number),f={id:String(x[0]),k:String(x[6]),i:(+x[2]||1)-1,x:px||0,y:py||0,o:String(x[3]??''),n:String(x[4]??''),u:+x[5]||0,ti:String(x[1]??'')},o=row.get(f.id);
+    if(o&&o[1]>=f.u)return;row.set(f.id,[i+2,f.u]);if(!m[f.id]||f.u>m[f.id].u){m[f.id]=f;got.add(f)}});
+  if(got.size){mFxKeep();if(mg&&!(dPop&&dPop._fix))new Set([...got].filter(f=>f.k===mFxVol()).map(f=>f.i)).forEach(mRedraw)}
+  const out=Object.values(m).filter(f=>!row.has(f.id)||f.u>row.get(f.id)[1]),upd=out.filter(f=>row.has(f.id)),add=out.filter(f=>!row.has(f.id));
+  if(upd.length)await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:upd.map(f=>({range:`Fixes!A${row.get(f.id)[0]}`,values:[mFxRow(f)]}))})});
+  if(add.length)await api(`${SHEETS}/${id}/values/Fixes!A1:H:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:add.map(mFxRow)})})}
 function mSpread(){const p=mg.pref,i=mg.meta.page||0;if(p.scroll)return[i];if(!p.two||i===0)return[i];return i+1<mg.names.length?[i,i+1]:[i]}
 function mPage(i,u){const w=document.createElement('div');w.className='mpg';w.dataset.i=i;const im=document.createElement('img');im.alt='';im.draggable=false;w.append(im);
-  w._draw=()=>{if(!im.complete||!im.naturalWidth)return;w._cw=im.clientWidth;w.querySelectorAll('.mblk').forEach(e=>e.remove());let fresh=false;for(const b of mBlocks(i)){if(!b.fs&&b.lv!==8){const r=mLines(im,b);if(r){b.v=r.v;b.L=r.L||0}else b.L=0;b.lv=8;fresh=true}mDrawBlock(w,b,im)}
+  w._draw=()=>{if(!im.complete||!im.naturalWidth)return;w._cw=im.clientWidth;w.querySelectorAll('.mblk').forEach(e=>e.remove());let fresh=false;const bs=mBlocks(i),fx=mFxOn(i,bs);for(const b of bs){if(!b.fs&&b.lv!==8){const r=mLines(im,b);if(r){b.v=r.v;b.L=r.L||0}else b.L=0;b.lv=8;fresh=true}mFxDraw(w,b,im,i,fx.get(b))}
     if(fresh)mMetaPut(mg.meta).catch(()=>{});mnManga(i,false)};
   im.onload=()=>{if(mg&&!mg.ar){mg.ar=im.naturalHeight/im.naturalWidth;$('mView').style.setProperty('--ar',mg.ar)}w.classList.add('in');w._draw()};if(u)im.src=u;w._img=im;
   // The picture can change size after its text was laid out (the page beside it loads, a bar opens), so the text is laid out again.
@@ -2908,7 +2979,7 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
   v.addEventListener('pointermove',e=>{if(!pan)return;if(!(e.buttons&1)){pan=null;v.classList.remove('drag');return}const x=e.clientX-pan.x,y=e.clientY-pan.y;if(!pan.on&&Math.hypot(x,y)<5)return;
     if(!pan.on){pan.on=true;v.classList.add('drag');try{v.setPointerCapture(e.pointerId)}catch(_){}}v.scrollLeft=pan.l-x;v.scrollTop=pan.t-y});
   ['pointerup','pointercancel'].forEach(k=>v.addEventListener(k,()=>{if(pan&&pan.on)mg.panned=Date.now();pan=null;v.classList.remove('drag')}));
-  v.addEventListener('dblclick',e=>{if(!mouse||mg.ocrMode||e.target.closest('.mblk')||Date.now()-(mg.panned||0)<300)return;clearTimeout(flip);e.preventDefault();getSelection().removeAllRanges();mZoom(e)});
+  v.addEventListener('dblclick',e=>{if(!mouse||mg.ocrMode||dPop&&dPop._fix||e.target.closest('.mblk')||Date.now()-(mg.panned||0)<300)return;clearTimeout(flip);e.preventDefault();getSelection().removeAllRanges();mZoom(e)});
   v.addEventListener('pointerdown',e=>{const w=e.target.closest('.mpg');if(!w)return;if(mg.ocrMode){e.preventDefault();const R=w.getBoundingClientRect();drag={w,R,x:e.clientX-R.left,y:e.clientY-R.top};box=document.createElement('div');box.className='mbox';w.append(box);v.setPointerCapture(e.pointerId);return}});
   v.addEventListener('pointermove',e=>{if(!drag)return;const x=Math.max(0,Math.min(drag.R.width,e.clientX-drag.R.left)),y=Math.max(0,Math.min(drag.R.height,e.clientY-drag.R.top));
     Object.assign(box.style,{left:Math.min(x,drag.x)+'px',top:Math.min(y,drag.y)+'px',width:Math.abs(x-drag.x)+'px',height:Math.abs(y-drag.y)+'px'});drag.r={x:Math.min(x,drag.x),y:Math.min(y,drag.y),w:Math.abs(x-drag.x),h:Math.abs(y-drag.y)}});
@@ -4062,13 +4133,18 @@ async function dWord(p){try{for(const [at,s] of mnSentences(p.full)){if(p.i<at||
 // Put the word that the split found first, with its own length.
 function dPrefer(res,w){if(!res||!w)return res;const all=res.all||res.items,top=all.find(it=>it.e[0]===w.it.e[0]&&it.len===w.len)||w.it;
   return Object.assign({},res,{len:w.len,items:[top,...res.items.filter(it=>it.e[0]!==top.e[0])].slice(0,8)})}
+// What Fix text picks: the word plus any hiragana right after it that belong to no word of their own (the ぐ of 抗ぐ, misread from 捥ぐ).
+// With no word there (any), all the characters around the spot that belong to no word. Gives where it starts and how long it is.
+async function dLoose(p,len,any){let a=p.i,b=p.i+len;try{for(const [at,s] of mnSentences(p.full)){if(a<at||a>=at+s.length)continue;const own=new Set(),end=at+s.length;
+    for(const [q,l,it] of await mnTok(s))if(l>1||/^(prt|cop|conj)/.test(it.e[3][0]&&it.e[3][0][0]))for(let k=0;k<l;k++)own.add(at+q+k);
+    const free=k=>(any?dJa:/[ぁ-ゖ]/).test(p.full[k])&&!own.has(k);while(b<end&&free(b))b++;while(any&&a>at&&free(a-1))a--}}catch(x){}return[a,b-a]}
 // The sentence the word sits in, for its card.
 function dSentence(p,len){const b=p.before,a=p.txt,s=b.search(/[^。！？!?\n」』]*$/),head=b.slice(s<0?0:s).replace(/^[\s「『（(]+/,'');
   const m=a.slice(len).match(/^[^。！？!?\n]*[。！？!?]?[」』]?/),tail=m?m[0]:'';return(head+a.slice(0,len)+tail).replace(/\s+/g,' ').trim().slice(0,200)}
 let dPop=null,dLast=null;
 function dMark(p,len){try{const mb=mMb(p.map[0][0]);dUnlook();if(mb||window.CSS&&CSS.highlights&&window.Highlight){const r=document.createRange(),e=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(e[0],e[1]+1);if(mb){mLook={mb,r};mOvPut(mb)}else CSS.highlights.set('tslook',new Highlight(r))}}catch(e){}}
 const dUnlook=()=>{if(mLook){mOvPut(mLook.mb);mLook=null}};
-function dClose(){dUnlook();if(dPop){dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}
+function dClose(){dUnlook();if(dPop){if(dPop._off)dPop._off();dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}
   // The cover over a video stays a moment, so the rest of the tap that closed the popup doesn't reach the video.
   document.querySelectorAll('.dshield').forEach(s=>setTimeout(()=>{if(!dPop)s.remove()},400))}
 // A tap on a YouTube video goes into YouTube's own frame, which the page never hears about. While the popup is open, a
@@ -4118,22 +4194,27 @@ setTimeout(vvLoad,1500);
 function dSrc(){try{if(rd)return rd.meta.title||rd.meta.name;if(mg)return mg.meta.title||mg.meta.name;if(yt)return yt.title||'YouTube';if(sc)return sc.title;if(gm)return gm.title}catch(e){}return ''}
 // The popup itself, dShow, is in words.js.
 function dOn(){try{return localStorage.getItem(STORE+'-look')!=='0'}catch(e){return true}}
-async function dAt(x,y,ev){let p=dPoint(x,y);if(!p||!dJa.test(p.txt[0]||''))return false;const w=await dWord(p);if(w&&w.i!==p.i)p=dCut(p,w.i);const key0=p.map[0];if(dLast&&dLast.n===key0[0]&&dLast.o===key0[1]&&dPop)return true;
+function dAt(x,y,ev){return dGo(dPoint(x,y),x,y,ev&&ev.type==='click')}
+async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const w=await dWord(p);if(w&&w.i!==p.i)p=dCut(p,w.i);const key0=p.map[0];if(dLast&&dLast.n===key0[0]&&dLast.o===key0[1]&&dPop)return true;
   dLast={n:key0[0],o:key0[1]};let res=null;try{res=await dLookup(p.txt)}catch(e){banner("The dictionary couldn't load. Check your connection and try again.",true);return true}
-  if(!res){dClose();return true}res=dPrefer(res,w);dMark(p,res.len);
+  const mb=p.blk.closest&&p.blk.closest('#mView .mblk'),fix=async(len,any)=>{const [i,n]=await dLoose(p,len,any);return{fx:mb._fx,i,len:n}};
+  // A misread in manga often isn't a word at all. A tap on it still offers Fix text.
+  if(!res){dClose();if(tap&&mb&&mb._fx)mFxNone(p.full,{x,y,avoid:mb.getBoundingClientRect(),fix:await fix(1,true)});return true}res=dPrefer(res,w);dMark(p,res.len);
   // A lookup on the YouTube line pauses the video. yt.lp remembers that the lookup (or pointing at the line) paused it, so
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub'))scPause();
-  const mb=p.blk.closest&&p.blk.closest('#mView .mblk');
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null});if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null});if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // Taps: capture first, so the manga reader's page turn doesn't also happen. A tap off a word closes the popup.
-document.addEventListener('click',e=>{if(dPop&&!dPop.contains(e.target)&&!(e.detail&&downAt&&dPop.contains(downAt))){const z=e.target.closest&&e.target.closest(DZONE);dClose();dLast=null;if((!z||!dOn())&&!(e.target.closest&&e.target.closest('#srv .srvbar,#srv .srvf,.lscrim'))){e.stopPropagation();e.preventDefault();return}}
+document.addEventListener('click',e=>{
+  // While Fix text is open, a tap on the page doesn't turn it or throw away what's typed.
+  if(dPop&&dPop._fix&&!dPop.contains(e.target)&&e.target.closest&&e.target.closest('#mView')){e.stopPropagation();e.preventDefault();return}
+  if(dPop&&!dPop.contains(e.target)&&!(e.detail&&downAt&&dPop.contains(downAt))){const z=e.target.closest&&e.target.closest(DZONE);dClose();dLast=null;if((!z||!dOn())&&!(e.target.closest&&e.target.closest('#srv .srvbar,#srv .srvf,.lscrim'))){e.stopPropagation();e.preventDefault();return}}
   if(!dOn()||e.button!==0||!e.target.closest||!e.target.closest(DZONE)||(getSelection()+'').length)return;
   const p=dPoint(e.clientX,e.clientY);if(!p||!dJa.test(p.txt[0]||''))return;e.stopPropagation();e.preventDefault();dAt(e.clientX,e.clientY,e)},true);
 // On a computer, holding Shift while pointing looks words up without clicking.
-let dHov=0;document.addEventListener('mousemove',e=>{if(!e.shiftKey||!dOn()||!e.target.closest||!e.target.closest(DZONE))return;const now=Date.now();if(now-dHov<120)return;dHov=now;dAt(e.clientX,e.clientY,e)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dPop){dClose();e.stopPropagation()}},true);
+let dHov=0;document.addEventListener('mousemove',e=>{if(!e.shiftKey||dPop&&dPop._fix||!dOn()||!e.target.closest||!e.target.closest(DZONE))return;const now=Date.now();if(now-dHov<120)return;dHov=now;dAt(e.clientX,e.clientY,e)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dPop){e.stopPropagation();if(!dPop._fix)dClose();else if(!e.isComposing&&e.keyCode!==229)dPop._fix()}},true);
 // ---------- kanji panel and example sentences ----------
 // Kanji facts come from KANJIDIC2 and their parts from KRADFILE (both EDRDG, CC BY-SA 4.0), built into dict/kanji.json by tools/kanjidata.py.
 // Stroke order diagrams are KanjiVG (Ulrich Apel, CC BY-SA 3.0), loaded from the KanjiVG project's GitHub when a kanji is opened.
@@ -5552,14 +5633,16 @@ function mnText(el){const map=[];let t='';const w=document.createTreeWalker(el,N
 function mnSentences(t){const out=[];const re=/[^。！？!?\n]+[。！？!?」』）)]*/g;let m;while((m=re.exec(t)))if(dJa.test(m[0]))out.push([m.index,m[0]]);return out}
 // Read an element: count its sentences (when count is true and the sentence is new) and underline words ready to add.
 // When a word reaches its 3rd meeting, text already on screen is checked again so it gets its underline there too.
-function mnScan(el,count,src){if(!el||!(mnPref().on||wcOn()))return;MN.els.add(el);MN.q=MN.q.then(async()=>{await mnScan1(el,count,src);if(MN.redo){MN.redo=false;for(const x of [...MN.els]){if(!x.isConnected){MN.els.delete(x);continue}if(x!==el)await mnScan1(x,false,src)}}}).catch(()=>{})}
-async function mnScan1(el,count,src){if(!el.isConnected)return;await mnLoad();await SR.ready;try{await mnFreq()}catch(e){}
+function mnScan(el,count,src,was){if(!el||!(mnPref().on||wcOn()))return;MN.els.add(el);MN.q=MN.q.then(async()=>{await mnScan1(el,count,src,was);if(MN.redo){MN.redo=false;for(const x of [...MN.els]){if(!x.isConnected){MN.els.delete(x);continue}if(x!==el)await mnScan1(x,false,src)}}}).catch(()=>{})}
+async function mnScan1(el,count,src,was){if(!el.isConnected)return;await mnLoad();await SR.ready;try{await mnFreq()}catch(e){}
   if(MN.hl)MN.marks=MN.marks.filter(([r,,sp,mb])=>{const n=r.startContainer;if(!n.isConnected||el.contains(n)){if(mb)mOvPut(mb);else if(sp)sp.classList.remove('mn');else MN.hl.delete(r);return false}return true});wcDrop(el);
   const span=WCSPAN&&!!el.closest('#rdr'),mga=!!el.closest('#mView'),skip=x=>mnLone(x)||mga&&!mnKj(x);if(span)wcUnwrap(el);
   let {t,map}=mnText(el);const put=[],snt=[],cut=mnCut(),mine=!!mnPref().on,all=[];
+  // A corrected manga bubble: words already counted from the misread text aren't counted again, only the ones the correction brought in.
+  const had=new Set();if(was&&mine&&count)for(const [,s] of mnSentences(was))if(MN.snt.has(fpHash(s.replace(/\s+/g,' ').trim())))for(const [,,it] of await mnTok(s))had.add(it.e[0]);
   for(const [at,s0] of mnSentences(t)){const s=s0.replace(/\s+/g,' ').trim(),toks=await mnTok(s0),h=fpHash(s),fresh=mine&&count&&!MN.snt.has(h);all.push([at,toks]);
     if(fresh){MN.snt.add(h);snt.push(h);mnSntNew().add(h);const once=new Set();
-      for(const [p,len,it] of toks){const e=it.e;if(once.has(e[0])||skip(s0.substr(p,len)))continue;once.add(e[0]);let rec=MN.w.get(e[0]);
+      for(const [p,len,it] of toks){const e=it.e;if(once.has(e[0])||had.has(e[0])||skip(s0.substr(p,len)))continue;once.add(e[0]);let rec=MN.w.get(e[0]);
         if(!rec){const v=dView(it),cl=mnClass(e,v.w);if(cl==='g')continue;rec={id:e[0],n:0,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),cl,fs:mnForms(e),t0:Date.now()};MN.w.set(e[0],rec)}
         mnBump(rec,src);rec.t=Date.now();if(rec.n===3){MN.redo=true;if(mnGood(rec,cut))MN.fresh.add(rec.id)}if(s.length<=120||!rec.s){rec.s=s.slice(0,200);rec.f=s0.substr(p,len)}
         rec.src=src||rec.src||'';put.push(rec)}}}
@@ -5587,7 +5670,7 @@ function mnKnownChanged(){MN.kw=null;if(!MN.marks.length)return;const gone=new S
 function mnBook(){if(!rd||!(mnPref().on||wcOn()))return;const mine=!!mnPref().on;const sc=$('rScr'),R=sc.getBoundingClientRect(),live=!rd.held&&!rd.idle,src=rd.meta.title||rd.meta.name;let any=false;
   for(const el of rd.leaves){const b=el.getBoundingClientRect(),vis=rd.pref.v?(b.left<R.right&&b.right>R.left):(b.bottom>R.top&&b.top<R.bottom);if(!vis){if(any)break;continue}any=true;
     if(live&&mine&&el._mn!=='c'){el._mn='c';mnScan(el,true,src)}else if(!el._mn){el._mn='m';mnScan(el,false,src)}}}
-function mnManga(i,count){if(!mg||!(mnPref().on||wcOn()))return;document.querySelectorAll(`#mView .mpg[data-i="${i}"] .mblk`).forEach(el=>mnScan(el,count&&!mg.held&&!mg.idle,mg.meta.title||mg.meta.name))}
+function mnManga(i,count){if(!mg||!(mnPref().on||wcOn()))return;document.querySelectorAll(`#mView .mpg[data-i="${i}"] .mblk`).forEach(el=>mnScan(el,count&&!mg.held&&!mg.idle,mg.meta.title||mg.meta.name,el._fx&&el._fx.f?mFxWas(el._fx):''))}
 function mnSub(){const el=$('ytSub');if(!el||!yt)return;MN.q=MN.q.then(()=>{mnClear()});mnScan(el,true,yt.title||'YouTube')}
 
 // The lookup popup: one line on what the guide says about this word. Its Acquire button is in the popup itself (words.js).
@@ -5788,7 +5871,7 @@ function dBeside(el,A,y,W,H){const m=10,ph=W<640;if(ph)el.classList.add('tight')
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
   const views=res.items.map(it=>Object.assign(dView(it),{why:it.why,sv:it.sv,it}));let ix=0,more=false,note='';const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
   const card=v=>wcCard(v.seq,v.w)||srsFind(v.w,v.r);
-  const draw=()=>{const v=views[ix],c=card(v),k=wcStat(c),r=jtRank(v.seq),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
+  const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),k=wcStat(c),r=jtRank(v.seq),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
     const pr=(x,on)=>`aria-pressed="${on?'true':'false'}"`;
     // After a tap, Also lists only other dictionary entries for the same text, not shorter pieces of it.
     const alt=views.map((x,i)=>i).filter(i=>i!==ix&&(!ctx||views[i].it.len===views[0].it.len));
@@ -5803,7 +5886,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
         <div class="dlrow">${c?'':'<button type="button" class="prim" data-do="add">+ Add</button>'}<button type="button" data-do="acq" ${pr(0,k==='acq')} title="${k==='acq'?'Acquired. Tap to put it back in your reviews.':'Acquire: you understand it without studying it, so it stays out of reviews.'}">${k==='acq'?'Acquired':'Acquire'}</button><button type="button" data-do="bl" ${pr(0,k==='bl')} title="Never color or review this word">Blacklist</button>${c?`<button type="button" data-do="more" aria-expanded="${more}" aria-label="More">⋯</button>`:''}</div>
         ${c&&more?`<div class="dlrow"><button type="button" data-do="sus" ${pr(0,k==='sus')}>Suspend</button><button type="button" data-do="fg" title="Start this card over as new">Forget</button><button type="button" data-do="ed">Edit card</button></div>`:''}
         ${note?`<div class="dlnote" role="status">${esc(note)}</div>`:''}</div>
-      <div class="dlf" lang="en">JMdict, frequency from Jiten, CC BY-SA 4.0</div>`;note='';
+      <div class="dlf" lang="en">${ctx&&ctx.fix?'<button type="button" class="lnk" data-fx="go">Fix text</button>':''}JMdict, frequency from Jiten, CC BY-SA 4.0</div>`;note='';
     const mb=el.querySelector('.dlmn');if(mb&&!(ctx&&ctx.noMine))mnHint(mb,v.it,v,true,ctx).catch(()=>{})};
   draw();if(!MN.fq)mnFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});if(!MN.jt)jtFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});
   (host||document.fullscreenElement||document.body).append(el);dPop=el;
@@ -5811,6 +5894,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     let L=ctx.x+12,Tp=ctx.y+16;if(L+w>W-8)L=Math.max(8,ctx.x-w-12);if(Tp+r.height>H-8)Tp=Math.max(8,ctx.y-r.height-16);el.style.left=L+'px';el.style.top=Tp+'px'}}
   el.onclick=async e=>{e.stopPropagation();if(e.target.closest('.dlkx'))return dClose();const s=e.target.closest('[data-say]');if(s)return dSay(s.dataset.say);
     const sw=e.target.closest('[data-shw]');if(sw){const v=views[ix];return shWBtnSet(sw,shToggleW({w:v.w,r:v.r,m:dMeaning(v),seq:v.seq}))}
+    if(e.target.closest('[data-fx=go]'))return mFxOpen(el,ctx,draw);if(el._fix)return;
     const kj=e.target.closest('[data-kj]');if(kj)return kjOpen(kj.dataset.kj);
     const a=e.target.closest('[data-v]');if(a){ix=+a.dataset.v;more=false;return draw()}
     const v=views[ix],c=card(v),g=e.target.closest('[data-g]');
@@ -10336,7 +10420,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
     const L=proj(st);
     const same=R&&JSON.stringify(L.days)===JSON.stringify(R.days)&&L.rs===JSON.stringify(R.rs)&&(!R.ss||L.ss===JSON.stringify(R.ss))&&L.lib===JSON.stringify({bc:R.bc,fin:R.fin})&&PK.every(k=>R.prof[k]===L.prof[k]);
     if(!same)await push(id);
-    ls.set(K.base,JSON.stringify(L));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
+    ls.set(K.base,JSON.stringify(L));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
   catch(e){inSync=false;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
   syncing=false;if(again){again=false;sync()}}
 
