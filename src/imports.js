@@ -296,18 +296,53 @@ function dl(name,text,type){const a=document.createElement('a');a.href=URL.creat
 const csvQ=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const csvOut=rows=>'﻿'+rows.map(r=>r.map(csvQ).join(',')).join('\r\n');
 const stamp=()=>key(today());
-$('exJson').onclick=()=>{const o=JSON.parse(JSON.stringify(st));delete o.timer;Object.keys(o).filter(k=>k[0]==='_').forEach(k=>delete o[k]);
-  dl(`tsumiage-backup-${stamp()}.json`,JSON.stringify({app:'Tsumiage',version:1,saved:new Date().toISOString(),data:o},null,1),'application/json');say('exSt','Backup downloaded.')};
+// A backup holds everything the account has: the log, titles and settings (data), cards, reviews and mined words, places and checkmarks (records),
+// subtitle files and corrected manga text. Book and manga files stay out, since they're too big. So do keys for other sites, and the choice to
+// share with a teacher, which each account makes for itself. who: a mark of the account it came from (not readable as an address).
+const bkWho=()=>{const w=everSigned()&&whoGet();return w?fpHash(w.e||w.p):''};
+async function bkMake(){await SR.ready;await mnLoad();const o=JSON.parse(JSON.stringify(st));delete o.timer;delete o.shc;Object.keys(o).filter(k=>k[0]==='_').forEach(k=>delete o[k]);
+  const no=(r,...ks)=>{const c=Object.assign({},r);ks.forEach(k=>delete c[k]);return c},rec={};DEVN.forEach(n=>{const v=devGet(n);if(v!=null)rec[n]=v});
+  return{app:'Tsumiage',version:2,saved:new Date().toISOString(),who:bkWho(),data:o,cards:[...SR.cards.values()],reviews:[...SR.revs.values()].map(r=>no(r,'sent')),
+    mined:[...MN.w.values()].map(r=>{mnNd(r);return no(r,'ns')}),seen:[...MN.snt],records:rec,subs:subAll(),fixes:mFxAll()}}
+async function bkSave(){const b=await bkMake();dl(`tsumiage-backup-${stamp()}.json`,JSON.stringify(b),'application/json');return b}
+const bkSays=b=>`${cnt(b.data.days.filter(r=>r[1]||r[2]||r[3]).length,'day')} and ${cnt((b.data.finished||[]).length+(b.data.bc||[]).length,'title')}`,
+  bkSaysC=b=>[[(b.cards||[]).filter(c=>c&&!c.x).length,'card'],[(b.reviews||[]).filter(r=>r&&!r.undone).length,'review'],[(b.mined||[]).length,'mined word']].filter(x=>x[0]).map(x=>cnt(...x));
+$('exJson').onclick=async()=>{const b=$('exJson');b.disabled=true;try{const o=await bkSave();say('exSt',`Backup downloaded: ${listed([...bkSays(o).split(' and '),...bkSaysC(o)])}.`)}catch(e){say('exSt',"Couldn't make the backup. Try again.",true)}b.disabled=false};
 $('exDays').onclick=()=>{const rows=st.days.filter(r=>r[1]||r[2]||r[3]).sort((a,b)=>a[0]<b[0]?-1:1).map(r=>[r[0],r[2]||0,r[3]||0,r[1]||0,(r[1]||0)+(r[2]||0)+(r[3]||0)]);
   dl(`tsumiage-days-${stamp()}.csv`,csvOut([['Date','Listening (min)','Reading (min)','SRS and Grammar (min)','Total (min)'],...rows]),'text/csv');say('exSt','Days downloaded.')};
 $('exLib').onclick=()=>{const rows=[...st.bc.map(b=>[b.t,b.y,b.st==='hold'?'On hold':b.st==='drop'?'Dropped':'In progress','',b.r,b.v||'',uOf(b)==='none'?'':W[uOf(b)],b.min||'',b.c||'']),...st.finished.map(f=>{const m=f[3]||{};return[f[2],f[1],'Finished',f[0]||'Date unknown','','',m.p?'pages':'',m.min||'',m.c||'']})];
   dl(`tsumiage-titles-${stamp()}.csv`,csvOut([['Title','Type','Status','Finished on','Progress','Total','Tracked by','Minutes logged','Cover'],...rows]),'text/csv');say('exSt','Titles downloaded.')};
-$('imJson').onchange=async()=>{const f=$('imJson').files[0];$('imJson').value='';if(!f)return;
-  try{const j=JSON.parse(await f.text()),d=j&&j.data;if(!d||!Array.isArray(d.days))throw 0;
-    const n=d.days.filter(r=>r[1]||r[2]||r[3]).length,t=(d.finished||[]).length+(d.bc||[]).length;
-    if(!confirm(`Replace the log on this device with this backup? It has ${n} days and ${t} titles, saved ${j.saved?new Date(j.saved).toLocaleDateString():'earlier'}. If you're signed in, your sheet will be updated to match.`))return;
-    const keep=st.timer;gramBack(d);st=Object.assign(blank(),d);if(keep)st.timer=keep;refresh();say('exSt',`Restored ${n} days and ${t} titles.`)}
-  catch(e){say('exSt',"That doesn't look like a Tsumiage backup file.",true)}};
+// Restoring puts the backup's log, titles and settings in place of what's here, as it always has. Cards, reviews and mined words are added to
+// what's here, so nothing studied since is lost: a card in both keeps its newer version, and one deleted since comes back.
+async function bkCards(b){await SR.ready;const now=Date.now(),put=[],rv=[],parts=async(a,f)=>{for(let i=0;i<a.length;i+=5000)await f(a.slice(i,i+5000))};
+  for(const c of b.cards||[]){if(!c||!c.id||!c.w||!c.q)continue;const l=SR.cards.get(c.id),back=l&&l.x&&!c.x;if(l&&!back&&!((+c.u||0)>(+l.u||0)))continue;
+    if(back)c.u=now;SR.cards.set(c.id,c);put.push(c)}
+  for(const r of b.reviews||[]){if(!r||!r.id||!r.c||SR.revs.has(r.id))continue;r.sent=0;SR.revs.set(r.id,r);rv.push(r)}
+  await parts(put,sPutCards);await parts(rv,sPutRevs);if(put.length||rv.length){ls.del(OKC);sPaceC=null;sKPC.n=-1}}
+async function bkMined(b){await mnLoad();const put=[];
+  for(const r of b.mined||[]){if(!r||!+r.id||!r.w)continue;r.id=+r.id;const l=MN.w.get(r.id);if(!l){mnNd(r);r.n=mnSum(r.nd);r.ns=1;MN.w.set(r.id,r);put.push(r);continue}
+    // Counts are kept by device, so the larger one for each is right, and restoring twice adds nothing.
+    const nd=mnNd(l);for(const [d,c] of Object.entries(mnNd(r)))if((+c||0)>(nd[d]||0))nd[d]=+c;mnTdMerge(l,r.td);l.n=mnSum(nd);
+    if((r.u||0)>(l.u||0)){for(const k of ['w','r','m','cl','fs','s','f','src','t'])if(r[k]!==undefined&&r[k]!=='')l[k]=r[k];if(r.sk)l.sk=1;else delete l.sk;l.u=r.u}l.ns=1;put.push(l)}
+  for(let i=0;i<put.length;i+=5000)await mnPut(put.slice(i,i+5000));
+  const sn=(b.seen||[]).filter(h=>typeof h==='string'&&h&&!MN.snt.has(h));sn.forEach(h=>{MN.snt.add(h);mnSntNew().add(h)});if(sn.length){await mnIdb('snt','readwrite',o=>{sn.forEach(h=>o.put(1,h))});tabTell('s',sn)}MN.kw=null}
+function bkRest(b){const got=[];for(const [n,v] of Object.entries(b.records||{})){if(!DEV[n]||v==null)continue;const l=devGet(n);devSet(n,devIsObj(v)?Object.assign({},devIsObj(l)?l:{},v):v);got.push(n)}if(got.length)devApplied(got);
+  if(b.subs){const a=subAll();let ch=false;for(const [v,o] of Object.entries(b.subs))if(o&&Array.isArray(o.cues)&&!(a[v]&&a[v].at>=o.at)){a[v]=o;ch=true}
+    if(ch){Object.keys(a).sort((p,q)=>a[q].at-a[p].at).slice(8).forEach(z=>delete a[z]);localStorage.setItem(SUBS,JSON.stringify(a))}}
+  if(b.fixes){const m=mFxAll();let ch=false;for(const [k,f] of Object.entries(b.fixes))if(f&&f.id===k&&!(m[k]&&m[k].u>=f.u)){m[k]=f;ch=true}if(ch){mFxKeep();ls.del(OKF)}}}
+$('imJson').onchange=async()=>{const f=$('imJson').files[0];$('imJson').value='';if(!f)return;let j=null,d=null;
+  try{j=JSON.parse(await f.text());d=j&&j.data;if(!d||!Array.isArray(d.days))throw 0}catch(e){say('exSt',"That doesn't look like a Tsumiage backup file.",true);return}
+  const more=bkSaysC(j);
+  if(!confirm(`Restore this backup${j.saved?', saved '+new Date(j.saved).toLocaleDateString():''}?\n\nYour log, titles and settings here will be replaced by the backup's: ${bkSays(j)}.`
+    +(more.length?`\n\nIts ${listed(more)} will be added to yours. None of your cards or reviews are removed.`:"\n\nThis backup has no cards in it, so your cards stay as they are.")+(everSigned()?'\n\nYour sheet will be updated to match.':'')))return;
+  say('exSt','Restoring…');
+  try{const end=Date.now()+20e3;while(syncing&&Date.now()<end)await new Promise(r=>setTimeout(r,150));
+    await bkCards(j);await bkMined(j);bkRest(j);
+    gramBack(d);const n=Object.assign(blank(),d);delete n.shc;delete n.tv;if(st.timer)n.timer=st.timer;else delete n.timer;if(st.shc)n.shc=st.shc;
+    // Files in another account's Google Drive can't be opened from this one.
+    if(j.who&&bkWho()&&j.who!==bkWho())n.drv=st.drv||[];
+    st=n;uiPull();refresh();srsChanged();try{mnKnownChanged();mnDraw()}catch(e){}say('exSt',`Restored ${listed([...bkSays(j).split(' and '),...more])}.`)}
+  catch(e){console.warn('restore',e);say('exSt',"Couldn't restore everything. Your storage may be full. Restoring the same file again is safe.",true)}};
 // ----- Natively (learnnatively.com data download) -----
 function csvObjs(t){const r=parseCSV(t);if(r.length<1)return{h:[],rows:[]};const h=r[0].map(x=>x.trim());return{h,rows:r.slice(1).map(a=>{const o={};h.forEach((k,i)=>o[k]=(a[i]||'').trim());return o})}}
 const natKind=h=>{const has=k=>h.includes(k);
