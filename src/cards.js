@@ -108,7 +108,7 @@ function ycDue(cs){const sh=lsheet(`<h3>Set due date<button class="x" data-close
     <div class="srsrow"><button type="button" class="prim" id="ycDueOk">Set the date</button></div>`);
   sh.el.querySelector('#ycDueOk').onclick=()=>{const m=/^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(sh.el.querySelector('#ycDays').value);if(!m)return;const a=+m[1],b=m[2]?+m[2]:a,lo=Math.min(a,b),hi=Math.max(a,b),keep=sh.el.querySelector('#ycKeep').checked,now=Date.now();sh.close();
     ycApply(cs,c=>{const n=lo+Math.floor(Math.random()*(hi-lo+1)),q=Object.assign({},c.q);q.due=sDayDue(now,n);
-      if(q.st!==2){q.st=2;q.step=0;q.ivl=Math.max(1,n);q.S=q.S||Math.max(1,n);q.D=q.D||5;q.last=q.last||now;q.reps=q.reps||0}else if(!keep){q.ivl=Math.max(1,n)}q.r=sPref().ret;c.q=q;c.bur=c.bur&&now},
+      if(q.st!==2){q.st=2;q.step=0;q.ivl=Math.max(1,n);q.S=q.S||Math.max(1,n);q.D=q.D||5;q.last=q.last||now;q.reps=q.reps||0}else if(!keep){q.ivl=Math.max(1,n)}q.r=sPref().ret;delete q.o;c.q=q;c.bur=c.bur&&now},
       `Set ${ycN(cs.length)} due ${lo===hi?(lo===0?'today':lo===1?'tomorrow':'in '+lo+' days'):'in '+lo+' to '+hi+' days'}.`)}}
 function ycTag(cs,rm){const have=[...new Set(cs.flatMap(ycTags))].sort(),all=ycAllTags();
   const sh=lsheet(`<h3>${rm?'Remove a tag':'Add a tag'}<button class="x" data-close aria-label="Close">×</button></h3>

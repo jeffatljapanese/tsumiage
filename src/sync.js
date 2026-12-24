@@ -493,7 +493,7 @@ $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('inpu
   if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet'))return;
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
 // Settings is one fold per area, all closed when it opens. setGo opens it at one place: that fold (and any it sits in) open, scrolled to.
-function openSettings(){document.querySelectorAll('#settings .setfold').forEach(d=>{d.open=false});acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}setVals()}
+function openSettings(){$('srsRsSt').textContent='';document.querySelectorAll('#settings .setfold').forEach(d=>{d.open=false});acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}setVals()}
 function setGo(id){openSettings();const t=$(id);if(!t)return;for(let d=t;d;d=d.parentElement)if(d.matches('.setfold'))d.open=true;t.scrollIntoView({block:'start'})}
 // The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
 const SETV={
