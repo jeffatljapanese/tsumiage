@@ -1596,7 +1596,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 370</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 371</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2493,8 +2493,20 @@ function rStatus(){if(!rd)return;const ch=rd.chs,pg=Math.round(rd.pgA),pct=rd.me
   rRecPill(rd,$('rRec'));$('rPg').style.width=pct+'%';
   $('rStx').textContent=(rd.idle?'Paused after 5 minutes with no scrolling or mouse movement, and those 3 minutes were taken off. Scroll or press Resume to go on. · ':'')+
     `${pct}% · ${ch.toLocaleString()} characters · ${pg} page${pg===1?'':'s'}`+(sp?` · ${sp.toLocaleString()} a minute`:'')}
-function rPos(){if(!rd)return;const sc=$('rScr'),R=sc.getBoundingClientRect();let best=null;
-  for(const el of rd.leaves){const b=el.getBoundingClientRect();const vis=rd.pref.v?(b.left<R.right&&b.right>R.left):(b.bottom>R.top&&b.top<R.bottom);if(vis){best=el;break}}
+// Your place on the page: the first whole line showing, as its paragraph, the character it starts with and how far it sits from the page's
+// edge. A new text size, full screen, 横書き / 縦書き or a resized window puts that line back where it was. rd.anS is the scroll position it
+// belongs to, so the same place is used again until you scroll, and switching back and forth never moves you.
+const rChars=el=>mnText(el).map.filter(([n,i])=>/\S/.test(n.nodeValue[i]));
+const rCharAt=([n,i])=>{const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+1);return r.getBoundingClientRect()};
+const rOff=()=>{const sc=$('rScr');return rd.pref.v?sc.scrollLeft:sc.scrollTop};
+function rPlace(){const sc=$('rScr'),R=sc.getBoundingClientRect(),v=rd.pref.v,gap=b=>v?R.right-b.right:b.top-R.top;
+  for(const el of rd.leaves){const b=el.getBoundingClientRect();if(v?b.left>=R.right:b.bottom<=R.top)continue;const m=rChars(el);if(!m.length)return{el,i:-1,d:gap(b)};
+    let lo=0,hi=m.length;while(lo<hi){const k=lo+hi>>1;if(gap(rCharAt(m[k]))>=-1)hi=k;else lo=k+1}
+    if(lo<m.length)return{el,i:lo,d:Math.max(0,gap(rCharAt(m[lo])))}}return null}
+function rMark(){if(!rd||!rd.leaves.length||!$('rScr'))return;const o=rOff();if(!rd.an||!rd.an.el.isConnected||Math.abs(o-rd.anS)>2){rd.an=rPlace();rd.anS=rd.sp=o}}
+function rKeep(){if(!rd||!rd.an||!rd.an.el.isConnected||!$('rScr'))return;const sc=$('rScr'),R=sc.getBoundingClientRect(),a=rd.an,v=rd.pref.v,m=a.i<0?[]:rChars(a.el),b=m[a.i]?rCharAt(m[a.i]):a.el.getBoundingClientRect();
+  rd.reb=true;if(v)sc.scrollLeft+=b.right-R.right+a.d;else sc.scrollTop+=b.top-R.top-a.d;rd.anS=rd.sp=rOff()}
+function rPos(){if(!rd)return;const sc=$('rScr');rMark();const best=rd.an&&rd.an.el;
   if(best){rd.pos=+best.dataset.c;if(rd.pos>rd.hi){const d=rd.pos-rd.hi;if(d<=RSKIP&&!rd.held&&!rd.idle)rd.chs+=d;rd.hi=rd.pos}rd.meta.pos=rd.pos;clearTimeout(rd.ps);rd.ps=setTimeout(()=>rMetaPut(rd&&rd.meta).catch(()=>{}),1500);clearTimeout(rd.pn);rd.pn=setTimeout(()=>rPosWrite(),6000)}
   // Pages are screens of text moved forward through while logging. A jump of more than a few screens is a skip, not reading.
   const off=rd.pref.v?Math.abs(sc.scrollLeft):sc.scrollTop,pgs=rd.pref.v?sc.clientWidth:sc.clientHeight;if(rd.dHi==null||rd.reb){rd.dHi=off;rd.reb=false}else if(off>rd.dHi){if(off-rd.dHi<=pgs*4&&!rd.held&&!rd.idle)rd.pgA+=(off-rd.dHi)/pgs;rd.dHi=off}
@@ -2506,10 +2518,10 @@ async function rClose(){if(!rd)return;clearInterval(rd.tick);rCommit(true);rPosW
   m.sec=(m.sec||0)+s;m.ch=(m.ch||0)+rd.chs;rsNote(rd);
   await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const d=key(today());savedNote({m:added,cat:2,to:lk,from:lk?'':tagless(m.title||m.name||''),undo:()=>ssBack(d,2,added,lk)});mnAfter()}
 // Full screen (F): fills the screen (the whole page, so popups and sheets show over the reader) and hides the bars. They come back when the pointer reaches the top or bottom edge.
-function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.classList.contains('focus'):on;const at=rd.leaves.find(el=>+el.dataset.c>=rd.pos);
+function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.classList.contains('focus'):on;rMark();
   w.classList.toggle('focus',on);w.classList.remove('peek');$('rFs').setAttribute('aria-pressed',on);rd.reb=true;
   if(on){rd.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(rd)rd.fsOn=true}).catch(()=>{})}else{rd.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
-  setTimeout(()=>{if(rd&&at)at.scrollIntoView({block:'start',inline:'start'})},120);$('rScr').focus()}
+  rKeep();$('rScr').focus({preventScroll:true})}
 // Opening a saved book or manga puts its title in Now on the Titles tab if it isn't there (back from On hold or Dropped,
 // or added again), and the reader counts the time toward it. Not when the student picked "Reading only" for this file,
 // and not for a Wikipedia article.
@@ -2534,9 +2546,9 @@ async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.i
     let c=0;rd.leaves=[...tx.querySelectorAll(RBLK)].filter(el=>!el.querySelector(RBLK)&&(el.textContent.trim()||el.querySelector('img')));
     for(const el of rd.leaves){el.dataset.c=c;c+=rCount(el)}m.total=c;await rCovFill(m,bk);if(!m.fp)m.fp='b'+fpHash((bk.title||'')+'|'+c+'|'+rd.leaves.length);drvNote(m);
     const P=posNewer(m,rd.pos);if(P&&P.p<=c){rd.pos=rd.p0=rd.hi=m.pos=P.p;m.pt=P.t;posTip('rJump','Picked up where you stopped on your other device.')}await rMetaPut(m).catch(()=>{});
-    const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=rd.pos);if(at&&rd.pos>0)at.scrollIntoView({block:'start',inline:'start'});setTimeout(()=>{if(rd)mnBook()},800)}
+    const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=rd.pos);if(at&&rd.pos>0)at.scrollIntoView({block:'start',inline:'start'});rMark();setTimeout(()=>{if(rd)mnBook()},800)}
   catch(e){$('rTxt').innerHTML=`<p>${esc(e.message||'This book could not be opened.')}</p>`}
-  const sc=$('rScr');sc.focus();let st0;sc.addEventListener('scroll',()=>{clearTimeout(st0);st0=setTimeout(rPos,250)});
+  const sc=$('rScr');sc.focus();let st0;sc.addEventListener('scroll',()=>{if(rd)rd.sp=rOff();clearTimeout(st0);st0=setTimeout(rPos,250)});
   sc.addEventListener('wheel',e=>{if(rd&&rd.pref.v&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){sc.scrollLeft-=e.deltaY;e.preventDefault()}},{passive:false});
   // Keys work while the page has focus, not while typing in a box or with a card editor open.
   rd.act=e=>{if(!rd)return;const tg=e.target,typing=tg&&(/^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)||tg.isContentEditable);
@@ -2549,8 +2561,10 @@ async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.i
   rd.tick=setInterval(()=>{if(!rd)return;const live=document.visibilityState==='visible'&&!rd.held;if(live&&Date.now()-rd.last>RIDLE*1000){if(!rd.idle){rd.idle=true;rd.sec=Math.max(rd.done,rd.sec-RHOLD);rStatus()}return}
     if(live){rd.sec++;if(rd.sec-rd.done>=60+RHOLD)rCommit(false);rStatus()}},1000);
   $('rX').onclick=rClose;rMenuBind(wrap);$('rFs').onclick=()=>rFocus();document.addEventListener('fullscreenchange',()=>{if(rd&&!document.fullscreenElement&&wrap.classList.contains('focus')&&rd.fsOn)rFocus(false)});rTheme(wrap,$('rTh'));$('rTh').onclick=()=>rTheme(wrap,$('rTh'),true);$('rRec').onclick=()=>{if(rd.idle){rd.idle=false;rd.last=Date.now()}else rd.held=!rd.held;rStatus()};
-  const fs=d=>{rd.pref.fs=Math.max(14,Math.min(40,rd.pref.fs+d));rd.reb=true;$('rTxt').style.setProperty('--rf',rd.pref.fs+'px');rPrefSet(rd.pref)};$('rSm').onclick=()=>fs(-2);$('rLg').onclick=()=>fs(2);
-  $('rDir').onclick=()=>{const at=rd.leaves.find(el=>+el.dataset.c>=rd.pos);rd.pref.v=!rd.pref.v;rd.reb=true;rPrefSet(rd.pref);sc.classList.toggle('v',rd.pref.v);$('rDir').textContent=rd.pref.v?'横書き':'縦書き';$('rDir').title=rd.pref.v?'Switch to horizontal text':'Switch to vertical text';if(at)at.scrollIntoView({block:'start',inline:'start'})};
+  const fs=d=>{rd.pref.fs=Math.max(14,Math.min(40,rd.pref.fs+d));rMark();$('rTxt').style.setProperty('--rf',rd.pref.fs+'px');rKeep();rPrefSet(rd.pref)};$('rSm').onclick=()=>fs(-2);$('rLg').onclick=()=>fs(2);
+  $('rDir').onclick=()=>{rMark();rd.pref.v=!rd.pref.v;rPrefSet(rd.pref);sc.classList.toggle('v',rd.pref.v);$('rDir').textContent=rd.pref.v?'横書き':'縦書き';$('rDir').title=rd.pref.v?'Switch to horizontal text':'Switch to vertical text';rKeep()};
+  // The window changing size (full screen too, a moment after the switch) lays the page out again.
+  const rz=()=>{if(!wrap.isConnected)return removeEventListener('resize',rz);if(rd&&rd.sp!=null&&Math.abs(rd.sp-rd.anS)>2)return;rKeep()};addEventListener('resize',rz);
   $('rLink').onchange=e=>{let v=e.target.value;if(v==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Novel',v:0,r:0});v=t;refresh();banner(`Added ${t} to Reading now.`)}m.link=v||null;m.nolink=!v;rMetaPut(m).catch(()=>{});$('rLink').innerHTML=rLinkOpts(m,'Reading only')};
   rStatus()}
 // One chooser takes every kind of file (EPUB, CBZ, ZIP, page images, .mokuro). Phones hide files the accept list doesn't name,
