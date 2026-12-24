@@ -297,10 +297,10 @@ const csvQ=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g
 const csvOut=rows=>'﻿'+rows.map(r=>r.map(csvQ).join(',')).join('\r\n');
 const stamp=()=>key(today());
 // A backup holds everything the account has: the log, titles and settings (data), cards, reviews and mined words, places and checkmarks (records),
-// subtitle files and corrected manga text. Book and manga files stay out, since they're too big. So do keys for other sites, and the choice to
-// share with a teacher, which each account makes for itself. who: a mark of the account it came from (not readable as an address).
+// subtitle files and corrected manga text. Book and manga files stay out, since they're too big. So do keys for other sites, and the choices to
+// share with a teacher or connect Steam, which each account makes for itself. who: a mark of the account it came from (not readable as an address).
 const bkWho=()=>{const w=everSigned()&&whoGet();return w?fpHash(w.e||w.p):''};
-async function bkMake(){await SR.ready;await mnLoad();const o=JSON.parse(JSON.stringify(st));delete o.timer;delete o.shc;Object.keys(o).filter(k=>k[0]==='_').forEach(k=>delete o[k]);
+async function bkMake(){await SR.ready;await mnLoad();const o=JSON.parse(JSON.stringify(st));delete o.timer;delete o.shc;delete o.steam;Object.keys(o).filter(k=>k[0]==='_').forEach(k=>delete o[k]);
   const no=(r,...ks)=>{const c=Object.assign({},r);ks.forEach(k=>delete c[k]);return c},rec={};DEVN.forEach(n=>{const v=devGet(n);if(v!=null)rec[n]=v});
   return{app:'Tsumiage',version:2,saved:new Date().toISOString(),who:bkWho(),data:o,cards:[...SR.cards.values()],reviews:[...SR.revs.values()].map(r=>no(r,'sent')),
     mined:[...MN.w.values()].map(r=>{mnNd(r);return no(r,'ns')}),seen:[...MN.snt],records:rec,subs:subAll(),fixes:mFxAll()}}
@@ -310,7 +310,7 @@ const bkSays=b=>`${cnt(b.data.days.filter(r=>r[1]||r[2]||r[3]).length,'day')} an
 $('exJson').onclick=async()=>{const b=$('exJson');b.disabled=true;try{const o=await bkSave();say('exSt',`Backup downloaded: ${listed([...bkSays(o).split(' and '),...bkSaysC(o)])}.`)}catch(e){say('exSt',"Couldn't make the backup. Try again.",true)}b.disabled=false};
 $('exDays').onclick=()=>{const rows=st.days.filter(r=>r[1]||r[2]||r[3]).sort((a,b)=>a[0]<b[0]?-1:1).map(r=>[r[0],r[2]||0,r[3]||0,r[1]||0,(r[1]||0)+(r[2]||0)+(r[3]||0)]);
   dl(`tsumiage-days-${stamp()}.csv`,csvOut([['Date','Listening (min)','Reading (min)','SRS and Grammar (min)','Total (min)'],...rows]),'text/csv');say('exSt','Days downloaded.')};
-$('exLib').onclick=()=>{const rows=[...st.bc.map(b=>[b.t,b.y,b.st==='hold'?'On hold':b.st==='drop'?'Dropped':'In progress','',b.r,b.v||'',uOf(b)==='none'?'':W[uOf(b)],b.min||'',b.c||'']),...st.finished.map(f=>{const m=f[3]||{};return[f[2],f[1],'Finished',f[0]||'Date unknown','','',m.p?'pages':'',m.min||'',m.c||'']})];
+$('exLib').onclick=()=>{const rows=[...st.bc.map(b=>[b.t,b.y,b.st==='hold'?'On hold':b.st==='drop'?'Dropped':'In progress','',b.r,b.v||'',uOf(b)==='none'?'':W[uOf(b)],lnMin(b)||'',b.c||'']),...st.finished.map(f=>{const m=f[3]||{};return[f[2],f[1],'Finished',f[0]||'Date unknown','','',m.p?'pages':'',m.min||'',m.c||'']})];
   dl(`tsumiage-titles-${stamp()}.csv`,csvOut([['Title','Type','Status','Finished on','Progress','Total','Tracked by','Minutes logged','Cover'],...rows]),'text/csv');say('exSt','Titles downloaded.')};
 // Restoring puts the backup's log, titles and settings in place of what's here, as it always has. Cards, reviews and mined words are added to
 // what's here, so nothing studied since is lost: a card in both keeps its newer version, and one deleted since comes back.
@@ -339,6 +339,8 @@ $('imJson').onchange=async()=>{const f=$('imJson').files[0];$('imJson').value=''
   try{const end=Date.now()+20e3;while(syncing&&Date.now()<end)await new Promise(r=>setTimeout(r,150));
     await bkCards(j);await bkMined(j);bkRest(j);
     gramBack(d);const n=Object.assign(blank(),d);delete n.shc;delete n.tv;if(st.timer)n.timer=st.timer;else delete n.timer;if(st.shc)n.shc=st.shc;
+    // Which Steam games count belongs to the connection this account has now, not to the backup. Past Steam hours (stp) are part of the log, so they come from it.
+    if(st.steam)n.steam=st.steam;else delete n.steam;
     // Files in another account's Google Drive can't be opened from this one.
     if(j.who&&bkWho()&&j.who!==bkWho())n.drv=st.drv||[];
     st=n;uiPull();refresh();srsChanged();try{mnKnownChanged();mnDraw()}catch(e){}say('exSt',`Restored ${listed([...bkSays(j).split(' and '),...more])}.`)}

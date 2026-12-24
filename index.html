@@ -1050,6 +1050,8 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 #settings .sarea[open]>summary .sval{display:none}#settings .sarea>summary .sval.bad{color:var(--red);font-weight:600}
 #settings .sarea[open]{padding-bottom:10px}
 #settings .sarea>.sset:first-of-type{padding-top:4px}#settings .setend{border-top:1px solid var(--line);padding:6px 0 0}#settings .setend .setfoot{margin:0}
+.stmg{border-top:1px solid var(--line);padding:4px 0}#stmOnL .stmg:first-child{border-top:0;margin-top:6px}.stmg .chkrow{margin:0;min-height:48px}.stmg .chkrow span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}#settings .stmg small{font-size:12px;color:var(--mute);font-weight:400;letter-spacing:0;text-transform:none}
+.stmo{margin:2px 0 10px 30px}.stmo .seg{grid-template-columns:1fr 1fr;max-width:300px}.stmo select{display:block;width:100%;margin-top:4px}.stmo .srsl{margin-bottom:0}#stmFind{width:100%;box-sizing:border-box;margin-bottom:6px}.stmmore{color:var(--pur)}.stmpr{display:flex;align-items:center;gap:10px}.stmo .stmpr{margin-top:8px}.stmpr .stmp{flex:1;min-width:0}.stmh{flex:none;font-size:14px;color:var(--mute)}.stmh input{width:68px;min-height:40px;padding:6px 8px;text-align:right}.stmo .stmpn{margin:10px 0 0}.stmhid{border:1px solid var(--line2);border-radius:10px;padding:12px;margin:12px 0}
 .knvset{margin-bottom:0}.knvset select{min-width:0;text-overflow:ellipsis}#kanaVoiceTry,#wvTry{flex:none;width:48px;min-height:44px;padding:0;font-size:18px}
 /* v225: Your cards */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -1580,6 +1582,9 @@ body.ycbulking #p-words{padding-bottom:140px}
       </div>
       <p class="mute small" style="margin:12px 0 0">Your log is saved to a Google Sheet called Tsumiage in your own Google Drive. The app can only see files it created.</p>
     </section>
+    <section class="sset" id="stmSet" hidden>
+      <details class="setfold" id="sfSteam"><summary><span>Steam games<small class="sval"></small></span></summary><div id="stmBox"></div></details>
+    </section>
     <section class="sset" id="dataSet">
       <details id="dataDet" class="setfold"><summary><span>Your data<small>Backups and downloads</small></span></summary>
       <p class="mute small" style="margin:0 0 10px">A backup holds your whole log, titles, settings, cards, reviews and mined words. Restore it here or in another account. Book and manga files are too big to include, so you'd add those again. If you don't sign in, everything lives only in this browser, so download a backup now and then.</p>
@@ -1646,7 +1651,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 413</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 414</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1847,7 +1852,7 @@ function stats(){const s=series();
   const sk=streaks(s);st._streak=sk.cur;st._best=sk.best;
   const avg=n=>{const a=s.slice(-n);return a.reduce((p,x)=>p+tot(x),0)/Math.max(1,a.length)};
   $('k-7').textContent=hm(avg(7));$('k-30').textContent=hm(avg(30));$('k-365').textContent=hm(avg(365));
-  $('k-all').textContent=Math.round(s.reduce((p,x)=>p+tot(x),0)/60+(st.pre||0));{const none=!s.some(x=>tot(x)>0)&&!st.pre;$('avEmpty').hidden=!none;$('avFigs').hidden=none}const ph=$('preH');if(ph&&document.activeElement!==ph)ph.value=st.pre||''}
+  $('k-all').textContent=Math.round(s.reduce((p,x)=>p+tot(x),0)/60+preOf(st));{const none=!s.some(x=>tot(x)>0)&&!preOf(st);$('avEmpty').hidden=!none;$('avFigs').hidden=none}const ph=$('preH');if(ph&&document.activeElement!==ph)ph.value=st.pre||''}
 
 const monday=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return key(x)};
 // Streak: days in a row with listening or reading. One day off per Mon-Sun week is a rest day and doesn't break it. Today doesn't count against you until it's over.
@@ -1863,7 +1868,9 @@ const BADGES=[
  ['w','Words','#c084fc',[100,250,500,1000,1500,2000,2500,3000,4000,5000,6000,7000,8000,9000,10000,12500,15000,17500,20000,25000,30000],n=>n.toLocaleString()+' words',n=>n>=1000?n/1000+'k':String(n)],
  ['k','Kanji','#c95a55',[50,100,250,500,750,1000,1250,1500,1750,2000,2500,3000],n=>n.toLocaleString()+' kanji',n=>n>=1000?n/1000+'k':String(n)],
  ['f','Titles finished','#fde68a',[1,5,10,25,50,100],n=>n+(n===1?' title':' titles'),n=>String(n)]];
-function badgeVals(){const s=series();return{h:s.reduce((p,x)=>p+tot(x),0)/60+(st.pre||0),d:st.days.filter(r=>r[1]+r[2]+r[3]>0).length,s:st._best||0,w:st.words||0,k:st.kanji||0,f:st.finished.length}}
+// Hours with no day: the rough total typed in under Import, and past Steam hours (st.stp, steam.js). They count in all-time hours and Hours badges only.
+const preOf=s=>(+s.pre||0)+Object.values(s.stp||{}).reduce((n,p)=>n+(+(p&&p.m)||0),0)/60;
+function badgeVals(){const s=series();return{h:s.reduce((p,x)=>p+tot(x),0)/60+preOf(st),d:st.days.filter(r=>r[1]+r[2]+r[3]>0).length,s:st._best||0,w:st.words||0,k:st.kanji||0,f:st.finished.length}}
 let quiet=true,freshB=new Set();
 function badges(){const v=badgeVals();st.bd=st.bd||{};if(quiet)freshB=new Set();const earned=[];
   BADGES.forEach(([c,,,lv])=>lv.forEach(n=>{if(v[c]>=n)earned.push(c+n)}));
@@ -2091,12 +2098,14 @@ $('obRetB').onclick=()=>closeSettings();
 // Rough hours from before Tsumiage (Settings > Account and data > Import). Counts toward all-time hours and Hours badges only.
 $('preH').onchange=()=>{st.pre=Math.max(0,parseInt($('preH').value.replace(/,/g,''),10)||0);$('preH').value=st.pre||'';refresh()};
 $('fT').onchange=()=>{$('fTr').value='';ttlShow()};
+// The time shown on a title: what was logged to it, and past Steam hours that count toward it.
+const lnMin=x=>(x.min||0)+stmPastMin(x.t);
 function bookclub(){ttlFill();
   // Manga volumes added from a file used to count volumes, which showed "+1 volume" on a single volume. They count pages now, like a volume added from search.
   {let ch=0;st.bc.forEach(x=>{if(x.y==='Manga'&&!x.u&&!x.v&&!x.r&&isVolT(x.t)){x.u='pages';ch=1}});if(ch)save()}
   const now=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st),paused=st.bc.map((b,i)=>[b,i]).filter(([b])=>b.st);
   $('lnow').innerHTML=(now.length?now.map(([x,i])=>{const u=uOf(x);return `<div class="lni" data-li="${i}">${coverHTML(x.t,x.c,x.lv)}<div class="lnb"><div class="lnh"><b>${esc(tagless(x.t))}</b><button class="x" data-m="${i}" aria-label="More options for ${esc(x.t)}">⋯</button></div>
-    <div class="mute small">${esc(tyl(x.y))}${u==='none'?(x.min?` · ${hm(x.min)} logged`:' · log time to it on the Today tab'):`${x.v?` · ${x.r} of ${x.v} ${W[u]}`:x.r?` · ${x.r} ${x.r===1?W1[u]:W[u]} so far`:''}${x.min?` · ${hm(x.min)} logged`:''}`}</div>${u!=='none'&&x.v?`<div class="lbar"><i style="width:${Math.min(100,x.r/x.v*100)}%"></i></div>`:'<div style="height:12px"></div>'}
+    <div class="mute small">${esc(tyl(x.y))}${u==='none'?(lnMin(x)?` · ${hm(lnMin(x))} logged`:' · log time to it on the Today tab'):`${x.v?` · ${x.r} of ${x.v} ${W[u]}`:x.r?` · ${x.r} ${x.r===1?W1[u]:W[u]} so far`:''}${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`}</div>${u!=='none'&&x.v?`<div class="lbar"><i style="width:${Math.min(100,x.r/x.v*100)}%"></i></div>`:'<div style="height:12px"></div>'}
     <div class="lstep">${u==='pages'&&x.v&&x.r>=x.v?`<button class="lplus" data-d="${i}" aria-label="Mark ${esc(x.t)} finished">Mark finished</button>`:u==='none'||u==='pages'?'':`<button class="lplus" data-a="1" data-i="${i}" aria-label="One more ${W1[u]} of ${esc(x.t)}">+1 ${W1[u]}</button>`}</div></div></div>`}).join(''):'<div class="pempty lempty"><b>What are you reading or watching?</b><span>Add a show, book, manga or game to track it here.</span><button type="button" class="prim" data-libadd>+ Add a title</button></div>')
   +(paused.length?`<details class="lpaused"><summary class="small mute">On hold and dropped (${paused.length})</summary>${paused.map(([x,i])=>`<div class="lprow"><span>${esc(tagless(x.t))} <span class="small mute">· ${x.st==='hold'?'on hold':'dropped'}${uOf(x)==='none'?'':` at ${x.r} of ${x.v} ${W[uOf(x)]}`}</span></span><button data-res="${i}">Pick back up</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.t)}">×</button></div>`).join('')}</details>`:'');
   {const ea=$('lnow').querySelector('[data-libadd]');if(ea)ea.onclick=()=>$('libAdd').onclick()}
@@ -2140,7 +2149,7 @@ async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{
     // A manga volume counted in pages takes its page from the reader (its bar moves, and Mark finished shows on the last page).
     {const m=hit.m,p=(m.page||0)+1;if(hit.k==='m'&&uOf(x)==='pages'&&m.pages&&(m.page||m.sec)&&(p>(x.r||0)||!x.v)){if(!x.v)x.v=m.pages;x.r=Math.min(x.v,Math.max(x.r||0,p));redo=true}}
     {const mt=el.querySelector('.lnb > .mute.small'),u=uOf(x),m=hit.m;if(mt&&!x.r&&u!=='none'){const pr=hit.k==='b'?(m.total?Math.min(100,Math.floor((m.pos||0)/m.total*100))+'% read in the reader':''):(m.pages?`Page ${(m.page||0)+1} of ${m.pages} in the reader`:'');
-      if(pr&&(m.pos||m.page))mt.textContent=`${tyl(x.y)} · ${pr}${x.min?` · ${hm(x.min)} logged`:''}`}}
+      if(pr&&(m.pos||m.page))mt.textContent=`${tyl(x.y)} · ${pr}${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`}}
     const cv=cvFor(hit.k,hit.m),mt=el.querySelector('.lnb > .mute.small');if(cv&&mt&&!el.querySelector('.cvp'))mt.insertAdjacentHTML('afterend',`<div>${cv}</div>`)});
   // Titles with no file on this device can still match a volume in the Drive list; Read downloads it first.
   const dl=(typeof drvList==='function'?drvList():[]);$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd]'))return;const x=st.bc[+el.dataset.li];if(!x)return;
@@ -2234,7 +2243,7 @@ $('lv-shelf').onclick=e=>{const f=e.target.closest('[data-f]');if(f){libFilt=f.d
 $('lv-shelf').onchange=e=>{if(e.target.id==='lgrp'){libGroup=e.target.checked;libSave();drawShelf()}};
 function tileSheet(ids){const fs=ids.map(i=>st.finished[i]).filter(Boolean);if(!fs.length)return;const one=fs.length===1,f=fs[0],m=meta(f),vw=f[1]==='YouTube'?'videos':'volumes';
   lsheet(`<h3>${esc(one?f[2]:f[1]==='YouTube'?m.s||f[2]:serOf(f[2],m))}<button class="x" data-close aria-label="Close">×</button></h3>
-   <div class="lhead">${coverHTML(f[2],m.c,m.lv)}<div class="small mute">${esc(tyl(f[1]))}${LV&&m.lv?` · level ${m.lv}`:''}${m.p?` · ${m.p} pages`:''}${(()=>{const mn=fs.reduce((t,x)=>t+(meta(x).min||0),0);return mn?` · ${hm(mn)} logged`:''})()}<br>${one?(f[0]?'Finished '+esc(finLabel(f[0]).replace(/^Sometime/,'sometime')):'Finished, date unknown'):fs.length+' '+vw}</div></div>
+   <div class="lhead">${coverHTML(f[2],m.c,m.lv)}<div class="small mute">${esc(tyl(f[1]))}${LV&&m.lv?` · level ${m.lv}`:''}${m.p?` · ${m.p} pages`:''}${(()=>{const mn=fs.reduce((t,x)=>t+(meta(x).min||0),0)+[...new Set(fs.map(x=>x[2]))].reduce((t,n)=>t+stmPastMin(n),0);return mn?` · ${hm(mn)} logged`:''})()}<br>${one?(f[0]?'Finished '+esc(finLabel(f[0]).replace(/^Sometime/,'sometime')):'Finished, date unknown'):fs.length+' '+vw}</div></div>
    ${one?`${dpick('td',f[0])}<div class="lform2"><label>Type<select id="ty">${tyOpts(f[1])}</select></label></div><button id="tsv" style="width:100%;margin-top:10px">Save changes</button>`
      :`<ul class="lvols">${fs.map(x=>`<li>${esc(x[2])}<span class="mute small">${esc(finLabel(x[0]))}</span></li>`).join('')}</ul>`}
    <div class="lopt"><button data-o="cover">${m.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button>${one&&rsHas(f[2])?rsOpt(f[2]):''}<button data-o="rm" class="lred">Remove from my shelf<small>${one?'Deletes this finished title':'Deletes all '+fs.length+' '+vw}</small></button></div>`,
@@ -9672,7 +9681,7 @@ function ssNote(cat,m,o){o=o||{};m=Math.round(m);if(!(m>0))return null;const a=s
   if(!s&&!o.id&&!o.past)for(let i=a.length-1;i>=0&&i>=a.length-40;i--){const x=a[i];if(x[1]===d&&x[3]===cat&&x[5]===t&&x[6]===src&&(x[9]||'')===(o.link||'')&&x[8]&&now-x[8]<=SS_GAP){s=x;break}}
   if(s){s[4]+=m;if(o.end||!o.past)s[8]=Math.max(s[8]||0,o.end||now);if(o.start&&(!s[2]||o.start<s[2]))s[2]=o.start;return s}
   const end=o.past?0:(o.end||now),start=o.past?0:(o.start||end-m*60000);
-  s=[o.id||ssId(),d,start,cat,m,t,src,0,end,o.link||''];a.push(s);return s}
+  s=[o.id||ssId(),d,start,cat,m,t,src,0,end,o.link||''];a.push(s);if(!o.past&&s[9]&&src!=='Steam')try{stmTrim(s)}catch(e){}return s}
 // Adds time to a day and to a session, and to a linked title. This is how players, readers, reviews and the extension log time.
 function ssLog(cat,m,o){o=o||{};m=Math.round(m);if(!(m>0))return null;const d=o.d||key(today()),r=dayRow(d);r[cat+1]=(+r[cat+1]||0)+m;
   let link=o.link||'';if(link){const x=st.bc.find(b=>b.t===link&&!b.st);if(x){x.min=(x.min||0)+m;tlAdd(d,x.t,m)}else link=''}
@@ -9736,6 +9745,159 @@ $('hiFind').oninput=()=>{hiFind=$('hiFind').value;hiDays=21;histDraw()};
 $('hiMore').onclick=()=>{hiDays+=30;histDraw()};
 // Opens History searched for one title (from the Sources list).
 function histFor(t){hiFind=t;$('hiFind').value=t;hiDays=21;show('hist')}
+// ---------- Steam games (Settings > Account and data > Steam games) ----------
+// Someone connects Steam once and ticks the games they study with. Tsumiage's Steam helper (cloudflare/tsumiage-steam.js) checks
+// every minute whether one is being played, also while the app is closed, and keeps the new minutes until the app collects them. A sync does that
+// (stmIn), puts them on the person's own days as sessions from Steam, saves the sheet, and only then tells the helper they're in (stmGot).
+// st.steam: {on, g: {Steam's id for the game: {n name, t title it counts toward, c 1 Listening or 2 Reading, a 1 when ticking it added the title}}}.
+// b in it: Steam's number for a game when it was first ticked. It stays after unticking or disconnecting, so past hours never take in time counted since.
+// st.stp: past hours someone chose to add, {Steam's id for the game: {m minutes, n name, t title}}. One entry a game, so a game's can't be added twice.
+// Until the helper has a Steam key, /ready says off and none of this shows.
+const STEAM_URL='https://tsumiage-steam.jeffdsalazar-f71.workers.dev',STM=STORE+'-steam',STMS=STORE+'-steamgo',STM_GAP=70*60e3,STM_LOOK=60*60e3;
+// #steam=http://... uses another helper, for testing on localhost only (see cloudBase).
+const steamBase=()=>{const h=location.hostname==='localhost'&&(location.hash.match(/steam=([^&]+)/)||[])[1];return(h?decodeURIComponent(h):STEAM_URL).replace(/\/+$/,'')};
+const stmCall=(path,opt)=>cloud(path,opt,steamBase());
+const stmOf=()=>st.steam&&devIsObj(st.steam)?st.steam:{},stmOn=()=>!!stmOf().on,stmG=()=>stmOf().g||{};
+const stmSt=()=>{try{return JSON.parse(localStorage.getItem(STM))||{}}catch(e){return{}}},stmKeep=o=>ls.set(STM,JSON.stringify(Object.assign(stmSt(),o)));
+let stmHas=!!stmSt().r,stmAt=0,stmAck=[],stmBusy='',stmMsg='',stmList=null,stmAll=false,stmQ='',stmSaid=0;
+const stmSet=o=>{st.steam=Object.assign({on:0,g:{}},stmOf(),o)};
+// Whether the helper is set up. The last answer is kept, so Settings opens the same way offline.
+async function stmReady(){if(!navigator.onLine)return;try{const r=await fetch(steamBase()+'/ready');if(r.ok){stmHas=(await r.json()).on===true;stmKeep({r:stmHas?1:0});stmDraw()}}catch(e){}}
+
+// ----- collecting time -----
+// Asked at the start of a sync, so when the app opens and every two minutes while it's open. A change here that starts another sync right after doesn't ask again.
+function stmAsk(){if(!stmHas||!stmOn()||Date.now()-stmAt<55e3)return null;stmAt=Date.now();return Promise.race([stmCall('/new'),new Promise((k,no)=>setTimeout(()=>no(new Error('slow')),8e3))]).catch(()=>null)}
+// A session from Steam says which rows of the helper's it holds in its id: stm-<game>-<first row>-<last row>-<day>. Rows are numbered in order,
+// -b at the end: the time of day is only known roughly. So a row that comes again (the app closed before the helper heard it was saved, or another device collected it too) is known and left out.
+const stmId=s=>{const m=String(s[0]).match(/^stm-(\d+)-(\d+)-(\d+)-/);return m&&{a:m[1],f:+m[2],l:+m[3],b:/-b$/.test(s[0])}};
+// Minutes two stretches of time have in common.
+const stmBoth=(a,b,c,d)=>Math.max(0,Math.min(b,d)-Math.max(a,c))/60e3;
+// Time for the same title from the timer, Game text or a reader, with a known start and end. Time typed in by hand is always kept as typed.
+const stmOther=(s,t)=>s[9]===t&&s[2]&&s[8]&&s[6]!=='Steam'&&s[6]!=='By hand';
+// Minutes counted while playing are right to a minute or two. Time that only showed in Steam's own number can have been up to an hour earlier.
+const stmSlack=b=>b?STM_LOOK:2*60e3,stmOver=(z,s)=>Math.min(s[4],stmBoth(z[2]-stmSlack((stmId(z)||{}).b),z[8],s[2],s[8]));
+// The helper knows how many minutes and when it saw them, so they go right before that moment. Past midnight they're split between the days.
+function stmDays(at,m){const out=[];let e=at,left=m;while(left>0){const d=new Date(e);d.setHours(0,0,0,0);const n=Math.min(left,Math.max(1,Math.round((e-d)/60e3)));out.unshift({d:key(d),s:e-n*60e3,e,m:n});left-=n;e=+d-1}return out}
+// Puts what the helper sent into the log. Time that the timer or Game text already counted for the same title is taken off, so nothing counts twice.
+function stmIn(j){if(!j)return;stmAck=[];if(!j.on){if(stmOn()){stmSet({on:0,g:{}});stmList=null;stmDraw();return true}return}
+  // Settings is only drawn again when there's something new to say, so a list someone has open there stays open.
+  if(!!j.hid!==!!stmSt().hid){stmKeep({hid:j.hid?1:0});stmDraw()}
+  // The timer or Game text is on that game right now: its minutes wait on the helper until that's saved.
+  const g=stmG(),busy=[st.timer&&(st.timer.t||st.timer.n),gm&&gm.lg&&gm.lg.link].filter(Boolean),by=new Map(),got=[];
+  for(const r of j.rows||[]){const a=String(r[1]);if(!g[a]||busy.includes(g[a].t||g[a].n))continue;if(!by.has(a))by.set(a,[]);by.get(a).push(r)}
+  for(const [a,rows] of by){const e=g[a],x=e.t&&st.bc.find(b=>b.t===e.t&&!b.st),link=x?x.t:'',s3=s=>s[3]===(e.c===1?1:2)&&(s[9]||'')===link,had=Math.max(0,...(st.ss||[]).map(s=>{const i=stmId(s);return i&&i.a===a?i.l:0})),segs=[];
+    for(const [id,,at,m,ex] of rows){stmAck.push(id);if(id<=had||!(m>0))continue;
+      for(const p of stmDays(at,Math.round(m))){const q=segs[segs.length-1];p.b=!ex;if(q&&q.d===p.d&&q.b===p.b&&p.s-q.e<=STM_GAP){q.s=Math.min(q.s,p.s);q.e=Math.max(q.e,p.e);q.m+=p.m;q.l=id}else segs.push(Object.assign(p,{f:id,l:id}))}}
+    for(const p of segs){const dup=link?(st.ss||[]).filter(s=>stmOther(s,link)).reduce((n,s)=>n+Math.min(s[4],stmBoth(p.s-stmSlack(p.b),p.e,s[2],s[8])),0):0,m=p.m-Math.round(Math.min(p.m,dup));if(m<1)continue;
+      // One sitting stays one line in History: it goes on the last Steam session for this game when that ended a little before.
+      let last=(st.ss||[]).filter(s=>{const i=stmId(s);return i&&i.a===a&&s[1]===p.d}).sort((x,y)=>stmId(x).l-stmId(y).l).pop();
+      if(last&&!(stmId(last).b===p.b&&s3(last)&&p.s-last[8]<=STM_GAP&&p.e>=last[2]))last=null;const id=`stm-${a}-${last?stmId(last).f:p.f}-${p.l}-${p.d.replace(/-/g,'')}${p.b?'-b':''}`;
+      if(last)last[0]=id;ssLog(e.c===1?1:2,m,{d:p.d,t:link||e.t||e.n,src:'Steam',link,id,start:p.s,end:p.e});got.push([e.c===1?1:2,link||e.n,m])}}
+  if(got.length){const sum=got.reduce((n,x)=>n+x[2],0),one=k=>got.every(x=>x[k]===got[0][k]);
+    // Said once each time the app is opened or come back to. The few minutes at a time that come in beside the game only show in the day's total.
+    if(sum>=5&&document.visibilityState==='visible'&&one(0)&&stmSaid!==upBack){stmSaid=upBack;savedNote({m:sum,cat:got[0][0],to:one(1)?got[0][1]:'',from:one(1)?'':'Steam',more:one(1)?'Counted by Steam.':''})}}
+  return got.length>0}
+// The sheet has them now, so the helper can delete them.
+function stmGot(){const ids=stmAck;stmAck=[];if(ids.length)stmCall('/got',{method:'POST',body:JSON.stringify({ids})}).catch(()=>{})}
+// The timer was saved for a game after Steam's time for it was already in: that much comes off the Steam session.
+function stmTrim(t){if(!t[9]||!stmOther(t,t[9]))return;let left=t[4];for(const z of (st.ss||[]).filter(z=>z[6]==='Steam'&&z[9]===t[9]&&z[2]&&z[8])){const k=Math.round(Math.min(z[4],left,stmOver(z,t)));if(k<1)continue;left-=k;ssEdit(z[0],k>=z[4]?{del:1}:{m:z[4]-k})}}
+// After a sync brought two devices' sessions together. sets: each side's sessions, and what both had before. Two devices that collected the same rows
+// keep one session for them, and Steam time that meets the timer's for the first time gives up the shared part. Pairs that were together before are done.
+function stmMeet(sets){const A=(st.ss||[]).filter(s=>s[6]==='Steam');if(!A.length)return;
+  for(const x of A){const i=stmId(x);if(i&&A.some(y=>{const k=y!==x&&y[1]===x[1]&&stmId(y);return k&&k.a===i.a&&k.f<=i.f&&k.l>=i.l&&st.ss.includes(y)}))ssEdit(x[0],{del:1})}
+  const ids=sets.map(a=>new Set((a||[]).map(s=>s[0]))),met=(a,b)=>ids.some(q=>q.has(a)&&q.has(b));
+  for(const z of A)for(const t of st.ss.filter(s=>stmOther(s,z[9]))){if(!z[9]||!st.ss.includes(z)||met(z[0],t[0]))continue;const k=Math.round(Math.min(z[4],stmOver(z,t)));if(k>=1)ssEdit(z[0],k>=z[4]?{del:1}:{m:z[4]-k})}}
+
+// ----- past hours -----
+// Steam's number from before the tick has no dates, so it goes where the app keeps time without a day: all-time hours and Hours badges (preOf in main.js),
+// and the time shown on its title. Days, streaks, averages, charts, goals and the leaderboard only go by days, so they don't change.
+const stmP=()=>st.stp||{},stmPastMin=t=>t?Object.values(stmP()).reduce((n,p)=>n+(p&&p.t===t?+p.m||0:0),0):0;
+const stmPSet=(a,p)=>{const o=Object.assign({},stmP());if(p)o[a]=p;else delete o[a];st.stp=o;refresh()};
+const stmBase=j=>{const b=Object.assign({},stmOf().b);let ch=false;for(const [a,m] of Object.entries(j.base||{}))if(b[a]==null){b[a]=+m||0;ch=true}if(ch)stmSet({b});return ch};
+// What can still be added for a game: Steam's number at the tick, less what's already on the title from the timer, by hand or an import.
+function stmPastOf(a,e){const base=+(stmOf().b||{})[a]||0,t=e.t,x=t&&(st.bc.find(b=>b.t===t)||{min:Math.max(0,...st.finished.filter(f=>f[2]===t).map(f=>+(f[3]||{}).min||0))}),
+  live=t?(st.ss||[]).filter(s=>s[6]==='Steam'&&s[9]===t).reduce((n,s)=>n+s[4],0):0,had=Math.min(base,Math.max(0,(+(x&&x.min)||0)-live));return{base,had,m:base-had}}
+const stmHrs=m=>String(Math.round(m/6)/10);
+function stmPastRow(a,name,e){const p=stmP()[a],q=e&&!p?stmPastOf(a,e):null;if(!p&&!(q&&q.base))return'';
+  if(!p&&!q.m)return`<p class="mute small stmpn">All ${stmHr(q.base)} from before you ticked it is already in your log.</p>`;
+  const say_=p?'In your all-time hours':`${stmHr(q.m)} from before you ticked it${q.had?`, without the ${stmHr(q.had)} already in your log`:''}. Goes into your all-time hours, not on any day.${+st.pre?` Your rough total of ${Math.round(st.pre).toLocaleString()} hours may already include it.`:''}`;
+  return`<div class="stmpr"><label class="chkrow stmp"><input type="checkbox" data-stmp="${a}"${p?' checked':''}><span>${name?esc(name):p?'Past hours':'Add past hours'}<small class="mute">${say_}</small></span></label>${p?`<span class="stmh"><input data-stmh="${a}" inputmode="decimal" autocomplete="off" aria-label="Past hours in ${esc(p.n)}" value="${stmHrs(p.m)}"> hr</span>`:''}</div>`}
+// Past hours of games that aren't ticked any more can still be changed or taken out.
+function stmPastList(){const g=stmHas&&stmOn()?stmG():{},L=Object.entries(stmP()).filter(([a])=>!g[a]);return L.length?`<h4 class="ssub" style="margin-top:18px">Past hours</h4>${L.map(([a,p])=>`<div class="stmg">${stmPastRow(a,p.n,null)}</div>`).join('')}`:''}
+function stmPastDo(a,on){const e=stmG()[a],p=stmP()[a];
+  if(on&&e&&!p){const q=stmPastOf(a,e);if(q.m)stmPSet(a,{m:q.m,n:e.n,t:e.t||''})}
+  else if(!on&&p){stmPSet(a,null);stmMsg=`Took ${stmHr(p.m)} back out of your all-time hours.`}stmDraw();stmFocus(`[data-stmp="${a}"]`)}
+function stmPastSet(a,v){const p=stmP()[a];if(!p)return;const h=parseFloat(String(v).replace(/,/g,''));if(h===0){stmPastDo(a,false);return}
+  if(h>0&&h<=1e5&&stmHrs(p.m)!==stmHrs(h*60))stmPSet(a,Object.assign({},p,{m:Math.max(1,Math.round(h*60))}));stmDraw()}
+const stmFocus=q=>{const b=$('stmBox').querySelector(q);if(b)b.focus({preventScroll:true})};
+
+// ----- connecting -----
+// Steam's own sign-in page opens in place of the app and comes back to it, so no password is ever typed here. The code in the address (s) ties
+// the answer to this browser and this try, and the helper has Steam confirm it before it's believed.
+async function stmGo(){if(!live()){connect(false);return}stmBusy='Opening Steam…';stmMsg='';stmDraw();const s=sgB64(crypto.getRandomValues(new Uint8Array(18)));ls.set(STMS,JSON.stringify({s,at:Date.now()}));
+  for(let i=0;i<40&&syncing;i++)await new Promise(k=>setTimeout(k,150));
+  const o=location.origin,any='http://specs.openid.net/auth/2.0/identifier_select';
+  stmLeave('https://steamcommunity.com/openid/login?'+new URLSearchParams({'openid.ns':'http://specs.openid.net/auth/2.0','openid.mode':'checkid_setup','openid.return_to':`${o}/?steam=${s}`,'openid.realm':o,'openid.identity':any,'openid.claimed_id':any}))}
+let stmLeave=u=>{location.href=u};
+// Back from Steam. The address is cleaned right away, so a reload or a shared link doesn't carry the answer.
+async function stmBack(){let q=null;try{q=new URLSearchParams(location.search)}catch(e){}if(!q||!q.has('steam'))return;const s=q.get('steam');let w=null;try{w=JSON.parse(ls.get(STMS))}catch(e){}ls.del(STMS);
+  try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
+  if(!everSigned()||!w||w.s!==s||Date.now()-w.at>20*60e3)return;stmHas=true;const p={};for(const [k,v] of q)if(k.startsWith('openid.'))p[k]=v;
+  if(p['openid.mode']!=='id_res'){setGo('sfSteam');stmMsg='Steam wasn\'t connected.';stmDraw();return}
+  stmBusy='Connecting…';setGo('sfSteam');stmDraw();
+  try{await stmCall('/link',{method:'POST',body:JSON.stringify({p,s})});stmSet({on:1});save();stmBusy='';stmLoad()}
+  catch(e){stmBusy='';stmMsg=e&&e.auth?'Your Google sign-in expired. Reconnect to Google, then connect Steam again.':/^403/.test(e&&e.message)?'Steam didn\'t confirm that sign-in. Try again.':'Couldn\'t connect Steam. Try again in a moment.';stmDraw()}}
+async function stmOff(){if(!confirm('Disconnect Steam?\n\nNew time in your games stops counting, and Tsumiage deletes your Steam ID and the games you ticked. Time already in your log stays.'))return;
+  stmBusy='Disconnecting…';stmDraw();try{await stmCall('/link',{method:'DELETE'});stmSet({on:0,g:{}});save();stmList=null;stmMsg='Steam is disconnected.'}catch(e){stmMsg='Couldn\'t disconnect. Check your connection and try again.'}stmBusy='';stmDraw()}
+
+// ----- Settings -----
+// The games, straight from Steam each time the fold opens.
+let stmLoading=false;
+async function stmLoad(){if(stmLoading||!stmOn())return;stmLoading=true;stmMsg='';stmDraw();
+  try{const j=await stmCall('/games');if(!j.on){stmSet({on:0,g:{}});save();stmList=null}
+    else{stmList=j;stmKeep({hid:j.hid?1:0});if(stmBase(j))save();
+      // The helper has the last word on what's ticked, for example after a tick that got there but whose answer didn't come back.
+      const g=stmG(),n={};for(const a of j.apps||[]){const x=(j.games||[]).find(y=>y[0]===a);n[a]=g[a]||{n:x?x[1]:'Steam game '+a,t:stmTitle(x?x[1]:''),c:2}}if(JSON.stringify(n)!==JSON.stringify(g)){stmSet({g:n});save()}}}
+  catch(e){stmMsg=e&&e.auth?'Your Google sign-in expired. Reconnect to Google to see your games.':/ day$/.test(e&&e.message)?'That\'s a lot of changes for one day. Try again tomorrow.':'Couldn\'t reach Steam. Try again in a moment.'}
+  stmLoading=false;stmDraw()}
+const stmN=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s™®:：・!！\-–~～]/g,'');
+// A title that's already in Titles under the same name.
+const stmTitle=n=>{const x=n&&st.bc.find(b=>!b.st&&stmN(b.t)===stmN(n));return x?x.t:''};
+async function stmTick(a,on){const x=stmList&&stmList.games.find(y=>y[0]===a),g=Object.assign({},stmG()),e=g[a],name=x?x[1]:e?e.n:'';stmBusy=String(a);stmMsg='';stmDraw();
+  try{const j=await stmCall('/tick',{method:'POST',body:JSON.stringify({app:a,on:on?1:0})});stmBase(j);const G=Object.assign({},stmG());
+    if(on){let t=stmTitle(name),n=0;if(!t&&!onList(name)){st.bc.unshift({t:name,y:'Game',v:0,r:0});t=name;n=1}G[a]=Object.assign({n:name,t,c:2},n?{a:1}:{})}
+    // A title that ticking added goes again if it was never used.
+    else{delete G[a];if(e&&e.a&&!stmP()[a]){const i=st.bc.findIndex(b=>b.t===e.t&&b.y==='Game'&&!b.min&&!b.r&&!b.st);if(i>=0)st.bc.splice(i,1)}}
+    stmSet({g:G});refresh()}
+  catch(e){const m=String(e&&e.message);stmMsg=/hidden/.test(m)?'':/many/.test(m)?'That\'s the most games you can tick. Untick one first.':e&&e.auth?'Your Google sign-in expired. Reconnect to Google first.':'Couldn\'t save that. Try again in a moment.';if(/hidden/.test(m)){stmKeep({hid:1});if(stmList)stmList.hid=true}}
+  stmBusy='';stmDraw();stmFocus(`[data-stm="${a}"]`)}
+const stmHr=m=>m<1?'Not played yet':m<60?m+' min':(m<600?Math.round(m/6)/10:Math.round(m/60)).toLocaleString()+' hr';
+function stmRow(a,name,m,e){const dis=stmBusy===String(a)?' disabled':'';return`<div class="stmg"><label class="chkrow"><input type="checkbox" data-stm="${a}"${!e===!!dis?' checked':''}${dis}><span>${esc(name)}${m==null?'':`<small class="mute">${stmHr(m)}</small>`}</span></label>${e?`<div class="stmo">
+    <div class="seg" role="group" aria-label="What ${esc(name)} counts as">${[2,1].map(c=>`<button type="button" data-stmc="${a}|${c}" aria-pressed="${(e.c===1?1:2)===c}">${SS_CAT[c]}</button>`).join('')}</div>
+    <label class="srsl">Counts toward<select data-stmt="${a}">${st.bc.filter(b=>!b.st).map(b=>`<option value="${esc(b.t)}"${b.t===e.t?' selected':''}>${esc(b.t)}</option>`).join('')}<option value=""${st.bc.some(b=>b.t===e.t&&!b.st)?'':' selected'}>No specific title</option></select></label>${stmPastRow(a,'',e)}</div>`:''}</div>`}
+function stmDraw(){const f=$('stmSet');if(!f)return;f.hidden=!(everSigned()&&(stmHas||Object.keys(stmP()).length));if(f.hidden)return;setVals();const box=$('stmBox'),S=stmSt(),say_=`<p class="small" role="status" style="margin:10px 0 0">${esc(stmMsg)}</p>`,word=/\D/.test(stmBusy)?stmBusy:'';
+  if(document.activeElement&&document.activeElement.id==='stmFind')return; // someone is typing in Find
+  if(!stmHas){box.innerHTML=stmPastList();return}
+  if(!stmOn()){box.innerHTML=`<p class="small" style="margin:0 0 12px">Tick the Steam games you study with, and the time you play goes into your log by itself.</p>
+    <div class="acctbtns"><button type="button" class="prim" id="stmGo"${word?' disabled':''}>${esc(word||'Connect Steam')}</button></div>${stmMsg?say_:''}
+    <p class="mute small" style="margin:12px 0 0">You sign in on Steam's own page, so Tsumiage never sees your password. While you play a game you ticked, your time shows up in Tsumiage within a few minutes. Your Steam profile and game details have to be public.</p>${stmPastList()}`;return}
+  const g=stmG(),L=stmList?stmList.games:[],hid=stmList?stmList.hid:!!S.hid,on=Object.keys(g).map(Number),mins_=a=>{const x=L.find(y=>y[0]===a);return x?x[2]:null},rest=L.filter(x=>!g[x[0]]);
+  box.innerHTML=`<p class="small" style="margin:0">${stmList&&stmList.name?`Connected as <b>${esc(stmList.name)}</b>`:'Connected'}</p>
+    ${hid?`<div class="stmhid small"><b>Steam is hiding your games.</b> In Steam's privacy settings, set My profile and Game details to Public, and untick the box that keeps your total playtime private.<div class="acctbtns" style="margin-top:10px"><a class="btnlink" href="https://steamcommunity.com/my/edit/settings" target="_blank" rel="noopener">Open Steam</a><button type="button" id="stmRe">Check again</button></div></div>`:''}
+    <div id="stmOnL">${on.map(a=>stmRow(a,g[a].n,mins_(a),g[a])).join('')}</div>
+    ${rest.length?`<h4 class="ssub" style="margin-top:18px">${on.length?'More games':'Tick the games that count'}</h4>${L.length>8?`<input id="stmFind" type="search" placeholder="Find a game" aria-label="Find a game" value="${esc(stmQ)}">`:''}<div id="stmRest"></div>`:stmLoading?'<p class="mute small">Getting your games from Steam…</p>':''}
+    ${stmPastList()}${stmMsg?say_:''}<p class="mute small" style="margin:14px 0 0">Time counts from when you tick a game. The whole time a game is open counts, and you can change a session under Stats &gt; History.</p>
+    <button type="button" class="textbtn" id="stmOff"${word?' disabled':''}>${esc(word||'Disconnect Steam')}</button>`;stmRest()}
+// The rest of the games: the latest played first, eight until Find or Show all.
+function stmRest(){const el=$('stmRest');if(!el)return;const g=stmG(),q=stmN(stmQ),all=stmList.games.filter(x=>!g[x[0]]&&(!q||stmN(x[1]).includes(q))),show=stmAll||q?all.slice(0,q?40:1e4):all.slice(0,8);
+  el.innerHTML=show.map(x=>stmRow(x[0],x[1],x[2],null)).join('')+(!all.length?'<p class="mute small">No game matches.</p>':show.length<all.length&&!q?`<button type="button" class="textbtn stmmore" id="stmAllB">Show all ${all.length.toLocaleString()}</button>`:'')}
+if($('sfSteam')){
+  $('sfSteam').addEventListener('toggle',e=>{if(e.target!==$('sfSteam'))return;if($('sfSteam').open){stmQ='';stmAll=false;stmDraw();if(stmOn()&&!stmBusy)stmLoad()}});
+  $('stmBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='stmGo')stmGo();else if(b.id==='stmOff')stmOff();else if(b.id==='stmRe')stmLoad();else if(b.id==='stmAllB'){stmAll=true;stmRest()}
+    else if(b.dataset.stmc){const [a,c]=b.dataset.stmc.split('|'),g=Object.assign({},stmG());if(!g[a])return;g[a]=Object.assign({},g[a],{c:+c});stmSet({g});save();stmDraw()}});
+  $('stmBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.stm)stmTick(+t.dataset.stm,t.checked);else if(t.dataset.stmp){stmMsg='';stmPastDo(t.dataset.stmp,t.checked)}else if(t.dataset.stmh){stmMsg='';stmPastSet(t.dataset.stmh,t.value)}else if(t.dataset.stmt){const a=t.dataset.stmt,g=Object.assign({},stmG());if(!g[a])return;g[a]=Object.assign({},g[a],{t:t.value});delete g[a].a;stmSet({g});const p=stmP()[a];if(p)stmPSet(a,Object.assign({},p,{t:t.value}));else save();stmDraw();stmFocus(`[data-stmt="${a}"]`)}});
+  $('stmBox').addEventListener('input',e=>{if(e.target.id==='stmFind'){stmQ=e.target.value;stmRest()}})}
+setTimeout(()=>{stmBack();stmReady().then(()=>{if(everSigned()&&stmHas&&stmOn()&&!stmAt&&!syncing)sync()})},0);
 // ---------- Charts > Sessions: sources, time of day, session length ----------
 // Built from the sessions in History, so imported time and time from before sessions were kept isn't in it.
 let inView='src',inRange=30;
@@ -10741,10 +10903,10 @@ const csvQ=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g
 const csvOut=rows=>'﻿'+rows.map(r=>r.map(csvQ).join(',')).join('\r\n');
 const stamp=()=>key(today());
 // A backup holds everything the account has: the log, titles and settings (data), cards, reviews and mined words, places and checkmarks (records),
-// subtitle files and corrected manga text. Book and manga files stay out, since they're too big. So do keys for other sites, and the choice to
-// share with a teacher, which each account makes for itself. who: a mark of the account it came from (not readable as an address).
+// subtitle files and corrected manga text. Book and manga files stay out, since they're too big. So do keys for other sites, and the choices to
+// share with a teacher or connect Steam, which each account makes for itself. who: a mark of the account it came from (not readable as an address).
 const bkWho=()=>{const w=everSigned()&&whoGet();return w?fpHash(w.e||w.p):''};
-async function bkMake(){await SR.ready;await mnLoad();const o=JSON.parse(JSON.stringify(st));delete o.timer;delete o.shc;Object.keys(o).filter(k=>k[0]==='_').forEach(k=>delete o[k]);
+async function bkMake(){await SR.ready;await mnLoad();const o=JSON.parse(JSON.stringify(st));delete o.timer;delete o.shc;delete o.steam;Object.keys(o).filter(k=>k[0]==='_').forEach(k=>delete o[k]);
   const no=(r,...ks)=>{const c=Object.assign({},r);ks.forEach(k=>delete c[k]);return c},rec={};DEVN.forEach(n=>{const v=devGet(n);if(v!=null)rec[n]=v});
   return{app:'Tsumiage',version:2,saved:new Date().toISOString(),who:bkWho(),data:o,cards:[...SR.cards.values()],reviews:[...SR.revs.values()].map(r=>no(r,'sent')),
     mined:[...MN.w.values()].map(r=>{mnNd(r);return no(r,'ns')}),seen:[...MN.snt],records:rec,subs:subAll(),fixes:mFxAll()}}
@@ -10754,7 +10916,7 @@ const bkSays=b=>`${cnt(b.data.days.filter(r=>r[1]||r[2]||r[3]).length,'day')} an
 $('exJson').onclick=async()=>{const b=$('exJson');b.disabled=true;try{const o=await bkSave();say('exSt',`Backup downloaded: ${listed([...bkSays(o).split(' and '),...bkSaysC(o)])}.`)}catch(e){say('exSt',"Couldn't make the backup. Try again.",true)}b.disabled=false};
 $('exDays').onclick=()=>{const rows=st.days.filter(r=>r[1]||r[2]||r[3]).sort((a,b)=>a[0]<b[0]?-1:1).map(r=>[r[0],r[2]||0,r[3]||0,r[1]||0,(r[1]||0)+(r[2]||0)+(r[3]||0)]);
   dl(`tsumiage-days-${stamp()}.csv`,csvOut([['Date','Listening (min)','Reading (min)','SRS and Grammar (min)','Total (min)'],...rows]),'text/csv');say('exSt','Days downloaded.')};
-$('exLib').onclick=()=>{const rows=[...st.bc.map(b=>[b.t,b.y,b.st==='hold'?'On hold':b.st==='drop'?'Dropped':'In progress','',b.r,b.v||'',uOf(b)==='none'?'':W[uOf(b)],b.min||'',b.c||'']),...st.finished.map(f=>{const m=f[3]||{};return[f[2],f[1],'Finished',f[0]||'Date unknown','','',m.p?'pages':'',m.min||'',m.c||'']})];
+$('exLib').onclick=()=>{const rows=[...st.bc.map(b=>[b.t,b.y,b.st==='hold'?'On hold':b.st==='drop'?'Dropped':'In progress','',b.r,b.v||'',uOf(b)==='none'?'':W[uOf(b)],lnMin(b)||'',b.c||'']),...st.finished.map(f=>{const m=f[3]||{};return[f[2],f[1],'Finished',f[0]||'Date unknown','','',m.p?'pages':'',m.min||'',m.c||'']})];
   dl(`tsumiage-titles-${stamp()}.csv`,csvOut([['Title','Type','Status','Finished on','Progress','Total','Tracked by','Minutes logged','Cover'],...rows]),'text/csv');say('exSt','Titles downloaded.')};
 // Restoring puts the backup's log, titles and settings in place of what's here, as it always has. Cards, reviews and mined words are added to
 // what's here, so nothing studied since is lost: a card in both keeps its newer version, and one deleted since comes back.
@@ -10783,6 +10945,8 @@ $('imJson').onchange=async()=>{const f=$('imJson').files[0];$('imJson').value=''
   try{const end=Date.now()+20e3;while(syncing&&Date.now()<end)await new Promise(r=>setTimeout(r,150));
     await bkCards(j);await bkMined(j);bkRest(j);
     gramBack(d);const n=Object.assign(blank(),d);delete n.shc;delete n.tv;if(st.timer)n.timer=st.timer;else delete n.timer;if(st.shc)n.shc=st.shc;
+    // Which Steam games count belongs to the connection this account has now, not to the backup. Past Steam hours (stp) are part of the log, so they come from it.
+    if(st.steam)n.steam=st.steam;else delete n.steam;
     // Files in another account's Google Drive can't be opened from this one.
     if(j.who&&bkWho()&&j.who!==bkWho())n.drv=st.drv||[];
     st=n;uiPull();refresh();srsChanged();try{mnKnownChanged();mnDraw()}catch(e){}say('exSt',`Restored ${listed([...bkSays(j).split(' and '),...more])}.`)}
@@ -11252,7 +11416,7 @@ async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
   else{id=await newSheet();freshSheet=true;ls.del(K.base)}
   ls.set(K.sid,id);sheetChecked=true;return id}
 
-const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rcp','srs','ui','mine','gset'];
+const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rcp','srs','ui','mine','gset','steam','stp'];
 // Things other parts of the app keep in this browser's storage (places, checkmarks, reader and menu settings), synced on the sheet's
 // Profile tab as dev:<name> rows. Objects merge entry by entry, so a place saved on the phone and a checkmark made on the tablet both survive.
 // keep: fields that stay on each device (Game text's port belongs to that computer's text hooker, and its lines to that session).
@@ -11391,7 +11555,7 @@ function merge(R,B,tab){if(!tab){B=B||baseProj();tabIn()}const L=proj(st);
   for(const k in PMERGE)if(both(k))try{st[k]=PMERGE[k](val(L,k),val(B,k),val(R,k))}catch(e){}
   try{const was=JSON.stringify(st.gset);st.gset=mergeGset(st.gset,JSON.parse(R.prof.gset||'null'));if(JSON.stringify(st.gset)!==was)setTimeout(grPulled,0)}catch(e){}
   if(R.rs)st.rs=rsNorm(mergeList(JSON.parse(L.rs),JSON.parse(B.rs),R.rs,x=>x[0],mine3));
-  if(ssm)st.ss=ssm}
+  if(ssm)st.ss=ssm;if(ssm&&!tab)try{stmMeet([ssl,ssb,R.ss])}catch(e){console.warn('steam',e)}}
 // Three-way merge of a list, one title at a time: a title changed on this device keeps this device's version,
 // anything else takes the sheet's version, so changes made on two devices both survive. Same keys are told apart by count.
 // A title the sheet has unchanged stays the same object, so a sheet that's open on it (Titles ⋯) still points at it.
@@ -11478,6 +11642,8 @@ function mergeTl(l,b,r){const sum=a=>{const o={};(a||[]).forEach(e=>{const k=e[0
 const PMERGE={tl:mergeTl,gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:mergeShd,wH:mergeHist,kH:mergeHist,
   mock:(l,b,r)=>mergeList(l,b,r,x=>JSON.stringify([x.d,x.lv,x.s]),mine3),            // practice test results
   bd:(l,b,r)=>merge3(l,b,r,(x,y)=>!x||!y?x||y:x<y?x:y),                              // badges: the first day it was earned
+  steam:(l,b,r)=>merge3(l,b,r,(x,y,z,k)=>k==='g'||k==='b'?merge3(x,z,y,mine3):x),   // Steam games ticked, one at a time
+  stp:mergeSet,                                                                       // past Steam hours, one game at a time, so two devices adding the same one add it once
   rsHide:(l,b,r)=>mergeList(l,b,r,x=>x,mine3),                                       // titles left out of reading speed
   srs:mergeSet,mine:mergeSet,rcp:mergeSet,ui:mergeSet,shc:mergeSet};                 // settings, one switch at a time
 
@@ -11514,14 +11680,16 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!tokenOk()){setSync('warn',rkHas()&&!navigator.onLine?'Offline':'Tap to reconnect');return}}
   if(!navigator.onLine){setSync('warn','Offline');return}
   if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');const turnOver=await tabTurn();
-  try{const had=ls.get(K.sid),rs=had?wasReset(had):Promise.resolve();rs.catch(()=>{});if(!sheetChecked)await rs;const id=await ensureSheet();if(!had)await oldHere(id);await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);await rs;
+  try{const stmP=stmAsk();const had=ls.get(K.sid),rs=had?wasReset(had):Promise.resolve();rs.catch(()=>{});if(!sheetChecked)await rs;const id=await ensureSheet();if(!had)await oldHere(id);await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);await rs;
     if(R){const over=await pvBase(id,R);inSync=true;merge(R,over);quiet=true;refresh();quiet=false;inSync=false;if(window.posPulled)posPulled()}
+    // Steam time goes in after the sheet's, so what another device already collected is known.
+    if(stmP){const j=await stmP;inSync=quiet=true;try{if(stmIn(j))refresh()}catch(e){stmAck=[];console.warn('steam',e)}finally{inSync=quiet=false}}
     let L=proj(st),tv=svNote(R);
     const same=R&&JSON.stringify(L.days)===JSON.stringify(R.days)&&L.rs===JSON.stringify(R.rs)&&(!R.ss||L.ss===JSON.stringify(R.ss))&&L.lib===JSON.stringify({bc:R.bc,fin:R.fin})&&PK.every(k=>R.prof[k]===L.prof[k]);
     if(!same){tv=svNote(R,true);if(R)await pvAdd(id,R.tv||{},pvOf(R));await gridRows(id);L=proj(st);await push(id,tv,R)}
     // What this device last had is kept too, before the new one takes its place.
     const was=svMine();if(was&&JSON.stringify(was)!==JSON.stringify(tv))await pvAdd(id,was,JSON.parse(ls.get(K.base)));
-    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv})));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
+    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv})));stmGot();try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
   catch(e){inSync=false;gridP=null;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.reset)resetSeen(e.reset);else if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
   turnOver();syncing=false;if(again){again=false;sync()}}
 
@@ -11550,6 +11718,7 @@ async function wasReset(id){let f=null;try{f=await api(`${DRV}${id}?fields=trash
   const at=+((f&&f.appProperties)||{}).tsumiageReset;if(at)throw{reset:at}}
 async function resetSheet(){const id=ls.get(K.sid),at=String(Date.now()),mark=x=>api(DRV+x,{method:'PATCH',body:JSON.stringify({name:'Tsumiage (reset '+key(today())+')',trashed:true,appProperties:{tsumiageApp:'reset',tsumiageReset:at}})});
   if((st.shc||{}).on){await cloud('/share',{method:'DELETE'});await tchSheet(false)}
+  if(stmOn())await stmCall('/link',{method:'DELETE'});
   const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and appProperties has { key='tsumiageApp' and value='1' }"),l=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
   for(const f of(l&&l.files)||[])if(f.id!==id)await mark(f.id);
   await newSheet({tsumiageFrom:at});if(id)await mark(id)}
@@ -11560,7 +11729,7 @@ async function resetAsk(){const b=$('rsGo'),signed=everSigned();if(b.disabled)re
   const B={data:st,cards:sLive(),reviews:[...SR.revs.values()],mined:[...MN.w.values()]},c=bkSaysC(B),jeff=signed&&lbIsJeff===true;
   const sh=lsheet(`<h3>Reset your account?<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 6px">This erases everything, and you start over:</p>
     <ul class="rslist"><li>${bkSays(B)}</li>${c.length?`<li>${listed(c)}</li>`:''}<li>Your settings, badges, and kana and grammar progress</li>${f?`<li>${f===1?'1 book or manga file':f+' book and manga files'} saved in this browser</li>`:''}</ul>
-    ${signed?`<p class="mute small" style="margin:0 0 12px">You'll be signed out, and your other devices clear themselves when they're next online.${(st.shc||{}).on?' Sharing with Jeff stops.':''} Your sheet goes to the trash in your Google Drive, and Google deletes it for good after 30 days.${jeff?' Your class list and class settings stay.':''}</p>`:''}
+    ${signed?`<p class="mute small" style="margin:0 0 12px">You'll be signed out, and your other devices clear themselves when they're next online.${(st.shc||{}).on?' Sharing with Jeff stops.':''}${stmOn()?' Steam is disconnected.':''} Your sheet goes to the trash in your Google Drive, and Google deletes it for good after 30 days.${jeff?' Your class list and class settings stay.':''}</p>`:''}
     <div class="acctbtns"><button type="button" id="rsBk">Download a backup</button></div><p id="rsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
     <label class="chkrow"><input type="checkbox" id="rsOk" data-nofocus><span>I have a backup, or I don't need one</span></label>
     <div class="obnav"><button type="button" data-close>Cancel</button><button type="button" class="danger" id="rsDo" disabled>Reset account</button></div>`,async e=>{const t=e.target;
@@ -11607,8 +11776,8 @@ const TEACHER='jeffatljapanese@gmail.com',DRV='https://www.googleapis.com/drive/
 // #cloud=https://... in the address uses another Worker, for testing on localhost only: on the live site, a link like that could hand the person's Google sign-in to someone else.
 const CLOUD_URL='https://tsumiage.jeffdsalazar-f71.workers.dev';
 const cloudBase=()=>{const h=location.hostname==='localhost'&&(location.hash.match(/cloud=([^&]+)/)||[])[1];return(h?decodeURIComponent(h):CLOUD_URL).replace(/\/+$/,'')};
-async function cloud(path,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};await whoOk();
-  const r=await fetch(cloudBase()+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'}}));let j={};try{j=await r.json()}catch(e){}
+async function cloud(path,opt={},base=cloudBase()){if(!tokenOk()&&!(await renew()))throw{auth:true};await whoOk();
+  const r=await fetch(base+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'}}));let j={};try{j=await r.json()}catch(e){}
   if(r.status===401)throw{auth:true};if(!r.ok)throw new Error(r.status+' '+(j.err||''));return j}
 // The teacher's own sheet has nothing to share or stop sharing: it's theirs already.
 async function tchSheet(on){const id=ls.get(K.sid);if(!id)return;const r=await api(`${DRV}${id}/permissions?fields=permissions(id,emailAddress,role)`),p=((r&&r.permissions)||[]).find(p=>(p.emailAddress||'').toLowerCase()===TEACHER);if(p&&p.role==='owner')return;
@@ -11620,10 +11789,10 @@ async function tchSheet(on){const id=ls.get(K.sid);if(!id)return;const r=await a
 // Sharing, imports and backups show their own messages, so they're left out.
 let setSavedT=0;
 $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('input,select')||t.type==='file')return;
-  if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet'))return;
+  if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet')||e.composedPath().includes($('sfSteam')))return; // a Steam tick redraws its row, so it's no longer in the page here
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
 // Settings is one fold per area, all closed when it opens. setGo opens it at one place: that fold (and any it sits in) open, scrolled to.
-function openSettings(){$('srsRsSt').textContent='';document.querySelectorAll('#settings .setfold').forEach(d=>{d.open=false});acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}setVals()}
+function openSettings(){$('srsRsSt').textContent='';document.querySelectorAll('#settings .setfold').forEach(d=>{d.open=false});acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
 function setGo(id){openSettings();const t=$(id);if(!t)return;for(let d=t;d;d=d.parentElement)if(d.matches('.setfold'))d.open=true;t.scrollIntoView({block:'start'})}
 // The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
 const SETV={
@@ -11631,6 +11800,7 @@ const SETV={
   sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),jaOn()?'Japanese labels':''].filter(Boolean).join(', ')},
   sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}, ${setOnOff('chime',gWinOn('snd'),'animation',gWinOn('anim'))}`,
   sfRead:()=>`Dictionary popup ${dOn()?'on':'off'}, ${setOnOff('chime',gWinOn('fsnd'),'confetti',gWinOn('fanim'))}`,
+  sfSteam:()=>{if(!stmOn())return'Not connected';const n=Object.keys(stmG()).length,s=stmSt();return s.hid&&n?['Steam is hiding your games',1]:n?`${n} ${n===1?'game':'games'} ticked`:'Connected, no games ticked yet'},
   sfLevel:()=>{const w=+st.words||0;return`${w.toLocaleString()} ${w===1?'word':'words'}, ${(+st.kanji||0).toLocaleString()} kanji, learning path ${st.noPath?'hidden':'shown'}`},
   sfShare:()=>{if(!everSigned()||!ls.get(K.sid))return'Sign in to share';const c=st.shc||{};return c.on?'Shared with Jeff'+(c.lb?', on the leaderboard':''):'Not shared'},
   viewSet:()=>{const d=lbData,on=d?d.on:lbOnNow;return[on==null?'':'Leaderboard '+(on?'on':'off'),d&&d.goal?`goal ${d.goal.toLocaleString()} ${d.goal===1?'hour':'hours'} a week`:'',clGet()?'library set':''].filter(Boolean).join(', ')||'Leaderboard, goal and library'},
@@ -11731,7 +11901,7 @@ function cardOf(s){const m=new Map();(s.days||[]).forEach(r=>{if(+r[1]||+r[2]||+
   const now=(s.bc||[]).filter(b=>!b.st).slice(0,12).map(b=>[String(b.t),String(b.y||''),+b.r||0,+b.v||0,b.u||'']);
   return{n:'',stg:stageOf(s),path:s.noPath?'off':'on',w:+s.words||0,k:+s.kanji||0,g:+s.goal||0,sk:sk.cur,best:sk.best,
     wl:sum(wk,x=>x.lis),wr:sum(wk,x=>x.read),ws:sum(wk,x=>x.srs),a30:Math.round(sum(a30,x=>x.lis+x.read+x.srs)/Math.max(1,a30.length)),
-    h:Math.round((sum(ser,x=>x.lis+x.read+x.srs)/60+(+s.pre||0))*10)/10,last:ks.length?ks[ks.length-1]:'',fin:(s.finished||[]).length,lb:0,lbn:'',rec,now}}
+    h:Math.round((sum(ser,x=>x.lis+x.read+x.srs)/60+preOf(s))*10)/10,last:ks.length?ks[ks.length-1]:'',fin:(s.finished||[]).length,lb:0,lbn:'',rec,now}}
 const myCard=()=>{const c=st.shc||{};return Object.assign(cardOf(st),{n:c.n||'',lb:c.lb?1:0,lbn:c.lb?String(c.lbn||''):'',sid:ls.get(K.sid)||''})};
 
 // ----- sending your summary -----

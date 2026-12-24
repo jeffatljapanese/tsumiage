@@ -122,7 +122,7 @@ async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
   else{id=await newSheet();freshSheet=true;ls.del(K.base)}
   ls.set(K.sid,id);sheetChecked=true;return id}
 
-const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rcp','srs','ui','mine','gset'];
+const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rcp','srs','ui','mine','gset','steam','stp'];
 // Things other parts of the app keep in this browser's storage (places, checkmarks, reader and menu settings), synced on the sheet's
 // Profile tab as dev:<name> rows. Objects merge entry by entry, so a place saved on the phone and a checkmark made on the tablet both survive.
 // keep: fields that stay on each device (Game text's port belongs to that computer's text hooker, and its lines to that session).
@@ -261,7 +261,7 @@ function merge(R,B,tab){if(!tab){B=B||baseProj();tabIn()}const L=proj(st);
   for(const k in PMERGE)if(both(k))try{st[k]=PMERGE[k](val(L,k),val(B,k),val(R,k))}catch(e){}
   try{const was=JSON.stringify(st.gset);st.gset=mergeGset(st.gset,JSON.parse(R.prof.gset||'null'));if(JSON.stringify(st.gset)!==was)setTimeout(grPulled,0)}catch(e){}
   if(R.rs)st.rs=rsNorm(mergeList(JSON.parse(L.rs),JSON.parse(B.rs),R.rs,x=>x[0],mine3));
-  if(ssm)st.ss=ssm}
+  if(ssm)st.ss=ssm;if(ssm&&!tab)try{stmMeet([ssl,ssb,R.ss])}catch(e){console.warn('steam',e)}}
 // Three-way merge of a list, one title at a time: a title changed on this device keeps this device's version,
 // anything else takes the sheet's version, so changes made on two devices both survive. Same keys are told apart by count.
 // A title the sheet has unchanged stays the same object, so a sheet that's open on it (Titles ⋯) still points at it.
@@ -348,6 +348,8 @@ function mergeTl(l,b,r){const sum=a=>{const o={};(a||[]).forEach(e=>{const k=e[0
 const PMERGE={tl:mergeTl,gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:mergeShd,wH:mergeHist,kH:mergeHist,
   mock:(l,b,r)=>mergeList(l,b,r,x=>JSON.stringify([x.d,x.lv,x.s]),mine3),            // practice test results
   bd:(l,b,r)=>merge3(l,b,r,(x,y)=>!x||!y?x||y:x<y?x:y),                              // badges: the first day it was earned
+  steam:(l,b,r)=>merge3(l,b,r,(x,y,z,k)=>k==='g'||k==='b'?merge3(x,z,y,mine3):x),   // Steam games ticked, one at a time
+  stp:mergeSet,                                                                       // past Steam hours, one game at a time, so two devices adding the same one add it once
   rsHide:(l,b,r)=>mergeList(l,b,r,x=>x,mine3),                                       // titles left out of reading speed
   srs:mergeSet,mine:mergeSet,rcp:mergeSet,ui:mergeSet,shc:mergeSet};                 // settings, one switch at a time
 
@@ -384,14 +386,16 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!tokenOk()){setSync('warn',rkHas()&&!navigator.onLine?'Offline':'Tap to reconnect');return}}
   if(!navigator.onLine){setSync('warn','Offline');return}
   if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');const turnOver=await tabTurn();
-  try{const had=ls.get(K.sid),rs=had?wasReset(had):Promise.resolve();rs.catch(()=>{});if(!sheetChecked)await rs;const id=await ensureSheet();if(!had)await oldHere(id);await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);await rs;
+  try{const stmP=stmAsk();const had=ls.get(K.sid),rs=had?wasReset(had):Promise.resolve();rs.catch(()=>{});if(!sheetChecked)await rs;const id=await ensureSheet();if(!had)await oldHere(id);await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);await rs;
     if(R){const over=await pvBase(id,R);inSync=true;merge(R,over);quiet=true;refresh();quiet=false;inSync=false;if(window.posPulled)posPulled()}
+    // Steam time goes in after the sheet's, so what another device already collected is known.
+    if(stmP){const j=await stmP;inSync=quiet=true;try{if(stmIn(j))refresh()}catch(e){stmAck=[];console.warn('steam',e)}finally{inSync=quiet=false}}
     let L=proj(st),tv=svNote(R);
     const same=R&&JSON.stringify(L.days)===JSON.stringify(R.days)&&L.rs===JSON.stringify(R.rs)&&(!R.ss||L.ss===JSON.stringify(R.ss))&&L.lib===JSON.stringify({bc:R.bc,fin:R.fin})&&PK.every(k=>R.prof[k]===L.prof[k]);
     if(!same){tv=svNote(R,true);if(R)await pvAdd(id,R.tv||{},pvOf(R));await gridRows(id);L=proj(st);await push(id,tv,R)}
     // What this device last had is kept too, before the new one takes its place.
     const was=svMine();if(was&&JSON.stringify(was)!==JSON.stringify(tv))await pvAdd(id,was,JSON.parse(ls.get(K.base)));
-    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv})));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
+    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv})));stmGot();try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
   catch(e){inSync=false;gridP=null;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.reset)resetSeen(e.reset);else if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
   turnOver();syncing=false;if(again){again=false;sync()}}
 
@@ -420,6 +424,7 @@ async function wasReset(id){let f=null;try{f=await api(`${DRV}${id}?fields=trash
   const at=+((f&&f.appProperties)||{}).tsumiageReset;if(at)throw{reset:at}}
 async function resetSheet(){const id=ls.get(K.sid),at=String(Date.now()),mark=x=>api(DRV+x,{method:'PATCH',body:JSON.stringify({name:'Tsumiage (reset '+key(today())+')',trashed:true,appProperties:{tsumiageApp:'reset',tsumiageReset:at}})});
   if((st.shc||{}).on){await cloud('/share',{method:'DELETE'});await tchSheet(false)}
+  if(stmOn())await stmCall('/link',{method:'DELETE'});
   const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and appProperties has { key='tsumiageApp' and value='1' }"),l=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
   for(const f of(l&&l.files)||[])if(f.id!==id)await mark(f.id);
   await newSheet({tsumiageFrom:at});if(id)await mark(id)}
@@ -430,7 +435,7 @@ async function resetAsk(){const b=$('rsGo'),signed=everSigned();if(b.disabled)re
   const B={data:st,cards:sLive(),reviews:[...SR.revs.values()],mined:[...MN.w.values()]},c=bkSaysC(B),jeff=signed&&lbIsJeff===true;
   const sh=lsheet(`<h3>Reset your account?<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 6px">This erases everything, and you start over:</p>
     <ul class="rslist"><li>${bkSays(B)}</li>${c.length?`<li>${listed(c)}</li>`:''}<li>Your settings, badges, and kana and grammar progress</li>${f?`<li>${f===1?'1 book or manga file':f+' book and manga files'} saved in this browser</li>`:''}</ul>
-    ${signed?`<p class="mute small" style="margin:0 0 12px">You'll be signed out, and your other devices clear themselves when they're next online.${(st.shc||{}).on?' Sharing with Jeff stops.':''} Your sheet goes to the trash in your Google Drive, and Google deletes it for good after 30 days.${jeff?' Your class list and class settings stay.':''}</p>`:''}
+    ${signed?`<p class="mute small" style="margin:0 0 12px">You'll be signed out, and your other devices clear themselves when they're next online.${(st.shc||{}).on?' Sharing with Jeff stops.':''}${stmOn()?' Steam is disconnected.':''} Your sheet goes to the trash in your Google Drive, and Google deletes it for good after 30 days.${jeff?' Your class list and class settings stay.':''}</p>`:''}
     <div class="acctbtns"><button type="button" id="rsBk">Download a backup</button></div><p id="rsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
     <label class="chkrow"><input type="checkbox" id="rsOk" data-nofocus><span>I have a backup, or I don't need one</span></label>
     <div class="obnav"><button type="button" data-close>Cancel</button><button type="button" class="danger" id="rsDo" disabled>Reset account</button></div>`,async e=>{const t=e.target;
@@ -477,8 +482,8 @@ const TEACHER='jeffatljapanese@gmail.com',DRV='https://www.googleapis.com/drive/
 // #cloud=https://... in the address uses another Worker, for testing on localhost only: on the live site, a link like that could hand the person's Google sign-in to someone else.
 const CLOUD_URL='https://tsumiage.jeffdsalazar-f71.workers.dev';
 const cloudBase=()=>{const h=location.hostname==='localhost'&&(location.hash.match(/cloud=([^&]+)/)||[])[1];return(h?decodeURIComponent(h):CLOUD_URL).replace(/\/+$/,'')};
-async function cloud(path,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};await whoOk();
-  const r=await fetch(cloudBase()+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'}}));let j={};try{j=await r.json()}catch(e){}
+async function cloud(path,opt={},base=cloudBase()){if(!tokenOk()&&!(await renew()))throw{auth:true};await whoOk();
+  const r=await fetch(base+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'}}));let j={};try{j=await r.json()}catch(e){}
   if(r.status===401)throw{auth:true};if(!r.ok)throw new Error(r.status+' '+(j.err||''));return j}
 // The teacher's own sheet has nothing to share or stop sharing: it's theirs already.
 async function tchSheet(on){const id=ls.get(K.sid);if(!id)return;const r=await api(`${DRV}${id}/permissions?fields=permissions(id,emailAddress,role)`),p=((r&&r.permissions)||[]).find(p=>(p.emailAddress||'').toLowerCase()===TEACHER);if(p&&p.role==='owner')return;
@@ -490,10 +495,10 @@ async function tchSheet(on){const id=ls.get(K.sid);if(!id)return;const r=await a
 // Sharing, imports and backups show their own messages, so they're left out.
 let setSavedT=0;
 $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('input,select')||t.type==='file')return;
-  if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet'))return;
+  if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet')||e.composedPath().includes($('sfSteam')))return; // a Steam tick redraws its row, so it's no longer in the page here
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
 // Settings is one fold per area, all closed when it opens. setGo opens it at one place: that fold (and any it sits in) open, scrolled to.
-function openSettings(){$('srsRsSt').textContent='';document.querySelectorAll('#settings .setfold').forEach(d=>{d.open=false});acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}setVals()}
+function openSettings(){$('srsRsSt').textContent='';document.querySelectorAll('#settings .setfold').forEach(d=>{d.open=false});acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
 function setGo(id){openSettings();const t=$(id);if(!t)return;for(let d=t;d;d=d.parentElement)if(d.matches('.setfold'))d.open=true;t.scrollIntoView({block:'start'})}
 // The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
 const SETV={
@@ -501,6 +506,7 @@ const SETV={
   sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),jaOn()?'Japanese labels':''].filter(Boolean).join(', ')},
   sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}, ${setOnOff('chime',gWinOn('snd'),'animation',gWinOn('anim'))}`,
   sfRead:()=>`Dictionary popup ${dOn()?'on':'off'}, ${setOnOff('chime',gWinOn('fsnd'),'confetti',gWinOn('fanim'))}`,
+  sfSteam:()=>{if(!stmOn())return'Not connected';const n=Object.keys(stmG()).length,s=stmSt();return s.hid&&n?['Steam is hiding your games',1]:n?`${n} ${n===1?'game':'games'} ticked`:'Connected, no games ticked yet'},
   sfLevel:()=>{const w=+st.words||0;return`${w.toLocaleString()} ${w===1?'word':'words'}, ${(+st.kanji||0).toLocaleString()} kanji, learning path ${st.noPath?'hidden':'shown'}`},
   sfShare:()=>{if(!everSigned()||!ls.get(K.sid))return'Sign in to share';const c=st.shc||{};return c.on?'Shared with Jeff'+(c.lb?', on the leaderboard':''):'Not shared'},
   viewSet:()=>{const d=lbData,on=d?d.on:lbOnNow;return[on==null?'':'Leaderboard '+(on?'on':'off'),d&&d.goal?`goal ${d.goal.toLocaleString()} ${d.goal===1?'hour':'hours'} a week`:'',clGet()?'library set':''].filter(Boolean).join(', ')||'Leaderboard, goal and library'},

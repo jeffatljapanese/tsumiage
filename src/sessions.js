@@ -16,7 +16,7 @@ function ssNote(cat,m,o){o=o||{};m=Math.round(m);if(!(m>0))return null;const a=s
   if(!s&&!o.id&&!o.past)for(let i=a.length-1;i>=0&&i>=a.length-40;i--){const x=a[i];if(x[1]===d&&x[3]===cat&&x[5]===t&&x[6]===src&&(x[9]||'')===(o.link||'')&&x[8]&&now-x[8]<=SS_GAP){s=x;break}}
   if(s){s[4]+=m;if(o.end||!o.past)s[8]=Math.max(s[8]||0,o.end||now);if(o.start&&(!s[2]||o.start<s[2]))s[2]=o.start;return s}
   const end=o.past?0:(o.end||now),start=o.past?0:(o.start||end-m*60000);
-  s=[o.id||ssId(),d,start,cat,m,t,src,0,end,o.link||''];a.push(s);return s}
+  s=[o.id||ssId(),d,start,cat,m,t,src,0,end,o.link||''];a.push(s);if(!o.past&&s[9]&&src!=='Steam')try{stmTrim(s)}catch(e){}return s}
 // Adds time to a day and to a session, and to a linked title. This is how players, readers, reviews and the extension log time.
 function ssLog(cat,m,o){o=o||{};m=Math.round(m);if(!(m>0))return null;const d=o.d||key(today()),r=dayRow(d);r[cat+1]=(+r[cat+1]||0)+m;
   let link=o.link||'';if(link){const x=st.bc.find(b=>b.t===link&&!b.st);if(x){x.min=(x.min||0)+m;tlAdd(d,x.t,m)}else link=''}

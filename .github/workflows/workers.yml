@@ -1,10 +1,12 @@
-# Deploys Tsumiage's five Cloudflare Workers (cloudflare/*.js) with their bindings, so nobody pastes code into the dashboard.
+# Deploys Tsumiage's six Cloudflare Workers (cloudflare/*.js) with their bindings, so nobody pastes code into the dashboard.
 # Runs when a Worker's code changes on main, or by hand (Actions > Cloudflare Workers > Run workflow).
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   CLOUDFLARE_API_TOKEN   (or CLOUDFARE_API_TOKEN) a Cloudflare API token from the "Edit Cloudflare Workers" template, plus Account > D1 > Edit
 #   CLOUDFLARE_ACCOUNT_ID  (or CLOUDFARE_ACCOUNT_ID) the account ID shown in the Cloudflare dashboard
 # One more turns on the longer Google sign-in; until it's there the app signs in the older way, an hour at a time:
 #   GOOGLE_CLIENT_SECRET   the client secret of the app's Google sign-in client (Google Cloud > Google Auth Platform > Clients)
+# And one turns on Steam time; until it's there the app doesn't show Steam:
+#   STEAM_API_KEY          a Steam Web API key (steamcommunity.com/dev/apikey)
 # The D1 database "tsumiage", the KV namespace "tsumiage-tatoeba" and the R2 bucket "tsumiage-voices" must exist first.
 # The run's summary lists each Worker's address.
 name: Cloudflare Workers
@@ -44,10 +46,12 @@ jobs:
           [ -n "$db" ] || { echo "::error::No D1 database named tsumiage. Make it in Cloudflare first."; exit 1; }
           [ -n "$kv" ] || { echo "::error::No KV namespace named tsumiage-tatoeba. Make it in Cloudflare first."; exit 1; }
           python3 tools/workers_config.py "$db" "$kv"
+          # privacy.html says which country this is in, so the run shows it.
+          echo "::notice::The database runs in region $(wrangler d1 info tsumiage --json 2>/dev/null | sed -n '/^{/,$p' | jq -r '.running_in_region // "unknown"' || echo unknown)."
       - name: Deploy the Workers
         run: |
           echo "## Worker addresses" >> "$GITHUB_STEP_SUMMARY"
-          for w in tsumiage tsumiage-stt tsumiage-tatoeba tsumiage-voices tsumiage-signin; do
+          for w in tsumiage tsumiage-stt tsumiage-tatoeba tsumiage-voices tsumiage-signin tsumiage-steam; do
             wrangler deploy --config "cloudflare/.deploy/$w.json" | tee "deploy-$w.log"
             url=$(grep -oE 'https://[^ ]+\.workers\.dev' "deploy-$w.log" | head -1)
             echo "- $w: ${url:-see the log}" >> "$GITHUB_STEP_SUMMARY"
@@ -77,3 +81,21 @@ jobs:
           esac
           printf '%s' "$s" | wrangler secret put GOOGLE_CLIENT_SECRET --config "$cfg" > /dev/null
           echo "::notice::The longer Google sign-in is on."
+      # The Steam helper's key. Steam is asked first whether it's right: a wrong key gets a 403. The key is given to curl on its input, so it's in no command line.
+      - name: Set the Steam helper's key
+        if: ${{ !cancelled() }}
+        env:
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+        run: |
+          set -o pipefail
+          cfg=cloudflare/.deploy/tsumiage-steam.json
+          [ -f "$cfg" ] || { echo "The Workers weren't deployed, so there's nothing to set."; exit 0; }
+          k=$(printf '%s' "$STEAM_API_KEY" | tr -d '[:space:]')
+          if [ -z "$k" ]; then echo "::notice::No STEAM_API_KEY yet, so Steam time stays off."; exit 0; fi
+          echo "::add-mask::$k"
+          says=$(printf 'url = "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=%s&steamids=76561197960435530"\n' "$k" \
+            | curl -sS --retry 3 -o /dev/null -w '%{http_code}' --config -)
+          if [ "$says" != 200 ]; then
+            echo "::error::Steam didn't accept STEAM_API_KEY (it answered ${says:-nothing}). Copy the key again from steamcommunity.com/dev/apikey and save it over the old one."; exit 1; fi
+          printf '%s' "$k" | wrangler secret put STEAM_KEY --config "$cfg" > /dev/null
+          echo "::notice::Steam time is on."
