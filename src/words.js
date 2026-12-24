@@ -38,9 +38,10 @@ setInterval(()=>{if(WC.marks.length)wcChanged()},60000);
 
 // Study buttons in the popup. Grading here counts as a review, the same as on the review screen. While the popup is open only the last
 // tap counts: p holds the card's schedule from before the first tap (q) and the review that tap saved (r), which is taken back first.
-async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old)c.q=Object.assign({},p.q);else p.q=Object.assign({},c.q);
+// p.b is when the card was buried until, before the first tap. Returns the note to show.
+async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old){c.q=Object.assign({},p.q);c.bur=p.b}else{p.q=Object.assign({},c.q);p.b=c.bur||0}
   const now=Date.now(),r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:0,sent:0};c.q=fNext(c.q,g,now,Math.random());c.u=now;p.r=r;p.g=g;
-  SR.revs.set(r.id,r);if(old)await wcTakeBack(old);await sPutCards([c]);await sPutRevs([r]);srsChanged();return sWait(c.q,now)}
+  SR.revs.set(r.id,r);if(old)await wcTakeBack(old);const n=g===1&&!c.sus?sMissBury(c,now):0;await sPutCards([c]);await sPutRevs([r]);srsChanged();return n?sBurNote(c,n):c.bur>now&&c.q.due<c.bur?'Next review tomorrow.':`Next review in ${sWait(c.q,now)}.`}
 // A review that's already on the sheet stays there, marked as undone, the same way Undo does it on the review screen. One that a sync is
 // sending right now is marked again once that sync is over.
 async function wcTakeBack(r){sKPC.n=-1;if(!r.sent&&!syncing){SR.revs.delete(r.id);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}return}
@@ -144,7 +145,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     if(e.target.closest('[data-bk]'))return up();
     const a=e.target.closest('[data-v]');if(a){ix=+a.dataset.v;more=false;return draw()}
     const v=views[ix],c=card(v),g=e.target.closest('[data-g]');
-    if(g&&c){if(grOf(c)===+g.dataset.g)return;const p=gr.get(c.id)||{};gr.set(c.id,p);const at=await wcGrade(c,+g.dataset.g,p);note=`Next review in ${at}.`;return draw()}
+    if(g&&c){if(grOf(c)===+g.dataset.g)return;const p=gr.get(c.id)||{};gr.set(c.id,p);note=await wcGrade(c,+g.dataset.g,p);return draw()}
     const b=e.target.closest('[data-do]');if(!b||busy)return;const d=b.dataset.do;
     if(d==='parts'){busy=true;try{undo=await dAddParts(v,ctx)}finally{busy=false}draw();return dRoom(el,ctx)}
     if(d==='unparts'){const u=undo;undo=null;busy=true;try{await dUndoParts(u)}finally{busy=false}note='Taken back.';draw();return dRoom(el,ctx)}

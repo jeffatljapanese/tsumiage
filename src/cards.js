@@ -89,8 +89,8 @@ const ycSelCards=()=>YC.list.filter(c=>YC.sel&&YC.sel.has(c.id));
 const YCA={
   sus:cs=>{const un=cs.every(c=>c.sus===1);return ycApply(cs,c=>{c.sus=un?0:1},un?`Unsuspended ${ycN(cs.length)}.`:`Suspended ${ycN(cs.length)}.`)},
   acq:cs=>{const un=cs.every(c=>c.sus===2);return ycApply(cs,c=>{c.sus=un?0:2},un?`Unacquired ${ycN(cs.length)}.`:`Acquired ${ycN(cs.length)}. They stay out of your reviews.`)},
-  bury:cs=>{const un=cs.every(c=>c.bur>Date.now()),t=sDayDue(Date.now(),1);return ycApply(cs,c=>{c.bur=un?0:t},un?`Unburied ${ycN(cs.length)}.`:`Buried ${ycN(cs.length)} until tomorrow.`)},
-  reset:cs=>confirm(`Start ${ycN(cs.length)} over as new? Their review history stays.`)&&ycApply(cs,c=>{c.q=sQ0();c.bur=0},`Reset ${ycN(cs.length)} to new.`),
+  bury:cs=>{const un=cs.every(c=>c.bur>Date.now()),t=sDayDue(Date.now(),1);return ycApply(cs,c=>{c.bur=un?Date.now():t},un?`Unburied ${ycN(cs.length)}.`:`Buried ${ycN(cs.length)} until tomorrow.`)},
+  reset:cs=>confirm(`Start ${ycN(cs.length)} over as new? Their review history stays.`)&&ycApply(cs,c=>{c.q=sQ0();c.bur=c.bur&&Date.now()},`Reset ${ycN(cs.length)} to new.`),
   clear:cs=>ycApply(cs,c=>{c.q=Object.assign({},c.q,{lap:0})},`Cleared times forgotten on ${ycN(cs.length)}.`),
   del:cs=>confirm(`Delete ${ycN(cs.length)}? You can bring them back from Recently deleted.`)&&ycApply(cs,c=>{c.x=1},`Deleted ${ycN(cs.length)}.`)};
 function ycMove(cs){const ws=cs.filter(c=>c.t!=='k'),ds=sDeckBase();
@@ -108,7 +108,7 @@ function ycDue(cs){const sh=lsheet(`<h3>Set due date<button class="x" data-close
     <div class="srsrow"><button type="button" class="prim" id="ycDueOk">Set the date</button></div>`);
   sh.el.querySelector('#ycDueOk').onclick=()=>{const m=/^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(sh.el.querySelector('#ycDays').value);if(!m)return;const a=+m[1],b=m[2]?+m[2]:a,lo=Math.min(a,b),hi=Math.max(a,b),keep=sh.el.querySelector('#ycKeep').checked,now=Date.now();sh.close();
     ycApply(cs,c=>{const n=lo+Math.floor(Math.random()*(hi-lo+1)),q=Object.assign({},c.q);q.due=sDayDue(now,n);
-      if(q.st!==2){q.st=2;q.step=0;q.ivl=Math.max(1,n);q.S=q.S||Math.max(1,n);q.D=q.D||5;q.last=q.last||now;q.reps=q.reps||0}else if(!keep){q.ivl=Math.max(1,n)}c.q=q;c.bur=0},
+      if(q.st!==2){q.st=2;q.step=0;q.ivl=Math.max(1,n);q.S=q.S||Math.max(1,n);q.D=q.D||5;q.last=q.last||now;q.reps=q.reps||0}else if(!keep){q.ivl=Math.max(1,n)}c.q=q;c.bur=c.bur&&now},
       `Set ${ycN(cs.length)} due ${lo===hi?(lo===0?'today':lo===1?'tomorrow':'in '+lo+' days'):'in '+lo+' to '+hi+' days'}.`)}}
 function ycTag(cs,rm){const have=[...new Set(cs.flatMap(ycTags))].sort(),all=ycAllTags();
   const sh=lsheet(`<h3>${rm?'Remove a tag':'Add a tag'}<button class="x" data-close aria-label="Close">×</button></h3>
@@ -127,7 +127,7 @@ function ycMoreSheet(cs,after){const one=cs.length===1,c=cs[0],now=Date.now(),bu
 // ----- a card's info: the card as it looks in review, its schedule and history, then what you can do with it -----
 function ycInfo(id){const c=SR.cards.get(id);if(!c)return;const q=c.q,now=Date.now(),dt=t=>t?new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}):'',r1=x=>Math.round(x*10)/10;
   let rt='';try{if(q.st===2&&q.S&&q.last)rt=Math.round(fR((now-q.last)/SDAY,fM(q))*100)+'%'}catch(e){}
-  const w0=ycWhen(c,sKMap(),now),rows=[['State',w0[0].toUpperCase()+w0.slice(1)],[q.due<=now?'Due since':'Next review',q.st===0||c.sus?'':dt(q.due)],['Interval',ycIvl(c)?sWait({st:2,ivl:ycIvl(c)},now):''],['Stability',q.S?r1(q.S)+' days':''],
+  const w0=ycWhen(c,sKMap(),now),rows=[['State',w0[0].toUpperCase()+w0.slice(1)],[sBackAt(c,now)<=now?'Due since':'Next review',q.st===0||c.sus?'':dt(sBackAt(c,now))],['Interval',ycIvl(c)?sWait({st:2,ivl:ycIvl(c)},now):''],['Stability',q.S?r1(q.S)+' days':''],
     ['Difficulty',q.D?r1(q.D)+' of 10':''],['Recall now',rt],['Reviews',String(q.reps||0)],['Times forgotten',String(q.lap||0)],['Added',dt(c.a)],['First studied',dt(q.first)],['Last review',dt(q.last)],
     ['Deck',sDeckName(sDeckOfC(c))],['Tags',ycTags(c).join(', ')]].filter(x=>x[1]);
   const sh=lsheet(`<h3>${c.t==='k'?'Kanji card':'Card'}<button class="x" data-close aria-label="Close">×</button></h3>

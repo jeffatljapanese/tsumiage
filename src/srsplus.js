@@ -30,7 +30,7 @@ function sCatchUp(k){const pr=sPref(),av=Math.round(sPace().day),rate=Math.round
 
 // Forecast and recall, under SRS progress on Stats.
 function srsForecast(){const box=$('srsFcBody');if(!box)return;const now=Date.now(),t0=sMid(now),L=new Array(30).fill(0);
-  for(const c of sLive()){if(c.sus||c.bur>now||c.q.st===0)continue;const d=Math.max(0,Math.round((sMid(c.q.due)-t0)/SDAY));if(d<30)L[d]++}
+  for(const c of sLive()){if(c.sus||c.q.st===0)continue;const d=Math.max(0,Math.round((sMid(sBackAt(c,now))-t0)/SDAY));if(d<30)L[d]++}
   const mx=Math.max(1,...L.slice(1)),f=v=>v.toLocaleString(),w7=L.slice(0,7).reduce((a,b)=>a+b,0),w30=L.reduce((a,b)=>a+b,0);
   const rv=[...SR.revs.values()].filter(r=>!r.undone&&r.st===2&&r.t>=now-30*SDAY),ok=rv.filter(r=>r.g>1).length,p=sPace();
   box.innerHTML=`<div class="fcbars" role="img" aria-label="Reviews due each day for the next 30 days">${L.map((n,i)=>`<i style="height:${Math.min(100,Math.round(n/mx*100))}%" title="${i===0?'Today':i===1?'Tomorrow':'In '+i+' days'}: ${f(n)}"></i>`).join('')}</div>
@@ -84,7 +84,7 @@ function srsMore(){const ds=sDecks(),tags=ycAllTags();
     <label class="srsl">How many<select id="smN"><option>20</option><option selected>50</option><option>100</option></select></label>
     <p class="mute small" id="smC"></p><div class="srsrow"><button type="button" class="prim" id="smGo">Start</button></div>`);
   const E=s=>sh.el.querySelector(s),pick=()=>{const now=Date.now(),dk=E('#smDk').value,tg=E('#smTg')?E('#smTg').value:'',wh=E('#smWh').value;
-    let cs=sLive().filter(c=>!c.sus&&c.q.st!==0&&(!dk||sDeckOfC(c)===dk)&&(!tg||ycTags(c).includes(tg)));
+    let cs=sLive().filter(c=>ycOn(c,now)&&c.q.st!==0&&(!dk||sDeckOfC(c)===dk)&&(!tg||ycTags(c).includes(tg)));
     if(wh==='soon')cs=cs.filter(c=>c.q.due>now&&c.q.due<=sDayDue(now,8)).sort((a,b)=>a.q.due-b.q.due);
     else if(wh==='miss'){const miss=new Set();for(const r of SR.revs.values())if(!r.undone&&r.g===1&&r.t>=now-7*SDAY)miss.add(r.c);cs=cs.filter(c=>miss.has(c.id))}
     else cs=cs.map(c=>[Math.random(),c]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);return cs};

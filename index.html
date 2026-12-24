@@ -1641,7 +1641,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 408</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 409</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4966,7 +4966,7 @@ const SME='me';
 function sDeckName(k){const n=(sPref().dkn||{})[k];if(n)return n;if(k===SME)return 'My deck';if(SDKN[k])return SDKN[k];if(k.startsWith('f:'))return k.slice(2)||'Word list';return k}
 // Every deck that has word cards, in priority order: the student's order first, then the rest by when they were added.
 function sDeckBase(){const m=new Map([[SME,{k:SME,a:-Infinity,n:0,nw:0,lrn:0,due:0,lch:0}]]);for(const c of sLive()){if(c.t==='k')continue;const k=sDeckOf(c);let d=m.get(k);if(!d){d={k,a:c.a,n:0,nw:0,lrn:0,due:0,lch:0};m.set(k,d)}
-    d.n++;if(c.a<d.a)d.a=c.a;if(c.sus)continue;if(c.q.st===0)d.nw++;else if(c.q.st!==2)d.lrn++;else if(c.q.due<=Date.now())d.due++}
+    d.n++;if(c.a<d.a)d.a=c.a;if(c.sus||c.bur>Date.now())continue;if(c.q.st===0)d.nw++;else if(c.q.st!==2)d.lrn++;else if(c.q.due<=Date.now())d.due++}
   const pr=sPref(),o=pr.dko||[],off=new Set(pr.dkx||[]),ds=[...m.values()];ds.forEach(d=>{d.off=off.has(d.k);const i=o.indexOf(d.k);d.i=i<0?(d.k===SME?-1:1e9):i});
   return ds.sort((a,b)=>a.i-b.i||a.a-b.a)}
 // A kanji card sits in the deck of the words that use it: the top deck among new words that need it (that's where it comes up),
@@ -4996,6 +4996,16 @@ function sNewList(cs,km){const ds=sDeckBase(),rk=new Map(ds.map((d,i)=>[d.k,d.of
 // A leech is a card forgotten again and again. At the limit it's suspended, and again every half limit after that if you bring it back.
 const sLeech=c=>{const T=sPref().lc;return !!T&&(c.q.lap||0)>=T};
 const sLeechNow=(c,before)=>{const T=sPref().lc,l=c.q.lap||0;return !!T&&l>(before.lap||0)&&l>=T&&(l-T)%Math.max(1,Math.ceil(T/2))===0};
+// A card missed 3 times in one day is buried until tomorrow (always on, no setting), so a hard word doesn't keep coming back all session.
+// Every Again counts: on new, learning and review cards, in Review ahead and in the popup, and on another device once it has synced.
+// Unburying a card by hand sets c.bur to that moment, and the count starts again from there. Returns today's misses if it's buried now, or 0.
+const SMISS=3;
+function sMissBury(c,now){const t0=sMid(now),from=c.bur>now?t0:Math.max(t0,c.bur||0);let n=0,k=0;
+  for(const r of SR.revs.values())if(r.c===c.id&&r.g===1&&!r.undone&&!r.jt&&r.t>=t0){n++;if(r.t>=from)k++}
+  if(k<SMISS)return 0;c.bur=sDayDue(now,1);return n}
+const sBurNote=(c,n)=>`${c.w} is buried until tomorrow. You've missed it ${n} times today.`;
+// When a card can come up next: its due date, or the end of its burying if that's later.
+const sBackAt=(c,now=Date.now())=>c.bur>now?Math.max(c.bur,c.q.due||0):c.q.due;
 // Whole days until the next review at the chosen retention, with a little spread so cards added together don't stay together.
 // With a spread (fz), the day is the lightest one in that spread, so reviews even out across days.
 function fIvl(m,fz){let n=Math.max(1,Math.round(fDays(m,sPref().ret)));if(fz&&n>=3){const f=Math.max(1,Math.round(n*.05));n=sBalance(n-f,n+f,n+Math.round((fz-.5)*2*f))}return Math.min(36500,Math.max(1,n))}
@@ -5111,8 +5121,8 @@ async function srsSave(c){c.u=Date.now();SR.cards.set(c.id,c);await sPutCards([c
 // Today's queue: cards in learning that are due, then reviews, then new cards up to the daily limit.
 // Reviews done today of cards that were already in review (learning steps don't count toward the daily review limit).
 const sRevToday=now=>{const t0=sMid(now);let n=0;for(const r of SR.revs.values())if(!r.undone&&!r.jt&&!r.ah&&r.st===2&&r.t>=t0)n++;return n};
-function srsCounts(now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>now)),t0=sMid(now),tk=key(today()),km=sKMap(),pr=sPref();
-  const lrn=cs.filter(c=>(c.q.st===1||c.q.st===3)),rev=cs.filter(c=>c.q.st===2&&c.q.due<=now),nwToday=cs.filter(c=>c.q.first&&c.q.first>=t0).length,nw=cs.filter(c=>c.q.st===0),nwOpen=sNewList(cs,km);
+function srsCounts(now=Date.now()){const on=sLive().filter(c=>!c.sus),cs=on.filter(c=>!(c.bur>now)),t0=sMid(now),tk=key(today()),km=sKMap(),pr=sPref();
+  const lrn=cs.filter(c=>(c.q.st===1||c.q.st===3)),rev=cs.filter(c=>c.q.st===2&&c.q.due<=now),nwToday=on.filter(c=>c.q.first&&c.q.first>=t0).length,nw=cs.filter(c=>c.q.st===0),nwOpen=sNewList(cs,km);
   const left=Math.max(0,pr.nw-nwToday),rl=pr.mx?Math.max(0,pr.mx-sRevToday(now)):Infinity;
   return{lrnDue:lrn.filter(c=>c.q.due<=now).length,lrn:lrn.length,rev:Math.min(rev.length,rl),revAll:rev.length,nw:Math.min(left,nwOpen.length),nwAll:nw.length,nwOpen,kanji:cs.filter(c=>c.t==='k').length,nwToday,total:cs.length,
     mature:cs.filter(c=>c.q.st===2&&(c.q.ivl||0)>=21).length,tk}}
@@ -5158,7 +5168,7 @@ function sNext(){if(!sv)return;dClose();const now=Date.now(),c=sv.pq?(sv.pq.shif
   sHead(k);
   if(!c&&sv.pq){$('srvC').innerHTML=`<div class="srvdone"><b>Done</b><p class="mute">You reviewed ${sv.n} card${sv.n===1?'':'s'} ahead.</p></div>`;
     $('srvF').innerHTML=`<button type="button" class="prim" id="srvEnd">Close</button>`;$('srvEnd').onclick=srsClose;return}
-  if(!c){const later=sLive().filter(x=>!x.sus&&(x.q.st===1||x.q.st===3)).sort((a,b)=>a.q.due-b.q.due)[0];
+  if(!c){const later=sLive().filter(x=>!x.sus&&!(x.bur>now)&&(x.q.st===1||x.q.st===3)).sort((a,b)=>a.q.due-b.q.due)[0];
     $('srvC').innerHTML=`<div class="srvdone"><b>${sv.n?'Done for now':'Nothing to review'}</b><p class="mute">${sv.n?`You reviewed ${sv.n} card${sv.n===1?'':'s'}.`:''}${later?` A card in learning comes back ${new Date(later.q.due).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`:k.revAll>k.rev?` You've reached today's review limit. ${k.revAll-k.rev} more wait until tomorrow.`:k.nwAll&&!k.nw?' You\'ve reached today\'s new cards. You can change the number in Review settings.':''}</p></div>`;
     $('srvF').innerHTML=`<button type="button" class="prim" id="srvEnd">Close</button>`;$('srvEnd').onclick=srsClose;return}
   sFront(c)}
@@ -5269,8 +5279,12 @@ function sEatClick(){const t0=Date.now(),f=e=>{document.removeEventListener('cli
 // It's marked ah, so it doesn't use up Reviews a day, which is for cards that are due. A miss comes back at the end of the set.
 async function sGrade(g){if(!sv||!sv.card||!sv.show)return;const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));
   const r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:Math.min(120,Math.round((now-sv.seen)/1000)),sent:0};if(sv.pq)r.ah=1;
-  c.q=fNext(c.q,g,now,sv.fz);c.u=now;SR.revs.set(r.id,r);sv.undo={before,r,again:!!(sv.pq&&g===1)};if(sv.undo.again)sv.pq.push(c);sv.n++;$('srvU').disabled=false;$('srvF').onclick=null;
-  const m=$('srvM');m.hidden=true;if(sLeechNow(c,before.q)){c.sus=1;m.textContent=`You've forgotten ${c.w} ${c.q.lap} times, so it's suspended for now. It's under Leeches in Your cards, where you can edit it and bring it back.`;m.hidden=false}
+  c.q=fNext(c.q,g,now,sv.fz);c.u=now;SR.revs.set(r.id,r);sv.n++;$('srvU').disabled=false;$('srvF').onclick=null;
+  // A note stays up at least 6 seconds, so answering the next card quickly doesn't take it away unread.
+  const m=$('srvM'),note=t=>{m.textContent=t;m.hidden=false;sv.mt=now};if(!(now-sv.mt<6e3))m.hidden=true;
+  if(sLeechNow(c,before.q)){c.sus=1;note(`You've forgotten ${c.w} ${c.q.lap} times, so it's suspended for now. It's under Leeches in Your cards, where you can edit it and bring it back.`)}
+  else if(g===1){const n=sMissBury(c,now);if(n)note(sBurNote(c,n))}
+  sv.undo={before,r,again:!!(sv.pq&&g===1&&ycOn(c,now))};if(sv.undo.again)sv.pq.push(c);
   await sPutCards([c]);await sPutRevs([r]);srsChanged();sNext()}
 async function sUndo(){if(!sv||!sv.undo)return;const {before,r,known,again}=sv.undo;sv.undo=null;$('srvU').disabled=true;$('srvM').hidden=true;before.u=Date.now();SR.cards.set(before.id,before);
   if(known){if(sv.pq&&sv.card)sv.pq.unshift(sv.card);await sPutCards([before]);sv.kn=Math.max(0,sv.kn-1);srsChanged();
@@ -5447,7 +5461,7 @@ function sHist(c){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.values()
   // Jiten reviews come in with the backup. A card brought over before they were kept says so, with how to add them.
   const nj=rs.filter(r=>r.jt).length,jt=nj?`<p class="mute small">${nj===rs.length?'All':`${nj} of`} these ${nj===1&&rs.length===1?'is':'are'} from Jiten.</p>`
     :(c.src==='Jiten'||c.jw)&&q.reps>rs.length?`<p class="mute small">${(q.reps-rs.length).toLocaleString()} review${q.reps-rs.length===1?' was':'s were'} done in Jiten. To see them here, bring in your Jiten backup again under Settings, Account and data, Import, Jiten. Your cards keep their schedules.</p>`:'';
-  const f=q.st===2||q.S?`<div class="sehf"><div><span>Next review</span><b>${q.st===0?'Not yet':dt(q.due)}</b></div><div><span>Stability</span><b>${q.S?Math.round(q.S*10)/10+' days':'Not yet'}</b></div><div><span>Difficulty</span><b>${q.D?Math.round(q.D*10)/10+' of 10':'Not yet'}</b></div><div><span>First studied</span><b>${q.first?dt(q.first):'Not here'}</b></div></div>
+  const f=q.st===2||q.S?`<div class="sehf"><div><span>Next review</span><b>${q.st===0?'Not yet':dt(sBackAt(c))}</b></div><div><span>Stability</span><b>${q.S?Math.round(q.S*10)/10+' days':'Not yet'}</b></div><div><span>Difficulty</span><b>${q.D?Math.round(q.D*10)/10+' of 10':'Not yet'}</b></div><div><span>First studied</span><b>${q.first?dt(q.first):'Not here'}</b></div></div>
     <p class="mute small">Stability is about how long you'd remember it with a 90% chance. Difficulty goes up when you forget it and down when it's easy.</p>`:'';
   return `<details class="srsmore sehist"><summary>Review history${rs.length?` (${rs.length})`:''}</summary>${f}
     ${rs.length?`<table class="sehtab"><tr><th>Date</th><th>Answer</th><th>Time</th></tr>${rs.slice(0,100).map(r=>`<tr><td>${dt(r.t)}</td><td class="g${r.g}">${L[r.g-1]||''}</td><td>${r.d?r.d+'s':''}${r.jt?' <span class="mute small">Jiten</span>':''}</td></tr>`).join('')}</table>${rs.length>100?`<p class="mute small">Showing the latest 100 of ${rs.length}.</p>`:''}`:'<p class="mute small">No reviews here yet.</p>'}${jt}</details>`}
@@ -5787,8 +5801,8 @@ const ycSelCards=()=>YC.list.filter(c=>YC.sel&&YC.sel.has(c.id));
 const YCA={
   sus:cs=>{const un=cs.every(c=>c.sus===1);return ycApply(cs,c=>{c.sus=un?0:1},un?`Unsuspended ${ycN(cs.length)}.`:`Suspended ${ycN(cs.length)}.`)},
   acq:cs=>{const un=cs.every(c=>c.sus===2);return ycApply(cs,c=>{c.sus=un?0:2},un?`Unacquired ${ycN(cs.length)}.`:`Acquired ${ycN(cs.length)}. They stay out of your reviews.`)},
-  bury:cs=>{const un=cs.every(c=>c.bur>Date.now()),t=sDayDue(Date.now(),1);return ycApply(cs,c=>{c.bur=un?0:t},un?`Unburied ${ycN(cs.length)}.`:`Buried ${ycN(cs.length)} until tomorrow.`)},
-  reset:cs=>confirm(`Start ${ycN(cs.length)} over as new? Their review history stays.`)&&ycApply(cs,c=>{c.q=sQ0();c.bur=0},`Reset ${ycN(cs.length)} to new.`),
+  bury:cs=>{const un=cs.every(c=>c.bur>Date.now()),t=sDayDue(Date.now(),1);return ycApply(cs,c=>{c.bur=un?Date.now():t},un?`Unburied ${ycN(cs.length)}.`:`Buried ${ycN(cs.length)} until tomorrow.`)},
+  reset:cs=>confirm(`Start ${ycN(cs.length)} over as new? Their review history stays.`)&&ycApply(cs,c=>{c.q=sQ0();c.bur=c.bur&&Date.now()},`Reset ${ycN(cs.length)} to new.`),
   clear:cs=>ycApply(cs,c=>{c.q=Object.assign({},c.q,{lap:0})},`Cleared times forgotten on ${ycN(cs.length)}.`),
   del:cs=>confirm(`Delete ${ycN(cs.length)}? You can bring them back from Recently deleted.`)&&ycApply(cs,c=>{c.x=1},`Deleted ${ycN(cs.length)}.`)};
 function ycMove(cs){const ws=cs.filter(c=>c.t!=='k'),ds=sDeckBase();
@@ -5806,7 +5820,7 @@ function ycDue(cs){const sh=lsheet(`<h3>Set due date<button class="x" data-close
     <div class="srsrow"><button type="button" class="prim" id="ycDueOk">Set the date</button></div>`);
   sh.el.querySelector('#ycDueOk').onclick=()=>{const m=/^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(sh.el.querySelector('#ycDays').value);if(!m)return;const a=+m[1],b=m[2]?+m[2]:a,lo=Math.min(a,b),hi=Math.max(a,b),keep=sh.el.querySelector('#ycKeep').checked,now=Date.now();sh.close();
     ycApply(cs,c=>{const n=lo+Math.floor(Math.random()*(hi-lo+1)),q=Object.assign({},c.q);q.due=sDayDue(now,n);
-      if(q.st!==2){q.st=2;q.step=0;q.ivl=Math.max(1,n);q.S=q.S||Math.max(1,n);q.D=q.D||5;q.last=q.last||now;q.reps=q.reps||0}else if(!keep){q.ivl=Math.max(1,n)}c.q=q;c.bur=0},
+      if(q.st!==2){q.st=2;q.step=0;q.ivl=Math.max(1,n);q.S=q.S||Math.max(1,n);q.D=q.D||5;q.last=q.last||now;q.reps=q.reps||0}else if(!keep){q.ivl=Math.max(1,n)}c.q=q;c.bur=c.bur&&now},
       `Set ${ycN(cs.length)} due ${lo===hi?(lo===0?'today':lo===1?'tomorrow':'in '+lo+' days'):'in '+lo+' to '+hi+' days'}.`)}}
 function ycTag(cs,rm){const have=[...new Set(cs.flatMap(ycTags))].sort(),all=ycAllTags();
   const sh=lsheet(`<h3>${rm?'Remove a tag':'Add a tag'}<button class="x" data-close aria-label="Close">×</button></h3>
@@ -5825,7 +5839,7 @@ function ycMoreSheet(cs,after){const one=cs.length===1,c=cs[0],now=Date.now(),bu
 // ----- a card's info: the card as it looks in review, its schedule and history, then what you can do with it -----
 function ycInfo(id){const c=SR.cards.get(id);if(!c)return;const q=c.q,now=Date.now(),dt=t=>t?new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}):'',r1=x=>Math.round(x*10)/10;
   let rt='';try{if(q.st===2&&q.S&&q.last)rt=Math.round(fR((now-q.last)/SDAY,fM(q))*100)+'%'}catch(e){}
-  const w0=ycWhen(c,sKMap(),now),rows=[['State',w0[0].toUpperCase()+w0.slice(1)],[q.due<=now?'Due since':'Next review',q.st===0||c.sus?'':dt(q.due)],['Interval',ycIvl(c)?sWait({st:2,ivl:ycIvl(c)},now):''],['Stability',q.S?r1(q.S)+' days':''],
+  const w0=ycWhen(c,sKMap(),now),rows=[['State',w0[0].toUpperCase()+w0.slice(1)],[sBackAt(c,now)<=now?'Due since':'Next review',q.st===0||c.sus?'':dt(sBackAt(c,now))],['Interval',ycIvl(c)?sWait({st:2,ivl:ycIvl(c)},now):''],['Stability',q.S?r1(q.S)+' days':''],
     ['Difficulty',q.D?r1(q.D)+' of 10':''],['Recall now',rt],['Reviews',String(q.reps||0)],['Times forgotten',String(q.lap||0)],['Added',dt(c.a)],['First studied',dt(q.first)],['Last review',dt(q.last)],
     ['Deck',sDeckName(sDeckOfC(c))],['Tags',ycTags(c).join(', ')]].filter(x=>x[1]);
   const sh=lsheet(`<h3>${c.t==='k'?'Kanji card':'Card'}<button class="x" data-close aria-label="Close">×</button></h3>
@@ -5913,7 +5927,7 @@ function sCatchUp(k){const pr=sPref(),av=Math.round(sPace().day),rate=Math.round
 
 // Forecast and recall, under SRS progress on Stats.
 function srsForecast(){const box=$('srsFcBody');if(!box)return;const now=Date.now(),t0=sMid(now),L=new Array(30).fill(0);
-  for(const c of sLive()){if(c.sus||c.bur>now||c.q.st===0)continue;const d=Math.max(0,Math.round((sMid(c.q.due)-t0)/SDAY));if(d<30)L[d]++}
+  for(const c of sLive()){if(c.sus||c.q.st===0)continue;const d=Math.max(0,Math.round((sMid(sBackAt(c,now))-t0)/SDAY));if(d<30)L[d]++}
   const mx=Math.max(1,...L.slice(1)),f=v=>v.toLocaleString(),w7=L.slice(0,7).reduce((a,b)=>a+b,0),w30=L.reduce((a,b)=>a+b,0);
   const rv=[...SR.revs.values()].filter(r=>!r.undone&&r.st===2&&r.t>=now-30*SDAY),ok=rv.filter(r=>r.g>1).length,p=sPace();
   box.innerHTML=`<div class="fcbars" role="img" aria-label="Reviews due each day for the next 30 days">${L.map((n,i)=>`<i style="height:${Math.min(100,Math.round(n/mx*100))}%" title="${i===0?'Today':i===1?'Tomorrow':'In '+i+' days'}: ${f(n)}"></i>`).join('')}</div>
@@ -5967,7 +5981,7 @@ function srsMore(){const ds=sDecks(),tags=ycAllTags();
     <label class="srsl">How many<select id="smN"><option>20</option><option selected>50</option><option>100</option></select></label>
     <p class="mute small" id="smC"></p><div class="srsrow"><button type="button" class="prim" id="smGo">Start</button></div>`);
   const E=s=>sh.el.querySelector(s),pick=()=>{const now=Date.now(),dk=E('#smDk').value,tg=E('#smTg')?E('#smTg').value:'',wh=E('#smWh').value;
-    let cs=sLive().filter(c=>!c.sus&&c.q.st!==0&&(!dk||sDeckOfC(c)===dk)&&(!tg||ycTags(c).includes(tg)));
+    let cs=sLive().filter(c=>ycOn(c,now)&&c.q.st!==0&&(!dk||sDeckOfC(c)===dk)&&(!tg||ycTags(c).includes(tg)));
     if(wh==='soon')cs=cs.filter(c=>c.q.due>now&&c.q.due<=sDayDue(now,8)).sort((a,b)=>a.q.due-b.q.due);
     else if(wh==='miss'){const miss=new Set();for(const r of SR.revs.values())if(!r.undone&&r.g===1&&r.t>=now-7*SDAY)miss.add(r.c);cs=cs.filter(c=>miss.has(c.id))}
     else cs=cs.map(c=>[Math.random(),c]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);return cs};
@@ -6478,9 +6492,10 @@ setInterval(()=>{if(WC.marks.length)wcChanged()},60000);
 
 // Study buttons in the popup. Grading here counts as a review, the same as on the review screen. While the popup is open only the last
 // tap counts: p holds the card's schedule from before the first tap (q) and the review that tap saved (r), which is taken back first.
-async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old)c.q=Object.assign({},p.q);else p.q=Object.assign({},c.q);
+// p.b is when the card was buried until, before the first tap. Returns the note to show.
+async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old){c.q=Object.assign({},p.q);c.bur=p.b}else{p.q=Object.assign({},c.q);p.b=c.bur||0}
   const now=Date.now(),r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:0,sent:0};c.q=fNext(c.q,g,now,Math.random());c.u=now;p.r=r;p.g=g;
-  SR.revs.set(r.id,r);if(old)await wcTakeBack(old);await sPutCards([c]);await sPutRevs([r]);srsChanged();return sWait(c.q,now)}
+  SR.revs.set(r.id,r);if(old)await wcTakeBack(old);const n=g===1&&!c.sus?sMissBury(c,now):0;await sPutCards([c]);await sPutRevs([r]);srsChanged();return n?sBurNote(c,n):c.bur>now&&c.q.due<c.bur?'Next review tomorrow.':`Next review in ${sWait(c.q,now)}.`}
 // A review that's already on the sheet stays there, marked as undone, the same way Undo does it on the review screen. One that a sync is
 // sending right now is marked again once that sync is over.
 async function wcTakeBack(r){sKPC.n=-1;if(!r.sent&&!syncing){SR.revs.delete(r.id);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}return}
@@ -6584,7 +6599,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     if(e.target.closest('[data-bk]'))return up();
     const a=e.target.closest('[data-v]');if(a){ix=+a.dataset.v;more=false;return draw()}
     const v=views[ix],c=card(v),g=e.target.closest('[data-g]');
-    if(g&&c){if(grOf(c)===+g.dataset.g)return;const p=gr.get(c.id)||{};gr.set(c.id,p);const at=await wcGrade(c,+g.dataset.g,p);note=`Next review in ${at}.`;return draw()}
+    if(g&&c){if(grOf(c)===+g.dataset.g)return;const p=gr.get(c.id)||{};gr.set(c.id,p);note=await wcGrade(c,+g.dataset.g,p);return draw()}
     const b=e.target.closest('[data-do]');if(!b||busy)return;const d=b.dataset.do;
     if(d==='parts'){busy=true;try{undo=await dAddParts(v,ctx)}finally{busy=false}draw();return dRoom(el,ctx)}
     if(d==='unparts'){const u=undo;undo=null;busy=true;try{await dUndoParts(u)}finally{busy=false}note='Taken back.';draw();return dRoom(el,ctx)}
