@@ -369,9 +369,9 @@ function sBack(c){const pr=sPref();
       <div class="srvsrc mute small"><button type="button" class="lnk" data-kj="${esc(c.w)}">Stroke order and more</button> · <button type="button" class="lnk" data-ed>Edit card</button></div>`}
   const ks=[...new Set([...c.w])].filter(ch=>/[\u3400-\u4dbf\u4e00-\u9fff]/.test(ch));
   return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
-    ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div>`:''}<div class="srvcmp" hidden></div>
-    ${pr.tb?(c.s?'<details class="srvtbd"><summary>Tatoeba example</summary><div class="srvtb"></div></details>':'<div class="srvtb"></div>'):''}
-    <div class="srvseen" hidden></div>
+    ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div>`:''}
+    ${pr.tb&&!c.s?'<div class="srvtb"></div>':''}
+    <details class="srvmo"${pr.mo?' open':''}${pr.tb&&c.s?'':' hidden'}><summary>More</summary><div class="srvcmp" hidden></div>${pr.tb&&c.s?'<div class="srvtb"></div>':''}<div class="srvseen" hidden></div></details>
     <div class="srvsrc mute small">${sMined(c)?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
 // The kanji in a word card, each with its meaning, strokes and JLPT level (KANJIDIC2; levels from Kanjium, unofficial).
 // Plain buttons until the kanji data has loaded; a tap opens the kanji's page either way.
@@ -379,9 +379,13 @@ function sKjRows(ks){if(!KJD)return kjChips(ks);return ks.map(k=>{const x=KJD[k]
   return `<span class="srvkjr">${kjChips([k])}<span class="srvkjt"><span>${esc(m)}</span><span class="mute">${[x[0]?x[0]+' strokes':'',x[10]?'JLPT N'+x[10]:''].filter(Boolean).join(' · ')}</span></span></span>`}).join('')}
 function sBackWire(b,c,inReview){const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp)sp.onclick=e=>{e.stopPropagation();dSay(sp.dataset.say)};
   b.onclick=e=>{const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
-    if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k'){sFill(b,c);const kj=b.querySelector('.srvkj');if(kj&&!KJD)kjLoad().then(()=>{if(!kj.isConnected)return;const ks=[...kj.querySelectorAll('[data-kj]')].map(x=>x.dataset.kj);kj.innerHTML='<span class="mute small">Kanji</span> '+sKjRows(ks)}).catch(()=>{})}const tb=b.querySelector('.srvtb');if(!tb)return;
-  // A card with your own sentence keeps Tatoeba folded, and looks it up only when you open it.
-  const fold=tb.closest('details');if(!fold){tbBox(tb,c);return}fold.ontoggle=()=>{if(fold.open&&!tb.firstChild)tbBox(tb,c)}}
+    if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k'){sFill(b,c);const kj=b.querySelector('.srvkj');if(kj&&!KJD)kjLoad().then(()=>{if(!kj.isConnected)return;const ks=[...kj.querySelectorAll('[data-kj]')].map(x=>x.dataset.kj);kj.innerHTML='<span class="mute small">Kanji</span> '+sKjRows(ks)}).catch(()=>{})}
+  const mo=b.querySelector('.srvmo'),tb=b.querySelector('.srvtb'),inMo=mo&&tb&&mo.contains(tb),tbGo=()=>{if(tb&&!tb.firstChild)tbBox(tb,c)};if(tb&&!inMo)tbGo();if(!mo)return;
+  // More holds what you can do without while grading: Composed of, a Tatoeba sentence (when the card has your own; looked up only
+  // once it's open) and Seen in. Left open or closed, it stays that way on the next cards, and that syncs with the card settings.
+  if(inMo&&mo.open)tbGo();mo.querySelector('summary').onclick=()=>{const o=mo.open?0:1;if(o&&inMo)tbGo();st.srs=Object.assign({},st.srs,{mo:o});save()}}
+// More shows only once there's something in it.
+const sMoShow=x=>{const m=x.closest('.srvmo');if(m)m.hidden=false};
 // A word card's dictionary entry: by its JMdict id, or else by the word and its reading. Kept for the session, not on the card.
 const sEC=new Map();
 async function sEntry(c){const k=c.seq+'|'+c.w+'|'+c.r;if(sEC.has(k))return sEC.get(k);let e=null;
@@ -438,10 +442,10 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
   // Where you've met the word in Tsumiage's readers and subtitles, most first, like Jiten's list (counted by title since v323).
   const sn=b.querySelector('.srvseen');if(sn)mnLoad().then(()=>{const ts=mnTitles(MN.w.get(e[0]));if(!ts.length||!sn.isConnected)return;
     const row=x=>`<span class="srvst"><span class="mute">×${x[1]}</span> ${esc(x[0])}</span>`;
-    sn.innerHTML=`<span class="mute small">Seen in</span><span class="srvsts">${ts.slice(0,3).map(row).join('')}</span>${ts.length>3?`<button type="button" class="lnk small" data-seenall>View all ${ts.length}</button>`:''}`;sn.hidden=false;
+    sn.innerHTML=`<span class="mute small">Seen in</span><span class="srvsts">${ts.slice(0,3).map(row).join('')}</span>${ts.length>3?`<button type="button" class="lnk small" data-seenall>View all ${ts.length}</button>`:''}`;sn.hidden=false;sMoShow(sn);
     const all=sn.querySelector('[data-seenall]');if(all)all.onclick=ev=>{ev.stopPropagation();sn.querySelector('.srvsts').innerHTML=ts.map(row).join('');all.remove()}}).catch(()=>{});
   const cp=b.querySelector('.srvcmp');if(cp)sParts(c.w,c.r).then(ps=>{if(!ps||!cp.isConnected)return;
-    cp.innerHTML=`<span class="mute small">Composed of</span><span class="srvcps">${ps.map(x=>`<span class="srvcp"><span class="tslook" lang="ja">${x.ruby}</span> <span class="srvcg">${esc(x.g)}</span></span>`).join('')}</span>`;cp.hidden=false}).catch(()=>{})}
+    cp.innerHTML=`<span class="mute small">Composed of</span><span class="srvcps">${ps.map(x=>`<span class="srvcp"><span class="tslook" lang="ja">${x.ruby}</span> <span class="srvcg">${esc(x.g)}</span></span>`).join('')}</span>`;cp.hidden=false;sMoShow(cp)}).catch(()=>{})}
 
 // A card's review history, newest first, with its schedule. Shown in the edit sheet.
 function sHist(c){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.values()].filter(r=>r.c===c.id&&!r.undone).sort((a,b)=>b.t-a.t),q=c.q,dt=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
