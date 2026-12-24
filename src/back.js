@@ -18,6 +18,7 @@ const BACK=[
   [()=>sc,()=>scClose()],
   [()=>yt&&yt.w.classList.contains('ytbig'),()=>ytFull()],
   [()=>yt,()=>ytClose()],
+  [()=>mg&&mg.ocrMode,()=>mScan(false)],
   [()=>mg&&$('mgr').classList.contains('focus'),()=>mFocus(false)],
   [()=>mg,()=>mClose()],
   [()=>rd&&$('rdr').classList.contains('focus'),()=>rFocus(false)],

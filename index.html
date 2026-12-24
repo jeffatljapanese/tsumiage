@@ -431,7 +431,7 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 #mgr .rbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--card)}
 #mgr .rbar button{min-height:36px;padding:0 10px}#mgr .rttl{flex:1;min-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mgr select{max-width:16em;min-height:36px}#mgr .rtools{display:flex;gap:6px;flex-wrap:wrap}
 #mgr .rst{padding:6px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);background:var(--card)}
-#mgr #mAuto[aria-pressed=true],#mgr #mOcrB[aria-pressed=true]{background:var(--acc,#7c9cff);color:var(--on,#000);border-color:var(--acc,#7c9cff)}
+.mscan{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;font-size:15px;background:var(--card);color:var(--ink);border:1px solid var(--line2,var(--line));border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.4)}.mscan[hidden]{display:none}.mscan button{flex:none;min-height:36px;padding:0 14px}
 .mview{flex:1;display:flex;justify-content:center;align-items:center;gap:0;overflow:hidden;outline:none;user-select:text;background:#111}
 /* A page is as big as its picture, so text boxes (placed in % of the page) sit on the picture even when it's shorter than the screen (a phone). */
 .mpg{position:relative;display:flex;align-items:center}.mpg img{max-height:calc(100vh - 110px);max-width:100%;display:block;user-select:none}
@@ -486,6 +486,17 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 .rmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:flex;flex-direction:column;gap:6px;min-width:230px;padding:10px;background:var(--card);border:1px solid var(--line2,var(--line));border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .rmenu[hidden]{display:none}.rmenu button{width:100%;text-align:left;justify-content:flex-start}.rmenu button[hidden]{display:none}.rmenu button[aria-pressed=true]{border-color:var(--pur);background:var(--ind)}
 .rmenu .rmlink{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);margin-bottom:4px}.rmenu .rmlink select{width:100%;max-width:none;min-height:36px}
+#mgr .rmenu,#rdr .rmenu{width:350px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 72px);overflow:auto;gap:8px;padding:12px}
+.rrow{display:flex;align-items:center;gap:10px}.rrow[hidden]{display:none}.rrl{flex:0 0 72px;font-size:14px;color:var(--mute)}.rrow .rsg{flex:1;min-width:0;grid-template-columns:1fr 1fr;gap:4px}.rmenu .rsg button{width:auto;text-align:center;justify-content:center;min-height:36px;padding:0 4px}
+.rmenu .rsw{display:flex;align-items:center;justify-content:space-between;gap:12px}.rsw i{flex:none;position:relative;width:38px;height:22px;border-radius:11px;border:2px solid var(--mute);transition:background .15s}.rsw i::after{content:"";position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:var(--mute);transition:transform .15s}.rsw[aria-checked=true] i{background:var(--acc,var(--pur));border-color:var(--acc,var(--pur))}.rsw[aria-checked=true] i::after{background:var(--card);transform:translateX(16px)}
+#mgr .rmlink,#rdr .rmlink{margin:4px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+/* The book bar has A− and A+ too, so on a narrow phone the pill's Pause is an icon and the buttons sit closer. */
+@media (max-width:400px){#rdr .rbar{padding:8px;gap:6px}#rdr .rtools{gap:4px}#rdr .rtools>button{min-width:36px;padding:0 6px!important}#rdr .rsess{flex-wrap:nowrap;gap:6px}#rdr .rrec{padding:0 8px!important}#rdr .rrk{font-size:0;padding-left:7px}#rdr .rrk::before{content:"❚❚";font-size:10px}#rdr .rrec.off .rrk::before{content:"▶"}}
+@media (max-width:640px){#mgr .rmenu,#rdr .rmenu{position:fixed;left:8px;right:8px;top:calc(56px + env(safe-area-inset-top));width:auto;max-width:420px;margin-left:auto}}
+#mgr .rmlink select,#rdr .rmlink select{max-width:none}/* On a page color you picked, the menu keeps that page's own colors, not the app theme's. */
+.rdark .rsg{--soft2:rgba(255,255,255,.14)}.rlight .rsg{--soft2:rgba(0,0,0,.1)}.rlight .rsg,.rlight .rmenu select{background:color-mix(in srgb,var(--card) 35%,#fff)}.rlight .rsw[aria-checked=true] i{background:var(--ink);border-color:var(--ink)}
+.rfs{display:inline-flex;align-items:center;gap:6px}@media (max-width:640px){.rfs span{display:none}.rfs{min-width:40px;justify-content:center}}
+@media (prefers-reduced-motion:reduce){.rsw i,.rsw i::after{transition:none}}
 #mgr.hb .rbar,#mgr.hb .rst{display:none}
 @media (max-width:640px){#mgr .rttl,#rdr .rttl{display:none}#mgr .rbar,#rdr .rbar{gap:8px}}
 .chsel select{width:auto;max-width:100%;min-height:40px}.chsel #chSel{font-weight:600}
@@ -1596,7 +1607,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 376</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 377</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2458,16 +2469,23 @@ function rCount(el){let n=0;const w=document.createTreeWalker(el,NodeFilter.SHOW
 let rd=null;
 // Light or dark page for the book and manga readers. Until you pick one, the readers follow the app's own look.
 const rThGet=()=>{try{return localStorage.getItem(STORE+'-rth')||''}catch(e){return ''}};
-// The reader's ⋯ menu: where the time counts, page layout, page color and full screen. Closes on a pick, a tap outside it or Escape.
+// The reader's ⋯ menu: page layout, page color, scanning (manga) and where the time counts. A setting shows its choices side by side with the
+// one in use marked, and the menu stays open while you change settings. A tap outside it or Escape closes it, and so does a button that starts something.
+const rSegH=(id,label,o,cur,hid)=>`<div class="rrow" id="${id}" role="group" aria-label="${label}"${hid?' hidden':''}><span class="rrl" aria-hidden="true">${label}</span><span class="seg rsg">${o.map(([v,t,tip])=>`<button type="button" data-v="${v}" aria-pressed="${v===cur}"${tip?` title="${tip}" aria-label="${t}, ${tip.toLowerCase()}" lang="ja"`:''}>${t}</button>`).join('')}</span></div>`;
+const rSegOn=(id,v)=>{const e=$(id);if(e)e.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))};
+const rSegBind=(id,set)=>{$(id).onclick=e=>{const b=e.target.closest('[data-v]');if(!b||b.getAttribute('aria-pressed')==='true')return;rSegOn(id,b.dataset.v);set(b.dataset.v)}};
+const rColH=id=>rSegH(id,'Page color',[['l','Light'],['d','Dark']],'');
+// Full screen sits on the bar beside ⋯. On a phone it's the icon alone.
+const rFsH=(id,tip)=>`<button type="button" class="rfs" id="${id}" title="${tip}" aria-label="Full screen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Full screen</span></button>`;
+const rFsSay=(b,on)=>{const t=on?'Leave full screen':'Full screen',s=b.querySelector('span');b.setAttribute('aria-label',t);if(s)s.textContent=t};
 function rMenuBind(wrap){const b=wrap.querySelector('.rmore'),m=wrap.querySelector('.rmenu');if(!b||!m)return;const set=on=>{m.hidden=!on;b.setAttribute('aria-expanded',on)};
   b.onclick=()=>set(m.hidden);
-  wrap.addEventListener('click',e=>{if(m.hidden||e.target.closest('.rmore'))return;if(!m.contains(e.target)){set(false);if(!e.target.closest('.rbar')){e.stopPropagation();e.preventDefault()}}else if(e.target.closest('button'))setTimeout(()=>set(false),0)},true);
+  wrap.addEventListener('click',e=>{if(m.hidden||e.target.closest('.rmore'))return;if(!m.contains(e.target)){set(false);const pg=wrap.querySelector('#mView,#rScr');if(pg)pg.focus({preventScroll:true});if(!e.target.closest('.rbar')){e.stopPropagation();e.preventDefault()}}else if(e.target.closest('button')&&!e.target.closest('.rsg,.rsw'))setTimeout(()=>set(false),0)},true);
   wrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden){e.stopPropagation();set(false);b.focus()}},true)}
 // Phones, or any touch: a tap in the middle of the page shows or hides the reader's bars.
 const rTapBars=e=>e.pointerType==='touch'||matchMedia('(max-width:760px)').matches;
-function rTheme(wrap,btn,flip){let t=rThGet();if(flip){t=(t||(/^(day|paper|cday)$/.test(document.documentElement.dataset.theme||'')?'l':'d'))==='l'?'d':'l';try{localStorage.setItem(STORE+'-rth',t)}catch(e){}}
-  wrap.classList.toggle('rlight',t==='l');wrap.classList.toggle('rdark',t==='d');const L=t?t==='l':/^(day|paper|cday)$/.test(document.documentElement.dataset.theme||'');
-  btn.textContent=L?'☾ Dark page':'☀ Light page';btn.setAttribute('aria-label',L?'Dark page':'Light page');btn.title=L?'Dark page':'Light page'}
+function rTheme(wrap,id,set){let t=rThGet();if(set){t=set;try{localStorage.setItem(STORE+'-rth',t)}catch(e){}}
+  wrap.classList.toggle('rlight',t==='l');wrap.classList.toggle('rdark',t==='d');rSegOn(id,(t?t==='l':/^(day|paper|cday)$/.test(document.documentElement.dataset.theme||''))?'l':'d')}
 const rPref=()=>{let p={};try{p=JSON.parse(localStorage.getItem(STORE+'-rdr')||'{}')}catch(e){}return{fs:p.fs||22,v:p.v!==false}},rPrefSet=p=>{try{localStorage.setItem(STORE+'-rdr',JSON.stringify(p))}catch(e){}};
 const rClock=s=>{s=Math.floor(s);return Math.floor(s/3600)?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60):Math.floor(s/60)+':'+pad(s%60)};
 // Reading time goes to today's Reading total and, if linked, to the title. Whole minutes are added as they build up; leftovers of 30 seconds or more round up when you close.
@@ -2519,7 +2537,7 @@ async function rClose(){if(!rd)return;dictAway();clearInterval(rd.tick);rCommit(
   await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const d=key(today());savedNote({m:added,cat:2,to:lk,from:lk?'':tagless(m.title||m.name||''),undo:()=>ssBack(d,2,added,lk)});mnAfter()}
 // Full screen (F): fills the screen (the whole page, so popups and sheets show over the reader) and hides the bars. They come back when the pointer reaches the top or bottom edge.
 function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.classList.contains('focus'):on;rMark();
-  w.classList.toggle('focus',on);w.classList.remove('peek');$('rFs').setAttribute('aria-pressed',on);rd.reb=true;
+  w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('rFs'),on);rd.reb=true;
   if(on){rd.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(rd)rd.fsOn=true}).catch(()=>{})}else{rd.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
   rKeep();$('rScr').focus({preventScroll:true})}
 // Opening a saved book or manga puts its title in Now on the Titles tab if it isn't there (back from On hold or Dropped,
@@ -2536,8 +2554,8 @@ async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.i
   const pref=rPref(),wrap=document.createElement('div');wrap.id='rdr';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Book reader');
   // Top: the timer, Save and where the time counts (the same group in every reader and player), then the book and how the page looks. Bottom: progress.
   wrap.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="rRec"></button><button type="button" class="prim" id="rX" aria-label="Save your reading time and close the book">Save</button></span><b class="rttl" lang="ja">${esc(tagless(m.title||m.name))}</b>
-    <span class="rtools"><button type="button" id="rSm" aria-label="Smaller text" title="Smaller text">A−</button><button type="button" id="rLg" aria-label="Larger text" title="Larger text">A+</button><button type="button" class="rmore" aria-label="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
-    <div class="rmenu" hidden><label class="rmlink">Counts toward<select id="rLink" aria-label="Count reading time toward">${rLinkOpts(m,'Reading only')}</select></label><button type="button" id="rDir" title="${pref.v?'Switch to horizontal text':'Switch to vertical text'}">${pref.v?'横書き':'縦書き'}</button><button type="button" id="rTh"></button><button type="button" id="rFs" aria-pressed="false" title="Full screen (F)">Full screen</button></div></span></div>
+    <span class="rtools"><button type="button" id="rSm" aria-label="Smaller text" title="Smaller text">A−</button><button type="button" id="rLg" aria-label="Larger text" title="Larger text">A+</button>${rFsH('rFs','Full screen (F)')}<button type="button" class="rmore" aria-label="More reader options" title="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
+    <div class="rmenu" hidden>${rSegH('rDir','Direction',[['v','縦書き','Vertical text'],['h','横書き','Horizontal text']],pref.v?'v':'h')}${rColH('rTh')}<label class="rmlink">Counts toward<select id="rLink" aria-label="Count reading time toward">${rLinkOpts(m,'Reading only')}</select></label></div></span></div>
     <div class="rscr${pref.v?' v':''}" id="rScr" tabindex="0"><div class="rtxt" id="rTxt" style="--rf:${pref.fs}px"><p class="mute">Opening…</p></div></div>
     <div class="rst" id="rSt"><i class="rpg" aria-hidden="true"><i id="rPg"></i></i><span id="rStx" role="status"></span></div><button type="button" class="posjump" id="rJump" hidden></button>`;
   document.body.append(wrap);rd={meta:m,pref,urls:[],leaves:[],sec:0,done:0,pos:m.pos||0,p0:m.pos||0,idle:false,held:false,last:Date.now(),sid:'b'+Date.now(),d0:key(today()),chs:0,hi:m.pos||0,pgA:0,dHi:null};
@@ -2560,9 +2578,9 @@ async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.i
   ['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,rd.act,{passive:ev!=='keydown'}));
   rd.tick=setInterval(()=>{if(!rd)return;const live=document.visibilityState==='visible'&&!rd.held;if(live&&Date.now()-rd.last>RIDLE*1000){if(!rd.idle){rd.idle=true;rd.sec=Math.max(rd.done,rd.sec-RHOLD);rStatus()}return}
     if(live){rd.sec++;if(rd.sec-rd.done>=60+RHOLD)rCommit(false);rStatus()}},1000);
-  $('rX').onclick=rClose;rMenuBind(wrap);$('rFs').onclick=()=>rFocus();document.addEventListener('fullscreenchange',()=>{if(rd&&!document.fullscreenElement&&wrap.classList.contains('focus')&&rd.fsOn)rFocus(false)});rTheme(wrap,$('rTh'));$('rTh').onclick=()=>rTheme(wrap,$('rTh'),true);$('rRec').onclick=()=>{if(rd.idle){rd.idle=false;rd.last=Date.now()}else rd.held=!rd.held;rStatus()};
+  $('rX').onclick=rClose;rMenuBind(wrap);$('rFs').onclick=()=>rFocus();document.addEventListener('fullscreenchange',()=>{if(rd&&!document.fullscreenElement&&wrap.classList.contains('focus')&&rd.fsOn)rFocus(false)});rTheme(wrap,'rTh');rSegBind('rTh',v=>rTheme(wrap,'rTh',v));$('rRec').onclick=()=>{if(rd.idle){rd.idle=false;rd.last=Date.now()}else rd.held=!rd.held;rStatus()};
   const fs=d=>{rd.pref.fs=Math.max(14,Math.min(40,rd.pref.fs+d));rMark();$('rTxt').style.setProperty('--rf',rd.pref.fs+'px');rKeep();rPrefSet(rd.pref)};$('rSm').onclick=()=>fs(-2);$('rLg').onclick=()=>fs(2);
-  $('rDir').onclick=()=>{rMark();rd.pref.v=!rd.pref.v;rPrefSet(rd.pref);sc.classList.toggle('v',rd.pref.v);$('rDir').textContent=rd.pref.v?'横書き':'縦書き';$('rDir').title=rd.pref.v?'Switch to horizontal text':'Switch to vertical text';rKeep()};
+  rSegBind('rDir',x=>{rMark();rd.pref.v=x==='v';rPrefSet(rd.pref);sc.classList.toggle('v',rd.pref.v);rKeep()});
   // The window changing size (full screen too, a moment after the switch) lays the page out again.
   const rz=()=>{if(!wrap.isConnected)return removeEventListener('resize',rz);if(rd&&rd.sp!=null&&Math.abs(rd.sp-rd.anS)>2)return;rKeep()};addEventListener('resize',rz);
   $('rLink').onchange=e=>{let v=e.target.value;if(v==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Novel',v:0,r:0});v=t;refresh();banner(`Added ${t} to Reading now.`)}m.link=v||null;m.nolink=!v;rMetaPut(m).catch(()=>{});$('rLink').innerHTML=rLinkOpts(m,'Reading only')};
@@ -2913,11 +2931,13 @@ function mEdge(e){const t=e.touches&&e.touches[0],p=t||e,z=t?24:6;return p.clien
 function mPeek(wrap,h,e){if(!wrap.classList.contains('focus')||(e.type!=='mousemove'&&e.type!=='touchstart'))return;const on=wrap.classList.contains('peek'),hide=()=>{h.po=0;if(wrap.isConnected)wrap.classList.remove('peek')};
   if(mEdge(e)||on&&e.target.closest&&e.target.closest('.rbar,.rst')){h.po=0;wrap.classList.add('peek');clearTimeout(h.pk);h.pk=setTimeout(hide,2200)}else if(on&&!h.po){h.po=1;clearTimeout(h.pk);h.pk=setTimeout(hide,250)}}
 // The whole page goes full screen, not only the reader, so the word popup, the kanji page, sheets and notes show over it and look as they do in a window.
-function mFocus(on){const w=$('mgr');if(!w)return;on=on===undefined?!w.classList.contains('focus'):on;w.classList.toggle('focus',on);w.classList.remove('peek');$('mFull').setAttribute('aria-pressed',on);
+function mFocus(on){const w=$('mgr');if(!w)return;on=on===undefined?!w.classList.contains('focus'):on;w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('mFull'),on);
   if(on){mg.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(mg)mg.fsOn=true}).catch(()=>{})}else{mg.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
   setTimeout(()=>{if(!mg)return;if(mg.pref.scroll){mKeep();document.querySelectorAll('#mView .mpg').forEach(x=>x._draw&&x._draw())}else mShow()},150);$('mView').focus()}
-function mStatus(){if(!mg)return;const sp=mg.sec>=60&&mg.ch?Math.round(mg.ch/(mg.sec/60)):0,last=mSpread().slice(-1)[0],pv=mg.viewed.size;
-  rRecPill(mg,$('mRec'));$('mSt').textContent=(mg.idle?'Logging paused after 5 minutes with no activity, and those last 3 minutes were taken off. Press Resume to go on. · ':'')+(mg.ocrMsg?mg.ocrMsg+' · ':(!mg.pref.auto&&!mg.meta.mk&&!mg.hinted?(mg.hinted=1,'No .mokuro file, so turn on Scan all pages or drag boxes with Scan a box. · '):''))+
+// Scan a box: a note over the page says the mode is on, also in full screen, with Done (or Escape) to leave. It also shows how the reading goes.
+function mScan(on){mg.ocrMode=on;$('mgr').classList.toggle('ocr',on);$('mOcrB').textContent=on?'Stop scanning':'Scan a box';$('mScan').hidden=!on;mg.ocrMsg='';mStatus();$('mView').focus({preventScroll:true})}
+function mStatus(){if(!mg)return;if(mg.ocrMode)$('mScanT').textContent=mg.ocrMsg||'Drag a box around a speech bubble.';const sp=mg.sec>=60&&mg.ch?Math.round(mg.ch/(mg.sec/60)):0,last=mSpread().slice(-1)[0],pv=mg.viewed.size;
+  rRecPill(mg,$('mRec'));$('mSt').textContent=(mg.idle?'Logging paused after 5 minutes with no activity, and those last 3 minutes were taken off. Press Resume to go on. · ':'')+(mg.ocrMsg?mg.ocrMsg+' · ':(!mg.pref.auto&&!mg.meta.mk&&!mg.hinted?(mg.hinted=1,'This manga has no text yet. To read it, use Scan all pages or Scan a box in the ⋯ menu. · '):''))+
     `Page ${last+1} of ${mg.names.length}`+(pv?` · ${pv} page${pv===1?'':'s'} and ${mg.ch.toLocaleString()} characters this session`:'')+(sp?` · ${sp.toLocaleString()} per minute`:'')}
 function mCommit(final){if(!mg)return;rsNote(mg);const left=mg.sec-mg.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;mg.done+=m*60;
   ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh()}
@@ -2997,9 +3017,9 @@ async function mOcr(w,r){const i=+w.dataset.i,im=w.querySelector('img'),nm=mg.na
 async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.');return}
   const pref=mPref(),wrap=document.createElement('div');wrap.id='mgr';wrap.className='rdrlike';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Manga reader');
   wrap.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="mRec"></button><button type="button" class="prim" id="mX" aria-label="Save your reading time and close the manga">Save</button></span><b class="rttl">${esc(tagless(m.title||m.name))}</b>
-    <span class="rtools"><button type="button" id="mOcrB" aria-pressed="false" title="Drag a box around a speech bubble to read its text">Scan a box</button><button type="button" class="rmore" aria-label="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
-    <div class="rmenu" hidden><label class="rmlink">Counts toward<select id="mLink" aria-label="Count reading time toward">${rLinkOpts(m)}</select></label><button type="button" id="mAuto" aria-pressed="${pref.auto?'true':'false'}" title="Find and read every speech bubble on each page">Scan all pages</button><button type="button" id="mScr" title="Switch between turning pages and scrolling sideways through them">${pref.scroll?'Page flip':'Scroll'}</button><button type="button" id="mTwo"${pref.scroll?' hidden':''}>${pref.two?'One page':'Two pages'}</button><button type="button" id="mDir">${pref.rtl?'Left to right':'Right to left'}</button><button type="button" id="mFull" aria-pressed="false" title="Fill the screen and hide the bars. Move the mouse to the top or bottom edge to see them again (F)">Full screen</button><button type="button" id="mTh"></button></div></span></div>
-    <div class="mview" id="mView" tabindex="0"></div><div class="rst" id="mSt" role="status"></div><button type="button" class="posjump" id="mJump" hidden></button>`;
+    <span class="rtools">${rFsH('mFull','Fill the screen and hide the bars. Move the mouse to the top or bottom edge to see them again (F)')}<button type="button" class="rmore" aria-label="More reader options" title="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
+    <div class="rmenu" hidden>${rSegH('mScr','Pages',[['s','Scroll'],['f','Flip']],pref.scroll?'s':'f')}${rSegH('mTwo','At a time',[['1','One page'],['2','Two pages']],pref.two?'2':'1',pref.scroll)}${rSegH('mDir','Direction',[['r','Right to left'],['l','Left to right']],pref.rtl?'r':'l')}${rColH('mTh')}<button type="button" class="rsw" id="mAuto" role="switch" aria-checked="${!!pref.auto}" title="Find and read every speech bubble on each page"><span>Scan all pages</span><i aria-hidden="true"></i></button><button type="button" id="mOcrB" title="Drag a box around a speech bubble to read its text">Scan a box</button><label class="rmlink">Counts toward<select id="mLink" aria-label="Count reading time toward">${rLinkOpts(m)}</select></label></div></span></div>
+    <div class="mview" id="mView" tabindex="0"></div><div class="rst" id="mSt" role="status"></div><div class="mscan" id="mScan" hidden><span id="mScanT" role="status"></span><button type="button" id="mScanX" title="Stop scanning (Esc)">Done</button></div><button type="button" class="posjump" id="mJump" hidden></button>`;
   document.body.append(wrap);const z=await rUnzip(f.buf);mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:false,last:Date.now(),seq:0,ocrMode:false,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};
   if(rNowLink(m,'Manga'))$('mLink').innerHTML=rLinkOpts(m);
   if(!m.fp){try{const n=mg.names,a=await z.get(n[0]),b=await z.get(n[n.length-1]),L=x=>x?(x.byteLength||x.length||0):0;m.fp='m'+fpHash(n.length+'|'+n.map(x=>x.split('/').pop()).join('/')+'|'+L(a)+'|'+L(b));mMetaPut(m).catch(()=>{})}catch(e){}}
@@ -3023,20 +3043,20 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
     // With a mouse, a page turn waits a quarter second, in case the click is the first half of a double-click.
     clearTimeout(flip);if(!mouse)go();else if(e.detail<2)flip=setTimeout(go,250)});
   v.addEventListener('wheel',e=>{if(mg.zm)return;if(mg.pref.scroll){if(e.ctrlKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;e.preventDefault();const k=e.deltaMode===1?40:e.deltaMode===2?v.clientWidth:1;v.scrollBy({left:(mg.pref.rtl?-1:1)*e.deltaY*k});return}if(e.target.closest('.mblk'))return;e.preventDefault();if(Math.abs(e.deltaY)<20)return;clearTimeout(mg.wh);mg.wh=setTimeout(()=>mGo(e.deltaY>0?1:-1),60)},{passive:false});
-  mg.act=e=>{if(!mg)return;if(e.type==='keydown'&&!document.querySelector('.lscrim:not([hidden])')&&$('mgr').contains(e.target)&&e.target.tagName!=='SELECT'){const fw=mg.pref.rtl?'ArrowLeft':'ArrowRight',bk=mg.pref.rtl?'ArrowRight':'ArrowLeft';
-      if(e.key===fw||e.key==='PageDown'||e.key===' '){e.preventDefault();mGo(1)}else if(e.key===bk||e.key==='PageUp'){e.preventDefault();mGo(-1)}else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey)mFocus();else if(e.key==='Escape'){if(mg.zm)mZoomOff();else if(wrap.classList.contains('focus'))mFocus(false);else mClose()}}
+  mg.act=e=>{if(!mg)return;if(e.type==='keydown'&&!document.querySelector('.lscrim:not([hidden])')&&$('mgr').contains(e.target)&&e.target.tagName!=='SELECT'&&!e.target.closest('.rmenu')&&!(e.key===' '&&e.target.closest('button'))){const fw=mg.pref.rtl?'ArrowLeft':'ArrowRight',bk=mg.pref.rtl?'ArrowRight':'ArrowLeft';
+      if(e.key===fw||e.key==='PageDown'||e.key===' '){e.preventDefault();mGo(1)}else if(e.key===bk||e.key==='PageUp'){e.preventDefault();mGo(-1)}else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey)mFocus();else if(e.key==='Escape'){if(mg.ocrMode)mScan(false);else if(mg.zm)mZoomOff();else if(wrap.classList.contains('focus'))mFocus(false);else mClose()}}
     mPeek(wrap,mg,e);
     mg.last=Date.now();if(mg.idle){mg.idle=false;mStatus()}};
   ['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,mg.act,{passive:ev!=='keydown'}));
   mg.tick=setInterval(()=>{if(!mg)return;const live=document.visibilityState==='visible'&&!mg.held;if(live&&Date.now()-mg.last>RIDLE*1000){if(!mg.idle){mg.idle=true;mg.sec=Math.max(mg.done,mg.sec-RHOLD);mStatus()}return}
     if(live){mg.sec++;if(mg.sec-mg.done>=60+RHOLD)mCommit(false);rRecPill(mg,$('mRec'))}},1000);
-  $('mX').onclick=mClose;rMenuBind(wrap);rTheme(wrap,$('mTh'));$('mTh').onclick=()=>rTheme(wrap,$('mTh'),true);$('mRec').onclick=()=>{if(mg.idle){mg.idle=false;mg.last=Date.now()}else mg.held=!mg.held;mStatus()};
-  $('mOcrB').onclick=()=>{mg.ocrMode=!mg.ocrMode;$('mOcrB').setAttribute('aria-pressed',mg.ocrMode);wrap.classList.toggle('ocr',mg.ocrMode);mg.ocrMsg=mg.ocrMode?'Drag a box around a speech bubble.':'';mStatus()};
-  $('mAuto').onclick=()=>{mg.pref.auto=!mg.pref.auto;mPrefSet(mg.pref);$('mAuto').setAttribute('aria-pressed',mg.pref.auto);if(mg.pref.auto){mg.ocrMsg=mDetP?'':'Getting ready to read pages. The first time this downloads about 130 MB, then it is saved in this browser.';mShow()}else{mg.q=[];mg.ocrMsg='';mStatus()}};
-  $('mScr').onclick=()=>{mg.pref.scroll=!mg.pref.scroll;mPrefSet(mg.pref);$('mScr').textContent=mg.pref.scroll?'Page flip':'Scroll';$('mTwo').hidden=mg.pref.scroll;mShow();v.focus()};
+  $('mX').onclick=mClose;rMenuBind(wrap);rTheme(wrap,'mTh');rSegBind('mTh',x=>rTheme(wrap,'mTh',x));$('mRec').onclick=()=>{if(mg.idle){mg.idle=false;mg.last=Date.now()}else mg.held=!mg.held;mStatus()};
+  $('mOcrB').onclick=()=>mScan(!mg.ocrMode);$('mScanX').onclick=()=>mScan(false);
+  $('mAuto').onclick=()=>{mg.pref.auto=!mg.pref.auto;mPrefSet(mg.pref);$('mAuto').setAttribute('aria-checked',!!mg.pref.auto);if(mg.pref.auto){mg.ocrMsg=mDetP?'':'Getting ready to read pages. The first time this downloads about 130 MB, then it is saved in this browser.';mShow()}else{mg.q=[];mg.ocrMsg='';mStatus()}};
+  rSegBind('mScr',x=>{mg.pref.scroll=x==='s';mPrefSet(mg.pref);$('mTwo').hidden=mg.pref.scroll;mShow()});
   $('mFull').onclick=()=>mFocus();
-  $('mTwo').onclick=()=>{mg.pref.two=!mg.pref.two;mPrefSet(mg.pref);$('mTwo').textContent=mg.pref.two?'One page':'Two pages';mShow()};
-  $('mDir').onclick=()=>{mg.pref.rtl=!mg.pref.rtl;mPrefSet(mg.pref);$('mDir').textContent=mg.pref.rtl?'Left to right':'Right to left';mShow()};
+  rSegBind('mTwo',x=>{mg.pref.two=x==='2';mPrefSet(mg.pref);mShow()});
+  rSegBind('mDir',x=>{mg.pref.rtl=x==='r';mPrefSet(mg.pref);mShow()});
   $('mLink').onchange=e=>{let val=e.target.value;if(val==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Manga',v:0,r:0});val=t;refresh();banner(`Added ${t} to Reading now.`)}m.link=val||null;m.nolink=!val;mMetaPut(m).catch(()=>{});$('mLink').innerHTML=rLinkOpts(m)};
   window.addEventListener('resize',()=>{if(!mg)return;if(mg.pref.scroll){mKeep();document.querySelectorAll('#mView .mpg').forEach(w=>w._draw&&w._draw())}else mShow()});
   document.addEventListener('fullscreenchange',()=>{if(mg&&!document.fullscreenElement&&wrap.classList.contains('focus')&&mg.fsOn)mFocus(false)});mStatus()}
@@ -9529,6 +9549,7 @@ const BACK=[
   [()=>sc,()=>scClose()],
   [()=>yt&&yt.w.classList.contains('ytbig'),()=>ytFull()],
   [()=>yt,()=>ytClose()],
+  [()=>mg&&mg.ocrMode,()=>mScan(false)],
   [()=>mg&&$('mgr').classList.contains('focus'),()=>mFocus(false)],
   [()=>mg,()=>mClose()],
   [()=>rd&&$('rdr').classList.contains('focus'),()=>rFocus(false)],

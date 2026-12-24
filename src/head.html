@@ -431,7 +431,7 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 #mgr .rbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--card)}
 #mgr .rbar button{min-height:36px;padding:0 10px}#mgr .rttl{flex:1;min-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mgr select{max-width:16em;min-height:36px}#mgr .rtools{display:flex;gap:6px;flex-wrap:wrap}
 #mgr .rst{padding:6px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);background:var(--card)}
-#mgr #mAuto[aria-pressed=true],#mgr #mOcrB[aria-pressed=true]{background:var(--acc,#7c9cff);color:var(--on,#000);border-color:var(--acc,#7c9cff)}
+.mscan{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;font-size:15px;background:var(--card);color:var(--ink);border:1px solid var(--line2,var(--line));border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.4)}.mscan[hidden]{display:none}.mscan button{flex:none;min-height:36px;padding:0 14px}
 .mview{flex:1;display:flex;justify-content:center;align-items:center;gap:0;overflow:hidden;outline:none;user-select:text;background:#111}
 /* A page is as big as its picture, so text boxes (placed in % of the page) sit on the picture even when it's shorter than the screen (a phone). */
 .mpg{position:relative;display:flex;align-items:center}.mpg img{max-height:calc(100vh - 110px);max-width:100%;display:block;user-select:none}
@@ -486,6 +486,17 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 .rmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:flex;flex-direction:column;gap:6px;min-width:230px;padding:10px;background:var(--card);border:1px solid var(--line2,var(--line));border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .rmenu[hidden]{display:none}.rmenu button{width:100%;text-align:left;justify-content:flex-start}.rmenu button[hidden]{display:none}.rmenu button[aria-pressed=true]{border-color:var(--pur);background:var(--ind)}
 .rmenu .rmlink{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);margin-bottom:4px}.rmenu .rmlink select{width:100%;max-width:none;min-height:36px}
+#mgr .rmenu,#rdr .rmenu{width:350px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 72px);overflow:auto;gap:8px;padding:12px}
+.rrow{display:flex;align-items:center;gap:10px}.rrow[hidden]{display:none}.rrl{flex:0 0 72px;font-size:14px;color:var(--mute)}.rrow .rsg{flex:1;min-width:0;grid-template-columns:1fr 1fr;gap:4px}.rmenu .rsg button{width:auto;text-align:center;justify-content:center;min-height:36px;padding:0 4px}
+.rmenu .rsw{display:flex;align-items:center;justify-content:space-between;gap:12px}.rsw i{flex:none;position:relative;width:38px;height:22px;border-radius:11px;border:2px solid var(--mute);transition:background .15s}.rsw i::after{content:"";position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:var(--mute);transition:transform .15s}.rsw[aria-checked=true] i{background:var(--acc,var(--pur));border-color:var(--acc,var(--pur))}.rsw[aria-checked=true] i::after{background:var(--card);transform:translateX(16px)}
+#mgr .rmlink,#rdr .rmlink{margin:4px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+/* The book bar has A− and A+ too, so on a narrow phone the pill's Pause is an icon and the buttons sit closer. */
+@media (max-width:400px){#rdr .rbar{padding:8px;gap:6px}#rdr .rtools{gap:4px}#rdr .rtools>button{min-width:36px;padding:0 6px!important}#rdr .rsess{flex-wrap:nowrap;gap:6px}#rdr .rrec{padding:0 8px!important}#rdr .rrk{font-size:0;padding-left:7px}#rdr .rrk::before{content:"❚❚";font-size:10px}#rdr .rrec.off .rrk::before{content:"▶"}}
+@media (max-width:640px){#mgr .rmenu,#rdr .rmenu{position:fixed;left:8px;right:8px;top:calc(56px + env(safe-area-inset-top));width:auto;max-width:420px;margin-left:auto}}
+#mgr .rmlink select,#rdr .rmlink select{max-width:none}/* On a page color you picked, the menu keeps that page's own colors, not the app theme's. */
+.rdark .rsg{--soft2:rgba(255,255,255,.14)}.rlight .rsg{--soft2:rgba(0,0,0,.1)}.rlight .rsg,.rlight .rmenu select{background:color-mix(in srgb,var(--card) 35%,#fff)}.rlight .rsw[aria-checked=true] i{background:var(--ink);border-color:var(--ink)}
+.rfs{display:inline-flex;align-items:center;gap:6px}@media (max-width:640px){.rfs span{display:none}.rfs{min-width:40px;justify-content:center}}
+@media (prefers-reduced-motion:reduce){.rsw i,.rsw i::after{transition:none}}
 #mgr.hb .rbar,#mgr.hb .rst{display:none}
 @media (max-width:640px){#mgr .rttl,#rdr .rttl{display:none}#mgr .rbar,#rdr .rbar{gap:8px}}
 .chsel select{width:auto;max-width:100%;min-height:40px}.chsel #chSel{font-weight:600}

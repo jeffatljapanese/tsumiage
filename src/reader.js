@@ -59,16 +59,23 @@ function rCount(el){let n=0;const w=document.createTreeWalker(el,NodeFilter.SHOW
 let rd=null;
 // Light or dark page for the book and manga readers. Until you pick one, the readers follow the app's own look.
 const rThGet=()=>{try{return localStorage.getItem(STORE+'-rth')||''}catch(e){return ''}};
-// The reader's ⋯ menu: where the time counts, page layout, page color and full screen. Closes on a pick, a tap outside it or Escape.
+// The reader's ⋯ menu: page layout, page color, scanning (manga) and where the time counts. A setting shows its choices side by side with the
+// one in use marked, and the menu stays open while you change settings. A tap outside it or Escape closes it, and so does a button that starts something.
+const rSegH=(id,label,o,cur,hid)=>`<div class="rrow" id="${id}" role="group" aria-label="${label}"${hid?' hidden':''}><span class="rrl" aria-hidden="true">${label}</span><span class="seg rsg">${o.map(([v,t,tip])=>`<button type="button" data-v="${v}" aria-pressed="${v===cur}"${tip?` title="${tip}" aria-label="${t}, ${tip.toLowerCase()}" lang="ja"`:''}>${t}</button>`).join('')}</span></div>`;
+const rSegOn=(id,v)=>{const e=$(id);if(e)e.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))};
+const rSegBind=(id,set)=>{$(id).onclick=e=>{const b=e.target.closest('[data-v]');if(!b||b.getAttribute('aria-pressed')==='true')return;rSegOn(id,b.dataset.v);set(b.dataset.v)}};
+const rColH=id=>rSegH(id,'Page color',[['l','Light'],['d','Dark']],'');
+// Full screen sits on the bar beside ⋯. On a phone it's the icon alone.
+const rFsH=(id,tip)=>`<button type="button" class="rfs" id="${id}" title="${tip}" aria-label="Full screen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Full screen</span></button>`;
+const rFsSay=(b,on)=>{const t=on?'Leave full screen':'Full screen',s=b.querySelector('span');b.setAttribute('aria-label',t);if(s)s.textContent=t};
 function rMenuBind(wrap){const b=wrap.querySelector('.rmore'),m=wrap.querySelector('.rmenu');if(!b||!m)return;const set=on=>{m.hidden=!on;b.setAttribute('aria-expanded',on)};
   b.onclick=()=>set(m.hidden);
-  wrap.addEventListener('click',e=>{if(m.hidden||e.target.closest('.rmore'))return;if(!m.contains(e.target)){set(false);if(!e.target.closest('.rbar')){e.stopPropagation();e.preventDefault()}}else if(e.target.closest('button'))setTimeout(()=>set(false),0)},true);
+  wrap.addEventListener('click',e=>{if(m.hidden||e.target.closest('.rmore'))return;if(!m.contains(e.target)){set(false);const pg=wrap.querySelector('#mView,#rScr');if(pg)pg.focus({preventScroll:true});if(!e.target.closest('.rbar')){e.stopPropagation();e.preventDefault()}}else if(e.target.closest('button')&&!e.target.closest('.rsg,.rsw'))setTimeout(()=>set(false),0)},true);
   wrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden){e.stopPropagation();set(false);b.focus()}},true)}
 // Phones, or any touch: a tap in the middle of the page shows or hides the reader's bars.
 const rTapBars=e=>e.pointerType==='touch'||matchMedia('(max-width:760px)').matches;
-function rTheme(wrap,btn,flip){let t=rThGet();if(flip){t=(t||(/^(day|paper|cday)$/.test(document.documentElement.dataset.theme||'')?'l':'d'))==='l'?'d':'l';try{localStorage.setItem(STORE+'-rth',t)}catch(e){}}
-  wrap.classList.toggle('rlight',t==='l');wrap.classList.toggle('rdark',t==='d');const L=t?t==='l':/^(day|paper|cday)$/.test(document.documentElement.dataset.theme||'');
-  btn.textContent=L?'☾ Dark page':'☀ Light page';btn.setAttribute('aria-label',L?'Dark page':'Light page');btn.title=L?'Dark page':'Light page'}
+function rTheme(wrap,id,set){let t=rThGet();if(set){t=set;try{localStorage.setItem(STORE+'-rth',t)}catch(e){}}
+  wrap.classList.toggle('rlight',t==='l');wrap.classList.toggle('rdark',t==='d');rSegOn(id,(t?t==='l':/^(day|paper|cday)$/.test(document.documentElement.dataset.theme||''))?'l':'d')}
 const rPref=()=>{let p={};try{p=JSON.parse(localStorage.getItem(STORE+'-rdr')||'{}')}catch(e){}return{fs:p.fs||22,v:p.v!==false}},rPrefSet=p=>{try{localStorage.setItem(STORE+'-rdr',JSON.stringify(p))}catch(e){}};
 const rClock=s=>{s=Math.floor(s);return Math.floor(s/3600)?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60):Math.floor(s/60)+':'+pad(s%60)};
 // Reading time goes to today's Reading total and, if linked, to the title. Whole minutes are added as they build up; leftovers of 30 seconds or more round up when you close.
@@ -120,7 +127,7 @@ async function rClose(){if(!rd)return;dictAway();clearInterval(rd.tick);rCommit(
   await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const d=key(today());savedNote({m:added,cat:2,to:lk,from:lk?'':tagless(m.title||m.name||''),undo:()=>ssBack(d,2,added,lk)});mnAfter()}
 // Full screen (F): fills the screen (the whole page, so popups and sheets show over the reader) and hides the bars. They come back when the pointer reaches the top or bottom edge.
 function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.classList.contains('focus'):on;rMark();
-  w.classList.toggle('focus',on);w.classList.remove('peek');$('rFs').setAttribute('aria-pressed',on);rd.reb=true;
+  w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('rFs'),on);rd.reb=true;
   if(on){rd.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(rd)rd.fsOn=true}).catch(()=>{})}else{rd.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
   rKeep();$('rScr').focus({preventScroll:true})}
 // Opening a saved book or manga puts its title in Now on the Titles tab if it isn't there (back from On hold or Dropped,
@@ -137,8 +144,8 @@ async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.i
   const pref=rPref(),wrap=document.createElement('div');wrap.id='rdr';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Book reader');
   // Top: the timer, Save and where the time counts (the same group in every reader and player), then the book and how the page looks. Bottom: progress.
   wrap.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="rRec"></button><button type="button" class="prim" id="rX" aria-label="Save your reading time and close the book">Save</button></span><b class="rttl" lang="ja">${esc(tagless(m.title||m.name))}</b>
-    <span class="rtools"><button type="button" id="rSm" aria-label="Smaller text" title="Smaller text">A−</button><button type="button" id="rLg" aria-label="Larger text" title="Larger text">A+</button><button type="button" class="rmore" aria-label="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
-    <div class="rmenu" hidden><label class="rmlink">Counts toward<select id="rLink" aria-label="Count reading time toward">${rLinkOpts(m,'Reading only')}</select></label><button type="button" id="rDir" title="${pref.v?'Switch to horizontal text':'Switch to vertical text'}">${pref.v?'横書き':'縦書き'}</button><button type="button" id="rTh"></button><button type="button" id="rFs" aria-pressed="false" title="Full screen (F)">Full screen</button></div></span></div>
+    <span class="rtools"><button type="button" id="rSm" aria-label="Smaller text" title="Smaller text">A−</button><button type="button" id="rLg" aria-label="Larger text" title="Larger text">A+</button>${rFsH('rFs','Full screen (F)')}<button type="button" class="rmore" aria-label="More reader options" title="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
+    <div class="rmenu" hidden>${rSegH('rDir','Direction',[['v','縦書き','Vertical text'],['h','横書き','Horizontal text']],pref.v?'v':'h')}${rColH('rTh')}<label class="rmlink">Counts toward<select id="rLink" aria-label="Count reading time toward">${rLinkOpts(m,'Reading only')}</select></label></div></span></div>
     <div class="rscr${pref.v?' v':''}" id="rScr" tabindex="0"><div class="rtxt" id="rTxt" style="--rf:${pref.fs}px"><p class="mute">Opening…</p></div></div>
     <div class="rst" id="rSt"><i class="rpg" aria-hidden="true"><i id="rPg"></i></i><span id="rStx" role="status"></span></div><button type="button" class="posjump" id="rJump" hidden></button>`;
   document.body.append(wrap);rd={meta:m,pref,urls:[],leaves:[],sec:0,done:0,pos:m.pos||0,p0:m.pos||0,idle:false,held:false,last:Date.now(),sid:'b'+Date.now(),d0:key(today()),chs:0,hi:m.pos||0,pgA:0,dHi:null};
@@ -161,9 +168,9 @@ async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.i
   ['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,rd.act,{passive:ev!=='keydown'}));
   rd.tick=setInterval(()=>{if(!rd)return;const live=document.visibilityState==='visible'&&!rd.held;if(live&&Date.now()-rd.last>RIDLE*1000){if(!rd.idle){rd.idle=true;rd.sec=Math.max(rd.done,rd.sec-RHOLD);rStatus()}return}
     if(live){rd.sec++;if(rd.sec-rd.done>=60+RHOLD)rCommit(false);rStatus()}},1000);
-  $('rX').onclick=rClose;rMenuBind(wrap);$('rFs').onclick=()=>rFocus();document.addEventListener('fullscreenchange',()=>{if(rd&&!document.fullscreenElement&&wrap.classList.contains('focus')&&rd.fsOn)rFocus(false)});rTheme(wrap,$('rTh'));$('rTh').onclick=()=>rTheme(wrap,$('rTh'),true);$('rRec').onclick=()=>{if(rd.idle){rd.idle=false;rd.last=Date.now()}else rd.held=!rd.held;rStatus()};
+  $('rX').onclick=rClose;rMenuBind(wrap);$('rFs').onclick=()=>rFocus();document.addEventListener('fullscreenchange',()=>{if(rd&&!document.fullscreenElement&&wrap.classList.contains('focus')&&rd.fsOn)rFocus(false)});rTheme(wrap,'rTh');rSegBind('rTh',v=>rTheme(wrap,'rTh',v));$('rRec').onclick=()=>{if(rd.idle){rd.idle=false;rd.last=Date.now()}else rd.held=!rd.held;rStatus()};
   const fs=d=>{rd.pref.fs=Math.max(14,Math.min(40,rd.pref.fs+d));rMark();$('rTxt').style.setProperty('--rf',rd.pref.fs+'px');rKeep();rPrefSet(rd.pref)};$('rSm').onclick=()=>fs(-2);$('rLg').onclick=()=>fs(2);
-  $('rDir').onclick=()=>{rMark();rd.pref.v=!rd.pref.v;rPrefSet(rd.pref);sc.classList.toggle('v',rd.pref.v);$('rDir').textContent=rd.pref.v?'横書き':'縦書き';$('rDir').title=rd.pref.v?'Switch to horizontal text':'Switch to vertical text';rKeep()};
+  rSegBind('rDir',x=>{rMark();rd.pref.v=x==='v';rPrefSet(rd.pref);sc.classList.toggle('v',rd.pref.v);rKeep()});
   // The window changing size (full screen too, a moment after the switch) lays the page out again.
   const rz=()=>{if(!wrap.isConnected)return removeEventListener('resize',rz);if(rd&&rd.sp!=null&&Math.abs(rd.sp-rd.anS)>2)return;rKeep()};addEventListener('resize',rz);
   $('rLink').onchange=e=>{let v=e.target.value;if(v==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Novel',v:0,r:0});v=t;refresh();banner(`Added ${t} to Reading now.`)}m.link=v||null;m.nolink=!v;rMetaPut(m).catch(()=>{});$('rLink').innerHTML=rLinkOpts(m,'Reading only')};
