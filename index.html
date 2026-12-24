@@ -1060,7 +1060,7 @@ body.ycbulking #p-words{padding-bottom:140px}
 div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>button{flex:1 1 40%;min-height:44px;font-size:15px}
 .srvsa{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0}
 .srvmeta{display:flex;align-items:baseline;justify-content:center;gap:12px;font-size:13px;color:var(--mute)}.srvfq{font-variant-numeric:tabular-nums}
-.srvm.list{width:fit-content;max-width:min(560px,100%);text-align:left}.srvsn{margin:0;padding-left:26px}.srvsn.one{list-style:none;padding-left:0}.srvback .srvsn.one{text-align:center}.srvsn li{margin:3px 0;line-height:1.45}.srvsn li::marker{color:var(--mute)}.srvsn i{color:var(--mute);font-size:13px;font-style:normal}
+.srvm.msl{width:fit-content;max-width:min(560px,100%);text-align:left}.srvsn{margin:0;padding-left:26px}.srvsn.one{list-style:none;padding-left:0}.srvback .srvsn.one{text-align:center}.srvsn li{margin:3px 0;line-height:1.45}.srvsn li::marker{color:var(--mute)}.srvsn i{color:var(--mute);font-size:13px;font-style:normal}
 .srvtg{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--card2);color:var(--mute);vertical-align:2px}
 .srvkjr{display:inline-flex;align-items:center;gap:8px;text-align:left;margin:2px 8px}.srvkjt{display:flex;flex-direction:column;font-size:14px;line-height:1.35}.srvkjt .mute{font-size:12px}
 .srsfit{border-top:1px solid var(--line);margin:12px 0;padding-top:10px}.srsfit p{margin:4px 0 8px}.srsfit .srsrow{margin-top:6px}
@@ -1593,7 +1593,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 349</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 350</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4795,7 +4795,7 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
   const mEl=b.querySelector('.srvm'),n=x=>String(x||'').replace(/\s+/g,' ').trim();
   if(mEl&&v.senses.length&&(!c.m||[dMeaning(v),dMeaning({senses:e[3]})].some(x=>n(x)===n(c.m)))){let last=v.senses[0][0];
     mEl.innerHTML=`<ol class="srvsn${v.senses.length===1?' one':''}">${v.senses.slice(0,5).map(s=>{const pt=s[0]!==last?dPosTxt(s[0]):'';last=s[0];
-      const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}${sa(s)}</li>`}).join('')}</ol>`;mEl.classList.add('list')}
+      const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}${sa(s)}</li>`}).join('')}</ol>`;mEl.classList.add('msl')}
   // A meaning you wrote keeps its text, with the entry's links on one line under it.
   else if(mEl&&X&&X.length)mEl.insertAdjacentHTML('afterend',`<div class="srvsa2">See also ${[...new Set(X.map(x=>x[1]))].slice(0,6).map(sXrHtml).join(' ')}</div>`);
   // Where you've met the word in Tsumiage's readers and subtitles, most first, like Jiten's list (counted by title since v323).
