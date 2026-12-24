@@ -86,8 +86,8 @@ async function dfLoad(l,seen){let miss=false;const got=await Promise.all(l.map(a
 async function dfPage(R){R.at=R.at||0;R.seen=R.seen||new Set();const out=[];let miss=!!R.miss;while(R.at<R.items.length&&out.length<DF_PG){const l=R.items.slice(R.at,R.at+DF_PG-out.length);R.at+=l.length;const r=await dfLoad(l,R.seen);miss=miss||r.miss;out.push(...r.items);if(r.miss)break}R.miss=miss;return out}
 // The list in the box: one entry open at a time, in its place in the list, the first one to begin with. A tap on another opens it there.
 function dfList(host,R,page){const box=document.createElement('div');box.className='dres';let on=null;
-  const cell=it=>{const c=document.createElement('div');c.className='drc';c._it=it;return c},shut=c=>{const v=(c._it.sn?dPartV:dView)(c._it),s=c._it.sn?c._it.e[3][c._it.sn]:v.senses[0];
-      c.innerHTML=`<button type="button" class="drw" aria-expanded="false"><b lang="ja">${esc(v.w)}</b>${v.r!==v.w?`<span class="dlr" lang="ja">${esc(v.r)}</span>`:''}<span class="drm" lang="en">${esc(s[2])}</span></button>`},
+  const cell=it=>{const c=document.createElement('div');c.className='drc';c._it=it;return c},shut=c=>{const v=(c._it.sn?dPartV:dView)(c._it),s=c._it.sn?c._it.e[3][c._it.sn]:v.senses[0],kj=dKanji(c._it.e,v.w);
+      c.innerHTML=`<button type="button" class="drw" aria-expanded="false"><b lang="ja">${esc(v.w)}</b>${v.r!==v.w||kj?`<span class="dlr" lang="ja">${esc(kj||v.r)}</span>`:''}<span class="drm" lang="en">${esc(s[2])}</span></button>`},
     show=c=>{on=c;c.innerHTML='';const el=dShow({items:[c._it],all:[c._it],len:c._it.len},null,c);el.classList.add('inline');el.setAttribute('role','group');dPop=null;return el};
   const more=document.createElement('button');more.type='button';more.className='lnk drmore';more.textContent='Show more';
   const note=document.createElement('p');note.className='mute small';note.textContent='Some words couldn\'t load. Check your connection.';

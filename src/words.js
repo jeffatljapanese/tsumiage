@@ -106,16 +106,25 @@ async function dAddParts(v,ctx){await SR.ready;const now=Date.now(),L=dNeed(v),c
   return{t:`Added ${j}. ${v.w} is acquired.${ks.length?` New kanji come first: ${ks.join('、')}.`:''}`,cs:[...cs,...kc,ph]}}
 // Undo takes the whole press back. A card you've studied since stays.
 async function dUndoParts(u){const now=Date.now(),l=u.cs.map(c=>SR.cards.get(c.id)).filter(c=>c&&!c.x&&!c.q.reps&&c.q.st===0);l.forEach(c=>{c.x=1;c.u=now});await sPutCards(l);srsChanged()}
+// How often each spelling of an entry is used, most used first, as [spelling, percent]. An estimate in steps of 5 (100 is 97.5 and up), worked out
+// from Jiten's list by tools/jiten_freq.py. Empty for a word with one spelling, or where the list can't tell.
+function jtShare(e){const s=MN.js&&MN.js.get(e[0])||'',fs=[...e[1],...e[2]],out=[];for(let i=0;i<s.length;i+=2){const f=fs[parseInt(s[i],36)];if(f)out.push([f[0],parseInt(s[i+1],36)*5])}return out}
+// The kanji spelling of a word shown in kana (菅 for すげ): the most used one, or else the dictionary's first that isn't old or irregular.
+// Only shown: cards and lookups keep the kana.
+function dKanji(e,w){if(!e[1].length||e[1].some(k=>k[0]===w))return '';const r=e[2].find(x=>x[0]===w)||e[2].find(x=>dHira(x[0])===dHira(w)),ks=e[1].filter(k=>!r||!r[2]||r[2].includes(k[0])),top=jtShare(e).find(([f])=>ks.some(k=>k[0]===f));
+  return top?top[0]:((ks.find(k=>!/[io]K/.test(k[2]))||ks[0]||e[1][0])[0])}
+// Kanji or kana, how often: About 45% きれい, 30% 綺麗, 20% キレイ.
+const dHow=e=>{const l=jtShare(e),ja=f=>`<span lang="ja">${esc(f)}</span>`;return !l.length?'':`<span class="dlhow" title="Estimated from Jiten's frequency list">${l[0][1]>99?'Almost always '+ja(l[0][0]):'About '+l.map(([f,p])=>`<span class="dlhp">${p}% ${ja(f)}</span>`).join(', ')}</span>`};
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
   let views=res.items.map(it=>Object.assign((it.sn?dPartV:dView)(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='',undo=null,busy=false;const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
   const card=v=>wcCard(v.seq,v.w)||srsFind(v.w,v.r);
-  const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),k=wcStat(c),r=jtRank(v.seq),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
+  const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),k=wcStat(c),r=jtRank(v.seq),kj=dKanji(v.it.e,v.w),how=dHow(v.it.e),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
     const need=c?[]:dNeed(v),pr=(x,on)=>`aria-pressed="${on?'true':'false'}"`;
     // After a tap, Also lists only other dictionary entries for the same text, not shorter pieces of it.
     const alt=views.map((x,i)=>i).filter(i=>i!==ix&&(!ctx||views[i].it.len===views[0].it.len));
     el.innerHTML=`<button type="button" class="dlkx" aria-label="Close">×</button>
-      <div class="dlh">${back.length?`<button type="button" class="dlbk" data-bk lang="en" aria-label="Back to ${esc(back[back.length-1].views[back[back.length-1].ix].w)}">‹</button>`:''}<b class="dlw">${esc(v.w)}</b>${v.r!==v.w?`<span class="dlr">${esc(v.r)}</span>`:''}<button type="button" class="dlsay" data-say="${esc(v.r)}" aria-label="Say it">▶</button>${shWBtn(v.w,v.r)}</div>
-      <div class="dlst" lang="en"><span class="dltag t-${k}">${DLK[k]||WCL[k]}</span>${dYou(c,k)?`<span class="dlyou">${dYou(c,k)}</span>`:''}${r?`<span class="dlfq" title="Jiten frequency rank: ${r.toLocaleString()}">#${r.toLocaleString()}</span>`:''}${why?`<span class="dlx">${esc(why)}</span>`:''}</div>
+      <div class="dlh">${back.length?`<button type="button" class="dlbk" data-bk lang="en" aria-label="Back to ${esc(back[back.length-1].views[back[back.length-1].ix].w)}">‹</button>`:''}<b class="dlw">${esc(v.w)}</b>${v.r!==v.w?`<span class="dlr">${esc(v.r)}</span>`:''}${kj?`<span class="dlr">${esc(kj)}</span>`:''}<button type="button" class="dlsay" data-say="${esc(v.r)}" aria-label="Say it">▶</button>${shWBtn(v.w,v.r)}</div>
+      <div class="dlst" lang="en"><span class="dltag t-${k}">${DLK[k]||WCL[k]}</span>${dYou(c,k)?`<span class="dlyou">${dYou(c,k)}</span>`:''}${r?`<span class="dlfq" title="Jiten frequency rank: ${r.toLocaleString()}">#${r.toLocaleString()}</span>`:''}${how}${why?`<span class="dlx">${esc(why)}</span>`:''}</div>
       <ol class="dls" lang="en">${v.senses.slice(0,3).map(s=>{const pt=dPosTxt(s[0]),mt=s[1].split(',').map(x=>DMISC[x]).filter(Boolean).join(', ');return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${mt?` <em class="dlm">${esc(mt)}</em>`:''}</li>`}).join('')}</ol>
       ${v.mk&&v.mk.length?`<div class="dlmk"><span class="mute small" lang="en">${v.mk.from?'From':'Composed of'}</span><span class="dlmks">${v.mk.map((p,i)=>`<button type="button" class="dlmp" data-mk="${i}"><b>${esc(p.w)}</b>${dHira(p.r)!==dHira(p.w)?` <span class="dlmr">${esc(p.r)}</span>`:''} <span class="dlmg" lang="en">${esc(p.g)}${p.fw?`, from <span lang="ja">${esc(p.fw)}</span>`:''}</span></button>`).join('')}</span></div>`:''}
       ${kjAny(v.w)?`<div class="dlkj"><span class="mute small" lang="en">Kanji</span>${kjChips([...new Set([...v.w])].filter(ch=>kjAny(ch)))}</div>`:''}
@@ -129,7 +138,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     // Composed of (srs.js): looked up once for each word shown, then the popup is placed again with the row in it.
     if(!v.mk){v.mk=[];sMadeOf(v).then(m=>{if(!m||!m.length)return;v.mk=m;if(el.isConnected&&views[ix]===v&&!el._fix){draw();dRoom(el,ctx)}}).catch(()=>{})}
     const mb=el.querySelector('.dlmn');if(mb&&!(ctx&&ctx.noMine))mnHint(mb,v.it,v,true,ctx).catch(()=>{})};
-  draw();if(!MN.fq)mnFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});if(!MN.jt)jtFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});
+  draw();if(!MN.fq)mnFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});if(!MN.jt)jtFreq().then(()=>{if(el.isConnected){draw();dRoom(el,ctx)}}).catch(()=>{});
   (host||fsTop()).append(el);dPop=el;
   // For sheets opened from here (dPark) and the back button: draw again, how many ‹ steps there are, and take one.
   const up=()=>{const b=back.pop();undo=null;views=b.views;ix=b.ix;more=false;draw();el.scrollTop=0;dRoom(el,ctx)};
