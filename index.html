@@ -1616,7 +1616,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 395</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 396</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1748,7 +1748,7 @@ const STAGES=[
  {n:'Stage V',name:'Native',lvl:'C2',w:20000,k:0,imm:null,tip:["Novels like Murakami, nonfiction and news", "Documentaries and variety shows", "Debates and academic writing"]},
  {n:'Stage VI',name:'Academic',lvl:'C2+',w:25000,k:0,imm:null,tip:["Classics like Mishima and Soseki", "Academic journals, historical and legal texts", "Publish articles and give presentations in Japanese"]}];
 
-function load(){try{const s=JSON.parse(localStorage.getItem(STORE));if(s&&s.days)return Object.assign(blank(),s)}catch(e){}return blank()}
+function load(){try{const raw=localStorage.getItem(STORE),s=JSON.parse(raw);if(s&&s.days){tabSaw(raw,s);delete s.tv;return Object.assign(blank(),s)}}catch(e){}return blank()}
 const blank=()=>({days:[],goal:30,wgoal:2.5,words:0,kanji:0,kana:false,finished:[],bc:[],wH:[],kH:[],pace:false});
 // Theme, Japanese labels, the dictionary popup and the word audio voice are kept on the device for a fast start, and copied into st.ui so they
 // follow the Google sign-in like the other settings. Only a change made here writes st.ui, so a new device takes the sheet's.
@@ -1758,7 +1758,18 @@ function uiPull(){const u=st.ui;if(!u||typeof u!=='object')return;let ch=false;
   for(const k in UIK){if(u[k]==null)continue;try{if(localStorage.getItem(STORE+UIK[k])!==String(u[k])){localStorage.setItem(STORE+UIK[k],String(u[k]));ch=true}}catch(e){}}
   if(!ch)return;try{window.__theme&&window.__theme();window.__thUi&&window.__thUi();typeof draw==='function'&&draw()}catch(e){}
   try{const j=$('jaSet');if(j)j.checked=jaOn();jaApply()}catch(e){}try{$('srsLook').checked=dOn()}catch(e){}try{wvFill()}catch(e){}}
-function save(){try{localStorage.setItem(STORE,JSON.stringify(st))}catch(e){}if(window.__syncReady)afterSave()}
+// The app can be open in two tabs of one browser, each with its own copy of the log in memory. Before a tab saves, it takes in what the
+// others saved since it last looked (tabIn in sync.js), so nobody's changes are written over. seen: the saved log as this tab last read
+// or wrote it. body: the same without tv. tv: for each tab, its last save that this copy includes. log: the copies of the last 15 seconds, in case
+// another tab saved at the same moment without having seen them.
+const TAB={id:Math.random().toString(36).slice(2,8),seen:null,body:null,tv:{},log:[],draw:false,quiet:false,lost:false,signed:false};
+function tabLog(tv,raw){const l=TAB.log,now=Date.now();l.push({at:now,tv,raw});while(l.length>1&&l[1].at<now-15000)l.shift()}
+function tabSaw(raw,s){const tv=s.tv||{};TAB.seen=raw;TAB.body=null;TAB.tv=Object.assign({},TAB.tv);for(const k in tv)TAB.tv[k]=Math.max(TAB.tv[k]||0,tv[k]);tabLog(tv,raw)}
+function save(){if(TAB.quiet)return;if(window.__syncReady&&!tabIn())return;
+  try{const body=JSON.stringify(st);if(body!==TAB.body||localStorage.getItem(STORE)==null){const now=Date.now(),n=Math.max(now,(TAB.tv[TAB.id]||0)+1),tv={};
+    for(const [k,t] of Object.entries(TAB.tv))if(t>now-864e5)tv[k]=t;tv[TAB.id]=n;const raw=body.slice(0,-1)+',"tv":'+JSON.stringify(tv)+'}';
+    localStorage.setItem(STORE,raw);TAB.seen=raw;TAB.body=body;TAB.tv=tv;tabLog(tv,raw)}}catch(e){}
+  if(window.__syncReady)afterSave()}
 // New students see a simpler app: Charts shows up after 14 days with study, records after 7.
 function trim(){const n=st.days.filter(r=>r[1]||r[2]||r[3]).length,pc=$('p-charts');if(pc)pc.classList.toggle('few',n<14);const rc=$('recCard');if(rc)rc.hidden=n<7;const hb=document.querySelector('#subnav [data-sub=hist]');if(hb)hb.dataset.off=(st.ss||[]).length?'':'1';try{kanaNav()}catch(e){}}
 function refresh(){try{filmFix()}catch(e){}st.days.sort((a,b)=>a[0]<b[0]?-1:1);map=new Map(st.days.map(r=>[r[0],r.slice(1)]));log.finished=st.finished;years();fill();stats();goal();stage();bookclub();badges();recap();share();mockDraw();dcShow();records();speedCard();if(!$('p-charts').hidden)heatmap();save();draw();drawAll();trim();try{if(!$('p-shadow').hidden)shPanel()}catch(e){}try{swDraw(true)}catch(e){}try{lbDraw(true).catch(()=>{})}catch(e){}try{qsDraw()}catch(e){}try{insRefresh()}catch(e){}}
@@ -4093,14 +4104,14 @@ function podSay(){if(!pod)return;const {a,lg}=pod;$('pbPlay').textContent=a.paus
 function tdkListen(id){const x=imFind(id);if(!x)return;if(x.yv){tdkPosSet(x.id,{l:Date.now()});ytOpen({v:x.yv},x.t);return}if(!x.au)return;pc[id]={n:x.t,by:'NPO多言語多読',art:TDK+x.cv,eps:[{t:x.t,u:TDK+x.au,g:'tdk:'+x.id,s:0,d:0}]};podPlay(id,0)}
 async function azListen(id,btn){const x=imFind(id);if(!x)return;try{const v=await podLoad(x);pc[id]=v;const P=epPos();let i=v.eps.findIndex(e=>!(P[e.g]||{}).done);podPlay(id,i<0?0:i)}catch(e){banner("The recording didn't load. Check your connection and try again.",true)}}
 function podClose(){if(!pod)return;clearInterval(pod.t);pod.a.pause();if(!pod.a.ended&&pod.a.currentTime)epPosSet(pod.e.g,{t:Math.floor(pod.a.currentTime)});podSave();pod.a.removeAttribute('src');pod.bar.remove();document.body.classList.remove('haspod');pod=null;if(!$('p-read').hidden&&(imPref().sec||'read')==='listen')imDrawListen()}
-addEventListener('pagehide',()=>{const t=podT();if(t&&t.start){t.seen=Date.now();save()}if(yt)lgCommit(yt.lg,true)});
+addEventListener('pagehide',()=>{const t=pod&&podT();if(t&&t.start){t.seen=Date.now();t.shut=1;save()}if(yt)lgCommit(yt.lg,true)});
 // Podcasts run the Today timer, so it shows while an episode plays. It goes by the clock, so it keeps counting if the screen locks,
 // and the time is saved to Listening (and the linked title) when the player closes or another episode starts.
 // If the student already started the timer for something else, it's left alone and the podcast isn't counted twice.
 const podT=()=>st.timer&&st.timer.pod?st.timer:null;
 const podTimerFree=()=>{const t=st.timer;return !t||!(t.start||t.acc)||!!t.pod};
 function podSync(){if(!pod)return;const want=!pod.a.paused&&!pod.a.ended&&!rdOpenNow();let t=podT();
-  if(want){if(!podTimerFree())return;if(!t)t=st.timer={acc:0,start:0,cat:'1',pod:1};t.t=pod.lg.link||undefined;t.seen=Date.now();
+  if(want){if(!podTimerFree())return;if(!t)t=st.timer={acc:0,start:0,cat:'1',pod:1};t.t=pod.lg.link||undefined;t.seen=Date.now();delete t.shut;
     if(t.start){if(!pod.hb||Date.now()-pod.hb>15000){pod.hb=Date.now();save()}return}t.start=Date.now()}
   else{if(!t||!t.start)return;t.acc+=Date.now()-t.start;t.start=0}
   save();tLoop()}
@@ -4109,7 +4120,9 @@ function podSave(){const t=podT();if(!t)return;const m=Math.round((t.acc+(t.star
   if(m>=1)ssLog(1,m,{t:nm,src:(pod&&pod.lg&&pod.lg.src)||'Podcast',link:t.t});
   tLoop();refresh();savedNote({m,cat:1,to:lk,from:lk?'':nm,undo:()=>ssBack(d,1,m,lk)})}
 // After the app was closed mid-episode, stop the timer where the episode was last heard playing and leave it paused to save.
-function podTimerFix(){const t=podT();if(t&&t.start){t.acc+=Math.max(0,(t.seen||t.start)-t.start);t.start=0}if(t)delete t.pod}
+// If it was heard in the last 20 seconds and its tab didn't close, another tab is still playing it, so it's left alone and checked again.
+function podTimerFix(late){const t=podT();if(t&&t.start&&!t.shut&&!pod&&Date.now()-(t.seen||t.start)<20000){setTimeout(()=>{if(!pod&&podT())podTimerFix(true)},20000);return}
+  if(t&&t.start){t.acc+=Math.max(0,(t.seen||t.start)-t.start);t.start=0}if(t){delete t.pod;delete t.shut;if(late){save();tLoop()}}}
 
 // ---- Tadoku picture books, read on tadoku.org ----
 const TDK='https://tadoku.org/japanese/wp-content/uploads/';
@@ -4853,7 +4866,15 @@ const sWait=(o,now)=>{const m=Math.round((o.due-now)/SMIN);if(o.st!==2)return m<
 let sDbP=null;const SR={cards:new Map(),revs:new Map(),ready:null};
 function sDb(){return sDbP||(sDbP=new Promise((ok,no)=>{const r=indexedDB.open(SDB,1);r.onupgradeneeded=()=>{const d=r.result;['cards','revs'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function sIdb(s,mode,fn){const db=await sDb();return new Promise((ok,no)=>{const t=db.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
-const sPutCards=a=>(sGen++,a.length)?sIdb('cards','readwrite',o=>{a.forEach(c=>o.put(c))}):Promise.resolve(),sPutRevs=a=>a.length?sIdb('revs','readwrite',o=>{a.forEach(r=>o.put(r))}):Promise.resolve();
+const sPutCards=a=>(sGen++,a.length)?sIdb('cards','readwrite',o=>{a.forEach(c=>o.put(c))}).then(()=>tabTell('c',a)):Promise.resolve(),sPutRevs=a=>a.length?sIdb('revs','readwrite',o=>{a.forEach(r=>o.put(r))}).then(()=>tabTell('r',a)):Promise.resolve();
+// Cards, reviews and mined words are kept one by one in this browser's database, with a copy in memory in each open tab. A tab that saves one
+// tells the others (tabTell), so none of them goes on from an old copy and saves it over the newer one.
+let tabCh=null,tabHT=0;try{tabCh=new BroadcastChannel(STORE)}catch(e){}
+const tabTell=(k,a)=>{if(tabCh)try{tabCh.postMessage({k,a})}catch(e){}};
+if(tabCh)tabCh.onmessage=async e=>{const {k,a}=e.data||{};if(!Array.isArray(a))return;
+  if(k==='w'||k==='s'){if(!MN.ready)return;await mnLoad();if(k==='s')a.forEach(h=>MN.snt.add(h));else a.forEach(r=>{const l=MN.w.get(r.id);if(!l)MN.w.set(r.id,r);else{Object.keys(l).forEach(x=>{if(!(x in r))delete l[x]});Object.assign(l,r)}})}
+  else{await SR.ready;if(k==='c')a.forEach(c=>{const l=SR.cards.get(c.id);if(!l||!(l.u>c.u))SR.cards.set(c.id,c)});else if(k==='r')a.forEach(r=>SR.revs.set(r.id,r));else if(k==='x')a.forEach(i=>SR.revs.delete(i));sGen++}
+  clearTimeout(tabHT);tabHT=setTimeout(()=>{sPaceC=null;sKPC.n=-1;srsChanged(true);try{MN.kw=null;mnDraw()}catch(e){}},300)};
 SR.ready=(async()=>{try{(await sIdb('cards','readonly',o=>o.getAll())||[]).forEach(c=>SR.cards.set(c.id,c));(await sIdb('revs','readonly',o=>o.getAll())||[]).forEach(r=>SR.revs.set(r.id,r))}catch(e){}setTimeout(()=>{try{srsBadge();if(!$('p-words').hidden)srsDraw()}catch(e){}srsLAShow()},0)})();
 const sId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const sLive=()=>[...SR.cards.values()].filter(c=>!c.x);
@@ -4885,8 +4906,8 @@ function srsLAShow(){try{const box=$('wcCard');if(!box)return;const x=srsStats()
     +(x.p?row(x.p,'Suspended','Paused. They don\'t come up.'):'');
   if($('srsFc')&&$('srsFc').open)srsForecast();
   $('wcToday').textContent=(td?`${td} review${td===1?'':'s'} today. `:'')+(m30.length>=20?`You remembered ${Math.round(m30.filter(r=>r.g>1).length/m30.length*100)}% of due cards in the last 30 days. Your target is ${Math.round(sPref().ret*100)}%.`:'')}catch(e){}}
-let sSyncT=null;function srsChanged(){sGen++;srsLAShow();try{srsBadge();if(!$('p-words').hidden)srsDraw()}catch(e){}try{mnKnownChanged()}catch(e){}try{wcChanged()}catch(e){}
-  try{if(window.__syncReady&&everSigned()&&tokenOk()){clearTimeout(sSyncT);sSyncT=setTimeout(()=>{if(!syncing)sync();else again=true},2000)}}catch(e){}}
+let sSyncT=null;function srsChanged(far){sGen++;srsLAShow();try{srsBadge();if(!$('p-words').hidden)srsDraw()}catch(e){}try{mnKnownChanged()}catch(e){}try{wcChanged()}catch(e){}
+  if(far!==true)try{if(window.__syncReady&&everSigned()&&tokenOk()){clearTimeout(sSyncT);sSyncT=setTimeout(()=>{if(!syncing)sync();else again=true},2000)}}catch(e){}}
 const sQ0=()=>({st:0,S:0,D:0,reps:0,lap:0,last:0,step:0,due:0});
 async function srsAdd(o){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:o.w,r:o.r||'',m:o.m||'',s:o.s||'',f:o.f||'',src:o.src||'',n:'',seq:o.seq||0,a:now,u:now,q:sQ0(),sus:0,x:0};if(o.wl)c.wl=o.wl;
   SR.cards.set(c.id,c);await sPutCards([c]);let ks=[];if(sPref().kf&&kjAny(c.w)){try{ks=await srsKanjiFor([c])}catch(e){}}
@@ -5102,7 +5123,7 @@ async function sUndo(){if(!sv||!sv.undo)return;const {before,r,known,again}=sv.u
     sv.card=before;sv.show=false;sv.seen=Date.now();sHead(srsCounts());sFront(before);return}
   // In Review ahead, the card already showing goes back to the front of the set, and a miss's repeat comes off the end.
   if(sv.pq){if(sv.card)sv.pq.unshift(sv.card);if(again){const i=sv.pq.map(x=>x.id).lastIndexOf(before.id);if(i>=0)sv.pq.splice(i,1)}}
-  SR.revs.delete(r.id);await sPutCards([before]);try{await sIdb('revs','readwrite',o=>o.delete(r.id))}catch(e){}
+  SR.revs.delete(r.id);await sPutCards([before]);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}
   // A review already on the sheet stays there; it's marked as undone so stats can skip it.
   if(r.sent){r.undone=1;r.sent=0;SR.revs.set(r.id,r);await sPutRevs([r])}sKPC.n=-1;
   sv.n=Math.max(0,sv.n-1);srsChanged();sv.card=before;sv.show=false;sv.seen=Date.now();
@@ -5996,6 +6017,7 @@ const MN={fresh:new Set(),els:new Set(),redo:false,w:new Map(),snt:new Set(),rea
 const mnPref=()=>Object.assign({on:1,cut:'auto'},st.mine||{});
 let mnDbP=null;
 function mnDb(){return mnDbP||(mnDbP=new Promise((ok,no)=>{const r=indexedDB.open(MNDB,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('w',{keyPath:'id'});d.createObjectStore('snt');d.createObjectStore('meta')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+const mnPut=a=>mnIdb('w','readwrite',o=>{a.forEach(r=>o.put(r))}).then(()=>tabTell('w',a)).catch(()=>{});
 async function mnIdb(s,mode,fn){const db=await mnDb();return new Promise((ok,no)=>{const t=db.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
 function mnLoad(){return MN.ready||(MN.ready=(async()=>{try{(await mnIdb('w','readonly',o=>o.getAll())||[]).forEach(r=>MN.w.set(r.id,r));(await mnIdb('snt','readonly',o=>o.getAllKeys())||[]).forEach(k=>MN.snt.add(k))}catch(e){}
   try{MN.mgT=(await mMetaAll()).map(m=>String(m.title||m.name||'').slice(0,60)).filter(Boolean)}catch(e){}})())}
@@ -6115,8 +6137,8 @@ async function mnScan1(el,count,src,was){if(!el.isConnected)return;await mnLoad(
   if(span&&el.isConnected){const w=[];for(const [at,toks] of all)for(const [p,len,it] of toks)if(!gram(it,MN.w.get(it.e[0])))w.push([at+p,len]);wcWrap(map,w);map=mnText(el).map}
   for(const [at,toks] of all)for(const [p,len,it] of toks){const rec=MN.w.get(it.e[0]);if(mine&&rec&&mnGood(rec,cut)&&!skip(t.substr(at+p,len)))mnMark(map,at+p,len,rec.id);
       if(!gram(it,rec))wcMark(map,at+p,len,it)}
-  if(put.length)mnIdb('w','readwrite',o=>{put.forEach(r=>o.put(r))}).catch(()=>{});
-  if(snt.length)mnIdb('snt','readwrite',o=>{snt.forEach(h=>o.put(1,h))}).catch(()=>{})}
+  if(put.length)mnPut(put);
+  if(snt.length){mnIdb('snt','readwrite',o=>{snt.forEach(h=>o.put(1,h))}).catch(()=>{});tabTell('s',snt)}}
 // Underlines use the CSS Highlight API, so the page's own text is never changed.
 function mnMark(map,i,len,id){try{if(!window.CSS||!CSS.highlights||!window.Highlight||!map[i]||!map[i+len-1])return;if(!MN.hl){MN.hl=new Highlight();CSS.highlights.set('tsmine',MN.hl)}
   const r=document.createRange(),a=map[i],b=map[i+len-1];r.setStart(a[0],a[1]);r.setEnd(b[0],b[1]+1);const mb=mMb(a[0]),sp=wcSpanOf(map,i,len);if(mb)mOvPut(mb);else if(sp)sp.classList.add('mn');else MN.hl.add(r);MN.marks.push([r,id,sp,mb])}catch(e){}}
@@ -6179,12 +6201,12 @@ async function mnDraw(){const box=$('mnList');if(!box)return;const pr=mnPref();$
   box.onclick=async e=>{if(e.target.id==='mnMoreB'){mnMore=true;return mnDraw()}const b=e.target.closest('[data-mn]');if(!b)return;const rec=MN.w.get(+b.closest('.mnr').dataset.id);if(!rec)return;
     if(b.dataset.mn==='add')await srsAdd({w:rec.w,r:rec.r,m:rec.m,s:rec.s||'',f:rec.f||'',src:rec.src||'',seq:rec.id});
     else if(b.dataset.mn==='ms')await mnMaster(rec);
-    else{rec.sk=1;mnTouch(rec);mnIdb('w','readwrite',o=>o.put(rec)).catch(()=>{});mnUnmark(rec.id)}
+    else{rec.sk=1;mnTouch(rec);mnPut([rec]);mnUnmark(rec.id)}
     mnDraw()};
   $('mnOn').onchange=e=>{st.mine=Object.assign({},st.mine,{on:e.target.checked?1:0});save();if(!e.target.checked)mnClear();mnDraw()};
   $('mnCut').onchange=e=>{st.mine=Object.assign({},st.mine,{cut:e.target.value});save();MN.kw=null;mnClear();mnDraw()};
   $('mnReset').onclick=async()=>{if(!confirm('Clear your skipped words, so they can come back to this list?'))return;await mnLoad();const ch=[];MN.w.forEach(r=>{if(r.sk){delete r.sk;mnTouch(r);ch.push(r)}});
-    if(ch.length)await mnIdb('w','readwrite',o=>{ch.forEach(r=>o.put(r))}).catch(()=>{});banner(ch.length?`${ch.length} skipped word${ch.length===1?'':'s'} can come back.`:'No skipped words.');mnDraw()}})();
+    if(ch.length)await mnPut(ch);banner(ch.length?`${ch.length} skipped word${ch.length===1?'':'s'} can come back.`:'No skipped words.');mnDraw()}})();
 
 // ---------- Mining sync ----------
 // The sheet's Mining tab has one row per word met in immersion, and the Seen tab lists the sentences already counted (as short
@@ -6259,7 +6281,7 @@ async function mnSync(id){await mnLoad();const MK={tab:STORE+'-mntab',seen:STORE
   for(let i=0;i<ns.length;i+=3000){const part=ns.slice(i,i+3000);
     await api(`${SHEETS}/${id}/values/Seen!A1:A:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:[[part.join(' ')]]})});
     await mnIdb('snt','readwrite',o=>{part.forEach(h=>o.put(2,h))}).catch(()=>{});part.forEach(h=>MN.sntNew.delete(h))}
-  if(put.length){const u=[...new Set(put)];for(let i=0;i<u.length;i+=5000)await mnIdb('w','readwrite',o=>{u.slice(i,i+5000).forEach(r=>o.put(r))}).catch(()=>{})}
+  if(put.length){const u=[...new Set(put)];for(let i=0;i<u.length;i+=5000)await mnPut(u.slice(i,i+5000))}
   if(changed){MN.kw=null;try{mnKnownChanged()}catch(e){}try{mnDraw()}catch(e){}}}
 // ---------- Word colors and the study popup ----------
 // Like Jiten Reader: in the book reader, manga text and subtitle lines, each word is colored by where it stands in your cards
@@ -6306,7 +6328,7 @@ async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old)c.
   SR.revs.set(r.id,r);if(old)await wcTakeBack(old);await sPutCards([c]);await sPutRevs([r]);srsChanged();return sWait(c.q,now)}
 // A review that's already on the sheet stays there, marked as undone, the same way Undo does it on the review screen. One that a sync is
 // sending right now is marked again once that sync is over.
-async function wcTakeBack(r){sKPC.n=-1;if(!r.sent&&!syncing){SR.revs.delete(r.id);try{await sIdb('revs','readwrite',o=>o.delete(r.id))}catch(e){}return}
+async function wcTakeBack(r){sKPC.n=-1;if(!r.sent&&!syncing){SR.revs.delete(r.id);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}return}
   r.undone=1;r.sent=0;await sPutRevs([r]);if(syncing){const t=setInterval(()=>{if(syncing)return;clearInterval(t);r.sent=0;sPutRevs([r]).catch(()=>{});srsChanged()},500)}}
 async function wcNew(v,ctx,sus){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',n:'',seq:v.seq||0,a:now,u:now,q:sQ0(),sus,x:0,wn:1};
   SR.cards.set(c.id,c);await sPutCards([c]);srsChanged();return c}
@@ -8688,10 +8710,12 @@ function gTrim(L){const c=L.c||{},sr=L.sr||{},ks=Object.keys(c),rs=Object.keys(s
 // With no activity for a minute it pauses on its own (that minute still counts), and the next answer starts it again.
 // A timer the student paused, or one already running for something else, is left alone. Resume on the bar counts as activity.
 const G_IDLE=60000;
-function gTick(){const n=Date.now();let t=st.timer;
+// gOwn: when this tab last saw practice. Only that tab pauses the timer right away; another open tab waits a little longer, since what it knows can be up to 20 seconds old.
+let gOwn=0,gKept=0;
+function gTick(){const n=Date.now();let t=st.timer;gOwn=n;
   if(!t){st.timer=t={acc:0,start:n,cat:'0',n:'Grammar',src:'grammar',gr:1,ga:n};save();tLoop();return}
-  if(!t.gr)return;t.ga=n;if(!t.start&&t.gp){t.start=n;t.gp=0;save();tLoop()}}
-function gIdle(){const t=st.timer;if(!t||!t.gr||!t.start)return;const last=Math.max(t.ga||0,t.start);if(Date.now()-last<G_IDLE)return;
+  if(!t.gr)return;t.ga=n;if(!t.start&&t.gp){t.start=n;t.gp=0;save();tLoop()}else if(n-gKept>20000){gKept=n;save()}}
+function gIdle(){const t=st.timer;if(!t||!t.gr||!t.start)return;const last=Math.max(t.ga||0,t.start);if(Date.now()-last<G_IDLE+(last>gOwn?30000:0))return;
   const end=Math.max(t.start,last+G_IDLE);t.acc+=end-t.start;t.start=0;t.gp=1;save();tLoop()}
 setInterval(gIdle,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)gIdle()});
 
@@ -10969,7 +10993,7 @@ function proj(s){const days={};s.days.forEach(r=>{if(r[1]||r[2]||r[3])days[r[0]]
 // Reading sessions from the book and manga readers (reading speed), one row each on the sheet's Reading tab.
 const rsNorm=a=>(a||[]).map(r=>[String(r[0]),String(r[1]||''),String(r[2]||''),r[3]==='m'?'m':'b',+r[4]||0,+r[5]||0,+r[6]||0,+r[7]||0]).sort((x,y)=>x[1]<y[1]?-1:x[1]>y[1]?1:x[0]<y[0]?-1:x[0]>y[0]?1:0);
 const baseProj=()=>{try{const b=JSON.parse(ls.get(K.base));if(b){if(b.rs==null)b.rs='[]';if(b.ss==null)b.ss='[]';return b}}catch(e){}const o=Object.assign(proj(blank()),{days:{},lib:JSON.stringify({bc:[],fin:[]}),rs:'[]',ss:'[]'});DEVN.forEach(n=>delete o.prof['dev:'+n]);return o};
-function localChanged(){const L=proj(st),B=baseProj();if(JSON.stringify(L.days)!==JSON.stringify(B.days))return true;if(L.lib!==B.lib||L.rs!==B.rs||L.ss!==B.ss)return true;return PK.some(k=>L.prof[k]!==(B.prof[k]===undefined&&k.startsWith('dev:')?'null':B.prof[k]))}
+function localChanged(){const B=baseProj();tabIn();const L=proj(st);if(JSON.stringify(L.days)!==JSON.stringify(B.days))return true;if(L.lib!==B.lib||L.rs!==B.rs||L.ss!==B.ss)return true;return PK.some(k=>L.prof[k]!==(B.prof[k]===undefined&&k.startsWith('dev:')?'null':B.prof[k]))}
 
 async function pull(id){const r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Days!A2:D&ranges=Library!A2:M&ranges=Profile!A1:B&ranges=Reading!A2:H${ssTabOk(id)?'&ranges=Sessions!A2:J':''}&valueRenderOption=UNFORMATTED_VALUE`);
   const [d,l,p,rd0,ss0]=r.valueRanges.map(v=>v.values||[]);
@@ -10985,7 +11009,40 @@ async function pull(id){const r=await api(`${SHEETS}/${id}/values:batchGet?range
   const ss=ss0?ssNorm(ss0.filter(x=>x[0]&&dk(x[1])).map(x=>[x[0],dk(x[1]),+x[7]||0,SS_CAT.indexOf(String(x[3]))<0?1:SS_CAT.indexOf(String(x[3])),+x[4]||0,x[5],x[6],0,+x[8]||0,x[9]])):null;
   return{days,bc,fin,prof,rs,ss,empty:!d.length&&!l.length&&!p.length}}
 
-function merge(R){const L=proj(st),B=baseProj();
+// ---------- Open in two tabs ----------
+// Takes in what another tab of this browser saved since this tab last looked: a three-way merge, the same one a sync uses, from the
+// last log both tabs had. Returns false when the log was cleared by signing out in another tab, so an old copy isn't written back.
+const TABK=new Set([...PROF,'days','bc','finished','rs','ss','tv','timer']);
+function tabIn(){let raw=null;try{raw=localStorage.getItem(STORE)}catch(e){return true}
+  if(raw==null)return!(TAB.signed&&!everSigned());if(everSigned())TAB.signed=true;if(raw===TAB.seen)return true;
+  let R=null;try{R=JSON.parse(raw)}catch(e){}if(!R||!R.days)return true;
+  // The last copy that the other tab had too. When it lacks a save this tab has (both saved at the same moment), that save is put back.
+  const tv=R.tv||{},old=Date.now()-72e6,has=v=>Object.keys(v).every(k=>(tv[k]||0)>=v[k]||v[k]<old),lost=!has(TAB.tv);if(lost)TAB.lost=true;
+  let B=null;try{B=JSON.parse(((lost?TAB.log.filter(x=>has(x.tv)).pop():null)||(lost&&TAB.log[0])||{raw:TAB.seen}).raw)}catch(e){}B=Object.assign(blank(),B||{});R=Object.assign(blank(),R);
+  const J=x=>JSON.stringify(x===undefined?null:x),same=TAB.body!=null&&J(st)===TAB.body,P=proj(R),O=proj(B),lb=JSON.parse(P.lib),pos=[st.pos,B.pos,R.pos],t=[st.timer,B.timer,R.timer];
+  tabSaw(raw,R);
+  merge({days:P.days,bc:lb.bc,fin:lb.fin,prof:P.prof,rs:JSON.parse(P.rs),ss:JSON.parse(P.ss),empty:false},O);
+  st.pos=merge3(...pos,(x,y)=>x&&y?((+y.t||0)>(+x.t||0)?y:x):x||y);
+  // What isn't on the sheet, like the running timer: whichever tab changed it.
+  for(const k of new Set([...Object.keys(st),...Object.keys(R),...Object.keys(B)]))if(!TABK.has(k)&&J(st[k])===J(B[k])&&J(R[k])!==J(B[k])){if(R[k]===undefined)delete st[k];else st[k]=R[k]}
+  st.timer=tabTimer(...t);if(pod&&t[0]&&t[0].pod&&st.timer&&!st.timer.src)st.timer.pod=1;TAB.draw=true;if(same){if(lost)tabLog(TAB.tv,J(st));else if(!TAB.lost)TAB.body=J(st)}return true}
+// The timer: started, paused or changed in one tab, it's the same in all. Saved or cleared in one, it's gone in all, so its time isn't counted twice.
+// ga and seen say when it was last in use, and move without a save, so they don't count as a change.
+function tabTimer(l,b,r){const J=t=>JSON.stringify(t?Object.assign({},t,{ga:0,seen:0}):null),max=k=>Math.max(l[k]||0,r[k]||0);
+  if(b&&(!l||!r))return l&&J(l)!==J(b)&&l.start!==b.start&&!l.acc?l:r&&J(r)!==J(b)&&r.start!==b.start&&!r.acc?r:null;
+  const t=J(l)===J(b)?r:l;if(l&&r&&t&&J(l)===J(r)){['ga','seen'].forEach(k=>{if(max(k))l[k]=max(k)});return l}return t||null}
+// Another tab saved: this one shows it. A tab in the background waits until it's looked at. Nothing is saved from here, so two tabs never keep
+// answering each other, except when both saved at the same moment and this tab's save has to be put back.
+function tabDraw(){if(!TAB.draw)return;TAB.draw=false;const q=quiet;TAB.quiet=quiet=true;try{refresh();if(window.posPulled)posPulled()}finally{TAB.quiet=false;quiet=q}if(TAB.body!=null)TAB.body=JSON.stringify(st)}
+function tabPull(){if(!tabIn()){location.reload();return}if(TAB.lost){TAB.lost=false;save()}if(!TAB.draw)return;if(document.visibilityState==='visible')tabDraw();tLoop()}
+addEventListener('storage',e=>{if(e.storageArea===localStorage&&(e.key===STORE||e.key===K.acct||e.key==null))tabPull()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tabPull()});
+// One tab syncs at a time, so two never read and write the sheet over each other. Gives up waiting after a minute.
+const tabTurn=()=>new Promise(ok=>{if(!navigator.locks)return ok(()=>{});const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);
+  navigator.locks.request(STORE+'-sync',{signal:c.signal},()=>{clearTimeout(t);return new Promise(done=>ok(done))}).catch(()=>ok(()=>{}))});
+
+// R: the sheet, or another tab's copy. B: what both had before; without it, what this browser last synced.
+function merge(R,B){if(!B){B=baseProj();tabIn()}const L=proj(st);
   const days=Object.assign({},R.days),ssl=JSON.parse(L.ss),ssb=JSON.parse(B.ss),ssm=R.ss?ssNorm(mergeList(ssl,ssb,R.ss,x=>x[0],ssBoth)):null;
   // Minutes that changed on both sides: the sessions from both, each counted once by its id, plus any time that has no session.
   // A sheet without a Sessions tab yet goes by the totals. pick chooses the sessions: a day's of one kind, or a title's.
@@ -10998,7 +11055,7 @@ function merge(R){const L=proj(st),B=baseProj();
   st.days=Object.keys(days).sort().map(k=>[k,...days[k],0,0]);
   if(!R.empty){const lb=JSON.parse(L.lib),bb=JSON.parse(B.lib);[st.bc,st.finished]=mergeTitles(lb,bb,{bc:R.bc,fin:R.fin},mins)}
   {const P=s=>{try{return JSON.parse(s||'null')||[]}catch(e){return[]}};if(R.prof.drv!==undefined)st.drv=mergeList(P(L.prof.drv),P(B.prof.drv),P(R.prof.drv),x=>x.i,mine3)}
-  PROF.forEach(k=>{if(k!=='pos'&&k!=='drv'&&k!=='gset'&&L.prof[k]===B.prof[k]&&R.prof[k]!==undefined){try{st[k]=JSON.parse(R.prof[k])}catch(e){}}});
+  PROF.forEach(k=>{if(k!=='pos'&&k!=='drv'&&k!=='gset'&&L.prof[k]===B.prof[k]&&R.prof[k]!==undefined&&R.prof[k]!==L.prof[k]){try{st[k]=JSON.parse(R.prof[k])}catch(e){}}});
   {const ch=[];DEVN.forEach(n=>{const k='dev:'+n,v=devMerge(L.prof[k],B.prof[k],R.prof[k]);if(v===undefined)return;if(JSON.stringify(v)!==L.prof[k]){devSet(n,v);ch.push(n)}});if(ch.length)devApplied(ch)}
   if(!R.empty)try{fnMerge(L,B,R)}catch(e){}
   try{uiPull()}catch(e){}
@@ -11110,7 +11167,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
   if(!tokenOk()){if(rkHas()&&navigator.onLine){if(!rkFail)setSync('busy','Saving…');await renew()}
     if(!tokenOk()){setSync('warn',rkHas()&&!navigator.onLine?'Offline':'Tap to reconnect');return}}
   if(!navigator.onLine){setSync('warn','Offline');return}
-  if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');
+  if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');const turnOver=await tabTurn();
   try{const id=await ensureSheet();await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);
     if(R){inSync=true;merge(R);quiet=true;refresh();quiet=false;inSync=false;if(window.posPulled)posPulled()}
     const L=proj(st);
@@ -11118,7 +11175,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!same)await push(id);
     ls.set(K.base,JSON.stringify(L));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
   catch(e){inSync=false;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
-  syncing=false;if(again){again=false;sync()}}
+  turnOver();syncing=false;if(again){again=false;sync()}}
 
 function afterSave(){if(inSync||!everSigned())return;if(!localChanged())return;
   if(!live()){setSync('warn','Tap to reconnect');return}

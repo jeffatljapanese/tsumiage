@@ -173,10 +173,12 @@ function gTrim(L){const c=L.c||{},sr=L.sr||{},ks=Object.keys(c),rs=Object.keys(s
 // With no activity for a minute it pauses on its own (that minute still counts), and the next answer starts it again.
 // A timer the student paused, or one already running for something else, is left alone. Resume on the bar counts as activity.
 const G_IDLE=60000;
-function gTick(){const n=Date.now();let t=st.timer;
+// gOwn: when this tab last saw practice. Only that tab pauses the timer right away; another open tab waits a little longer, since what it knows can be up to 20 seconds old.
+let gOwn=0,gKept=0;
+function gTick(){const n=Date.now();let t=st.timer;gOwn=n;
   if(!t){st.timer=t={acc:0,start:n,cat:'0',n:'Grammar',src:'grammar',gr:1,ga:n};save();tLoop();return}
-  if(!t.gr)return;t.ga=n;if(!t.start&&t.gp){t.start=n;t.gp=0;save();tLoop()}}
-function gIdle(){const t=st.timer;if(!t||!t.gr||!t.start)return;const last=Math.max(t.ga||0,t.start);if(Date.now()-last<G_IDLE)return;
+  if(!t.gr)return;t.ga=n;if(!t.start&&t.gp){t.start=n;t.gp=0;save();tLoop()}else if(n-gKept>20000){gKept=n;save()}}
+function gIdle(){const t=st.timer;if(!t||!t.gr||!t.start)return;const last=Math.max(t.ga||0,t.start);if(Date.now()-last<G_IDLE+(last>gOwn?30000:0))return;
   const end=Math.max(t.start,last+G_IDLE);t.acc+=end-t.start;t.start=0;t.gp=1;save();tLoop()}
 setInterval(gIdle,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)gIdle()});
 

@@ -10,6 +10,7 @@ const MN={fresh:new Set(),els:new Set(),redo:false,w:new Map(),snt:new Set(),rea
 const mnPref=()=>Object.assign({on:1,cut:'auto'},st.mine||{});
 let mnDbP=null;
 function mnDb(){return mnDbP||(mnDbP=new Promise((ok,no)=>{const r=indexedDB.open(MNDB,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('w',{keyPath:'id'});d.createObjectStore('snt');d.createObjectStore('meta')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+const mnPut=a=>mnIdb('w','readwrite',o=>{a.forEach(r=>o.put(r))}).then(()=>tabTell('w',a)).catch(()=>{});
 async function mnIdb(s,mode,fn){const db=await mnDb();return new Promise((ok,no)=>{const t=db.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
 function mnLoad(){return MN.ready||(MN.ready=(async()=>{try{(await mnIdb('w','readonly',o=>o.getAll())||[]).forEach(r=>MN.w.set(r.id,r));(await mnIdb('snt','readonly',o=>o.getAllKeys())||[]).forEach(k=>MN.snt.add(k))}catch(e){}
   try{MN.mgT=(await mMetaAll()).map(m=>String(m.title||m.name||'').slice(0,60)).filter(Boolean)}catch(e){}})())}
@@ -129,8 +130,8 @@ async function mnScan1(el,count,src,was){if(!el.isConnected)return;await mnLoad(
   if(span&&el.isConnected){const w=[];for(const [at,toks] of all)for(const [p,len,it] of toks)if(!gram(it,MN.w.get(it.e[0])))w.push([at+p,len]);wcWrap(map,w);map=mnText(el).map}
   for(const [at,toks] of all)for(const [p,len,it] of toks){const rec=MN.w.get(it.e[0]);if(mine&&rec&&mnGood(rec,cut)&&!skip(t.substr(at+p,len)))mnMark(map,at+p,len,rec.id);
       if(!gram(it,rec))wcMark(map,at+p,len,it)}
-  if(put.length)mnIdb('w','readwrite',o=>{put.forEach(r=>o.put(r))}).catch(()=>{});
-  if(snt.length)mnIdb('snt','readwrite',o=>{snt.forEach(h=>o.put(1,h))}).catch(()=>{})}
+  if(put.length)mnPut(put);
+  if(snt.length){mnIdb('snt','readwrite',o=>{snt.forEach(h=>o.put(1,h))}).catch(()=>{});tabTell('s',snt)}}
 // Underlines use the CSS Highlight API, so the page's own text is never changed.
 function mnMark(map,i,len,id){try{if(!window.CSS||!CSS.highlights||!window.Highlight||!map[i]||!map[i+len-1])return;if(!MN.hl){MN.hl=new Highlight();CSS.highlights.set('tsmine',MN.hl)}
   const r=document.createRange(),a=map[i],b=map[i+len-1];r.setStart(a[0],a[1]);r.setEnd(b[0],b[1]+1);const mb=mMb(a[0]),sp=wcSpanOf(map,i,len);if(mb)mOvPut(mb);else if(sp)sp.classList.add('mn');else MN.hl.add(r);MN.marks.push([r,id,sp,mb])}catch(e){}}
@@ -193,12 +194,12 @@ async function mnDraw(){const box=$('mnList');if(!box)return;const pr=mnPref();$
   box.onclick=async e=>{if(e.target.id==='mnMoreB'){mnMore=true;return mnDraw()}const b=e.target.closest('[data-mn]');if(!b)return;const rec=MN.w.get(+b.closest('.mnr').dataset.id);if(!rec)return;
     if(b.dataset.mn==='add')await srsAdd({w:rec.w,r:rec.r,m:rec.m,s:rec.s||'',f:rec.f||'',src:rec.src||'',seq:rec.id});
     else if(b.dataset.mn==='ms')await mnMaster(rec);
-    else{rec.sk=1;mnTouch(rec);mnIdb('w','readwrite',o=>o.put(rec)).catch(()=>{});mnUnmark(rec.id)}
+    else{rec.sk=1;mnTouch(rec);mnPut([rec]);mnUnmark(rec.id)}
     mnDraw()};
   $('mnOn').onchange=e=>{st.mine=Object.assign({},st.mine,{on:e.target.checked?1:0});save();if(!e.target.checked)mnClear();mnDraw()};
   $('mnCut').onchange=e=>{st.mine=Object.assign({},st.mine,{cut:e.target.value});save();MN.kw=null;mnClear();mnDraw()};
   $('mnReset').onclick=async()=>{if(!confirm('Clear your skipped words, so they can come back to this list?'))return;await mnLoad();const ch=[];MN.w.forEach(r=>{if(r.sk){delete r.sk;mnTouch(r);ch.push(r)}});
-    if(ch.length)await mnIdb('w','readwrite',o=>{ch.forEach(r=>o.put(r))}).catch(()=>{});banner(ch.length?`${ch.length} skipped word${ch.length===1?'':'s'} can come back.`:'No skipped words.');mnDraw()}})();
+    if(ch.length)await mnPut(ch);banner(ch.length?`${ch.length} skipped word${ch.length===1?'':'s'} can come back.`:'No skipped words.');mnDraw()}})();
 
 // ---------- Mining sync ----------
 // The sheet's Mining tab has one row per word met in immersion, and the Seen tab lists the sentences already counted (as short
@@ -273,5 +274,5 @@ async function mnSync(id){await mnLoad();const MK={tab:STORE+'-mntab',seen:STORE
   for(let i=0;i<ns.length;i+=3000){const part=ns.slice(i,i+3000);
     await api(`${SHEETS}/${id}/values/Seen!A1:A:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:[[part.join(' ')]]})});
     await mnIdb('snt','readwrite',o=>{part.forEach(h=>o.put(2,h))}).catch(()=>{});part.forEach(h=>MN.sntNew.delete(h))}
-  if(put.length){const u=[...new Set(put)];for(let i=0;i<u.length;i+=5000)await mnIdb('w','readwrite',o=>{u.slice(i,i+5000).forEach(r=>o.put(r))}).catch(()=>{})}
+  if(put.length){const u=[...new Set(put)];for(let i=0;i<u.length;i+=5000)await mnPut(u.slice(i,i+5000))}
   if(changed){MN.kw=null;try{mnKnownChanged()}catch(e){}try{mnDraw()}catch(e){}}}

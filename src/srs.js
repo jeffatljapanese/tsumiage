@@ -95,7 +95,15 @@ const sWait=(o,now)=>{const m=Math.round((o.due-now)/SMIN);if(o.st!==2)return m<
 let sDbP=null;const SR={cards:new Map(),revs:new Map(),ready:null};
 function sDb(){return sDbP||(sDbP=new Promise((ok,no)=>{const r=indexedDB.open(SDB,1);r.onupgradeneeded=()=>{const d=r.result;['cards','revs'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function sIdb(s,mode,fn){const db=await sDb();return new Promise((ok,no)=>{const t=db.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
-const sPutCards=a=>(sGen++,a.length)?sIdb('cards','readwrite',o=>{a.forEach(c=>o.put(c))}):Promise.resolve(),sPutRevs=a=>a.length?sIdb('revs','readwrite',o=>{a.forEach(r=>o.put(r))}):Promise.resolve();
+const sPutCards=a=>(sGen++,a.length)?sIdb('cards','readwrite',o=>{a.forEach(c=>o.put(c))}).then(()=>tabTell('c',a)):Promise.resolve(),sPutRevs=a=>a.length?sIdb('revs','readwrite',o=>{a.forEach(r=>o.put(r))}).then(()=>tabTell('r',a)):Promise.resolve();
+// Cards, reviews and mined words are kept one by one in this browser's database, with a copy in memory in each open tab. A tab that saves one
+// tells the others (tabTell), so none of them goes on from an old copy and saves it over the newer one.
+let tabCh=null,tabHT=0;try{tabCh=new BroadcastChannel(STORE)}catch(e){}
+const tabTell=(k,a)=>{if(tabCh)try{tabCh.postMessage({k,a})}catch(e){}};
+if(tabCh)tabCh.onmessage=async e=>{const {k,a}=e.data||{};if(!Array.isArray(a))return;
+  if(k==='w'||k==='s'){if(!MN.ready)return;await mnLoad();if(k==='s')a.forEach(h=>MN.snt.add(h));else a.forEach(r=>{const l=MN.w.get(r.id);if(!l)MN.w.set(r.id,r);else{Object.keys(l).forEach(x=>{if(!(x in r))delete l[x]});Object.assign(l,r)}})}
+  else{await SR.ready;if(k==='c')a.forEach(c=>{const l=SR.cards.get(c.id);if(!l||!(l.u>c.u))SR.cards.set(c.id,c)});else if(k==='r')a.forEach(r=>SR.revs.set(r.id,r));else if(k==='x')a.forEach(i=>SR.revs.delete(i));sGen++}
+  clearTimeout(tabHT);tabHT=setTimeout(()=>{sPaceC=null;sKPC.n=-1;srsChanged(true);try{MN.kw=null;mnDraw()}catch(e){}},300)};
 SR.ready=(async()=>{try{(await sIdb('cards','readonly',o=>o.getAll())||[]).forEach(c=>SR.cards.set(c.id,c));(await sIdb('revs','readonly',o=>o.getAll())||[]).forEach(r=>SR.revs.set(r.id,r))}catch(e){}setTimeout(()=>{try{srsBadge();if(!$('p-words').hidden)srsDraw()}catch(e){}srsLAShow()},0)})();
 const sId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const sLive=()=>[...SR.cards.values()].filter(c=>!c.x);
@@ -127,8 +135,8 @@ function srsLAShow(){try{const box=$('wcCard');if(!box)return;const x=srsStats()
     +(x.p?row(x.p,'Suspended','Paused. They don\'t come up.'):'');
   if($('srsFc')&&$('srsFc').open)srsForecast();
   $('wcToday').textContent=(td?`${td} review${td===1?'':'s'} today. `:'')+(m30.length>=20?`You remembered ${Math.round(m30.filter(r=>r.g>1).length/m30.length*100)}% of due cards in the last 30 days. Your target is ${Math.round(sPref().ret*100)}%.`:'')}catch(e){}}
-let sSyncT=null;function srsChanged(){sGen++;srsLAShow();try{srsBadge();if(!$('p-words').hidden)srsDraw()}catch(e){}try{mnKnownChanged()}catch(e){}try{wcChanged()}catch(e){}
-  try{if(window.__syncReady&&everSigned()&&tokenOk()){clearTimeout(sSyncT);sSyncT=setTimeout(()=>{if(!syncing)sync();else again=true},2000)}}catch(e){}}
+let sSyncT=null;function srsChanged(far){sGen++;srsLAShow();try{srsBadge();if(!$('p-words').hidden)srsDraw()}catch(e){}try{mnKnownChanged()}catch(e){}try{wcChanged()}catch(e){}
+  if(far!==true)try{if(window.__syncReady&&everSigned()&&tokenOk()){clearTimeout(sSyncT);sSyncT=setTimeout(()=>{if(!syncing)sync();else again=true},2000)}}catch(e){}}
 const sQ0=()=>({st:0,S:0,D:0,reps:0,lap:0,last:0,step:0,due:0});
 async function srsAdd(o){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:o.w,r:o.r||'',m:o.m||'',s:o.s||'',f:o.f||'',src:o.src||'',n:'',seq:o.seq||0,a:now,u:now,q:sQ0(),sus:0,x:0};if(o.wl)c.wl=o.wl;
   SR.cards.set(c.id,c);await sPutCards([c]);let ks=[];if(sPref().kf&&kjAny(c.w)){try{ks=await srsKanjiFor([c])}catch(e){}}
@@ -344,7 +352,7 @@ async function sUndo(){if(!sv||!sv.undo)return;const {before,r,known,again}=sv.u
     sv.card=before;sv.show=false;sv.seen=Date.now();sHead(srsCounts());sFront(before);return}
   // In Review ahead, the card already showing goes back to the front of the set, and a miss's repeat comes off the end.
   if(sv.pq){if(sv.card)sv.pq.unshift(sv.card);if(again){const i=sv.pq.map(x=>x.id).lastIndexOf(before.id);if(i>=0)sv.pq.splice(i,1)}}
-  SR.revs.delete(r.id);await sPutCards([before]);try{await sIdb('revs','readwrite',o=>o.delete(r.id))}catch(e){}
+  SR.revs.delete(r.id);await sPutCards([before]);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}
   // A review already on the sheet stays there; it's marked as undone so stats can skip it.
   if(r.sent){r.undone=1;r.sent=0;SR.revs.set(r.id,r);await sPutRevs([r])}sKPC.n=-1;
   sv.n=Math.max(0,sv.n-1);srsChanged();sv.card=before;sv.show=false;sv.seen=Date.now();

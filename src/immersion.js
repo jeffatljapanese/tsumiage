@@ -396,14 +396,14 @@ function podSay(){if(!pod)return;const {a,lg}=pod;$('pbPlay').textContent=a.paus
 function tdkListen(id){const x=imFind(id);if(!x)return;if(x.yv){tdkPosSet(x.id,{l:Date.now()});ytOpen({v:x.yv},x.t);return}if(!x.au)return;pc[id]={n:x.t,by:'NPO多言語多読',art:TDK+x.cv,eps:[{t:x.t,u:TDK+x.au,g:'tdk:'+x.id,s:0,d:0}]};podPlay(id,0)}
 async function azListen(id,btn){const x=imFind(id);if(!x)return;try{const v=await podLoad(x);pc[id]=v;const P=epPos();let i=v.eps.findIndex(e=>!(P[e.g]||{}).done);podPlay(id,i<0?0:i)}catch(e){banner("The recording didn't load. Check your connection and try again.",true)}}
 function podClose(){if(!pod)return;clearInterval(pod.t);pod.a.pause();if(!pod.a.ended&&pod.a.currentTime)epPosSet(pod.e.g,{t:Math.floor(pod.a.currentTime)});podSave();pod.a.removeAttribute('src');pod.bar.remove();document.body.classList.remove('haspod');pod=null;if(!$('p-read').hidden&&(imPref().sec||'read')==='listen')imDrawListen()}
-addEventListener('pagehide',()=>{const t=podT();if(t&&t.start){t.seen=Date.now();save()}if(yt)lgCommit(yt.lg,true)});
+addEventListener('pagehide',()=>{const t=pod&&podT();if(t&&t.start){t.seen=Date.now();t.shut=1;save()}if(yt)lgCommit(yt.lg,true)});
 // Podcasts run the Today timer, so it shows while an episode plays. It goes by the clock, so it keeps counting if the screen locks,
 // and the time is saved to Listening (and the linked title) when the player closes or another episode starts.
 // If the student already started the timer for something else, it's left alone and the podcast isn't counted twice.
 const podT=()=>st.timer&&st.timer.pod?st.timer:null;
 const podTimerFree=()=>{const t=st.timer;return !t||!(t.start||t.acc)||!!t.pod};
 function podSync(){if(!pod)return;const want=!pod.a.paused&&!pod.a.ended&&!rdOpenNow();let t=podT();
-  if(want){if(!podTimerFree())return;if(!t)t=st.timer={acc:0,start:0,cat:'1',pod:1};t.t=pod.lg.link||undefined;t.seen=Date.now();
+  if(want){if(!podTimerFree())return;if(!t)t=st.timer={acc:0,start:0,cat:'1',pod:1};t.t=pod.lg.link||undefined;t.seen=Date.now();delete t.shut;
     if(t.start){if(!pod.hb||Date.now()-pod.hb>15000){pod.hb=Date.now();save()}return}t.start=Date.now()}
   else{if(!t||!t.start)return;t.acc+=Date.now()-t.start;t.start=0}
   save();tLoop()}
@@ -412,7 +412,9 @@ function podSave(){const t=podT();if(!t)return;const m=Math.round((t.acc+(t.star
   if(m>=1)ssLog(1,m,{t:nm,src:(pod&&pod.lg&&pod.lg.src)||'Podcast',link:t.t});
   tLoop();refresh();savedNote({m,cat:1,to:lk,from:lk?'':nm,undo:()=>ssBack(d,1,m,lk)})}
 // After the app was closed mid-episode, stop the timer where the episode was last heard playing and leave it paused to save.
-function podTimerFix(){const t=podT();if(t&&t.start){t.acc+=Math.max(0,(t.seen||t.start)-t.start);t.start=0}if(t)delete t.pod}
+// If it was heard in the last 20 seconds and its tab didn't close, another tab is still playing it, so it's left alone and checked again.
+function podTimerFix(late){const t=podT();if(t&&t.start&&!t.shut&&!pod&&Date.now()-(t.seen||t.start)<20000){setTimeout(()=>{if(!pod&&podT())podTimerFix(true)},20000);return}
+  if(t&&t.start){t.acc+=Math.max(0,(t.seen||t.start)-t.start);t.start=0}if(t){delete t.pod;delete t.shut;if(late){save();tLoop()}}}
 
 // ---- Tadoku picture books, read on tadoku.org ----
 const TDK='https://tadoku.org/japanese/wp-content/uploads/';

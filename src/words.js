@@ -43,7 +43,7 @@ async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old)c.
   SR.revs.set(r.id,r);if(old)await wcTakeBack(old);await sPutCards([c]);await sPutRevs([r]);srsChanged();return sWait(c.q,now)}
 // A review that's already on the sheet stays there, marked as undone, the same way Undo does it on the review screen. One that a sync is
 // sending right now is marked again once that sync is over.
-async function wcTakeBack(r){sKPC.n=-1;if(!r.sent&&!syncing){SR.revs.delete(r.id);try{await sIdb('revs','readwrite',o=>o.delete(r.id))}catch(e){}return}
+async function wcTakeBack(r){sKPC.n=-1;if(!r.sent&&!syncing){SR.revs.delete(r.id);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}return}
   r.undone=1;r.sent=0;await sPutRevs([r]);if(syncing){const t=setInterval(()=>{if(syncing)return;clearInterval(t);r.sent=0;sPutRevs([r]).catch(()=>{});srsChanged()},500)}}
 async function wcNew(v,ctx,sus){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',n:'',seq:v.seq||0,a:now,u:now,q:sQ0(),sus,x:0,wn:1};
   SR.cards.set(c.id,c);await sPutCards([c]);srsChanged();return c}

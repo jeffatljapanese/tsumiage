@@ -146,7 +146,7 @@ function proj(s){const days={};s.days.forEach(r=>{if(r[1]||r[2]||r[3])days[r[0]]
 // Reading sessions from the book and manga readers (reading speed), one row each on the sheet's Reading tab.
 const rsNorm=a=>(a||[]).map(r=>[String(r[0]),String(r[1]||''),String(r[2]||''),r[3]==='m'?'m':'b',+r[4]||0,+r[5]||0,+r[6]||0,+r[7]||0]).sort((x,y)=>x[1]<y[1]?-1:x[1]>y[1]?1:x[0]<y[0]?-1:x[0]>y[0]?1:0);
 const baseProj=()=>{try{const b=JSON.parse(ls.get(K.base));if(b){if(b.rs==null)b.rs='[]';if(b.ss==null)b.ss='[]';return b}}catch(e){}const o=Object.assign(proj(blank()),{days:{},lib:JSON.stringify({bc:[],fin:[]}),rs:'[]',ss:'[]'});DEVN.forEach(n=>delete o.prof['dev:'+n]);return o};
-function localChanged(){const L=proj(st),B=baseProj();if(JSON.stringify(L.days)!==JSON.stringify(B.days))return true;if(L.lib!==B.lib||L.rs!==B.rs||L.ss!==B.ss)return true;return PK.some(k=>L.prof[k]!==(B.prof[k]===undefined&&k.startsWith('dev:')?'null':B.prof[k]))}
+function localChanged(){const B=baseProj();tabIn();const L=proj(st);if(JSON.stringify(L.days)!==JSON.stringify(B.days))return true;if(L.lib!==B.lib||L.rs!==B.rs||L.ss!==B.ss)return true;return PK.some(k=>L.prof[k]!==(B.prof[k]===undefined&&k.startsWith('dev:')?'null':B.prof[k]))}
 
 async function pull(id){const r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Days!A2:D&ranges=Library!A2:M&ranges=Profile!A1:B&ranges=Reading!A2:H${ssTabOk(id)?'&ranges=Sessions!A2:J':''}&valueRenderOption=UNFORMATTED_VALUE`);
   const [d,l,p,rd0,ss0]=r.valueRanges.map(v=>v.values||[]);
@@ -162,7 +162,40 @@ async function pull(id){const r=await api(`${SHEETS}/${id}/values:batchGet?range
   const ss=ss0?ssNorm(ss0.filter(x=>x[0]&&dk(x[1])).map(x=>[x[0],dk(x[1]),+x[7]||0,SS_CAT.indexOf(String(x[3]))<0?1:SS_CAT.indexOf(String(x[3])),+x[4]||0,x[5],x[6],0,+x[8]||0,x[9]])):null;
   return{days,bc,fin,prof,rs,ss,empty:!d.length&&!l.length&&!p.length}}
 
-function merge(R){const L=proj(st),B=baseProj();
+// ---------- Open in two tabs ----------
+// Takes in what another tab of this browser saved since this tab last looked: a three-way merge, the same one a sync uses, from the
+// last log both tabs had. Returns false when the log was cleared by signing out in another tab, so an old copy isn't written back.
+const TABK=new Set([...PROF,'days','bc','finished','rs','ss','tv','timer']);
+function tabIn(){let raw=null;try{raw=localStorage.getItem(STORE)}catch(e){return true}
+  if(raw==null)return!(TAB.signed&&!everSigned());if(everSigned())TAB.signed=true;if(raw===TAB.seen)return true;
+  let R=null;try{R=JSON.parse(raw)}catch(e){}if(!R||!R.days)return true;
+  // The last copy that the other tab had too. When it lacks a save this tab has (both saved at the same moment), that save is put back.
+  const tv=R.tv||{},old=Date.now()-72e6,has=v=>Object.keys(v).every(k=>(tv[k]||0)>=v[k]||v[k]<old),lost=!has(TAB.tv);if(lost)TAB.lost=true;
+  let B=null;try{B=JSON.parse(((lost?TAB.log.filter(x=>has(x.tv)).pop():null)||(lost&&TAB.log[0])||{raw:TAB.seen}).raw)}catch(e){}B=Object.assign(blank(),B||{});R=Object.assign(blank(),R);
+  const J=x=>JSON.stringify(x===undefined?null:x),same=TAB.body!=null&&J(st)===TAB.body,P=proj(R),O=proj(B),lb=JSON.parse(P.lib),pos=[st.pos,B.pos,R.pos],t=[st.timer,B.timer,R.timer];
+  tabSaw(raw,R);
+  merge({days:P.days,bc:lb.bc,fin:lb.fin,prof:P.prof,rs:JSON.parse(P.rs),ss:JSON.parse(P.ss),empty:false},O);
+  st.pos=merge3(...pos,(x,y)=>x&&y?((+y.t||0)>(+x.t||0)?y:x):x||y);
+  // What isn't on the sheet, like the running timer: whichever tab changed it.
+  for(const k of new Set([...Object.keys(st),...Object.keys(R),...Object.keys(B)]))if(!TABK.has(k)&&J(st[k])===J(B[k])&&J(R[k])!==J(B[k])){if(R[k]===undefined)delete st[k];else st[k]=R[k]}
+  st.timer=tabTimer(...t);if(pod&&t[0]&&t[0].pod&&st.timer&&!st.timer.src)st.timer.pod=1;TAB.draw=true;if(same){if(lost)tabLog(TAB.tv,J(st));else if(!TAB.lost)TAB.body=J(st)}return true}
+// The timer: started, paused or changed in one tab, it's the same in all. Saved or cleared in one, it's gone in all, so its time isn't counted twice.
+// ga and seen say when it was last in use, and move without a save, so they don't count as a change.
+function tabTimer(l,b,r){const J=t=>JSON.stringify(t?Object.assign({},t,{ga:0,seen:0}):null),max=k=>Math.max(l[k]||0,r[k]||0);
+  if(b&&(!l||!r))return l&&J(l)!==J(b)&&l.start!==b.start&&!l.acc?l:r&&J(r)!==J(b)&&r.start!==b.start&&!r.acc?r:null;
+  const t=J(l)===J(b)?r:l;if(l&&r&&t&&J(l)===J(r)){['ga','seen'].forEach(k=>{if(max(k))l[k]=max(k)});return l}return t||null}
+// Another tab saved: this one shows it. A tab in the background waits until it's looked at. Nothing is saved from here, so two tabs never keep
+// answering each other, except when both saved at the same moment and this tab's save has to be put back.
+function tabDraw(){if(!TAB.draw)return;TAB.draw=false;const q=quiet;TAB.quiet=quiet=true;try{refresh();if(window.posPulled)posPulled()}finally{TAB.quiet=false;quiet=q}if(TAB.body!=null)TAB.body=JSON.stringify(st)}
+function tabPull(){if(!tabIn()){location.reload();return}if(TAB.lost){TAB.lost=false;save()}if(!TAB.draw)return;if(document.visibilityState==='visible')tabDraw();tLoop()}
+addEventListener('storage',e=>{if(e.storageArea===localStorage&&(e.key===STORE||e.key===K.acct||e.key==null))tabPull()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tabPull()});
+// One tab syncs at a time, so two never read and write the sheet over each other. Gives up waiting after a minute.
+const tabTurn=()=>new Promise(ok=>{if(!navigator.locks)return ok(()=>{});const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);
+  navigator.locks.request(STORE+'-sync',{signal:c.signal},()=>{clearTimeout(t);return new Promise(done=>ok(done))}).catch(()=>ok(()=>{}))});
+
+// R: the sheet, or another tab's copy. B: what both had before; without it, what this browser last synced.
+function merge(R,B){if(!B){B=baseProj();tabIn()}const L=proj(st);
   const days=Object.assign({},R.days),ssl=JSON.parse(L.ss),ssb=JSON.parse(B.ss),ssm=R.ss?ssNorm(mergeList(ssl,ssb,R.ss,x=>x[0],ssBoth)):null;
   // Minutes that changed on both sides: the sessions from both, each counted once by its id, plus any time that has no session.
   // A sheet without a Sessions tab yet goes by the totals. pick chooses the sessions: a day's of one kind, or a title's.
@@ -175,7 +208,7 @@ function merge(R){const L=proj(st),B=baseProj();
   st.days=Object.keys(days).sort().map(k=>[k,...days[k],0,0]);
   if(!R.empty){const lb=JSON.parse(L.lib),bb=JSON.parse(B.lib);[st.bc,st.finished]=mergeTitles(lb,bb,{bc:R.bc,fin:R.fin},mins)}
   {const P=s=>{try{return JSON.parse(s||'null')||[]}catch(e){return[]}};if(R.prof.drv!==undefined)st.drv=mergeList(P(L.prof.drv),P(B.prof.drv),P(R.prof.drv),x=>x.i,mine3)}
-  PROF.forEach(k=>{if(k!=='pos'&&k!=='drv'&&k!=='gset'&&L.prof[k]===B.prof[k]&&R.prof[k]!==undefined){try{st[k]=JSON.parse(R.prof[k])}catch(e){}}});
+  PROF.forEach(k=>{if(k!=='pos'&&k!=='drv'&&k!=='gset'&&L.prof[k]===B.prof[k]&&R.prof[k]!==undefined&&R.prof[k]!==L.prof[k]){try{st[k]=JSON.parse(R.prof[k])}catch(e){}}});
   {const ch=[];DEVN.forEach(n=>{const k='dev:'+n,v=devMerge(L.prof[k],B.prof[k],R.prof[k]);if(v===undefined)return;if(JSON.stringify(v)!==L.prof[k]){devSet(n,v);ch.push(n)}});if(ch.length)devApplied(ch)}
   if(!R.empty)try{fnMerge(L,B,R)}catch(e){}
   try{uiPull()}catch(e){}
@@ -287,7 +320,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
   if(!tokenOk()){if(rkHas()&&navigator.onLine){if(!rkFail)setSync('busy','Saving…');await renew()}
     if(!tokenOk()){setSync('warn',rkHas()&&!navigator.onLine?'Offline':'Tap to reconnect');return}}
   if(!navigator.onLine){setSync('warn','Offline');return}
-  if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');
+  if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');const turnOver=await tabTurn();
   try{const id=await ensureSheet();await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);
     if(R){inSync=true;merge(R);quiet=true;refresh();quiet=false;inSync=false;if(window.posPulled)posPulled()}
     const L=proj(st);
@@ -295,7 +328,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!same)await push(id);
     ls.set(K.base,JSON.stringify(L));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
   catch(e){inSync=false;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
-  syncing=false;if(again){again=false;sync()}}
+  turnOver();syncing=false;if(again){again=false;sync()}}
 
 function afterSave(){if(inSync||!everSigned())return;if(!localChanged())return;
   if(!live()){setSync('warn','Tap to reconnect');return}
