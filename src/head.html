@@ -435,7 +435,7 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 /* A page is as big as its picture, so text boxes (placed in % of the page) sit on the picture even when it's shorter than the screen (a phone). */
 .mpg{position:relative;display:flex;align-items:center}.mpg img{max-height:calc(100vh - 110px);max-width:100%;display:block;user-select:none}
 .mview .mpg:only-child img{max-width:100vw}
-.mblk{position:absolute;color:transparent;-webkit-text-fill-color:currentColor;line-height:1.1;letter-spacing:0;font-family:"Noto Sans JP",sans-serif;white-space:pre-wrap;overflow:hidden;z-index:2;display:block;box-sizing:border-box}
+.mblk{position:absolute;color:transparent;-webkit-text-fill-color:currentColor;line-height:1.5;letter-spacing:0;font-family:"Noto Sans JP",sans-serif;white-space:nowrap;z-index:2;display:block;box-sizing:border-box}
 .mblk.v{writing-mode:vertical-rl;text-orientation:mixed}.mblk:hover{color:#000;background:#fff;z-index:3;box-shadow:0 0 0 2px #fff}
 #mView .mblk:not(:hover),#mView .mblk:not(:hover) *{color:transparent!important;-webkit-text-fill-color:transparent!important;background:none!important;text-shadow:none!important;text-decoration-color:transparent!important;border-color:transparent!important;outline:none!important}
 #mView .mblk:not(:hover) rt,#mView .mblk:not(:hover) *::before,#mView .mblk:not(:hover) *::after{visibility:hidden!important}#mView .mblk:not(:hover) *{opacity:1!important;filter:none!important}
@@ -472,7 +472,7 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 @media (max-width:640px){.rrec>span:not(.rrk){display:none}.rsess select{max-width:11em}}
 @keyframes rblink{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.rrec .dot{animation:none}}
 #rdr .rst,#mgr .rst{font-size:14px}
-.mblk.lined{background:transparent}.mblk.lined:hover{background:#fff}.mln{position:absolute;white-space:nowrap;line-height:1}.mblk.v .mln{writing-mode:vertical-rl;text-orientation:mixed}.mblk.v .tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
+.mblk.lined{background:transparent}.mblk.lined:hover{background:#fff}/* 1.5 is MLH in manga.js */.mln{position:absolute;white-space:nowrap;line-height:1.5}.mblk.v .mln{writing-mode:vertical-rl;text-orientation:mixed}.mblk.v .tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
 #mView.scroll{display:flex;flex-direction:row;justify-content:flex-start;align-items:stretch;gap:6px;overflow-x:auto;overflow-y:hidden;scroll-behavior:auto;min-height:0;direction:ltr;overscroll-behavior-x:contain}#mView.scroll.rtl{direction:rtl}#mView.scroll .mpg{direction:ltr;flex:0 0 auto;display:block;height:100%;width:auto;margin:0;aspect-ratio:1/var(--ar,1.42)}#mView.scroll .mpg.in{aspect-ratio:auto}#mView.scroll .mpg img{height:100%;width:auto;max-width:none;max-height:none}
 #mgr.focus .rbar,#mgr.focus .rst{position:absolute;left:0;right:0;z-index:5;opacity:0;pointer-events:none;transition:opacity .25s}#mgr.focus .rbar{top:0}#mgr.focus .rst{bottom:0}#mgr.focus.peek .rbar,#mgr.focus.peek .rst,#mgr.focus .rbar:focus-within{opacity:1;pointer-events:auto}
 #mgr.focus .mview{background:#000}#mgr.focus .mpg img{max-height:100vh}
@@ -560,12 +560,16 @@ details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{displ
 ::highlight(tw-new){color:#7fb6ff;-webkit-text-fill-color:#7fb6ff}
 ::highlight(tw-lrn){color:#f6b24f;-webkit-text-fill-color:#f6b24f}
 ::highlight(tw-due){color:#ff8a80;-webkit-text-fill-color:#ff8a80}
-:is(html[data-theme=day],html[data-theme=paper],html[data-theme=cday]) *::highlight(tw-nc),:is(#rdr,#mgr).rlight *::highlight(tw-nc),#mgr #mView .mblk *::highlight(tw-nc),#mgr #mView .mblk::highlight(tw-nc){color:#7a3dc8;-webkit-text-fill-color:#7a3dc8}
-:is(html[data-theme=day],html[data-theme=paper],html[data-theme=cday]) *::highlight(tw-new),:is(#rdr,#mgr).rlight *::highlight(tw-new),#mgr #mView .mblk *::highlight(tw-new),#mgr #mView .mblk::highlight(tw-new){color:#1c64c8;-webkit-text-fill-color:#1c64c8}
-:is(html[data-theme=day],html[data-theme=paper],html[data-theme=cday]) *::highlight(tw-lrn),:is(#rdr,#mgr).rlight *::highlight(tw-lrn),#mgr #mView .mblk *::highlight(tw-lrn),#mgr #mView .mblk::highlight(tw-lrn){color:#a85d00;-webkit-text-fill-color:#a85d00}
-:is(html[data-theme=day],html[data-theme=paper],html[data-theme=cday]) *::highlight(tw-due),:is(#rdr,#mgr).rlight *::highlight(tw-due),#mgr #mView .mblk *::highlight(tw-due),#mgr #mView .mblk::highlight(tw-due){color:#c62828;-webkit-text-fill-color:#c62828}
+:is(html[data-theme=day],html[data-theme=paper],html[data-theme=cday]) *::highlight(tw-nc),:is(#rdr,#mgr).rlight *::highlight(tw-nc){color:#7a3dc8;-webkit-text-fill-color:#7a3dc8}
+:is(html[data-theme=day],html[data-theme=paper],html[data-theme=cday]) *::highlight(tw-new),:is(#rdr,#mgr).rlight *::highlight(tw-new){color:#1c64c8;-webkit-text-fill-color:#1c64c8}
+:is(html[data-theme=day],html[data-theme=paper],html[data-theme=cday]) *::highlight(tw-lrn),:is(#rdr,#mgr).rlight *::highlight(tw-lrn){color:#a85d00;-webkit-text-fill-color:#a85d00}
+:is(html[data-theme=day],html[data-theme=paper],html[data-theme=cday]) *::highlight(tw-due),:is(#rdr,#mgr).rlight *::highlight(tw-due){color:#c62828;-webkit-text-fill-color:#c62828}
 :is(#rdr,#mgr).rdark *::highlight(tw-nc){color:#c8a2ff;-webkit-text-fill-color:#c8a2ff}:is(#rdr,#mgr).rdark *::highlight(tw-new){color:#7fb6ff;-webkit-text-fill-color:#7fb6ff}:is(#rdr,#mgr).rdark *::highlight(tw-lrn){color:#f6b24f;-webkit-text-fill-color:#f6b24f}:is(#rdr,#mgr).rdark *::highlight(tw-due){color:#ff8a80;-webkit-text-fill-color:#ff8a80}
-#mgr #mView .mblk:not(:hover)::highlight(tw-nc),#mgr #mView .mblk:not(:hover) *::highlight(tw-nc),#mgr #mView .mblk:not(:hover)::highlight(tw-new),#mgr #mView .mblk:not(:hover) *::highlight(tw-new),#mgr #mView .mblk:not(:hover)::highlight(tw-lrn),#mgr #mView .mblk:not(:hover) *::highlight(tw-lrn),#mgr #mView .mblk:not(:hover)::highlight(tw-due),#mgr #mView .mblk:not(:hover) *::highlight(tw-due){color:transparent;-webkit-text-fill-color:transparent}
+/* Marks over manga text (manga.js mOver). Lighten turns the black letters the word's color and leaves the white page white; multiply tints the page and leaves the letters. */
+.mov{position:absolute;pointer-events:none;box-sizing:border-box}.mov.wc{mix-blend-mode:lighten}.mov.mine,.mov.look{mix-blend-mode:multiply}
+.mov[data-k=nc]{background:#7a3dc8}.mov[data-k=new]{background:#1c64c8}.mov[data-k=lrn]{background:#a85d00}.mov[data-k=due]{background:#c62828}.mov.look{background:rgba(157,178,255,.35)}
+.mov.mine,#mView .mblk:not(:hover) .mov.mine{background:rgba(251,191,36,.12)!important}.mov.mine{border-bottom:2px dotted #fbbf24}.mblk.v .mov.mine{border-bottom:0;border-left:2px dotted #fbbf24}
+#mView .mblk:hover .mbk{color:#000!important;-webkit-text-fill-color:#000!important}
 /* Light or dark page in the readers. */
 :is(#rdr,#mgr).rlight{color-scheme:light;--bg:#fbf8f1;--card:#f3eee3;--card2:#e9e2d4;--well:#fffdf8;--ink:#1d1b18;--mute:#5f584d;--line:#ddd3c1;--line2:#8a7f6b}
 :is(#rdr,#mgr).rdark{color-scheme:dark;--bg:#14120f;--card:#1c1915;--card2:#27231d;--well:#100e0c;--ink:#e6dfd2;--mute:#a39b8e;--line:#302b25;--line2:#5c554b}

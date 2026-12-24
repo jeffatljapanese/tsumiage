@@ -99,7 +99,7 @@ function mnSentences(t){const out=[];const re=/[^。！？!?\n]+[。！？!?」�
 // When a word reaches its 3rd meeting, text already on screen is checked again so it gets its underline there too.
 function mnScan(el,count,src){if(!el||!(mnPref().on||wcOn()))return;MN.els.add(el);MN.q=MN.q.then(async()=>{await mnScan1(el,count,src);if(MN.redo){MN.redo=false;for(const x of [...MN.els]){if(!x.isConnected){MN.els.delete(x);continue}if(x!==el)await mnScan1(x,false,src)}}}).catch(()=>{})}
 async function mnScan1(el,count,src){if(!el.isConnected)return;await mnLoad();await SR.ready;try{await mnFreq()}catch(e){}
-  if(MN.hl)MN.marks=MN.marks.filter(([r,,sp])=>{const n=r.startContainer;if(!n.isConnected||el.contains(n)){if(sp)sp.classList.remove('mn');else MN.hl.delete(r);return false}return true});wcDrop(el);
+  if(MN.hl)MN.marks=MN.marks.filter(([r,,sp,mb])=>{const n=r.startContainer;if(!n.isConnected||el.contains(n)){if(mb)mOvPut(mb);else if(sp)sp.classList.remove('mn');else MN.hl.delete(r);return false}return true});wcDrop(el);
   const span=WCSPAN&&!!el.closest('#rdr');if(span)wcUnwrap(el);
   let {t,map}=mnText(el);const put=[],snt=[],cut=mnCut(),mine=!!mnPref().on,all=[];
   for(const [at,s0] of mnSentences(t)){const s=s0.replace(/\s+/g,' ').trim(),toks=await mnTok(s0),h=fpHash(s),fresh=mine&&count&&!MN.snt.has(h);all.push([at,toks]);
@@ -116,8 +116,8 @@ async function mnScan1(el,count,src){if(!el.isConnected)return;await mnLoad();aw
   if(snt.length)mnIdb('snt','readwrite',o=>{snt.forEach(h=>o.put(1,h))}).catch(()=>{})}
 // Underlines use the CSS Highlight API, so the page's own text is never changed.
 function mnMark(map,i,len,id){try{if(!window.CSS||!CSS.highlights||!window.Highlight||!map[i]||!map[i+len-1])return;if(!MN.hl){MN.hl=new Highlight();CSS.highlights.set('tsmine',MN.hl)}
-  const r=document.createRange(),a=map[i],b=map[i+len-1];r.setStart(a[0],a[1]);r.setEnd(b[0],b[1]+1);const sp=wcSpanOf(map,i,len);if(sp)sp.classList.add('mn');else MN.hl.add(r);MN.marks.push([r,id,sp])}catch(e){}}
-function mnUnmark(id){if(!MN.hl)return;MN.marks=MN.marks.filter(([r,x,sp])=>{if(id==null||x===id||!r.startContainer.isConnected){if(sp)sp.classList.remove('mn');else MN.hl.delete(r);return false}return true})}
+  const r=document.createRange(),a=map[i],b=map[i+len-1];r.setStart(a[0],a[1]);r.setEnd(b[0],b[1]+1);const mb=mMb(a[0]),sp=wcSpanOf(map,i,len);if(mb)mOvPut(mb);else if(sp)sp.classList.add('mn');else MN.hl.add(r);MN.marks.push([r,id,sp,mb])}catch(e){}}
+function mnUnmark(id){if(!MN.hl)return;MN.marks=MN.marks.filter(([r,x,sp,mb])=>{if(id==null||x===id||!r.startContainer.isConnected){if(mb)mOvPut(mb);else if(sp)sp.classList.remove('mn');else MN.hl.delete(r);return false}return true})}
 const mnClear=()=>{mnUnmark(null);MN.els.clear();wcDrop(null)};
 // After a book, manga or video closes: if words reached their 3rd meeting there, say how many are ready to mine, with a way to the list.
 function mnAfter(){if(!mnPref().on)return;MN.q=MN.q.then(()=>{const n=[...MN.fresh].filter(id=>mnGood(MN.w.get(id))).length;MN.fresh.clear();if(!n)return;

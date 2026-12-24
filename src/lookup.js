@@ -164,8 +164,9 @@ function dPrefer(res,w){if(!res||!w)return res;const all=res.all||res.items,top=
 function dSentence(p,len){const b=p.before,a=p.txt,s=b.search(/[^。！？!?\n」』]*$/),head=b.slice(s<0?0:s).replace(/^[\s「『（(]+/,'');
   const m=a.slice(len).match(/^[^。！？!?\n]*[。！？!?]?[」』]?/),tail=m?m[0]:'';return(head+a.slice(0,len)+tail).replace(/\s+/g,' ').trim().slice(0,200)}
 let dPop=null,dLast=null;
-function dMark(p,len){try{if(window.CSS&&CSS.highlights&&window.Highlight){const r=document.createRange(),e=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(e[0],e[1]+1);CSS.highlights.set('tslook',new Highlight(r))}}catch(e){}}
-function dClose(){if(dPop){dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}
+function dMark(p,len){try{const mb=mMb(p.map[0][0]);dUnlook();if(mb||window.CSS&&CSS.highlights&&window.Highlight){const r=document.createRange(),e=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(e[0],e[1]+1);if(mb){mLook={mb,r};mOvPut(mb)}else CSS.highlights.set('tslook',new Highlight(r))}}catch(e){}}
+const dUnlook=()=>{if(mLook){mOvPut(mLook.mb);mLook=null}};
+function dClose(){dUnlook();if(dPop){dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}
   // The cover over a video stays a moment, so the rest of the tap that closed the popup doesn't reach the video.
   document.querySelectorAll('.dshield').forEach(s=>setTimeout(()=>{if(!dPop)s.remove()},400))}
 // A tap on a YouTube video goes into YouTube's own frame, which the page never hears about. While the popup is open, a

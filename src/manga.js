@@ -21,16 +21,42 @@ async function mUrl(i){if(mg.urls[i])return mg.urls[i];const n=mg.names[i],d=awa
 function mFit(b,W,H){const n=Math.max(1,[...b.t.replace(/\n/g,'')].length),bw=b.w*W,bh=b.h*H,long=b.v?bh:bw,short=b.v?bw:bh;
   for(let f=Math.min(long,short*1.2);f>=8;f-=0.5){const per=Math.max(1,Math.floor(long/(f*1.02))),rows=Math.ceil(n/per);if(rows*f*1.12<=short)return f}return 8}
 // Each line goes where the printed line is: from mokuro's line boxes, or from the ink columns found inside a bubble.
-function mDrawBlock(w,b,im){const W=im.clientWidth,H=im.clientHeight,d=document.createElement('div');d.className='mblk'+(b.v?' v':'');
-  // The box grows to take in every line, so a line that runs past the detected box (its last letters touched the edge) isn't cut off.
-  const L=b.L&&b.L.length?b.L:null;let x0=b.x,y0=b.y,x1=b.x+b.w,y1=b.y+b.h;if(L)for(const l of L){x0=Math.min(x0,l.x);y0=Math.min(y0,l.y);x1=Math.max(x1,l.x+l.w);y1=Math.max(y1,l.y+l.h)}
-  b={...b,x:x0,y:y0,w:x1-x0,h:y1-y0};Object.assign(d.style,{left:b.x*100+'%',top:b.y*100+'%',width:b.w*100+'%',height:b.h*100+'%'});
-  if(L){d.classList.add('lined');for(const l of L){const s=document.createElement('span');s.className='mln';const lw=l.w*W,lh=l.h*H,cs=mCells(l.t),n=Math.max(1,cs.reduce((x,c)=>x+c.d,0)),len=b.v?lh:lw;
-      // One size for the whole bubble where the layout measured it; shrink a line only if its text would run past the printed line.
-      let f=l.f?l.f*(b.v?W:H):(b.v?Math.min(lw*1.1,lh/n*1.04):Math.min(lh*1.1,lw/n*1.04));if(n*f>len*1.08)f=len/n*1.04;f=Math.max(6,f);const gap=Math.max(0,Math.min(f*.6,(len-n*f)/n));
-      Object.assign(s.style,{left:(l.x-b.x)/b.w*100+'%',top:(l.y-b.y)/b.h*100+'%',fontSize:f+'px',letterSpacing:gap+'px'});mFill(s,cs);d.append(s)}w.append(d);return}
-  d.style.fontSize=Math.max(8,b.fs?b.fs*H:mFit(b,W,H)*1.15)+'px';mFill(d,mCells(b.t));w.append(d);
-  if(!b.fs){let f=parseFloat(d.style.fontSize);while(f>8&&(d.scrollWidth>d.clientWidth+1||d.scrollHeight>d.clientHeight+1)){f-=1;d.style.fontSize=f+'px'}}}
+// Every line is centered on its printed column. Its size is the biggest that ends where the print ends and doesn't touch the next column,
+// and the box takes in all of the text, so no character is cut off.
+function mDrawBlock(w,b,im){const W=im.clientWidth,H=im.clientHeight,V=!!b.v,d=document.createElement('div');d.className='mblk lined'+(V?' v':'');
+  // a: where the line starts, len: how long the print is, th: how wide, c: the middle of the column. A line of print is a hair shorter than its cells (.1 of a character).
+  const G=(b.L&&b.L.length?b.L:mRows(b,W,H)).map(l=>{const cs=mCells(l.t),n=Math.max(1,cs.length),g=V?{a:l.y*H,len:l.h*H,th:l.w*W,c:(l.x+l.w/2)*W}:{a:l.x*W,len:l.w*W,th:l.h*H,c:(l.y+l.h/2)*H};
+    g.cs=cs;g.n=n;g.f=Math.min(l.f?l.f*(V?W:H):g.th*1.1,g.len/(n-.1));return g});
+  // Lines of nearly the same size share one size, as in print. A column that would run into its neighbor is made smaller, with that neighbor.
+  const top=Math.max(...G.map(g=>g.f)),near=G.filter(g=>g.f>=top*.88),one=Math.min(...near.map(g=>g.f));for(const g of near)g.f=one;
+  const k=G.map(()=>1);G.forEach((x,i)=>G.forEach((y,j)=>{if(j<=i||Math.min(x.a+x.len,y.a+y.len)<=Math.max(x.a,y.a))return;const gap=Math.abs(x.c-y.c),need=(x.f+y.f)/2;if(need>gap&&gap>need*.5)k[i]=Math.min(k[i],gap/need),k[j]=Math.min(k[j],gap/need)}));
+  let x0=b.x*W,y0=b.y*H,x1=x0+b.w*W,y1=y0+b.h*H;const grow=(l,t,r,m)=>{x0=Math.min(x0,l);y0=Math.min(y0,t);x1=Math.max(x1,r);y1=Math.max(y1,m)};
+  G.forEach((g,i)=>{g.f=Math.max(3,g.f*k[i]);g.gap=g.n>1?Math.max(0,Math.min(g.f*.6,(g.len+g.f*.1-g.n*g.f)/(g.n-1))):0;g.s=g.a-g.f*.05;const e=g.s+g.n*g.f+(g.n-1)*g.gap,p=g.c-g.f/2,q=g.c+g.f/2;V?grow(p,g.s,q,e):grow(g.s,p,e,q)});
+  const bw=x1-x0,bh=y1-y0;Object.assign(d.style,{left:x0/W*100+'%',top:y0/H*100+'%',width:bw/W*100+'%',height:bh/H*100+'%'});
+  // MLH is the line height in the style sheet (.mln): the line's box is that much wider than its characters, evenly on both sides.
+  for(const g of G){const s=document.createElement('span');s.className='mln';const side=g.c-g.f*MLH/2;
+    Object.assign(s.style,{left:((V?side:g.s)-x0)/bw*100+'%',top:((V?g.s:side)-y0)/bh*100+'%',fontSize:g.f+'px',letterSpacing:g.gap+'px'});mFill(s,g.cs);d.append(s)}
+  w.append(d)}
+const MLH=1.5;
+// Text with no line boxes: share it over as many columns (or rows) as fit the box, keeping the line breaks it came with.
+function mRows(b,W,H){const V=!!b.v,long=V?b.h*H:b.w*W,short=V?b.w*W:b.h*H;let R=b.t.split('\n').map(mCells).filter(r=>r.length);
+  if(R.length<2){const cs=mCells(b.t),per=Math.max(1,Math.floor(long/(mFit(b,W,H)*1.02)));R=[];for(let i=0;i<cs.length;){let j=Math.min(cs.length,i+per);while(j<cs.length&&mNoStart.test(cs[j].s))j++;R.push(cs.slice(i,j));i=j}}
+  if(!R.length)return[];const n=Math.max(...R.map(r=>r.length));let f=Math.min(long/n,short/R.length*(R.length>1?.92:1));if(b.fs)f=Math.min(f,b.fs*H*1.05);
+  const pitch=Math.min(short/R.length,f*1.5),st=(short-pitch*R.length)/2;
+  return R.map((r,i)=>{const at=st+(i+.5)*pitch-f/2,len=r.length*f,t=r.map(c=>c.s).join('');return V?{x:b.x+(b.w*W-at-f)/W,y:b.y,w:f/W,h:len/H,t,f:f/W}:{x:b.x,y:b.y+at/H,w:len/W,h:f/H,t,f:f/H}})}
+// Marks on manga text (word colors, words ready to mine, the word being looked up) are boxes laid over the words and blended with them.
+// Chrome's highlight layer draws only part of each character in vertical text, so it isn't used here. The words themselves aren't changed.
+const mMb=n=>n&&n.parentElement?n.parentElement.closest('#mView .mblk'):null,mOvQ=new Set();let mLook=null;
+function mOver(mb){mb.querySelectorAll('.mov').forEach(e=>e.remove());mb.querySelectorAll('.mbk').forEach(e=>e.classList.remove('mbk'));const B=mb.getBoundingClientRect();if(!B.width||!B.height)return;const V=mb.classList.contains('v');
+  const put=(r,c,k)=>{if(r.collapsed||!r.startContainer.isConnected)return;const pe=r.startContainer.parentElement,fs=(parseFloat(getComputedStyle(pe).fontSize)||16)*(c==='mine'?1.25:1.08),done=new Set();
+    for(const q of r.getClientRects()){if(!q.width||!q.height)continue;let w=V?Math.min(q.width,fs):q.width,h=V?q.height:Math.min(q.height,fs),x=q.left+(q.width-w)/2-B.left,y=q.top+(q.height-h)/2-B.top;
+      // Only over the bubble's white box: past it there is no white page for the color to blend with.
+      const xe=Math.min(B.width,x+w),ye=Math.min(B.height,y+h);x=Math.max(0,x);y=Math.max(0,y);w=xe-x;h=ye-y;if(w<=0||h<=0)continue;const id=[x,y,w,h].map(Math.round).join();if(done.has(id))continue;done.add(id);
+      const e=document.createElement('i');e.className='mov '+c;if(k)e.dataset.k=k;Object.assign(e.style,{left:x/B.width*100+'%',top:y/B.height*100+'%',width:w/B.width*100+'%',height:h/B.height*100+'%'});mb.append(e)}
+    // Another reader extension's own color on the word would mix with this one, so the word itself is black underneath.
+    if(k)for(let e=pe;e&&e!==mb&&!e.classList.contains('mln');e=e.parentElement)e.classList.add('mbk')};
+  for(const [r,,,x] of MN.marks)if(x===mb)put(r,'mine');if(mLook&&mLook.mb===mb)put(mLook.r,'look');for(const m of WC.marks)if(m.mb===mb&&m.c)put(m.r,'wc',m.c)}
+function mOvPut(mb){if(!mb)return;if(!mOvQ.size)requestAnimationFrame(()=>{const a=[...mOvQ];mOvQ.clear();for(const x of a)if(x.isConnected)mOver(x)});mOvQ.add(mb)}
 // Put text in an overlay: dots read as ．．． show as …, and !! or !? sit side by side in one character space as in print.
 function mFill(el,cs){el.textContent='';for(const c of cs){if(c.tcy){const t=document.createElement('span');t.className='tcy';t.textContent=c.s.replace(/[！？]/g,x=>x==='！'?'!':'?');el.append(t)}else el.append(c.s)}}
 // Find the text columns (or rows) inside a box from the pieces of ink that make up the lettering, skip furigana, art and the bubble's outline,
@@ -138,9 +164,11 @@ function mLines(img,b){try{const NW=img.naturalWidth,NH=img.naturalHeight,bx=b.x
   return{v:V,L:L.length?L:null}}catch(e){return null}}
 function mSpread(){const p=mg.pref,i=mg.meta.page||0;if(p.scroll)return[i];if(!p.two||i===0)return[i];return i+1<mg.names.length?[i,i+1]:[i]}
 function mPage(i,u){const w=document.createElement('div');w.className='mpg';w.dataset.i=i;const im=document.createElement('img');im.alt='';im.draggable=false;w.append(im);
-  w._draw=()=>{if(!im.complete||!im.naturalWidth)return;w.querySelectorAll('.mblk').forEach(e=>e.remove());let fresh=false;for(const b of mBlocks(i)){if(!b.fs&&b.lv!==8){const r=mLines(im,b);if(r){b.v=r.v;b.L=r.L||0}else b.L=0;b.lv=8;fresh=true}mDrawBlock(w,b,im)}
+  w._draw=()=>{if(!im.complete||!im.naturalWidth)return;w._cw=im.clientWidth;w.querySelectorAll('.mblk').forEach(e=>e.remove());let fresh=false;for(const b of mBlocks(i)){if(!b.fs&&b.lv!==8){const r=mLines(im,b);if(r){b.v=r.v;b.L=r.L||0}else b.L=0;b.lv=8;fresh=true}mDrawBlock(w,b,im)}
     if(fresh)mMetaPut(mg.meta).catch(()=>{});mnManga(i,false)};
-  im.onload=()=>{if(mg&&!mg.ar){mg.ar=im.naturalHeight/im.naturalWidth;$('mView').style.setProperty('--ar',mg.ar)}w.classList.add('in');w._draw()};if(u)im.src=u;w._img=im;return w}
+  im.onload=()=>{if(mg&&!mg.ar){mg.ar=im.naturalHeight/im.naturalWidth;$('mView').style.setProperty('--ar',mg.ar)}w.classList.add('in');w._draw()};if(u)im.src=u;w._img=im;
+  // The picture can change size after its text was laid out (the page beside it loads, a bar opens), so the text is laid out again.
+  if(window.ResizeObserver)new ResizeObserver(()=>{if(w._cw&&im.clientWidth&&Math.abs(im.clientWidth-w._cw)>1)w._draw()}).observe(im);return w}
 function mRedraw(i){const w=document.querySelector(`#mView .mpg[data-i="${i}"]`);if(w&&w._draw)w._draw()}
 // Pages you have had on screen for 4 seconds count as read.
 function mSee(i){if(mg.seen.has(i))return;mg.seen.add(i);setTimeout(()=>{if(mg&&!mg.held&&!mg.idle&&(mg.pref.scroll?mg.vis.has(i):mSpread().includes(i))){mg.viewed.add(i);mCount(i)}else if(mg)mg.seen.delete(i)},4000)}
@@ -271,6 +299,7 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
   v.addEventListener('pointerdown',e=>{const w=e.target.closest('.mpg');if(!w)return;if(mg.ocrMode){e.preventDefault();const R=w.getBoundingClientRect();drag={w,R,x:e.clientX-R.left,y:e.clientY-R.top};box=document.createElement('div');box.className='mbox';w.append(box);v.setPointerCapture(e.pointerId);return}});
   v.addEventListener('pointermove',e=>{if(!drag)return;const x=Math.max(0,Math.min(drag.R.width,e.clientX-drag.R.left)),y=Math.max(0,Math.min(drag.R.height,e.clientY-drag.R.top));
     Object.assign(box.style,{left:Math.min(x,drag.x)+'px',top:Math.min(y,drag.y)+'px',width:Math.abs(x-drag.x)+'px',height:Math.abs(y-drag.y)+'px'});drag.r={x:Math.min(x,drag.x),y:Math.min(y,drag.y),w:Math.abs(x-drag.x),h:Math.abs(y-drag.y)}});
+  v.addEventListener('pointerover',e=>{const b=e.target.closest('.mblk');if(b&&!(e.relatedTarget&&b.contains(e.relatedTarget)))mOver(b)});
   v.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;box.remove();if(d.r&&d.r.w>8&&d.r.h>8)mOcr(d.w,d.r)});
   v.addEventListener('click',e=>{if(mg.ocrMode||e.target.closest('.mblk')||getSelection().toString())return;const R=v.getBoundingClientRect(),fx=(e.clientX-R.left)/R.width;
     // On a phone, a tap in the middle third of the page hides the bars above and below it, and the next one brings them back.
