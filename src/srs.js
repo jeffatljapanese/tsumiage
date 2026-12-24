@@ -748,7 +748,7 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   window.dictAway=()=>{while(from.length||!$('dictOv').hidden)dShut();[...document.querySelectorAll('.lscrim')].reverse().forEach(s=>s._close&&s._close());if(dPop)dClose()};
   window.dLookFor=(w,s)=>{const o=$('dictOv'),q=$('srsQ'),R=$('srsRes');if(s){from.push({s,was:!o.hidden,q:q.value,n:[...R.childNodes],w:wrow.innerHTML,wh:wrow.hidden,tr:$('srsTr').hidden?'':trText});R.replaceChildren();s.hidden=true}
     ovAt(true);o.hidden=false;q.value=w;q.dispatchEvent(new Event('input'))};
-  const dOpen=()=>{ovAt(true);$('dictOv').hidden=false;const q=$('srsQ');q.focus();q.select()},dShut=()=>{const r=from.pop();if(!r){$('dictOv').hidden=true;ovAt(false);dClose();return}
+  const dOpen=()=>{jtFreq().catch(()=>{});mnFreq().catch(()=>{});ovAt(true);$('dictOv').hidden=false;const q=$('srsQ');q.focus();q.select()},dShut=()=>{const r=from.pop();if(!r){$('dictOv').hidden=true;ovAt(false);dClose();return}
     clearTimeout(lt2);ln++;if(dPop)dClose();$('srsQ').value=r.q;$('srsRes').replaceChildren(...r.n);wrow.innerHTML=r.w;wrow.hidden=r.wh;if(r.tr)trShow(r.tr);else $('srsTr').hidden=true;
     if(!r.was){$('dictOv').hidden=true;ovAt(false)}if(r.s.isConnected){r.s.hidden=false;if(r.s._again)r.s._again()}};
   $('dictBtn').onclick=dOpen;$('dictClose').onclick=dShut;$('dictOv').addEventListener('click',e=>{if(bgTap(e,$('dictOv')))dShut()});
@@ -756,9 +756,15 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   // Text in Japanese with more than one word also gets a row of its words under the box (the same split as reading stats
   // and shadowing, conjugations undone). A tap on a word shows its entry; particles and other grammar words are quieter.
   let lt2,ln=0;const wrow=$('srsWords');
-  const boxShow=async(q,n,kv)=>{const out=$('srsRes');let res=null;try{res=await dLookup(q)}catch(x){out.innerHTML='<p class="mute small">The dictionary couldn\'t load. Check your connection.</p>';return}if(n!==ln)return;
-    out.innerHTML=kv?`<p class="mute small dlrom">Looking up <span lang="ja">${esc(kv)}</span></p>`:'';if(!res){out.innerHTML=`<p class="mute small">No match${kv?' for <span lang="ja">'+esc(kv)+'</span>':''}. Type the word in Japanese (kana or kanji) or in romaji.</p>`;return}const el=dShow(res,null,out);el.classList.add('inline');dPop=null};
-  wrow.onclick=e=>{const b=e.target.closest('[data-dw]');if(!b)return;wrow.querySelectorAll('[data-dw]').forEach(x=>x.classList.toggle('on',x===b));boxShow(b.dataset.dw,ln,null)};
+  // What a search finds is in find.js. The first answer replaces the old one when it's ready, so nothing flickers while you type.
+  const boxShow=async(q,n)=>{const out=$('srsRes'),wait=setTimeout(()=>{if(n===ln)out.innerHTML='<p class="mute small">Searching…</p>'},700);let R=null,page;
+    try{if(!MN.jt||!MN.fq)await Promise.race([Promise.all([jtFreq(),mnFreq()]).catch(()=>{}),new Promise(ok=>setTimeout(ok,1500))]);R=await dfFind(q);page=await dfPage(R);if(!page.length&&R.miss)throw 0}
+    catch(x){if(n===ln)out.innerHTML='<p class="mute small">The dictionary couldn\'t load. Check your connection.</p>';return}finally{clearTimeout(wait)}if(n!==ln)return;
+    const kv=R.kana,ja=kv?`<span lang="ja">${esc(kv)}</span>`:'',p=document.createElement('p');p.className='mute small dlrom';
+    if(!page.length){p.innerHTML=`No match${kv?' for '+ja:''}. Try Japanese, romaji or an English word.`;out.replaceChildren(p);return}
+    p.innerHTML=kv?`Looking up ${ja} `:'';p.hidden=!kv;out.replaceChildren(p);dfList(out,R,page);
+    Promise.resolve(R.alt).then(a=>{if(!a||!p.isConnected)return;const b=document.createElement('button');b.type='button';b.className='lnk';b.textContent=a.t;b.onclick=()=>{const s=$('srsQ');s.value=a.q;s.dispatchEvent(new Event('input'))};p.append(b);p.hidden=false});return R};
+  wrow.onclick=e=>{const b=e.target.closest('[data-dw]');if(!b)return;wrow.querySelectorAll('[data-dw]').forEach(x=>x.classList.toggle('on',x===b));boxShow(b.dataset.dw,ln)};
   // Tapping back into the box selects what's in it, so the next word types over it. A second tap, once the box is in
   // use, places the cursor as usual. Done after the tap ends, since phones move the cursor on the tap itself.
   {const q=$('srsQ');let fresh=false;const all=()=>{if(document.activeElement===q&&q.value)q.select()};
@@ -766,7 +772,7 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
     q.addEventListener('click',()=>{if(fresh){fresh=false;all()}});
     q.addEventListener('focus',()=>setTimeout(()=>{if(!fresh)all()},0))}
   $('srsQ').oninput=e=>{clearTimeout(lt2);lt2=setTimeout(async()=>{const v=e.target.value.trim(),n=++ln,out=$('srsRes');wrow.hidden=true;wrow.innerHTML='';$('srsTr').hidden=true;if(!v){out.innerHTML='';return}
-    const kv=dRomaji(v);await boxShow(kv||v,n,kv);if(n!==ln||kv)return;
+    const R=await boxShow(v,n);if(n!==ln||!R||R.kana||R.many||!dJa.test(v))return;
     let ws=[];try{ws=(await dSplitText(v)).filter(it=>it.s)}catch(x){}if(n!==ln||ws.length<2)return;
     wrow.innerHTML=ws.map((it,i)=>`<button type="button" class="dw${cvSkip(it.e,it.s)?' dwq':''}${i===0&&v.startsWith(it.s)?' on':''}" data-dw="${esc(it.s)}">${esc(it.s)}</button>`).join('');wrow.hidden=false;trShow(v)},300)};
   // Translate: a sentence (two words or more) gets a Translate link (trAsk in lookup.js).

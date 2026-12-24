@@ -6,7 +6,7 @@ const JAL={'Your year':'1年のまとめ','Google Drive':'Googleドライブ','T
  'Daily goal':'1日の目標','This week':'今週','Daily goal met':'今日の目標達成','No daily goal':'1日の目標なし','Nothing logged yet today':'今日はまだ記録なし','Clear':'クリア','min':'分','Weekly goal':'週の目標','hours':'時間',
  'Monday':'月曜日','Tuesday':'火曜日','Wednesday':'水曜日','Thursday':'木曜日','Friday':'金曜日','Saturday':'土曜日','Sunday':'日曜日',
  'Timer':'タイマー','Listening':'リスニング','Reading':'リーディング','SRS & Grammar':'SRS・文法','SRS and Grammar':'SRS・文法',
- 'Start it when your episode, chapter or reviews begin.':'エピソードや章、復習を始めたらスタート。','Start':'スタート','Continue':'続ける','Pause':'一時停止','Resume':'再開','Stop and save':'止めて保存','Paused.':'一時停止中。','Running. It keeps counting if your screen locks.':'計測中。画面がロックされても止まりません。',
+ 'Start it when your episode, chapter or reviews begin.':'エピソードや章、復習を始めたらスタート。','Start':'スタート','Continue':'続ける','Show more':'もっと見る','Pause':'一時停止','Resume':'再開','Stop and save':'止めて保存','Paused.':'一時停止中。','Running. It keeps counting if your screen locks.':'計測中。画面がロックされても止まりません。',
  'Add time':'時間を追加','Edit totals':'合計を編集','Time to add':'追加する時間','Minutes or hours: 45, 1:30 or 1.5h':'分か時間：45、1:30、1.5h','Optional':'任意','Save totals':'合計を保存','What you type here replaces the totals saved for this day.':'入力した時間がこの日の合計になります。','today':'今日','Daily goal, in minutes':'1日の目標（分）','Anime, dramas, movies, podcasts, YouTube':'アニメ、ドラマ、映画、ポッドキャスト、YouTube','Graded readers, manga, novels, games':'多読本、漫画、小説、ゲーム','Jiten reviews, Genki or Quartet study':'Jitenの復習、げんきやQuartetの勉強',
  "Which title was this time for?":'この時間はどの作品？','No specific title':'特になし','Now at':'今','Type 45, 1:30 or 1.5h':'45、1:30、1.5h のように入力',
  'Share your week':'今週を共有','Copies a short summary you can paste in Discord.':'Discordに貼れる短いまとめをコピーします。','Copy my week':'今週をコピー','Preview':'プレビュー',
@@ -25,8 +25,8 @@ const jaOn=()=>{try{return localStorage.getItem(STORE+'-ja')==='1'}catch(e){retu
 function jaText(n){const raw=jaOrig.has(n)?jaOrig.get(n):n.nodeValue,t=raw.trim();if(!t)return;let out=JAL[t];
   if(out==null)for(const [re,rep] of JA_RE)if(re.test(t)){out=t.replace(re,rep);break}
   if(out==null)return;if(!jaOrig.has(n))jaOrig.set(n,raw);const v=raw.replace(t,out);if(n.nodeValue!==v)n.nodeValue=v}
-function jaWalk(root){if(!root)return;if(root.nodeType===3){if(!(root.parentElement&&root.parentElement.closest('#settings,#rTxt,#mView,script,style,textarea,pre,option,select')))jaText(root);return}
-  if(root.nodeType!==1||root.closest('#settings,#rTxt,#mView,script,style,textarea,pre,option,select'))return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(!(n.parentElement&&n.parentElement.closest('#settings,#rTxt,#mView,pre,option,select')))jaText(n)}
+function jaWalk(root){if(!root)return;if(root.nodeType===3){if(!(root.parentElement&&root.parentElement.closest('#settings,#rTxt,#mView,.drm,script,style,textarea,pre,option,select')))jaText(root);return}
+  if(root.nodeType!==1||root.closest('#settings,#rTxt,#mView,.drm,script,style,textarea,pre,option,select'))return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(!(n.parentElement&&n.parentElement.closest('#settings,#rTxt,#mView,.drm,pre,option,select')))jaText(n)}
 function jaRestore(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(jaOrig.has(n)){n.nodeValue=jaOrig.get(n);jaOrig.delete(n)}}
 function jaApply(){const on=jaOn();document.body.classList.toggle('ja',on);document.documentElement.lang=on?'ja':'en';if(jaObs){jaObs.disconnect();jaObs=null}
   if(!on){jaRestore();return}jaWalk(document.body);

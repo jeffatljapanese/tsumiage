@@ -29,3 +29,7 @@ CC BY-SA 4.0.
 
 xref.json holds JMdict's cross-references ("See also") for each sense, built with tools/xref.py from the same jamdict-data copy
 as b/, so sense numbers line up. It is shared under CC BY-SA 4.0 too.
+
+e/, o/ and forms.txt are for the search in the Dictionary box: an index of the English words in the meanings (256 pieces), the words that start
+with one character (32 pieces), and every form (for * and ?). They are built with tools/search.py from the files in b/ and the order in
+jiten.json, and are shared under CC BY-SA 4.0. Run it again after b/ or jiten.json changes.

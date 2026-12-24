@@ -94,7 +94,7 @@ function dSeeSheet(s){const Z=(mg||rd||yt||sc)&&dSee(),b=s.firstElementChild,S=s
   const fit=()=>{const el=dPop;if(el&&!keep(el)&&!el._fix&&el._ctx&&(dSee()||el._see))dPlace(el,el._ctx);document.querySelectorAll('.lscrim:not([hidden])').forEach(s=>{if(!keep(s))dSeeSheet(s)})};
   const go=()=>{clearTimeout(t);t=setTimeout(fit,120)};V.addEventListener('resize',go);V.addEventListener('scroll',go);
   document.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;const n=[...e.touches].map(t=>t.target.closest&&t.target.closest('.dlk,.lscrim'));if(n[0]&&n[0]===n[1])n[0]._big=true},{passive:true})})();
-// What the popup shows for a word from Composed of. It lists three meanings, so the one the word has in this compound is among them.
+// What the popup shows for a word from Composed of, or found by its meaning in the Dictionary box. It lists three meanings, so the one that counts (sn) is among them.
 function dPartV(p){const v=dView({e:p.e,form:p.form}),x=p.sn?p.e[3][p.sn]:null;if(x&&v.senses.indexOf(x)>2)v.senses=[...v.senses.slice(0,2),x,...v.senses.slice(2).filter(s=>s!==x)];return v}
 // Add parts: the words in Composed of that have no card yet, in their plain form (負う for 負える). Words with any card (in reviews, acquired,
 // blacklisted) are left as they are, and so are お and ご.
@@ -107,7 +107,7 @@ async function dAddParts(v,ctx){await SR.ready;const now=Date.now(),L=dNeed(v),c
 // Undo takes the whole press back. A card you've studied since stays.
 async function dUndoParts(u){const now=Date.now(),l=u.cs.map(c=>SR.cards.get(c.id)).filter(c=>c&&!c.x&&!c.q.reps&&c.q.st===0);l.forEach(c=>{c.x=1;c.u=now});await sPutCards(l);srsChanged()}
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
-  let views=res.items.map(it=>Object.assign(dView(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='',undo=null,busy=false;const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
+  let views=res.items.map(it=>Object.assign((it.sn?dPartV:dView)(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='',undo=null,busy=false;const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
   const card=v=>wcCard(v.seq,v.w)||srsFind(v.w,v.r);
   const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),k=wcStat(c),r=jtRank(v.seq),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
     const need=c?[]:dNeed(v),pr=(x,on)=>`aria-pressed="${on?'true':'false'}"`;
