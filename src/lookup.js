@@ -177,8 +177,29 @@ async function dLoose(p,len,any){let a=p.i,b=p.i+len;try{for(const [at,s] of mnS
     for(const [q,l,it] of await mnTok(s))if(l>1||/^(prt|cop|conj)/.test(it.e[3][0]&&it.e[3][0][0]))for(let k=0;k<l;k++)own.add(at+q+k);
     const free=k=>(any?dJa:/[ぁ-ゖ]/).test(p.full[k])&&!own.has(k);while(b<end&&free(b))b++;while(any&&a>at&&free(a-1))a--}}catch(x){}return[a,b-a]}
 // The sentence the word sits in, for its card.
-function dSentence(p,len){const b=p.before,a=p.txt,s=b.search(/[^。！？!?\n」』]*$/),head=b.slice(s<0?0:s).replace(/^[\s「『（(]+/,'');
-  const m=a.slice(len).match(/^[^。！？!?\n]*[。！？!?]?[」』]?/),tail=m?m[0]:'';return(head+a.slice(0,len)+tail).replace(/\s+/g,' ').trim().slice(0,200)}
+function dSentence(p,len,max){const b=p.before,a=p.txt,s=b.search(/[^。！？!?\n」』]*$/),head=b.slice(s<0?0:s).replace(/^[\s「『（(]+/,'');
+  const m=a.slice(len).match(/^[^。！？!?\n]*[。！？!?]?[」』]?/),tail=m?m[0]:'';return(head+a.slice(0,len)+tail).replace(/\s+/g,' ').trim().slice(0,max||200)}
+// Translate, in the Dictionary box and in the word popup over manga, books and subtitles. Only a tap sends text, to the speech-check service's /tr
+// (Cloudflare Workers AI), signed in with Google like the shadowing check. Answers are kept for this visit.
+const trMem=new Map();
+// Why it can't be asked right now, or ''.
+const trStop=()=>!navigator.onLine?'Translate needs an internet connection.':!tokenOk()?(everSigned()?'Reconnect to Google under Sync to translate.':'Sign in with Google under Settings, Sync to translate.'):'';
+const trHtml=r=>r.en?`<p class="dtren" lang="en">${esc(r.en)}</p><p class="mute small">Machine translation. It can be wrong.</p>`:`<p class="mute small">${esc(r.msg)}</p>`;
+async function trAsk(v){const m=trMem.get(v);if(m)return{en:m};const no=trStop();if(no)return{msg:no};
+  try{const r=await fetch(sttBase()+'/tr',{method:'POST',headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'},body:JSON.stringify({text:v})});let j={};try{j=await r.json()}catch(e){}
+    if(r.status===200&&j.en){trMem.set(v,j.en);return{en:j.en}}
+    const msg=r.status===401?'Reconnect to Google under Sync to translate.':j.err==='cap'?"You've used today's translations. They come back tomorrow.":j.err==='day'?'Translations are full for today. They come back tomorrow.':j.err==='text'?'Translate takes up to 300 characters of Japanese.':'';if(msg)return{msg}}catch(e){}
+  return{msg:"Translate didn't answer this time. Tap to try again."}}
+// The popup's part of it: a Translate link beside Fix text, and the English above the bottom line. ctx.tr is the text: the whole
+// bubble, the sentence in a book, or the subtitle line. The popup is placed again as it grows, so it doesn't run over that text.
+const trLink=(el,ctx)=>ctx&&ctx.tr&&!(el._tr&&el._tr.on)?`<button type="button" class="lnk" data-tr title="${esc(ctx.trT||'Translate the sentence')}">Translate</button>`:'';
+const trOutH=el=>el._tr?`<div class="dltr" lang="en" role="status">${trHtml(el._tr)}</div>`:'';
+async function trTap(el,ctx,draw){const put=r=>{if(!el.isConnected||el._fix&&!r.en)return;el._tr=r;if(el._fix)return;draw();dRoom(el,ctx);const o=el.querySelector('.dltr');if(o&&o.scrollIntoView)o.scrollIntoView({block:'nearest'})};
+  const m=trMem.get(ctx.tr);if(!m)put({msg:'Translating…',on:!trStop()});const r=await trAsk(ctx.tr);put(Object.assign(r,{on:!!r.en}))}
+// Keeps a popup that got taller on the screen and off what was tapped: beside its bubble, or growing away from the pointer.
+function dRoom(el,ctx){if(!ctx||ctx.x==null)return;const W=innerWidth,H=innerHeight;if(ctx.avoid)return dBeside(el,ctx.avoid,ctx.y,W,H);if(el.classList.contains('sheet'))return;
+  if(el._up){el.style.top='auto';el.style.bottom=Math.round(H-ctx.y+16)+'px';el.style.maxHeight=`min(70vh,520px,${Math.max(120,Math.round(ctx.y-24))}px)`}
+  else el.style.maxHeight=`min(70vh,520px,${Math.max(120,Math.round(H-8-(parseFloat(el.style.top)||0)))}px)`}
 let dPop=null,dLast=null;
 function dMark(p,len){try{const mb=mMb(p.map[0][0]);dUnlook();if(mb||window.CSS&&CSS.highlights&&window.Highlight){const r=document.createRange(),e=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(e[0],e[1]+1);if(mb){mLook={mb,r};mOvPut(mb)}else CSS.highlights.set('tslook',new Highlight(r))}}catch(e){}}
 const dUnlook=()=>{if(mLook){mOvPut(mLook.mb);mLook=null}};
@@ -236,13 +257,17 @@ function dAt(x,y,ev){return dGo(dPoint(x,y),x,y,ev&&ev.type==='click')}
 async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const w=await dWord(p);if(w&&w.i!==p.i)p=dCut(p,w.i);const key0=p.map[0];if(dLast&&dLast.n===key0[0]&&dLast.o===key0[1]&&dPop)return true;
   dLast={n:key0[0],o:key0[1]};let res=null;try{res=await dLookup(p.txt)}catch(e){banner("The dictionary couldn't load. Check your connection and try again.",true);return true}
   const mb=p.blk.closest&&p.blk.closest('#mView .mblk'),fix=async(len,any)=>{const [i,n]=await dLoose(p,len,any);return{fx:mb._fx,i,len:n}};
+  // The second and third clicks of a double or triple click selected text, so the first one opens nothing.
+  if(tap&&(getSelection()+'').length){dLast=null;return true}
+  // What Translate in the popup sends: the whole bubble, the subtitle line, or the sentence in a book.
+  const ln=mb||p.blk.closest&&p.blk.closest('#ytSub,#scSub'),bk=!ln&&p.blk.closest&&p.blk.closest('#rTxt'),trC=n=>ln?{tr:p.full.replace(/\s+/g,mb?'':' ').trim(),trT:mb?'Translate the whole bubble':'Translate the subtitle line'}:bk?{tr:dSentence(p,n,300)}:{};
   // A misread in manga often isn't a word at all. A tap on it still offers Fix text.
-  if(!res){dClose();if(tap&&mb&&mb._fx)mFxNone(p.full,{x,y,avoid:mb.getBoundingClientRect(),fix:await fix(1,true)});return true}res=dPrefer(res,w);dMark(p,res.len);
+  if(!res){dClose();if(tap&&mb&&mb._fx)mFxNone(p.full,{x,y,avoid:mb.getBoundingClientRect(),fix:await fix(1,true),...trC(1)});return true}res=dPrefer(res,w);dMark(p,res.len);
   // A lookup on the YouTube line pauses the video. yt.lp remembers that the lookup (or pointing at the line) paused it, so
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub'))scPause();
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null});if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // Taps: capture first, so the manga reader's page turn doesn't also happen. A tap off a word closes the popup.
 document.addEventListener('click',e=>{
   // While Fix text is open, a tap on the page doesn't turn it or throw away what's typed.

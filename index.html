@@ -584,7 +584,7 @@ details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{displ
 .dlk .dls{margin-top:8px}
 .dlf .lnk{float:left;min-height:32px;margin:-8px 0 -4px;padding:0 8px 0 0;font-size:13px}.dlk.tight .dlf .lnk{min-height:30px;font-size:12px}
 
-.dlf:has(.lnk){min-height:20px}.dlfx{display:flex;flex-direction:column;gap:8px;margin:0;padding-bottom:6px}.dlfx label{font-size:13px;color:var(--mute);padding-right:26px}.dlfx input{width:100%;box-sizing:border-box;font-size:19px}
+.dlf:has(.lnk){min-height:20px}.dlf .lnk+.lnk{padding-left:6px}.dltr{margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}.dltr p{margin:0}.dltr .small{font-size:12px;margin-top:2px}.dlk.tight .dltr{margin-top:6px}.dlk.tight .dtren{font-size:15px;line-height:1.4}.dlfx{display:flex;flex-direction:column;gap:8px;margin:0;padding-bottom:6px}.dlfx label{font-size:13px;color:var(--mute);padding-right:26px}.dlfx input{width:100%;box-sizing:border-box;font-size:19px}
 /* Word colors (words.js). Dark backgrounds first, then light ones. */
 ::highlight(tw-nc){color:#c8a2ff;-webkit-text-fill-color:#c8a2ff}
 ::highlight(tw-new){color:#7fb6ff;-webkit-text-fill-color:#7fb6ff}
@@ -1596,7 +1596,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 363</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 364</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2806,9 +2806,9 @@ function mFxOpen(el,ctx,back){const c=ctx.fix,fx=c.fx,[a,b,at]=mFxSpan(fx.ln,c.i
   place();if(V)V.addEventListener('resize',place),V.addEventListener('scroll',place);q.focus({preventScroll:true});q.setSelectionRange(c.i-at,c.i-at+c.len)}
 // A tap on characters that aren't a dictionary word: just Fix text.
 function mFxNone(full,ctx){const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');
-  const draw=()=>{el.innerHTML=`<button type="button" class="dlkx" aria-label="Close">×</button><div class="dlst" lang="en">No match for <b lang="ja">${esc(full.substr(ctx.fix.i,ctx.fix.len))}</b></div><div class="dlf" lang="en"><button type="button" class="lnk" data-fx="go">Fix text</button></div>`};
+  const draw=()=>{el.innerHTML=`<button type="button" class="dlkx" aria-label="Close">×</button><div class="dlst" lang="en">No match for <b lang="ja">${esc(full.substr(ctx.fix.i,ctx.fix.len))}</b></div>${trOutH(el)}<div class="dlf" lang="en"><button type="button" class="lnk" data-fx="go">Fix text</button>${trLink(el,ctx)}</div>`};
   draw();fsTop().append(el);dPop=el;dBeside(el,ctx.avoid,ctx.y,innerWidth,innerHeight);
-  el.onclick=e=>{e.stopPropagation();if(e.target.closest('.dlkx'))dClose();else if(e.target.closest('[data-fx=go]'))mFxOpen(el,ctx,draw)}}
+  el.onclick=e=>{e.stopPropagation();if(e.target.closest('.dlkx'))dClose();else if(e.target.closest('[data-fx=go]'))mFxOpen(el,ctx,draw);else if(!el._fix&&e.target.closest('[data-tr]'))trTap(el,ctx,draw)}}
 // Corrections sync on the sheet's Fixes tab, one row each. Rows changed on another device since are taken in; newer ones here are written.
 const MFXH=['ID','Title','Page','Read as','Corrected to','Changed','Volume','Place'],mFxRow=f=>[f.id,f.ti||'',f.i+1,f.o,f.n,f.u,f.k,f.x+','+f.y];
 async function mFxSync(id){const TK=STORE+'-fixtab';if(ls.get(TK)!==id){const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`),have=((r&&r.sheets)||[]).map(s=>s.properties&&s.properties.title);
@@ -4148,8 +4148,29 @@ async function dLoose(p,len,any){let a=p.i,b=p.i+len;try{for(const [at,s] of mnS
     for(const [q,l,it] of await mnTok(s))if(l>1||/^(prt|cop|conj)/.test(it.e[3][0]&&it.e[3][0][0]))for(let k=0;k<l;k++)own.add(at+q+k);
     const free=k=>(any?dJa:/[ぁ-ゖ]/).test(p.full[k])&&!own.has(k);while(b<end&&free(b))b++;while(any&&a>at&&free(a-1))a--}}catch(x){}return[a,b-a]}
 // The sentence the word sits in, for its card.
-function dSentence(p,len){const b=p.before,a=p.txt,s=b.search(/[^。！？!?\n」』]*$/),head=b.slice(s<0?0:s).replace(/^[\s「『（(]+/,'');
-  const m=a.slice(len).match(/^[^。！？!?\n]*[。！？!?]?[」』]?/),tail=m?m[0]:'';return(head+a.slice(0,len)+tail).replace(/\s+/g,' ').trim().slice(0,200)}
+function dSentence(p,len,max){const b=p.before,a=p.txt,s=b.search(/[^。！？!?\n」』]*$/),head=b.slice(s<0?0:s).replace(/^[\s「『（(]+/,'');
+  const m=a.slice(len).match(/^[^。！？!?\n]*[。！？!?]?[」』]?/),tail=m?m[0]:'';return(head+a.slice(0,len)+tail).replace(/\s+/g,' ').trim().slice(0,max||200)}
+// Translate, in the Dictionary box and in the word popup over manga, books and subtitles. Only a tap sends text, to the speech-check service's /tr
+// (Cloudflare Workers AI), signed in with Google like the shadowing check. Answers are kept for this visit.
+const trMem=new Map();
+// Why it can't be asked right now, or ''.
+const trStop=()=>!navigator.onLine?'Translate needs an internet connection.':!tokenOk()?(everSigned()?'Reconnect to Google under Sync to translate.':'Sign in with Google under Settings, Sync to translate.'):'';
+const trHtml=r=>r.en?`<p class="dtren" lang="en">${esc(r.en)}</p><p class="mute small">Machine translation. It can be wrong.</p>`:`<p class="mute small">${esc(r.msg)}</p>`;
+async function trAsk(v){const m=trMem.get(v);if(m)return{en:m};const no=trStop();if(no)return{msg:no};
+  try{const r=await fetch(sttBase()+'/tr',{method:'POST',headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'},body:JSON.stringify({text:v})});let j={};try{j=await r.json()}catch(e){}
+    if(r.status===200&&j.en){trMem.set(v,j.en);return{en:j.en}}
+    const msg=r.status===401?'Reconnect to Google under Sync to translate.':j.err==='cap'?"You've used today's translations. They come back tomorrow.":j.err==='day'?'Translations are full for today. They come back tomorrow.':j.err==='text'?'Translate takes up to 300 characters of Japanese.':'';if(msg)return{msg}}catch(e){}
+  return{msg:"Translate didn't answer this time. Tap to try again."}}
+// The popup's part of it: a Translate link beside Fix text, and the English above the bottom line. ctx.tr is the text: the whole
+// bubble, the sentence in a book, or the subtitle line. The popup is placed again as it grows, so it doesn't run over that text.
+const trLink=(el,ctx)=>ctx&&ctx.tr&&!(el._tr&&el._tr.on)?`<button type="button" class="lnk" data-tr title="${esc(ctx.trT||'Translate the sentence')}">Translate</button>`:'';
+const trOutH=el=>el._tr?`<div class="dltr" lang="en" role="status">${trHtml(el._tr)}</div>`:'';
+async function trTap(el,ctx,draw){const put=r=>{if(!el.isConnected||el._fix&&!r.en)return;el._tr=r;if(el._fix)return;draw();dRoom(el,ctx);const o=el.querySelector('.dltr');if(o&&o.scrollIntoView)o.scrollIntoView({block:'nearest'})};
+  const m=trMem.get(ctx.tr);if(!m)put({msg:'Translating…',on:!trStop()});const r=await trAsk(ctx.tr);put(Object.assign(r,{on:!!r.en}))}
+// Keeps a popup that got taller on the screen and off what was tapped: beside its bubble, or growing away from the pointer.
+function dRoom(el,ctx){if(!ctx||ctx.x==null)return;const W=innerWidth,H=innerHeight;if(ctx.avoid)return dBeside(el,ctx.avoid,ctx.y,W,H);if(el.classList.contains('sheet'))return;
+  if(el._up){el.style.top='auto';el.style.bottom=Math.round(H-ctx.y+16)+'px';el.style.maxHeight=`min(70vh,520px,${Math.max(120,Math.round(ctx.y-24))}px)`}
+  else el.style.maxHeight=`min(70vh,520px,${Math.max(120,Math.round(H-8-(parseFloat(el.style.top)||0)))}px)`}
 let dPop=null,dLast=null;
 function dMark(p,len){try{const mb=mMb(p.map[0][0]);dUnlook();if(mb||window.CSS&&CSS.highlights&&window.Highlight){const r=document.createRange(),e=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(e[0],e[1]+1);if(mb){mLook={mb,r};mOvPut(mb)}else CSS.highlights.set('tslook',new Highlight(r))}}catch(e){}}
 const dUnlook=()=>{if(mLook){mOvPut(mLook.mb);mLook=null}};
@@ -4207,13 +4228,17 @@ function dAt(x,y,ev){return dGo(dPoint(x,y),x,y,ev&&ev.type==='click')}
 async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const w=await dWord(p);if(w&&w.i!==p.i)p=dCut(p,w.i);const key0=p.map[0];if(dLast&&dLast.n===key0[0]&&dLast.o===key0[1]&&dPop)return true;
   dLast={n:key0[0],o:key0[1]};let res=null;try{res=await dLookup(p.txt)}catch(e){banner("The dictionary couldn't load. Check your connection and try again.",true);return true}
   const mb=p.blk.closest&&p.blk.closest('#mView .mblk'),fix=async(len,any)=>{const [i,n]=await dLoose(p,len,any);return{fx:mb._fx,i,len:n}};
+  // The second and third clicks of a double or triple click selected text, so the first one opens nothing.
+  if(tap&&(getSelection()+'').length){dLast=null;return true}
+  // What Translate in the popup sends: the whole bubble, the subtitle line, or the sentence in a book.
+  const ln=mb||p.blk.closest&&p.blk.closest('#ytSub,#scSub'),bk=!ln&&p.blk.closest&&p.blk.closest('#rTxt'),trC=n=>ln?{tr:p.full.replace(/\s+/g,mb?'':' ').trim(),trT:mb?'Translate the whole bubble':'Translate the subtitle line'}:bk?{tr:dSentence(p,n,300)}:{};
   // A misread in manga often isn't a word at all. A tap on it still offers Fix text.
-  if(!res){dClose();if(tap&&mb&&mb._fx)mFxNone(p.full,{x,y,avoid:mb.getBoundingClientRect(),fix:await fix(1,true)});return true}res=dPrefer(res,w);dMark(p,res.len);
+  if(!res){dClose();if(tap&&mb&&mb._fx)mFxNone(p.full,{x,y,avoid:mb.getBoundingClientRect(),fix:await fix(1,true),...trC(1)});return true}res=dPrefer(res,w);dMark(p,res.len);
   // A lookup on the YouTube line pauses the video. yt.lp remembers that the lookup (or pointing at the line) paused it, so
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub'))scPause();
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null});if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // Taps: capture first, so the manga reader's page turn doesn't also happen. A tap off a word closes the popup.
 document.addEventListener('click',e=>{
   // While Fix text is open, a tap on the page doesn't turn it or throw away what's typed.
@@ -5030,21 +5055,11 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
     const kv=dRomaji(v);await boxShow(kv||v,n,kv);if(n!==ln||kv)return;
     let ws=[];try{ws=(await dSplitText(v)).filter(it=>it.s)}catch(x){}if(n!==ln||ws.length<2)return;
     wrow.innerHTML=ws.map((it,i)=>`<button type="button" class="dw${cvSkip(it.e,it.s)?' dwq':''}${i===0&&v.startsWith(it.s)?' on':''}" data-dw="${esc(it.s)}">${esc(it.s)}</button>`).join('');wrow.hidden=false;trShow(v)},300)};
-  // Translate: a sentence (two words or more) gets a Translate link. Only a tap sends it, to the speech-check service's /tr
-  // (Cloudflare Workers AI), signed in with Google like the shadowing check. Answers are kept for this visit.
-  const trBox=$('srsTr'),trOut=$('srsTrOut'),trMem=new Map();let trText='';
-  const trSay=(h,cls)=>{trOut.innerHTML=h;trOut.className=cls||''};
-  function trShow(v){trText=v;trBox.hidden=false;$('srsTrGo').hidden=false;trSay('');const m=trMem.get(v);if(m){$('srsTrGo').hidden=true;trPut(m)}}
-  const trPut=en=>trSay(`<p class="dtren" lang="en">${esc(en)}</p><p class="mute small">Machine translation. It can be wrong.</p>`);
-  $('srsTrGo').onclick=async()=>{const v=trText;if(!v)return;
-    if(!navigator.onLine){trSay('<p class="mute small">Translate needs an internet connection.</p>');return}
-    if(!tokenOk()){trSay(`<p class="mute small">${everSigned()?'Reconnect to Google under Sync to translate.':'Sign in with Google under Settings, Sync to translate.'}</p>`);return}
-    $('srsTrGo').hidden=true;trSay('<p class="mute small">Translating…</p>');
-    let msg="Translate didn't answer this time. Tap to try again.";
-    try{const r=await fetch(sttBase()+'/tr',{method:'POST',headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'},body:JSON.stringify({text:v})});let j={};try{j=await r.json()}catch(e){}
-      if(r.status===200&&j.en){trMem.set(v,j.en);if(trText===v)trPut(j.en);return}
-      msg=r.status===401?'Reconnect to Google under Sync to translate.':j.err==='cap'?"You've used today's translations. They come back tomorrow.":j.err==='day'?'Translations are full for today. They come back tomorrow.':j.err==='text'?'Translate takes up to 300 characters of Japanese.':msg}catch(e){}
-    if(trText!==v)return;$('srsTrGo').hidden=false;trSay(`<p class="mute small">${msg}</p>`)};
+  // Translate: a sentence (two words or more) gets a Translate link (trAsk in lookup.js).
+  const trBox=$('srsTr'),trOut=$('srsTrOut');let trText='';
+  function trShow(v){trText=v;trBox.hidden=false;const m=trMem.get(v);$('srsTrGo').hidden=!!m;trOut.innerHTML=m?trHtml({en:m}):''}
+  $('srsTrGo').onclick=async()=>{const v=trText;if(!v)return;const no=trStop();if(no){trOut.innerHTML=trHtml({msg:no});return}
+    $('srsTrGo').hidden=true;trOut.innerHTML=trHtml({msg:'Translating…'});const r=await trAsk(v);if(trText!==v)return;$('srsTrGo').hidden=!!r.en;trOut.innerHTML=trHtml(r)};
   $('srsNw').onchange=e=>{const v=Math.max(0,Math.min(200,Math.round(+e.target.value||0)));st.srs=Object.assign({},st.srs,{nw:v});save();srsDraw();srsBadge()};
   $('srsMx').onchange=e=>{const v=Math.max(0,Math.min(9999,Math.round(+e.target.value||0)));sDkSet({mx:v})};
   $('srsLc').onchange=async e=>{const v=Math.max(0,Math.min(99,Math.round(+e.target.value||0))),was=sPref().lc||0;sDkSet({lc:v});await sLeechResched(was,v);srsDraw();srsBadge()};
@@ -5933,15 +5948,15 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
         <div class="dlrow">${c?'':'<button type="button" class="prim" data-do="add">+ Add</button>'}<button type="button" data-do="acq" ${pr(0,k==='acq')} title="${k==='acq'?'Acquired. Tap to put it back in your reviews.':'Acquire: you understand it without studying it, so it stays out of reviews.'}">${k==='acq'?'Acquired':'Acquire'}</button><button type="button" data-do="bl" ${pr(0,k==='bl')} title="Never color or review this word">Blacklist</button>${c?`<button type="button" data-do="more" aria-expanded="${more}" aria-label="More">⋯</button>`:''}</div>
         ${c&&more?`<div class="dlrow"><button type="button" data-do="sus" ${pr(0,k==='sus')}>Suspend</button><button type="button" data-do="fg" title="Start this card over as new">Forget</button><button type="button" data-do="ed">Edit card</button></div>`:''}
         ${note?`<div class="dlnote" role="status">${esc(note)}</div>`:''}</div>
-      <div class="dlf" lang="en">${ctx&&ctx.fix?'<button type="button" class="lnk" data-fx="go">Fix text</button>':''}JMdict, frequency from Jiten, CC BY-SA 4.0</div>`;note='';
+      ${trOutH(el)}<div class="dlf" lang="en">${ctx&&ctx.fix?'<button type="button" class="lnk" data-fx="go">Fix text</button>':''}${trLink(el,ctx)}JMdict, frequency from Jiten, CC BY-SA 4.0</div>`;note='';
     const mb=el.querySelector('.dlmn');if(mb&&!(ctx&&ctx.noMine))mnHint(mb,v.it,v,true,ctx).catch(()=>{})};
   draw();if(!MN.fq)mnFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});if(!MN.jt)jtFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});
   (host||fsTop()).append(el);dPop=el;
   if(ctx&&ctx.x!=null){const W=innerWidth,H=innerHeight;if(ctx.avoid)dBeside(el,ctx.avoid,ctx.y,W,H);else if(W<640){el.classList.add('sheet')}else{const w=Math.min(420,W-16);el.style.width=w+'px';const r=el.getBoundingClientRect();
-    let L=ctx.x+12,Tp=ctx.y+16;if(L+w>W-8)L=Math.max(8,ctx.x-w-12);if(Tp+r.height>H-8)Tp=Math.max(8,ctx.y-r.height-16);el.style.left=L+'px';el.style.top=Tp+'px'}}
+    let L=ctx.x+12,Tp=ctx.y+16;if(L+w>W-8)L=Math.max(8,ctx.x-w-12);if(Tp+r.height>H-8){el._up=true;Tp=Math.max(8,ctx.y-r.height-16)}el.style.left=L+'px';el.style.top=Tp+'px'}}
   el.onclick=async e=>{e.stopPropagation();if(e.target.closest('.dlkx'))return dClose();const s=e.target.closest('[data-say]');if(s)return dSay(s.dataset.say);
     const sw=e.target.closest('[data-shw]');if(sw){const v=views[ix];return shWBtnSet(sw,shToggleW({w:v.w,r:v.r,m:dMeaning(v),seq:v.seq}))}
-    if(e.target.closest('[data-fx=go]'))return mFxOpen(el,ctx,draw);if(el._fix)return;
+    if(e.target.closest('[data-fx=go]'))return mFxOpen(el,ctx,draw);if(el._fix)return;if(e.target.closest('[data-tr]'))return trTap(el,ctx,draw);
     const kj=e.target.closest('[data-kj]');if(kj)return kjOpen(kj.dataset.kj);
     const a=e.target.closest('[data-v]');if(a){ix=+a.dataset.v;more=false;return draw()}
     const v=views[ix],c=card(v),g=e.target.closest('[data-g]');
