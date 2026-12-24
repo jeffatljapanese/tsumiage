@@ -244,14 +244,14 @@ async function mFxSync(id){const TK=STORE+'-fixtab';if(ls.get(TK)!==id){const r=
   if(add.length)await api(`${SHEETS}/${id}/values/Fixes!A1:H:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:add.map(mFxRow)})})}
 function mSpread(){const p=mg.pref,i=mg.meta.page||0;if(p.scroll)return[i];if(!p.two||i===0)return[i];return i+1<mg.names.length?[i,i+1]:[i]}
 function mPage(i,u){const w=document.createElement('div');w.className='mpg';w.dataset.i=i;const im=document.createElement('img');im.alt='';im.draggable=false;w.append(im);
-  w._draw=()=>{if(!im.complete||!im.naturalWidth)return;w._cw=im.clientWidth;w.querySelectorAll('.mblk').forEach(e=>e.remove());let fresh=false;const bs=mBlocks(i),fx=mFxOn(i,bs);for(const b of bs){if(!b.fs&&b.lv!==8){const r=mLines(im,b);if(r){b.v=r.v;b.L=r.L||0}else b.L=0;b.lv=8;fresh=true}mFxDraw(w,b,im,i,fx.get(b))}
+  w._draw=()=>{if(!im.complete||!im.naturalWidth)return;if(mg&&mg.pin){w._late=1;return}w._late=0;w._cw=im.clientWidth;w.querySelectorAll('.mblk').forEach(e=>e.remove());let fresh=false;const bs=mBlocks(i),fx=mFxOn(i,bs);for(const b of bs){if(!b.fs&&b.lv!==8){const r=mLines(im,b);if(r){b.v=r.v;b.L=r.L||0}else b.L=0;b.lv=8;fresh=true}mFxDraw(w,b,im,i,fx.get(b))}
     if(fresh)mMetaPut(mg.meta).catch(()=>{});mnManga(i,false)};
   im.onload=()=>{if(mg&&!mg.ar){mg.ar=im.naturalHeight/im.naturalWidth;$('mView').style.setProperty('--ar',mg.ar)}w.classList.add('in');w._draw()};if(u)im.src=u;w._img=im;
   // The picture can change size after its text was laid out (the page beside it loads, a bar opens), so the text is laid out again.
   if(window.ResizeObserver)new ResizeObserver(()=>{if(w._cw&&im.clientWidth&&Math.abs(im.clientWidth-w._cw)>1)w._draw()}).observe(im);return w}
 function mRedraw(i){const w=document.querySelector(`#mView .mpg[data-i="${i}"]`);if(w&&w._draw)w._draw()}
 // Pages you have had on screen for 4 seconds count as read.
-function mSee(i){if(mg.seen.has(i))return;mg.seen.add(i);setTimeout(()=>{if(mg&&!mg.held&&!mg.idle&&(mg.pref.scroll?mg.vis.has(i):mSpread().includes(i))){mg.viewed.add(i);mCount(i)}else if(mg)mg.seen.delete(i)},4000)}
+function mSee(i){if(mg.seen.has(i))return;mg.seen.add(i);setTimeout(()=>{if(mg&&!mg.held&&!mg.idle&&(mg.pref.scroll?mg.vis.has(i)||!!(mg.zm&&mg.zm.z&&mg.meta.page===i):mSpread().includes(i))){mg.viewed.add(i);mCount(i)}else if(mg)mg.seen.delete(i)},4000)}
 // Scroll mode: every page in one row, read sideways like a printed volume (right to left unless the reader is set left to right). Images load as they come near the screen.
 function mScrollBuild(){if(mg.obs)mg.obs.forEach(o=>o.disconnect());const v=$('mView');v.innerHTML='';v.classList.add('scroll');v.classList.toggle('rtl',mg.pref.rtl);mg.vis=new Set();
   const load=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const w=e.target;load.unobserve(w);mUrl(+w.dataset.i).then(u=>{if(mg&&u)w._img.src=u})}},{root:v,rootMargin:'0px 150%'});
@@ -259,16 +259,16 @@ function mScrollBuild(){if(mg.obs)mg.obs.forEach(o=>o.disconnect());const v=$('m
   // Your place is the page at the reading edge, and it changes only when you move. When the pages change size (a bar opens, full screen,
   // the window, a picture loading) the row is put back to the same spot instead.
   mg.anc={i:mg.meta.page||0,o:0};mg.kx=null;const keep=window.ResizeObserver?new ResizeObserver(()=>mKeep()):{observe(){},disconnect(){}};keep.observe(v);
-  v.onscroll=()=>{if(!mg||!mg.pref.scroll||!mg.anc)return;mPeekHold($('mgr'),mg);if(mg.wz!==mSize()){mKeep();return}if(mg.kx!==null&&(Math.abs(v.scrollLeft-mg.kx)<2||mg.kw!==v.scrollWidth)){mKeep();return}mg.kx=null;const a=mAt();if(!a)return;mg.anc=a;if(a.p!==mg.meta.page&&!(mg.zm&&mg.zm.on.has(a.p))){mg.meta.page=a.p;mScrollAt(a.p)}};
+  v.onscroll=()=>{if(!mg||!mg.pref.scroll||!mg.anc)return;mPeekHold($('mgr'),mg);if(mg.wz!==mSize()){mKeep();return}if(mg.kx!==null&&(Math.abs(v.scrollLeft-mg.kx)<2||mg.kw!==v.scrollWidth)){mKeep();return}mg.kx=null;const a=mAt(!!(mg.zm&&mg.zm.z));if(!a)return;mg.anc=a;if(a.p!==mg.meta.page&&!(mg.zm&&mg.zm.on.has(a.p))){mg.meta.page=a.p;mScrollAt(a.p);if(mg.zm&&mg.zm.z)mSee(a.p)}};
   mg.obs=[load,watch,keep];for(let i=0;i<mg.names.length;i++){const w=mPage(i,null);v.append(w);load.observe(w);watch.observe(w);keep.observe(w)}
   mKeep();mScrollAt(mg.meta.page||0)}
 const mSize=()=>{const v=$('mView');return v.clientWidth+'x'+v.clientHeight};
 // Where the reading edge is: page i, and how far into it (o, a share of its width). p is the page that counts as yours: the next one once
-// more than half of i has gone by, and the last page when the row is at its end.
-function mAt(){const v=$('mView'),rtl=mg.pref.rtl,R=v.getBoundingClientRect(),ps=v.children,n=ps.length;if(!n||!R.width)return null;
+// more than half of i has gone by, and the last page when the row is at its end. raw keeps o exact, for a pinch, where rounding it would show.
+function mAt(raw){const v=$('mView'),rtl=mg.pref.rtl,R=v.getBoundingClientRect(),ps=v.children,n=ps.length;if(!n||!R.width)return null;
   let lo=0,hi=n-1;const d=k=>{const P=ps[k].getBoundingClientRect();return rtl?R.right-P.left:P.right-R.left};while(lo<hi){const m=(lo+hi)>>1;if(d(m)>1)hi=m;else lo=m+1}
   const w=ps[lo].getBoundingClientRect().width||1,o=Math.min(1,1-d(lo)/w);let p=o>.5&&lo<n-1?lo+1:lo;
-  if(lo>0&&Math.abs(v.scrollLeft)+v.clientWidth>=v.scrollWidth-2)p=n-1;return{i:lo,o:Math.abs(o)<.01?0:o,p}}
+  if(lo>0&&Math.abs(v.scrollLeft)+v.clientWidth>=v.scrollWidth-2)p=n-1;return{i:lo,o:!raw&&Math.abs(o)<.01?0:o,p}}
 function mKeep(){if(!mg||!mg.pref.scroll||!mg.anc)return;const v=$('mView'),w=v.children[mg.anc.i];if(!w)return;const R=v.getBoundingClientRect(),P=w.getBoundingClientRect(),x=mg.anc.o*P.width;
   const dx=mg.pref.rtl?P.right-x-R.right:P.left+x-R.left;if(Math.abs(dx)>1){v.scrollBy({left:dx});mg.kx=v.scrollLeft}mg.kw=v.scrollWidth;mg.wz=mSize()}
 function mScrollAt(i){if(mg.pref.auto&&!mHasMk(i))mQueue([i].concat(mNextIdx([i])));clearTimeout(mg.ps);mg.ps=setTimeout(()=>mMetaPut(mg&&mg.meta).catch(()=>{}),1000);mPosNote();mStatus()}
@@ -279,7 +279,7 @@ function mPosCheck(){if(!mg)return;const P=posNewer(mg.meta,mg.meta.page||0);if(
 function mScrollOff(){$('mView').onscroll=null;mg.anc=null;if(mg.obs)mg.obs.forEach(o=>o.disconnect());mg.obs=null;$('mView').classList.remove('scroll','rtl')}
 // Bring page i to the reading edge: the right edge when reading right to left, the left edge otherwise.
 function mScrollTo(i,smooth){const v=$('mView'),w=v.querySelector(`.mpg[data-i="${i}"]`);if(!w)return;const R=v.getBoundingClientRect(),P=w.getBoundingClientRect(),dx=mg.pref.rtl?P.right-R.right:P.left-R.left;if(!smooth){mg.anc={i,o:0};mKeep();return}v.scrollBy({left:dx,behavior:'smooth'})}
-async function mShow(){if(mg.zm){mg.zm=null;$('mView').classList.remove('zoom','drag')}if(mg.pref.scroll){mScrollBuild();return}mScrollOff();const v=$('mView'),idx=mSpread(),my=++mg.seq;const pages=await Promise.all(idx.map(async i=>({i,u:await mUrl(i)})));if(my!==mg.seq)return;
+async function mShow(){if(mg.zm){mg.zm=null;$('mView').classList.remove('zoom','drag');$('mView').style.removeProperty('--zf')}if(mg.pref.scroll){mScrollBuild();return}mScrollOff();const v=$('mView'),idx=mSpread(),my=++mg.seq;const pages=await Promise.all(idx.map(async i=>({i,u:await mUrl(i)})));if(my!==mg.seq)return;
   const order=mg.pref.rtl?pages.slice().reverse():pages;v.innerHTML='';
   for(const {i,u} of order)v.append(mPage(i,u));
   for(const i of idx)mSee(i);
@@ -291,17 +291,47 @@ function mHasMk(i){const m=mg.meta;if(!m.mk||!m.mk.pages)return false;const base
 function mNextIdx(idx){const a=[],l=idx[idx.length-1];for(let j=l+1;j<=l+2&&j<mg.names.length;j++)a.push(j);return a}
 // Double-click with the mouse: twice the size, with the spot you pointed at staying under the pointer. Drag to move around, and double-click
 // again (or press Esc) to go back to where you were. Pages are laid out again at the new size, so the text over them stays in place.
-const mFixed=()=>{const v=$('mView');mg.anc=mAt()||mg.anc;mg.kx=null;mg.kw=v.scrollWidth;mg.wz=mSize()};
+const mFixed=raw=>{const v=$('mView');mg.anc=mAt(raw)||mg.anc;mg.kx=null;mg.kw=v.scrollWidth;mg.wz=mSize()};
+// Where you were when a zoom began: the spot, your page and the pages on screen.
+const mZm=v=>{const V=v.getBoundingClientRect();return{anc:mg.anc,p:mg.meta.page||0,on:new Set([...v.children].filter(x=>{const r=x.getBoundingClientRect();return r.right>V.left&&r.left<V.right}).map(x=>+x.dataset.i))}};
 function mZoom(e){const v=$('mView'),S=mg.pref.scroll;if(mg.zm){mZoomOff();return}
   const w=e.target.closest('.mpg')||[...v.children].find(x=>{const r=x.getBoundingClientRect();return e.clientX>=r.left-4&&e.clientX<=r.right+4});if(!w||!w._img||!w._img.clientHeight)return;
-  const V=v.getBoundingClientRect(),R=w.getBoundingClientRect(),fx=Math.min(1,Math.max(0,(e.clientX-R.left)/R.width)),fy=Math.min(1,Math.max(0,(e.clientY-R.top)/R.height));
-  mg.zm={anc:mg.anc,p:mg.meta.page||0,on:new Set([...v.children].filter(x=>{const r=x.getBoundingClientRect();return r.right>V.left&&r.left<V.right}).map(x=>+x.dataset.i))};
+  const R=w.getBoundingClientRect(),fx=Math.min(1,Math.max(0,(e.clientX-R.left)/R.width)),fy=Math.min(1,Math.max(0,(e.clientY-R.top)/R.height));mg.zm=mZm(v);
   if(!S)v.querySelectorAll('.mpg img').forEach(im=>im.style.setProperty('--zh',im.clientHeight*2+'px'));v.classList.add('zoom');
   const Q=w.getBoundingClientRect();v.scrollBy({left:Q.left+fx*Q.width-e.clientX,top:Q.top+fy*Q.height-e.clientY});if(S)mFixed()}
-function mZoomOff(){const z=mg&&mg.zm;if(!z)return;const v=$('mView'),S=mg.pref.scroll,a=S?mAt():null;mg.zm=null;v.classList.remove('zoom','drag');v.scrollTop=0;
+function mZoomOff(){const z=mg&&mg.zm;if(!z)return;const v=$('mView'),S=mg.pref.scroll,a=S?mAt():null;mg.zm=null;v.classList.remove('zoom','drag');v.style.removeProperty('--zf');v.scrollTop=0;
   if(!S){v.scrollLeft=0;v.querySelectorAll('.mpg img').forEach(im=>im.style.removeProperty('--zh'));return}
   // Still among the pages you zoomed in from: back to the same spot. Moved on to others: stay with the page you're on.
   mg.anc=!a||z.on.has(a.p)?z.anc:{i:a.p,o:0};mKeep();const p=!a||z.on.has(a.p)?z.p:a.p;if(p!==mg.meta.page){mg.meta.page=p;mScrollAt(p)}}
+// Pinch in full screen on a touch screen. In a window the browser's own page zoom does it, but browsers switch that off in full screen, so there
+// the page grows and shrinks around the point between the two fingers, up to four times, and one finger moves it around (the browser scrolls it).
+// Back at normal size it returns to where you were. Leaving full screen ends the zoom, since a pinch in a window couldn't undo it.
+// Pages are laid out at each new size, and the text over them is redrawn once the fingers are off: redrawing it earlier could take away the
+// element a finger started on, and with it the rest of that finger's events.
+const MZMAX=4;
+function mPinch(v,stop){let P=null,raf=0;const kids=()=>[...v.children].filter(w=>w._img),near=x=>{let b=null,bd=1e9;for(const w of kids()){const r=w.getBoundingClientRect(),d=x<r.left?r.left-x:x>r.right?x-r.right:0;if(d<bd){bd=d;b=w}}return b};
+  const two=e=>{const t=[...e.touches].filter(t=>v.contains(t.target));return t.length===2?{x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2,d:Math.max(20,Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY))}:null};
+  const hold=(x,y)=>{const w=near(x);if(!w||!w._img.clientHeight)return false;const R=w.getBoundingClientRect(),c=k=>Math.min(1,Math.max(0,k));Object.assign(P,{w,fx:c((x-R.left)/R.width),fy:c((y-R.top)/R.height)});return true};
+  const lay=()=>{raf=0;if(!P||!P.on||!P.m)return;if(!mg||!mg.zm||!P.w.isConnected){P.on=false;return}const S=mg.pref.scroll,z=Math.min(MZMAX,Math.max(1,P.z0*P.m.d/P.d0));mg.zm.z=z;v.style.setProperty('--zf',z);
+    if(!S)kids().forEach(w=>w._img.style.setProperty('--zh',w._zb*z+'px'));const Q=P.w.getBoundingClientRect();v.scrollBy({left:Q.left+P.fx*Q.width-P.m.x,top:Q.top+P.fy*Q.height-P.m.y,behavior:'instant'});if(S)mFixed(true)};
+  const size=()=>{if(raf){cancelAnimationFrame(raf);lay()}if(P&&P.on){P.on=false;v.classList.remove('pin');if(mg.zm&&mg.zm.z<1.08)mZoomOff()}};
+  const draw=()=>{const V=v.getBoundingClientRect(),off=w=>{const r=w.getBoundingClientRect();return Math.max(0,V.left-r.right,r.left-V.right)},ws=kids().filter(w=>w._late||w._cw&&Math.abs(w._img.clientWidth-w._cw)>1).map(w=>[off(w),w]).sort((a,b)=>a[0]-b[0]);
+    const go=()=>{if(!mg||mg.pin)return;let n=0;while(ws.length&&(ws[0][0]===0||n++<3)){const w=ws.shift()[1];if(w.isConnected)w._draw()}if(ws.length)setTimeout(go,30)};go()};
+  const end=()=>{if(!P)return;size();P=null;mg.pin=false;mg.panned=Date.now();draw()};
+  v.addEventListener('touchstart',e=>{if(!mg)return;if(e.touches.length===1){if(P)end();return}const m=two(e);if(!P&&!document.fullscreenElement)return;if(!m||dPop&&dPop._fix){if(P){size();if(e.cancelable)e.preventDefault()}return}
+    if(e.cancelable)e.preventDefault();stop();if(P)size();if(dPop){dClose();dLast=null}mg.pin=true;P={d0:m.d,on:false};if(!hold(m.x,m.y))P.no=true},{passive:false});
+  v.addEventListener('touchmove',e=>{if(!P||!mg)return;if(e.cancelable)e.preventDefault();const m=two(e);
+    // One finger lifted, the other still down: it goes on moving the page.
+    if(!m){const t=e.touches[0];if(e.touches.length===1&&mg.zm){if(P.t)v.scrollBy({left:P.t.x-t.clientX,top:P.t.y-t.clientY,behavior:'instant'});P.t={x:t.clientX,y:t.clientY}}return}
+    if(P.no)return;if(!P.on){const k=m.d/P.d0;if(mg.zm?Math.abs(k-1)<.04&&Math.hypot(m.x-(P.x??(P.x=m.x)),m.y-(P.y??(P.y=m.y)))<8:k<1.04)return;
+      if(!mg.zm){mg.zm=mZm(v);if(!mg.pref.scroll)kids().forEach(w=>{w._zb=w._img.clientHeight})}else if(!mg.pref.scroll&&!mg.zm.z)kids().forEach(w=>{w._zb=w._img.clientHeight/2});
+      getSelection().removeAllRanges();P.z0=mg.zm.z||(v.classList.contains('zoom')?2:1);P.d0=m.d;if(!hold(m.x,m.y))return;P.on=true;mg.zm.z=P.z0;v.style.setProperty('--zf',P.z0);if(!mg.pref.scroll)kids().forEach(w=>w._img.style.setProperty('--zh',w._zb*P.z0+'px'));v.classList.add('zoom','pin')}
+    P.m=m;if(!raf)raf=requestAnimationFrame(lay)},{passive:false});
+  ['touchend','touchcancel'].forEach(k=>v.addEventListener(k,e=>{if(!P||!mg)return;if(k==='touchend'&&e.cancelable)e.preventDefault();size();P.t=null;if(!e.touches.length)end()},{passive:false}));
+  // A browser that keeps its own page zoom on the way into full screen would leave you stuck in it, so it's set back to normal size there.
+  const fs=()=>{if(!v.isConnected||!mg){document.removeEventListener('fullscreenchange',fs);return}if(!document.fullscreenElement){end();if(mg.zm&&mg.zm.z)mZoomOff();return}
+    setTimeout(()=>{const V=window.visualViewport,t=document.querySelector('meta[name=viewport]');if(!V||V.scale<=1.01||!document.fullscreenElement||!t)return;const c=t.content;t.content=c+', maximum-scale=1';setTimeout(()=>{t.content=c},300)},400)};
+  document.addEventListener('fullscreenchange',fs)}
 function mGo(d){if(mg.pref.scroll){const v=$('mView');v.scrollBy({left:(mg.pref.rtl?-d:d)*v.clientWidth*.9,behavior:'smooth'});return}const p=mg.pref,i=mg.meta.page||0,step=p.two&&i!==0?2:1;let n=d>0?i+(p.two&&i===0?1:step):i-(p.two?2:1);if(p.two&&d<0&&n===0-1)n=0;
   n=Math.max(0,Math.min(mg.names.length-1,n));if(n!==i){mg.meta.page=n;mShow()}}
 // Focus: fill the screen, hide the bars until the mouse moves.
@@ -424,6 +454,7 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
   v.addEventListener('pointerdown',e=>{const w=e.target.closest('.mpg');if(!w)return;if(mg.ocrMode){e.preventDefault();const R=w.getBoundingClientRect();drag={w,R,x:e.clientX-R.left,y:e.clientY-R.top};box=document.createElement('div');box.className='mbox';w.append(box);v.setPointerCapture(e.pointerId);return}});
   v.addEventListener('pointermove',e=>{if(!drag)return;const x=Math.max(0,Math.min(drag.R.width,e.clientX-drag.R.left)),y=Math.max(0,Math.min(drag.R.height,e.clientY-drag.R.top));
     Object.assign(box.style,{left:Math.min(x,drag.x)+'px',top:Math.min(y,drag.y)+'px',width:Math.abs(x-drag.x)+'px',height:Math.abs(y-drag.y)+'px'});drag.r={x:Math.min(x,drag.x),y:Math.min(y,drag.y),w:Math.abs(x-drag.x),h:Math.abs(y-drag.y)}});
+  mPinch(v,()=>{if(drag){drag=null;box.remove()}});
   v.addEventListener('pointerover',e=>{const b=e.target.closest('.mblk');if(b&&!(e.relatedTarget&&b.contains(e.relatedTarget)))mOver(b)});
   v.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;box.remove();if(d.r&&d.r.w>8&&d.r.h>8)mOcr(d.w,d.r)});
   v.addEventListener('click',e=>{if(mg.selOff){mg.selOff=false;return}if(Date.now()-(mg.panned||0)<300)return;if(mg.ocrMode||e.target.closest('.mblk')||getSelection().toString())return;const R=v.getBoundingClientRect(),fx=(e.clientX-R.left)/R.width;
