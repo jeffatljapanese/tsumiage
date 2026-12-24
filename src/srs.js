@@ -378,10 +378,10 @@ function sBack(c){const pr=sPref();
     ${pr.tb&&!c.s?'<div class="srvtb"></div>':''}
     <details class="srvmo"${pr.mo?' open':''}${pr.tb&&c.s?'':' hidden'}><summary>More</summary><div class="srvcmp" hidden></div>${pr.tb&&c.s?'<div class="srvtb"></div>':''}<div class="srvseen" hidden></div></details>
     <div class="srvsrc mute small">${sMined(c)?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
-// The kanji in a word card, each with its meaning, strokes and JLPT level (KANJIDIC2; levels from Kanjium, unofficial).
+// The kanji in a word card, each with its meaning, JLPT level and strokes (KANJIDIC2; levels from Kanjium, unofficial).
 // Plain buttons until the kanji data has loaded; a tap opens the kanji's page either way.
 function sKjRows(ks){if(!KJD)return kjChips(ks);return ks.map(k=>{const x=KJD[k];if(!x)return kjChips([k]);const m=String(x[7]||'').split('; ').slice(0,2).join('; ');
-  return `<span class="srvkjr">${kjChips([k])}<span class="srvkjt"><span>${esc(m)}</span><span class="mute">${[x[0]?x[0]+' strokes':'',x[10]?'JLPT N'+x[10]:''].filter(Boolean).join(' · ')}</span></span></span>`}).join('')}
+  return `<span class="srvkjr">${kjChips([k])}<span class="srvkjt"><span>${esc(m)}</span><span class="mute">${[x[10]?'JLPT N'+x[10]:'',x[0]?x[0]+' strokes':''].filter(Boolean).join(' · ')}</span></span></span>`}).join('')}
 function sBackWire(b,c,inReview){const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp)sp.onclick=e=>{e.stopPropagation();dSay(sp.dataset.say)};
   b.onclick=e=>{const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
     if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k'){sFill(b,c);const kj=b.querySelector('.srvkj');if(kj&&!KJD)kjLoad().then(()=>{if(!kj.isConnected)return;const ks=[...kj.querySelectorAll('[data-kj]')].map(x=>x.dataset.kj);kj.innerHTML='<span class="mute small">Kanji</span> '+sKjRows(ks)}).catch(()=>{})}

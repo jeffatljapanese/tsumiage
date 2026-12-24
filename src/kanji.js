@@ -75,7 +75,7 @@ async function kjOpen(k){try{await Promise.all([kjLoad(),kjwLoad().catch(()=>{})
       <div class="kjtop"><div class="kjbig" lang="ja">${esc(k)}</div><div class="kjsvgw" id="kjSvg"><span class="mute small">Loading stroke order…</span></div><button type="button" class="kjplay" id="kjAnim" aria-label="Play strokes" title="Play strokes">▶</button></div>
       <div class="kjm">${esc(x[7]||'')}</div>
       ${x[5]?`<div class="kjr"><span class="mute">On</span> <span lang="ja">${esc(x[5])}</span></div>`:''}${x[6]?`<div class="kjr"><span class="mute">Kun</span> <span lang="ja">${esc(kjKun(x[6]))}</span></div>`:''}
-      <div class="mute small">${[x[0]?x[0]+' strokes':'',rad?`radical ${rad} (${x[4]})`:'',grade,x[10]?'JLPT N'+x[10]:'',x[11]?'Kanken '+String(x[11]).replace(/^p/,'pre-'):'',x[3]?'#'+x[3]+' most used':''].filter(Boolean).join(' · ')}</div>
+      <div class="mute small kjfx"><div>${[x[10]?'JLPT N'+x[10]:'',x[3]?'#'+x[3]+' most used':'',x[0]?x[0]+' strokes':'',rad?`radical ${rad} (${x[4]})`:'',grade,x[11]?'Kanken '+String(x[11]).replace(/^p/,'pre-'):''].filter(Boolean).map(t=>`<span>${t}</span>`).join(' ')}</div></div>
       <div class="kjsec" id="kjParts">${parts.length?`<b>Parts</b><div>${kjChips(parts)}</div>`:''}</div>
       ${cw.length?`<div class="kjsec"><b>Common words</b><div class="kjcws">${cw.slice(0,8).map(x=>kjCwItem(x,mm,1)).join('')}</div>${cw.length>8?`<details class="kjmore"><summary>More</summary><div class="kjcws">${cw.slice(8).map(x=>kjCwItem(x,mm,1)).join('')}</div></details>`:''}</div>`:''}
       ${ui.list.length?`<div class="kjsec"><b>${ui.label}</b><div>${kjChips(ui.list)}</div></div>`:''}
