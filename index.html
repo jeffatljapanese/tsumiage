@@ -1666,7 +1666,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 423</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 424</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -5621,7 +5621,7 @@ function sXref(){if(SXR)return Promise.resolve(SXR);return sxrP||(sxrP=(async()=
 const sXrHtml=t=>{const p=String(t).split('・'),k=/^\d+$/.test(p[p.length-1])?p.pop():'';return `<span class="srvxr"><span class="tslook" lang="ja">${esc(p[0])}</span>${k?`<sup>${esc(k)}</sup>`:''}</span>`};
 async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;try{if(!MN.jt)await jtFreq()}catch(x){}let X=null;try{X=(await sXref())[e[0]]||null}catch(x){}if(!b.isConnected)return;
   const sa=s=>{const i=e[3].indexOf(s),l=X?X.filter(x=>x[0]===i):[];return l.length?`<div class="srvsa2">See also ${l.map(x=>sXrHtml(x[1])).join(' ')}</div>`:''};
-  const meta=b.querySelector('.srvmeta'),r=jtRank(e[0]),v=dView({e,form:c.w}),pos=v.senses[0]?dPosTxt(v.senses[0][0]):'';
+  const meta=b.querySelector('.srvmeta'),r=jtNum(e,c.w),v=dView({e,form:c.w}),pos=v.senses[0]?dPosTxt(v.senses[0][0]):'';
   if(meta&&(r||pos)){meta.innerHTML=`${pos?`<span class="srvpos">${esc(pos)}</span>`:''}${r?`<span class="srvfq" title="Jiten frequency rank (CC BY-SA 4.0)">#${r.toLocaleString()}</span>`:''}`;meta.hidden=false}
   // The meanings as a numbered list with their tags, when the card's meaning is still the dictionary's own text.
   // A meaning you wrote or edited stays as you wrote it.
@@ -6394,11 +6394,12 @@ function mnFreq(){return MN.fqP||(MN.fqP=(async()=>{let j=null;try{j=await mnIdb
 const mnRank=seq=>MN.fq?MN.fq.get(seq)||0:0;
 // The number on the dictionary card is Jiten's rank (dict/jiten.json, tools/jiten_freq.py), so it matches jiten.moe.
 // Mining doesn't use it. Saved in this browser after the first download, like freq.json.
-// It also holds how often each spelling is used (s, see jtShare). A copy saved before it did is swapped for the new one, and stays in use
-// while that can't be fetched.
+// It also holds how often each spelling is used (s, see jtShare) and the ranks of kana spellings (kr, see jtNum). A copy saved before it did is
+// swapped for the new one, and stays in use while that can't be fetched.
 function jtFreq(){return MN.jtP||(MN.jtP=(async()=>{let j=null;try{j=await mnIdb('meta','readonly',o=>o.get('jiten'))}catch(e){}
-  if(!j||j.v!==2)try{const r=await fetch('dict/jiten.json');if(!r.ok)throw new Error('jiten '+r.status);const d=await r.json();j={v:d.s?2:1,d};mnIdb('meta','readwrite',o=>o.put(j,'jiten')).catch(()=>{})}catch(e){if(!j)throw e}
-  const m=new Map(),sh=new Map(),S=j.d.s?j.d.s.split(','):[];let n=0;j.d.r.forEach((s,i)=>{n+=j.d.d[i];m.set(s,n);if(S[i])sh.set(s,S[i])});MN.js=sh;MN.jt=m;return m})().catch(e=>{MN.jtP=null;throw e}))}
+  if(!j||j.v!==3)try{const r=await fetch('dict/jiten.json');if(!r.ok)throw new Error('jiten '+r.status);const d=await r.json();j={v:d.kr?3:2,d};mnIdb('meta','readwrite',o=>o.put(j,'jiten')).catch(()=>{})}catch(e){if(!j)throw e}
+  const m=new Map(),sh=new Map(),S=j.d.s?j.d.s.split(','):[];let n=0;j.d.r.forEach((s,i)=>{n+=j.d.d[i];m.set(s,n);if(S[i])sh.set(s,S[i])});MN.js=sh;
+  const K=j.d.kr?new Map():null;n=0;if(K)j.d.kr.forEach((s,i)=>{n+=j.d.kd[i];let a=K.get(s);if(!a)K.set(s,a=[]);a.push([parseInt(j.d.ki[i],36),n])});MN.jk=K;MN.jt=m;return m})().catch(e=>{MN.jtP=null;throw e}))}
 const jtRank=seq=>MN.jt?MN.jt.get(seq)||0:0;
 // Known words: everything in your cards, mastered and Jiten words included.
 function mnKw(){if(MN.kw)return MN.kw;const s=new Set();for(const c of SR.cards.values())if(!c.x&&c.t!=='k')s.add(c.w);return MN.kw=s}
@@ -6759,6 +6760,9 @@ async function dAddParts(v,ctx){await SR.ready;const now=Date.now(),L=dNeed(v),c
   return{t:`Added ${j}. ${v.w} is acquired.${ks.length?` New kanji come first: ${ks.join('、')}.`:''}`,cs:[...cs,...kc,ph]}}
 // Undo takes the whole press back. A card you've studied since stays.
 async function dUndoParts(u){const now=Date.now(),l=u.cs.map(c=>SR.cards.get(c.id)).filter(c=>c&&!c.x&&!c.q.reps&&c.q.st===0);l.forEach(c=>{c.x=1;c.u=now});await sPutCards(l);srsChanged()}
+// The # for a word as it's written on the card: for kana, the rank of that kana (ありがとう #178), not of its kanji (#47,387). 0 when Jiten's list
+// doesn't have it. jtRank stays the rank of the kanji (or of a word that has none), which the search order goes by.
+function jtNum(e,w){const n=jtRank(e[0]);if(!MN.jk||!e[1].length||e[1].some(k=>k[0]===w))return n;const r=e[2].findIndex(x=>x[0]===w),i=r<0?e[2].findIndex(x=>dHira(x[0])===dHira(w)):r,x=(MN.jk.get(e[0])||[]).find(x=>x[0]===i);return x?x[1]:0}
 // How often each spelling of an entry is used, most used first, as [spelling, percent]. An estimate in steps of 5 (100 is 97.5 and up), worked out
 // from Jiten's list by tools/jiten_freq.py. Empty for a word with one spelling, or where the list can't tell.
 function jtShare(e){const s=MN.js&&MN.js.get(e[0])||'',fs=[...e[1],...e[2]],out=[];for(let i=0;i<s.length;i+=2){const f=fs[parseInt(s[i],36)];if(f)out.push([f[0],parseInt(s[i+1],36)*5])}return out}
@@ -6771,7 +6775,7 @@ const dHow=e=>{const l=jtShare(e),ja=f=>`<span lang="ja">${esc(f)}</span>`;retur
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
   let views=res.items.map(it=>Object.assign((it.sn?dPartV:dView)(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='',undo=null,busy=false;const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
   const card=v=>wcCard(v.seq,v.w)||srsFind(v.w,v.r);
-  const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),k=wcStat(c),r=jtRank(v.seq),kj=dKanji(v.it.e,v.w),how=dHow(v.it.e),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
+  const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),k=wcStat(c),r=jtNum(v.it.e,v.w),kj=dKanji(v.it.e,v.w),how=dHow(v.it.e),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
     const need=c?[]:dNeed(v),pr=(x,on)=>`aria-pressed="${on?'true':'false'}"`;
     // After a tap, Also lists only other dictionary entries for the same text, not shorter pieces of it.
     const alt=views.map((x,i)=>i).filter(i=>i!==ix&&(!ctx||views[i].it.len===views[0].it.len));

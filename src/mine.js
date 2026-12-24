@@ -21,11 +21,12 @@ function mnFreq(){return MN.fqP||(MN.fqP=(async()=>{let j=null;try{j=await mnIdb
 const mnRank=seq=>MN.fq?MN.fq.get(seq)||0:0;
 // The number on the dictionary card is Jiten's rank (dict/jiten.json, tools/jiten_freq.py), so it matches jiten.moe.
 // Mining doesn't use it. Saved in this browser after the first download, like freq.json.
-// It also holds how often each spelling is used (s, see jtShare). A copy saved before it did is swapped for the new one, and stays in use
-// while that can't be fetched.
+// It also holds how often each spelling is used (s, see jtShare) and the ranks of kana spellings (kr, see jtNum). A copy saved before it did is
+// swapped for the new one, and stays in use while that can't be fetched.
 function jtFreq(){return MN.jtP||(MN.jtP=(async()=>{let j=null;try{j=await mnIdb('meta','readonly',o=>o.get('jiten'))}catch(e){}
-  if(!j||j.v!==2)try{const r=await fetch('dict/jiten.json');if(!r.ok)throw new Error('jiten '+r.status);const d=await r.json();j={v:d.s?2:1,d};mnIdb('meta','readwrite',o=>o.put(j,'jiten')).catch(()=>{})}catch(e){if(!j)throw e}
-  const m=new Map(),sh=new Map(),S=j.d.s?j.d.s.split(','):[];let n=0;j.d.r.forEach((s,i)=>{n+=j.d.d[i];m.set(s,n);if(S[i])sh.set(s,S[i])});MN.js=sh;MN.jt=m;return m})().catch(e=>{MN.jtP=null;throw e}))}
+  if(!j||j.v!==3)try{const r=await fetch('dict/jiten.json');if(!r.ok)throw new Error('jiten '+r.status);const d=await r.json();j={v:d.kr?3:2,d};mnIdb('meta','readwrite',o=>o.put(j,'jiten')).catch(()=>{})}catch(e){if(!j)throw e}
+  const m=new Map(),sh=new Map(),S=j.d.s?j.d.s.split(','):[];let n=0;j.d.r.forEach((s,i)=>{n+=j.d.d[i];m.set(s,n);if(S[i])sh.set(s,S[i])});MN.js=sh;
+  const K=j.d.kr?new Map():null;n=0;if(K)j.d.kr.forEach((s,i)=>{n+=j.d.kd[i];let a=K.get(s);if(!a)K.set(s,a=[]);a.push([parseInt(j.d.ki[i],36),n])});MN.jk=K;MN.jt=m;return m})().catch(e=>{MN.jtP=null;throw e}))}
 const jtRank=seq=>MN.jt?MN.jt.get(seq)||0:0;
 // Known words: everything in your cards, mastered and Jiten words included.
 function mnKw(){if(MN.kw)return MN.kw;const s=new Set();for(const c of SR.cards.values())if(!c.x&&c.t!=='k')s.add(c.w);return MN.kw=s}

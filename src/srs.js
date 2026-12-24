@@ -558,7 +558,7 @@ function sXref(){if(SXR)return Promise.resolve(SXR);return sxrP||(sxrP=(async()=
 const sXrHtml=t=>{const p=String(t).split('・'),k=/^\d+$/.test(p[p.length-1])?p.pop():'';return `<span class="srvxr"><span class="tslook" lang="ja">${esc(p[0])}</span>${k?`<sup>${esc(k)}</sup>`:''}</span>`};
 async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;try{if(!MN.jt)await jtFreq()}catch(x){}let X=null;try{X=(await sXref())[e[0]]||null}catch(x){}if(!b.isConnected)return;
   const sa=s=>{const i=e[3].indexOf(s),l=X?X.filter(x=>x[0]===i):[];return l.length?`<div class="srvsa2">See also ${l.map(x=>sXrHtml(x[1])).join(' ')}</div>`:''};
-  const meta=b.querySelector('.srvmeta'),r=jtRank(e[0]),v=dView({e,form:c.w}),pos=v.senses[0]?dPosTxt(v.senses[0][0]):'';
+  const meta=b.querySelector('.srvmeta'),r=jtNum(e,c.w),v=dView({e,form:c.w}),pos=v.senses[0]?dPosTxt(v.senses[0][0]):'';
   if(meta&&(r||pos)){meta.innerHTML=`${pos?`<span class="srvpos">${esc(pos)}</span>`:''}${r?`<span class="srvfq" title="Jiten frequency rank (CC BY-SA 4.0)">#${r.toLocaleString()}</span>`:''}`;meta.hidden=false}
   // The meanings as a numbered list with their tags, when the card's meaning is still the dictionary's own text.
   // A meaning you wrote or edited stays as you wrote it.

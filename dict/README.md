@@ -24,7 +24,7 @@ jiten.json holds the number shown on the dictionary card: each JMdict entry's ra
 tools/jiten_freq.py from Jiten's Yomitan download, and is shared under CC BY-SA 4.0. The mining rules don't use it.
 
 jiten.json also holds an estimated share for each spelling of an entry (kanji or kana), worked out by tools/jiten_freq.py from the ranks
-in the same list.
+in the same list, and the ranks of words written in kana when they also have kanji (kr, kd, ki).
 
 kwords.json lists, for each kanji, up to 20 of the most frequent words that use it (word, reading and a short meaning from JMdict), for the kanji page and
 kanji cards. It is built with tools/kanjiwords.py from the JMdict files in b/ and the order in freq.json, and is shared under
