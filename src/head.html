@@ -1017,12 +1017,14 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 #settings .setfold[open]{padding-bottom:6px}
 #settings details.how>summary,#settings .pshwhat>summary{display:flex;font-size:15px;font-weight:600;color:var(--ink)}
 /* v407: Settings is one fold per area. The line under a closed area's name says what's set in it; open, the settings themselves say it. */
+/* v413: an open area is indented with a line down its left side, like the smaller folds in it (rule for open folds above). The narrowest phones get that width back from the edges. */
+@media(max-width:340px){#settings .scard{padding:22px 14px}#settings .sarea{overflow-wrap:break-word}}
 #settings .sarea{border-top:1px solid var(--line)}#settings .shead+.sarea{border-top:0}
 #settings .sarea>summary{min-height:64px;padding:10px 0}#settings .sarea>summary h3{font-family:var(--serif);font-size:18px;font-weight:800;letter-spacing:.01em}
 #settings .sarea .setfold>summary>span{font-family:var(--serif);font-size:15px;font-weight:800;letter-spacing:.01em}#settings .setfold>summary small{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
 #settings .sset:has(>.setfold:only-child),#settings #impSec{padding:6px 0}#settings .sset:has(>#aOut[hidden]:only-child){display:none}
 #settings .sarea[open]>summary .sval{display:none}#settings .sarea>summary .sval.bad{color:var(--red);font-weight:600}
-#settings .sarea[open]::details-content{margin:0;padding-left:0;border-left:0}#settings .sarea[open]{padding-bottom:10px}
+#settings .sarea[open]{padding-bottom:10px}
 #settings .sarea>.sset:first-of-type{padding-top:4px}#settings .setend{border-top:1px solid var(--line);padding:6px 0 0}#settings .setend .setfoot{margin:0}
 .knvset{margin-bottom:0}.knvset select{min-width:0;text-overflow:ellipsis}#kanaVoiceTry,#wvTry{flex:none;width:48px;min-height:44px;padding:0;font-size:18px}
 /* v225: Your cards */
