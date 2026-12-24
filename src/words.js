@@ -70,11 +70,23 @@ function dBeside(el,A,y,W,H){const m=10,ph=W<640;if(ph)el.classList.add('tight')
   if(show<Math.min(h,120)){el.style.left=cx+'px';el.style.maxHeight=Math.round(H/2-2*m)+'px';if(y>H/2)el.style.top=m+'px';else el.style.bottom=m+'px';return}
   if(at==='r'||at==='l'){const t=Math.round(Math.min(Math.max(m,A.top),H-h-m));el.style.left=Math.round(at==='r'?A.right+m:A.left-m-w)+'px';el.style.top=t+'px';el.style.maxHeight=`min(${cap},${H-t-m}px)`}
   else{el.style.left=cx+'px';el.style.maxHeight=`min(${cap},${Math.round(R[at])}px)`;if(at==='b')el.style.top=Math.round(A.bottom+m)+'px';else el.style.bottom=Math.round(H-A.top+m)+'px'}}
+// What the popup shows for a word from Composed of. It lists three meanings, so the one the word has in this compound is among them.
+function dPartV(p){const v=dView({e:p.e,form:p.form}),x=p.sn?p.e[3][p.sn]:null;if(x&&v.senses.indexOf(x)>2)v.senses=[...v.senses.slice(0,2),x,...v.senses.slice(2).filter(s=>s!==x)];return v}
+// Add parts: the words in Composed of that have no card yet, in their plain form (負う for 負える). Words with any card (in reviews, acquired,
+// blacklisted) are left as they are, and so are お and ご.
+const dNeed=v=>!v.mk||v.mk.from?[]:v.mk.filter(p=>!/^[おご]$/.test(p.w)&&!cvSkip(p.e,p.w)).map(p=>({p,v:dPartV(p.b&&p.b!==p?p.b:p),own:dPartV(p)})).filter(x=>![x.v,x.own].some(y=>wcCard(y.seq,y.w)||srsFind(y.w,y.r)));
+// Adds them as cards with the same sentence and source as + Add, and marks the phrase itself acquired. Gives back what Undo needs.
+async function dAddParts(v,ctx){await SR.ready;const now=Date.now(),L=dNeed(v),cs=L.map(({p,v:x},i)=>({id:sId('c'),t:'',w:x.w,r:x.r,m:dMeaning(x),s:ctx&&ctx.sentence||'',f:p.w,src:ctx&&ctx.src||'',n:'',seq:x.seq||0,a:now+i,u:now,q:sQ0(),sus:0,x:0}));
+  if(!cs.length)return null;cs.forEach(c=>SR.cards.set(c.id,c));await sPutCards(cs);const had=new Set(SR.cards.keys());let ks=[];if(sPref().kf&&cs.some(c=>kjAny(c.w))){try{ks=await srsKanjiFor(cs)}catch(e){}}
+  const kc=[...SR.cards.values()].filter(c=>!had.has(c.id)&&c.t==='k'&&ks.includes(c.w)),ph=await wcNew(v,ctx,2),w=cs.map(c=>c.w),j=w.length>1?w.slice(0,-1).join('、')+' and '+w[w.length-1]:w[0];
+  return{t:`Added ${j}. ${v.w} is acquired.${ks.length?` New kanji come first: ${ks.join('、')}.`:''}`,cs:[...cs,...kc,ph]}}
+// Undo takes the whole press back. A card you've studied since stays.
+async function dUndoParts(u){const now=Date.now(),l=u.cs.map(c=>SR.cards.get(c.id)).filter(c=>c&&!c.x&&!c.q.reps&&c.q.st===0);l.forEach(c=>{c.x=1;c.u=now});await sPutCards(l);srsChanged()}
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
-  let views=res.items.map(it=>Object.assign(dView(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='';const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
+  let views=res.items.map(it=>Object.assign(dView(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='',undo=null,busy=false;const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
   const card=v=>wcCard(v.seq,v.w)||srsFind(v.w,v.r);
   const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),k=wcStat(c),r=jtRank(v.seq),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
-    const pr=(x,on)=>`aria-pressed="${on?'true':'false'}"`;
+    const need=c?[]:dNeed(v),pr=(x,on)=>`aria-pressed="${on?'true':'false'}"`;
     // After a tap, Also lists only other dictionary entries for the same text, not shorter pieces of it.
     const alt=views.map((x,i)=>i).filter(i=>i!==ix&&(!ctx||views[i].it.len===views[0].it.len));
     el.innerHTML=`<button type="button" class="dlkx" aria-label="Close">×</button>
@@ -86,9 +98,9 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
       ${c?'':'<div class="dlmn" lang="en"></div>'}
       ${alt.length?`<div class="dlalt"><span class="mute small" lang="en">Also</span>${alt.map(i=>{const x=views[i],dup=views.filter(y=>y.w===x.w).length>1;return `<button type="button" class="lnk" data-v="${i}">${esc(x.w)}${dup&&x.r!==x.w?` <span class="small">${esc(x.r)}</span>`:''}</button>`}).join('')}</div>`:''}
       <div class="dlact" lang="en">${c&&k!=='bl'&&k!=='acq'?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}" aria-pressed="${grOf(c)===i+1}">${t}</button>`).join('')}</div>`:''}
-        <div class="dlrow">${c?'':'<button type="button" class="prim" data-do="add">+ Add</button>'}<button type="button" data-do="acq" ${pr(0,k==='acq')} title="${k==='acq'?'Acquired. Tap to put it back in your reviews.':'Acquire: you understand it without studying it, so it stays out of reviews.'}">${k==='acq'?'Acquired':'Acquire'}</button><button type="button" data-do="bl" ${pr(0,k==='bl')} title="Never color or review this word">Blacklist</button>${c?`<button type="button" data-do="more" aria-expanded="${more}" aria-label="More">⋯</button>`:''}</div>
+        <div class="dlrow">${c?'':'<button type="button" class="prim" data-do="add">+ Add</button>'+(need.length?`<button type="button" data-do="parts" title="${esc(`Adds ${need.map(x=>x.v.w).join('、')} to your cards and marks ${v.w} acquired`)}">Add parts</button>`:'')}<button type="button" data-do="acq" ${pr(0,k==='acq')} title="${k==='acq'?'Acquired. Tap to put it back in your reviews.':'Acquire: you understand it without studying it, so it stays out of reviews.'}">${k==='acq'?'Acquired':'Acquire'}</button><button type="button" data-do="bl" ${pr(0,k==='bl')} title="Never color or review this word">Blacklist</button>${c?`<button type="button" data-do="more" aria-expanded="${more}" aria-label="More">⋯</button>`:''}</div>
         ${c&&more?`<div class="dlrow"><button type="button" data-do="sus" ${pr(0,k==='sus')}>Suspend</button><button type="button" data-do="fg" title="Start this card over as new">Forget</button><button type="button" data-do="ed">Edit card</button></div>`:''}
-        ${note?`<div class="dlnote" role="status">${esc(note)}</div>`:''}</div>
+        ${undo?`<div class="dlnote" role="status">${esc(undo.t)} <button type="button" class="lnk" data-do="unparts">Undo</button></div>`:note?`<div class="dlnote" role="status">${esc(note)}</div>`:''}</div>
       ${trOutH(el)}<div class="dlf" lang="en">${ctx&&ctx.fix?'<button type="button" class="lnk" data-fx="go">Fix text</button>':''}${trLink(el,ctx)}JMdict, frequency from Jiten, CC BY-SA 4.0</div>`;note='';
     // Composed of (srs.js): looked up once for each word shown, then the popup is placed again with the row in it.
     if(!v.mk){v.mk=[];sMadeOf(v).then(m=>{if(!m||!m.length)return;v.mk=m;if(el.isConnected&&views[ix]===v&&!el._fix){draw();dRoom(el,ctx)}}).catch(()=>{})}
@@ -96,7 +108,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
   draw();if(!MN.fq)mnFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});if(!MN.jt)jtFreq().then(()=>{if(el.isConnected)draw()}).catch(()=>{});
   (host||fsTop()).append(el);dPop=el;
   // For sheets opened from here (dPark) and the back button: draw again, how many ‹ steps there are, and take one.
-  const up=()=>{const b=back.pop();views=b.views;ix=b.ix;more=false;draw();el.scrollTop=0;dRoom(el,ctx)};
+  const up=()=>{const b=back.pop();undo=null;views=b.views;ix=b.ix;more=false;draw();el.scrollTop=0;dRoom(el,ctx)};
   el._draw=()=>{draw();dRoom(el,ctx)};el._deep=()=>back.length;el._back=()=>back.length?(up(),true):false;
   if(ctx&&ctx.x!=null){const W=innerWidth,H=innerHeight;if(ctx.avoid)dBeside(el,ctx.avoid,ctx.y,W,H);else if(W<640){el.classList.add('sheet')}else{const w=Math.min(420,W-16);el.style.width=w+'px';const r=el.getBoundingClientRect();
     let L=ctx.x+12,Tp=ctx.y+16;if(L+w>W-8)L=Math.max(8,ctx.x-w-12);if(Tp+r.height>H-8){el._up=true;Tp=Math.max(8,ctx.y-r.height-16)}el.style.left=L+'px';el.style.top=Tp+'px'}}
@@ -105,15 +117,16 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     if(e.target.closest('[data-fx=go]'))return mFxOpen(el,ctx,draw);if(el._fix)return;if(e.target.closest('[data-tr]'))return trTap(el,ctx,draw);
     const kj=e.target.closest('[data-kj]');if(kj)return kjOpen(kj.dataset.kj,el);
     // A word in Composed of opens in this same popup, and ‹ goes back. The buttons then act on the word that's showing.
-    const mk=e.target.closest('[data-mk]');if(mk){const p=views[ix].mk[+mk.dataset.mk];back.push({views,ix});const nv=dView({e:p.e,form:p.form}),sx=p.sn?p.e[3][p.sn]:null;
-      // The popup lists three meanings, so the one this word has here is among them.
-      if(sx&&nv.senses.indexOf(sx)>2)nv.senses=[...nv.senses.slice(0,2),sx,...nv.senses.slice(2).filter(s=>s!==sx)];
+    const mk=e.target.closest('[data-mk]');if(mk){const p=views[ix].mk[+mk.dataset.mk];back.push({views,ix});undo=null;const nv=dPartV(p);
       views=[Object.assign(nv,{why:[],it:{e:p.e,form:p.form,len:p.w.length,why:[]},f:p.w})];ix=0;more=false;draw();el.scrollTop=0;dRoom(el,ctx);const b=el.querySelector('.dlbk');if(b)b.focus({preventScroll:true});return}
     if(e.target.closest('[data-bk]'))return up();
     const a=e.target.closest('[data-v]');if(a){ix=+a.dataset.v;more=false;return draw()}
     const v=views[ix],c=card(v),g=e.target.closest('[data-g]');
     if(g&&c){if(grOf(c)===+g.dataset.g)return;const p=gr.get(c.id)||{};gr.set(c.id,p);const at=await wcGrade(c,+g.dataset.g,p);note=`Next review in ${at}.`;return draw()}
-    const b=e.target.closest('[data-do]');if(!b)return;const d=b.dataset.do;
+    const b=e.target.closest('[data-do]');if(!b||busy)return;const d=b.dataset.do;
+    if(d==='parts'){busy=true;try{undo=await dAddParts(v,ctx)}finally{busy=false}draw();return dRoom(el,ctx)}
+    if(d==='unparts'){const u=undo;undo=null;busy=true;try{await dUndoParts(u)}finally{busy=false}note='Taken back.';draw();return dRoom(el,ctx)}
+    if(d!=='more')undo=null;
     if(d==='more'){more=!more;return draw()}
     if(d==='add'){await srsAdd({w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',seq:v.seq});return draw()}
     if(d==='acq'){await wcSus(c,v,ctx,2);note=wcStat(card(v))==='acq'?'Acquired: it stays out of your reviews.':'Back in your reviews.';return draw()}

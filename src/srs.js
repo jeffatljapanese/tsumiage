@@ -478,7 +478,7 @@ async function sFrom(w,r,e){if(!e||!/^to be able to/.test((e[3][0]||[])[2]||'')|
 // A few verbs mostly keep their plain meaning there (立ち上がる, 持ち上げる), so those stay as they are.
 const MKB=new Set(['上がる','上げる','付く','付ける','掛かる','掛ける']);
 const sSuf=p=>MKB.has(p.form)?-1:p.e[3].findIndex((s,i)=>s[0].split(',').some(x=>/^(aux-v|suf|n-suf)$/.test(x))&&i&&(s[0]!==p.e[3][0][0]||/^too /.test(s[2])));
-async function sMadeOf(v){const e=v.it.e,m=await sMade(v,e);if(m){m.forEach((p,i)=>{const a=m[i-1],k=a&&a.form!==a.w&&a.why&&a.why[a.why.length-1]==='stem'?sSuf(p):-1;if(k>0){p.sn=k;p.g=String(p.e[3][k][2]).split('; ').slice(0,2).join('; ')}});for(const p of m){const f=p.form!==p.w?null:await sFrom(p.w,p.r,p.e);p.fw=p.form!==p.w?p.form:f?f.w:''}return m}
+async function sMadeOf(v){const e=v.it.e,m=await sMade(v,e);if(m){m.forEach((p,i)=>{const a=m[i-1],k=a&&a.form!==a.w&&a.why&&a.why[a.why.length-1]==='stem'?sSuf(p):-1;if(k>0){p.sn=k;p.g=String(p.e[3][k][2]).split('; ').slice(0,2).join('; ')}});for(const p of m){const f=p.form!==p.w?null:await sFrom(p.w,p.r,p.e);p.fw=p.form!==p.w?p.form:f?f.w:'';p.b=f||p}return m}
   const f=await sFrom(v.w,v.r,e);return f?Object.assign([f],{from:true}):null}
 // The answer side's dictionary extras, filled in once the entry has loaded: the part of speech, Jiten's frequency rank (the same number
 // as the dictionary box) and the meanings with their tags.
