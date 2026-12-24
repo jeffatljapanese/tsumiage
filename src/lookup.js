@@ -211,12 +211,16 @@ const dUnlook=()=>{if(mLook){mOvPut(mLook.mb);mLook=null}};
 function dClose(){dUnlook();if(dPop){if(dPop._off)dPop._off();dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}
   // The cover over a video stays a moment, so the rest of the tap that closed the popup doesn't reach the video.
   document.querySelectorAll('.dshield').forEach(s=>setTimeout(()=>{if(!dPop)s.remove()},400))}
+// A click on the video lets go of selected subtitle text, like a click anywhere else on the page. YouTube's frame keeps the click to itself,
+// so what shows it is the page losing the keyboard to that frame.
+function dSubOff(){const s=getSelection(),n=s&&(s+'')&&s.anchorNode,p=n&&(n.nodeType===1?n:n.parentElement);if(p&&p.closest('#ytSub,#scSub'))s.removeAllRanges()}
+addEventListener('blur',()=>setTimeout(()=>{const a=document.activeElement;if(a&&a.tagName==='IFRAME'&&a.closest('#ytFr,#scFr'))dSubOff()},0));
 // A tap on a YouTube video goes into YouTube's own frame, which the page never hears about. While the popup is open, a
 // clear cover lies over the video (under the subtitle line and the player's buttons), so a tap there closes the popup
 // and does nothing else: the video doesn't start, stop or jump.
 function dShield(){document.querySelectorAll('#ytFr>iframe,#scFr>iframe').forEach(f=>{const n=f.nextElementSibling;if(n&&n.classList.contains('dshield'))return;
   const c=document.createElement('div');c.className='dshield';c.setAttribute('aria-hidden','true');
-  c.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();dClose();dLast=null});
+  c.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();dClose();dLast=null;dSubOff()});
   c.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});f.after(c)})}
 // Device voices read a word's hiragana reading like a sentence, so a は, へ or を in it can come out as the particle (はくい as "wakui").
 // A kana-only word with one of those is spoken in katakana, which voices read sound by sound. Set phrases ending in particle は (こんにちは, では) keep "wa".
