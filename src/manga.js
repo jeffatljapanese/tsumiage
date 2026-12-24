@@ -182,7 +182,7 @@ function mScrollBuild(){if(mg.obs)mg.obs.forEach(o=>o.disconnect());const v=$('m
   // Your place is the page at the reading edge, and it changes only when you move. When the pages change size (a bar opens, full screen,
   // the window, a picture loading) the row is put back to the same spot instead.
   mg.anc={i:mg.meta.page||0,o:0};mg.kx=null;const keep=window.ResizeObserver?new ResizeObserver(()=>mKeep()):{observe(){},disconnect(){}};keep.observe(v);
-  v.onscroll=()=>{if(!mg||!mg.pref.scroll||!mg.anc)return;if(mg.wz!==mSize()){mKeep();return}if(mg.kx!==null&&(Math.abs(v.scrollLeft-mg.kx)<2||mg.kw!==v.scrollWidth)){mKeep();return}mg.kx=null;const a=mAt();if(!a)return;mg.anc=a;if(a.p!==mg.meta.page){mg.meta.page=a.p;mScrollAt(a.p)}};
+  v.onscroll=()=>{if(!mg||!mg.pref.scroll||!mg.anc)return;if(mg.wz!==mSize()){mKeep();return}if(mg.kx!==null&&(Math.abs(v.scrollLeft-mg.kx)<2||mg.kw!==v.scrollWidth)){mKeep();return}mg.kx=null;const a=mAt();if(!a)return;mg.anc=a;if(a.p!==mg.meta.page&&!(mg.zm&&mg.zm.on.has(a.p))){mg.meta.page=a.p;mScrollAt(a.p)}};
   mg.obs=[load,watch,keep];for(let i=0;i<mg.names.length;i++){const w=mPage(i,null);v.append(w);load.observe(w);watch.observe(w);keep.observe(w)}
   mKeep();mScrollAt(mg.meta.page||0)}
 const mSize=()=>{const v=$('mView');return v.clientWidth+'x'+v.clientHeight};
@@ -202,7 +202,7 @@ function mPosCheck(){if(!mg)return;const P=posNewer(mg.meta,mg.meta.page||0);if(
 function mScrollOff(){$('mView').onscroll=null;mg.anc=null;if(mg.obs)mg.obs.forEach(o=>o.disconnect());mg.obs=null;$('mView').classList.remove('scroll','rtl')}
 // Bring page i to the reading edge: the right edge when reading right to left, the left edge otherwise.
 function mScrollTo(i,smooth){const v=$('mView'),w=v.querySelector(`.mpg[data-i="${i}"]`);if(!w)return;const R=v.getBoundingClientRect(),P=w.getBoundingClientRect(),dx=mg.pref.rtl?P.right-R.right:P.left-R.left;if(!smooth){mg.anc={i,o:0};mKeep();return}v.scrollBy({left:dx,behavior:'smooth'})}
-async function mShow(){if(mg.pref.scroll){mScrollBuild();return}mScrollOff();const v=$('mView'),idx=mSpread(),my=++mg.seq;const pages=await Promise.all(idx.map(async i=>({i,u:await mUrl(i)})));if(my!==mg.seq)return;
+async function mShow(){if(mg.zm){mg.zm=null;$('mView').classList.remove('zoom','drag')}if(mg.pref.scroll){mScrollBuild();return}mScrollOff();const v=$('mView'),idx=mSpread(),my=++mg.seq;const pages=await Promise.all(idx.map(async i=>({i,u:await mUrl(i)})));if(my!==mg.seq)return;
   const order=mg.pref.rtl?pages.slice().reverse():pages;v.innerHTML='';
   for(const {i,u} of order)v.append(mPage(i,u));
   for(const i of idx)mSee(i);
@@ -212,6 +212,19 @@ async function mShow(){if(mg.pref.scroll){mScrollBuild();return}mScrollOff();con
 function mCount(i){if(!mg||!mg.viewed.has(i))return;const n=mBlocks(i).reduce((a,b)=>a+(b.t.match(CJ)||[]).length,0),prev=mg.counted.get(i)||0;if(n>prev){if(!prev)mg.tp=(mg.tp||0)+1;mg.ch+=n-prev;mg.counted.set(i,n);mStatus()}mnManga(i,true)}
 function mHasMk(i){const m=mg.meta;if(!m.mk||!m.mk.pages)return false;const base=mg.names[i].split('/').pop();return m.mk.pages.some(p=>p.img_path&&p.img_path.split('/').pop()===base)||m.mk.pages.length===mg.names.length}
 function mNextIdx(idx){const a=[],l=idx[idx.length-1];for(let j=l+1;j<=l+2&&j<mg.names.length;j++)a.push(j);return a}
+// Double-click with the mouse: twice the size, with the spot you pointed at staying under the pointer. Drag to move around, and double-click
+// again (or press Esc) to go back to where you were. Pages are laid out again at the new size, so the text over them stays in place.
+const mFixed=()=>{const v=$('mView');mg.anc=mAt()||mg.anc;mg.kx=null;mg.kw=v.scrollWidth;mg.wz=mSize()};
+function mZoom(e){const v=$('mView'),S=mg.pref.scroll;if(mg.zm){mZoomOff();return}
+  const w=e.target.closest('.mpg')||[...v.children].find(x=>{const r=x.getBoundingClientRect();return e.clientX>=r.left-4&&e.clientX<=r.right+4});if(!w||!w._img||!w._img.clientHeight)return;
+  const V=v.getBoundingClientRect(),R=w.getBoundingClientRect(),fx=Math.min(1,Math.max(0,(e.clientX-R.left)/R.width)),fy=Math.min(1,Math.max(0,(e.clientY-R.top)/R.height));
+  mg.zm={anc:mg.anc,p:mg.meta.page||0,on:new Set([...v.children].filter(x=>{const r=x.getBoundingClientRect();return r.right>V.left&&r.left<V.right}).map(x=>+x.dataset.i))};
+  if(!S)v.querySelectorAll('.mpg img').forEach(im=>im.style.setProperty('--zh',im.clientHeight*2+'px'));v.classList.add('zoom');
+  const Q=w.getBoundingClientRect();v.scrollBy({left:Q.left+fx*Q.width-e.clientX,top:Q.top+fy*Q.height-e.clientY});if(S)mFixed()}
+function mZoomOff(){const z=mg&&mg.zm;if(!z)return;const v=$('mView'),S=mg.pref.scroll,a=S?mAt():null;mg.zm=null;v.classList.remove('zoom','drag');v.scrollTop=0;
+  if(!S){v.scrollLeft=0;v.querySelectorAll('.mpg img').forEach(im=>im.style.removeProperty('--zh'));return}
+  // Still among the pages you zoomed in from: back to the same spot. Moved on to others: stay with the page you're on.
+  mg.anc=!a||z.on.has(a.p)?z.anc:{i:a.p,o:0};mKeep();const p=!a||z.on.has(a.p)?z.p:a.p;if(p!==mg.meta.page){mg.meta.page=p;mScrollAt(p)}}
 function mGo(d){if(mg.pref.scroll){const v=$('mView');v.scrollBy({left:(mg.pref.rtl?-d:d)*v.clientWidth*.9,behavior:'smooth'});return}const p=mg.pref,i=mg.meta.page||0,step=p.two&&i!==0?2:1;let n=d>0?i+(p.two&&i===0?1:step):i-(p.two?2:1);if(p.two&&d<0&&n===0-1)n=0;
   n=Math.max(0,Math.min(mg.names.length-1,n));if(n!==i){mg.meta.page=n;mShow()}}
 // Focus: fill the screen, hide the bars until the mouse moves.
@@ -313,7 +326,12 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
   drvNote(m,mg.names.length);if(!m.cov)rdCover(z,mg.names[0]).then(c=>{if(c){m.cov=c;mMetaPut(m).catch(()=>{})}});
   {const P=posNewer(m,m.page||0);if(P&&P.p<mg.names.length){m.page=P.p;m.pt=P.t;posTip('mJump','Picked up on page '+(P.p+1)+', where you stopped on your other device.')}}
   if((m.page||0)>=mg.names.length)m.page=0;mShow();const v=$('mView');v.focus();
-  let drag=null,box=null;
+  let drag=null,box=null,pan=null,mouse=false,flip=0;
+  v.addEventListener('pointerdown',e=>{mouse=e.pointerType==='mouse';if(!mg.zm||!mouse||e.button||mg.ocrMode||e.target.closest('.mblk'))return;e.preventDefault();v.focus();pan={x:e.clientX,y:e.clientY,l:v.scrollLeft,t:v.scrollTop,on:false}});
+  v.addEventListener('pointermove',e=>{if(!pan)return;if(!(e.buttons&1)){pan=null;v.classList.remove('drag');return}const x=e.clientX-pan.x,y=e.clientY-pan.y;if(!pan.on&&Math.hypot(x,y)<5)return;
+    if(!pan.on){pan.on=true;v.classList.add('drag');try{v.setPointerCapture(e.pointerId)}catch(_){}}v.scrollLeft=pan.l-x;v.scrollTop=pan.t-y});
+  ['pointerup','pointercancel'].forEach(k=>v.addEventListener(k,()=>{if(pan&&pan.on)mg.panned=Date.now();pan=null;v.classList.remove('drag')}));
+  v.addEventListener('dblclick',e=>{if(!mouse||mg.ocrMode||e.target.closest('.mblk')||Date.now()-(mg.panned||0)<300)return;clearTimeout(flip);e.preventDefault();getSelection().removeAllRanges();mZoom(e)});
   v.addEventListener('pointerdown',e=>{const w=e.target.closest('.mpg');if(!w)return;if(mg.ocrMode){e.preventDefault();const R=w.getBoundingClientRect();drag={w,R,x:e.clientX-R.left,y:e.clientY-R.top};box=document.createElement('div');box.className='mbox';w.append(box);v.setPointerCapture(e.pointerId);return}});
   v.addEventListener('pointermove',e=>{if(!drag)return;const x=Math.max(0,Math.min(drag.R.width,e.clientX-drag.R.left)),y=Math.max(0,Math.min(drag.R.height,e.clientY-drag.R.top));
     Object.assign(box.style,{left:Math.min(x,drag.x)+'px',top:Math.min(y,drag.y)+'px',width:Math.abs(x-drag.x)+'px',height:Math.abs(y-drag.y)+'px'});drag.r={x:Math.min(x,drag.x),y:Math.min(y,drag.y),w:Math.abs(x-drag.x),h:Math.abs(y-drag.y)}});
@@ -321,10 +339,12 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
   v.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;box.remove();if(d.r&&d.r.w>8&&d.r.h>8)mOcr(d.w,d.r)});
   v.addEventListener('click',e=>{if(mg.ocrMode||e.target.closest('.mblk')||getSelection().toString())return;const R=v.getBoundingClientRect(),fx=(e.clientX-R.left)/R.width;
     // On a phone, a tap in the middle third of the page hides the bars above and below it, and the next one brings them back.
-    if(rTapBars(e)&&fx>1/3&&fx<2/3){wrap.classList.toggle('hb');return}if(mg.pref.scroll)return;const left=fx<.5;mGo((left===mg.pref.rtl)?1:-1)});
-  v.addEventListener('wheel',e=>{if(mg.pref.scroll){if(e.ctrlKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;e.preventDefault();const k=e.deltaMode===1?40:e.deltaMode===2?v.clientWidth:1;v.scrollBy({left:(mg.pref.rtl?-1:1)*e.deltaY*k});return}if(e.target.closest('.mblk'))return;e.preventDefault();if(Math.abs(e.deltaY)<20)return;clearTimeout(mg.wh);mg.wh=setTimeout(()=>mGo(e.deltaY>0?1:-1),60)},{passive:false});
+    if(rTapBars(e)&&fx>1/3&&fx<2/3){wrap.classList.toggle('hb');return}if(mg.pref.scroll||mg.zm)return;const left=fx<.5,go=()=>{if(mg)mGo((left===mg.pref.rtl)?1:-1)};
+    // With a mouse, a page turn waits a quarter second, in case the click is the first half of a double-click.
+    clearTimeout(flip);if(!mouse)go();else if(e.detail<2)flip=setTimeout(go,250)});
+  v.addEventListener('wheel',e=>{if(mg.zm)return;if(mg.pref.scroll){if(e.ctrlKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;e.preventDefault();const k=e.deltaMode===1?40:e.deltaMode===2?v.clientWidth:1;v.scrollBy({left:(mg.pref.rtl?-1:1)*e.deltaY*k});return}if(e.target.closest('.mblk'))return;e.preventDefault();if(Math.abs(e.deltaY)<20)return;clearTimeout(mg.wh);mg.wh=setTimeout(()=>mGo(e.deltaY>0?1:-1),60)},{passive:false});
   mg.act=e=>{if(!mg)return;if(e.type==='keydown'&&$('mgr').contains(e.target)&&e.target.tagName!=='SELECT'){const fw=mg.pref.rtl?'ArrowLeft':'ArrowRight',bk=mg.pref.rtl?'ArrowRight':'ArrowLeft';
-      if(e.key===fw||e.key==='PageDown'||e.key===' '){e.preventDefault();mGo(1)}else if(e.key===bk||e.key==='PageUp'){e.preventDefault();mGo(-1)}else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey)mFocus();else if(e.key==='Escape'){if(wrap.classList.contains('focus'))mFocus(false);else mClose()}}
+      if(e.key===fw||e.key==='PageDown'||e.key===' '){e.preventDefault();mGo(1)}else if(e.key===bk||e.key==='PageUp'){e.preventDefault();mGo(-1)}else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey)mFocus();else if(e.key==='Escape'){if(mg.zm)mZoomOff();else if(wrap.classList.contains('focus'))mFocus(false);else mClose()}}
     mPeek(wrap,mg,e);
     mg.last=Date.now();if(mg.idle){mg.idle=false;mStatus()}};
   ['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,mg.act,{passive:ev!=='keydown'}));
