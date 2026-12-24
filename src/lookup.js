@@ -257,6 +257,9 @@ function wvFill(){const s=$('wvSet'),row=$('wvRow');if(!s||!row)return;row.hidde
 setTimeout(vvLoad,1500);
 function dSrc(){try{if(rd)return rd.meta.title||rd.meta.name;if(mg)return mg.meta.title||mg.meta.name;if(yt)return yt.title||'YouTube';if(sc)return sc.title;if(gm)return gm.title}catch(e){}return ''}
 // The popup itself, dShow, is in words.js.
+// The subtitle line's box, for a popup that stays clear of all its lines: above it, or below or beside it when there's more room (dBeside).
+// On a phone with the video at the top, the popup already opens at the bottom of the screen, away from the line.
+function dSubBox(el,x){const b=el.getBoundingClientRect();return innerWidth<640&&b.bottom<innerHeight*.4?null:{left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,x}}
 function dOn(){try{return localStorage.getItem(STORE+'-look')!=='0'}catch(e){return true}}
 function dAt(x,y,ev){return dGo(dPoint(x,y),x,y,ev&&ev.type==='click')}
 async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const w=await dWord(p);if(w&&w.i!==p.i)p=dCut(p,w.i);const key0=p.map[0];if(dLast&&dLast.n===key0[0]&&dLast.o===key0[1]&&dPop)return true;
@@ -272,7 +275,7 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub'))scPause();
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // A popup opened by holding Shift and pointing is only a peek: it closes by itself once the mouse has left both the word and the popup.
 // The wait starts over while the mouse is on its way to the popup. A click inside the popup keeps it open like a clicked one.
 // (The YouTube line has its own version of this, ytPopWatch, which also starts the video again.)

@@ -60,11 +60,11 @@ function dYou(c,k){if(!c)return '';const d=Math.ceil((c.q.due-Date.now())/864e5)
 // A manga lookup: the popup goes beside the tapped bubble (A, its box on screen), never over it. It takes the spot that shows
 // the most of it: right or left of the bubble when it fits there whole, otherwise below or above, and it scrolls inside
 // if the room is short. On a phone it's the smaller look and sits in the room above or below. Anchored at the bubble's edge,
-// so it grows away from the bubble when it gets taller (More, a grade).
+// so it grows away from the bubble when it gets taller (More, a grade). For a subtitle line (A.x is where you tapped) it goes above, near the word.
 function dBeside(el,A,y,W,H){const m=10,ph=W<640;if(ph)el.classList.add('tight');const w=Math.min(ph?340:400,W-2*m);
   Object.assign(el.style,{width:w+'px',maxHeight:'none',left:'',right:'',top:'',bottom:''});const h=Math.min(el.getBoundingClientRect().height,ph?H*.5:H*.7),cap=ph?'50vh':'70vh';
-  const cx=Math.round(Math.min(Math.max(m,A.left+A.width/2-w/2),W-w-m)),R={r:W-A.right-2*m,l:A.left-2*m,b:H-A.bottom-2*m,a:A.top-2*m};
-  const spots=[];if(R.r>=w)spots.push(['r',h]);if(R.l>=w)spots.push(['l',h]);spots.push(['b',Math.min(h,R.b)],['a',Math.min(h,R.a)]);
+  const sub=A.x!=null,cx=Math.round(Math.min(Math.max(m,(sub?A.x:A.left+A.width/2)-w/2),W-w-m)),R={r:W-A.right-2*m,l:A.left-2*m,b:H-A.bottom-2*m,a:A.top-2*m};
+  const spots=[];if(sub)spots.push(['a',Math.min(h,R.a)],['b',Math.min(h,R.b)]);if(R.r>=w)spots.push(['r',h]);if(R.l>=w)spots.push(['l',h]);if(!sub)spots.push(['b',Math.min(h,R.b)],['a',Math.min(h,R.a)]);
   let [at,show]=spots.reduce((x,s)=>s[1]>x[1]+1?s:x);
   // A bubble that leaves no room anywhere (a page zoomed in): the half of the screen away from the tapped word.
   if(show<Math.min(h,120)){el.style.left=cx+'px';el.style.maxHeight=Math.round(H/2-2*m)+'px';if(y>H/2)el.style.top=m+'px';else el.style.bottom=m+'px';return}

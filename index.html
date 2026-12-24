@@ -1596,7 +1596,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 371</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 372</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4251,6 +4251,9 @@ function wvFill(){const s=$('wvSet'),row=$('wvRow');if(!s||!row)return;row.hidde
 setTimeout(vvLoad,1500);
 function dSrc(){try{if(rd)return rd.meta.title||rd.meta.name;if(mg)return mg.meta.title||mg.meta.name;if(yt)return yt.title||'YouTube';if(sc)return sc.title;if(gm)return gm.title}catch(e){}return ''}
 // The popup itself, dShow, is in words.js.
+// The subtitle line's box, for a popup that stays clear of all its lines: above it, or below or beside it when there's more room (dBeside).
+// On a phone with the video at the top, the popup already opens at the bottom of the screen, away from the line.
+function dSubBox(el,x){const b=el.getBoundingClientRect();return innerWidth<640&&b.bottom<innerHeight*.4?null:{left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,x}}
 function dOn(){try{return localStorage.getItem(STORE+'-look')!=='0'}catch(e){return true}}
 function dAt(x,y,ev){return dGo(dPoint(x,y),x,y,ev&&ev.type==='click')}
 async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const w=await dWord(p);if(w&&w.i!==p.i)p=dCut(p,w.i);const key0=p.map[0];if(dLast&&dLast.n===key0[0]&&dLast.o===key0[1]&&dPop)return true;
@@ -4266,7 +4269,7 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub'))scPause();
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // A popup opened by holding Shift and pointing is only a peek: it closes by itself once the mouse has left both the word and the popup.
 // The wait starts over while the mouse is on its way to the popup. A click inside the popup keeps it open like a clicked one.
 // (The YouTube line has its own version of this, ytPopWatch, which also starts the video again.)
@@ -6028,11 +6031,11 @@ function dYou(c,k){if(!c)return '';const d=Math.ceil((c.q.due-Date.now())/864e5)
 // A manga lookup: the popup goes beside the tapped bubble (A, its box on screen), never over it. It takes the spot that shows
 // the most of it: right or left of the bubble when it fits there whole, otherwise below or above, and it scrolls inside
 // if the room is short. On a phone it's the smaller look and sits in the room above or below. Anchored at the bubble's edge,
-// so it grows away from the bubble when it gets taller (More, a grade).
+// so it grows away from the bubble when it gets taller (More, a grade). For a subtitle line (A.x is where you tapped) it goes above, near the word.
 function dBeside(el,A,y,W,H){const m=10,ph=W<640;if(ph)el.classList.add('tight');const w=Math.min(ph?340:400,W-2*m);
   Object.assign(el.style,{width:w+'px',maxHeight:'none',left:'',right:'',top:'',bottom:''});const h=Math.min(el.getBoundingClientRect().height,ph?H*.5:H*.7),cap=ph?'50vh':'70vh';
-  const cx=Math.round(Math.min(Math.max(m,A.left+A.width/2-w/2),W-w-m)),R={r:W-A.right-2*m,l:A.left-2*m,b:H-A.bottom-2*m,a:A.top-2*m};
-  const spots=[];if(R.r>=w)spots.push(['r',h]);if(R.l>=w)spots.push(['l',h]);spots.push(['b',Math.min(h,R.b)],['a',Math.min(h,R.a)]);
+  const sub=A.x!=null,cx=Math.round(Math.min(Math.max(m,(sub?A.x:A.left+A.width/2)-w/2),W-w-m)),R={r:W-A.right-2*m,l:A.left-2*m,b:H-A.bottom-2*m,a:A.top-2*m};
+  const spots=[];if(sub)spots.push(['a',Math.min(h,R.a)],['b',Math.min(h,R.b)]);if(R.r>=w)spots.push(['r',h]);if(R.l>=w)spots.push(['l',h]);if(!sub)spots.push(['b',Math.min(h,R.b)],['a',Math.min(h,R.a)]);
   let [at,show]=spots.reduce((x,s)=>s[1]>x[1]+1?s:x);
   // A bubble that leaves no room anywhere (a page zoomed in): the half of the screen away from the tapped word.
   if(show<Math.min(h,120)){el.style.left=cx+'px';el.style.maxHeight=Math.round(H/2-2*m)+'px';if(y>H/2)el.style.top=m+'px';else el.style.bottom=m+'px';return}
