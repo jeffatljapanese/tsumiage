@@ -422,7 +422,60 @@ async function sParts(w,r){r=dHira(r||'');if(!r||!sKj.test(w)||[...w].length<2||
     for(const [e,h,sj] of await ways(a,b)){if(!sRd(r,at,h,a===0)||sj&&ps.some(p=>p[4]))continue;const q=at+h.length,o=best[b].get(q);if(!o||o.length>ps.length+1)best[b].set(q,[...ps,[a,b,e,h,sj]])}}
   const P=best[n].get(r.length);if(!P||P.length<2||P.length>4)return null;
   return P.map(([a,b,e,h])=>{const sub=w.slice(a,b),v=dView({e,form:sub}),segs=sKj.test(sub)?sAlign(sub,h):null,g=String((v.senses[0]||e[3][0])[2]).split('; ').slice(0,2).join('; ');
-    return{w:sub,g,ruby:segs?segs.map(x=>x.r&&dHira(x.r)!==x.t?`<ruby>${esc(x.t)}<rt>${esc(x.r)}</rt></ruby>`:esc(x.t)).join(''):esc(sub)}})}
+    return{w:sub,g,e,h,ruby:segs?segs.map(x=>x.r&&dHira(x.r)!==x.t?`<ruby>${esc(x.t)}<rt>${esc(x.r)}</rt></ruby>`:esc(x.t)).join(''):esc(sub)}})}
+// The everyday words that are nearly always written in kana but sound like several others.
+const MKK={'する':'為る','なる':'成る','ない':'無い','ある':'有る','いる':'居る','くる':'来る','いく':'行く','みる':'見る','いう':'言う','できる':'出来る','やる':'遣る','もの':'物','こと':'事','うち':'内','ところ':'所','わけ':'訳'};
+// Made of, in the word popup: the words inside a compound or a phrase (手に負える: 手 + 負える). Compounds split the way Composed of splits them.
+// A phrase also has particles between its words, which are left out, and words in some form (痛くない, from 痛い). The readings must still join
+// up to the phrase's own reading, and there must be at least two words. A word in kana counts only in a phrase, and only when it's clear which
+// word it is: another spelling of the phrase says so (気をつける, 気を付ける), or it's normally written in kana (する, なる, ない).
+const MKP=new Set(['に','を','が','は','の','も','と','で','へ','や','から','まで','より','でも','にも','とも','には','では']),MKC=x=>/^(v\d|vk|vs-|adj-|n$|adv|pn|num|ctr)/.test(x);
+async function sMade(v,e){const w=v.w,r=dHira(v.r||''),n=w.length;if(!e||!sKj.test(w)||n<2||n>16||!r)return null;const G=(e,form)=>{const x=dView({e,form});return String((x.senses[0]||e[3][0])[2]).split('; ').slice(0,2).join('; ')},exp=dPos(e).has('exp'),
+    // A reading that isn't one of the entry's usual ones (来る as きる in 出来る) is a coincidence, not that word.
+    usual=async(e,h,f)=>{const c=e=>e[2].filter(x=>x[1]).map(x=>dHira(x[0])),m=c(e);if(m.length)return m.includes(h);return !(await dGet(f)).some(x=>x[0]!==e[0]&&x[1].some(k=>k[0]===f&&k[1])&&c(x).length&&![...dPos(x)].every(p=>MNAF.has(p)))},
+    comp=async()=>{const ps=await sParts(w,v.r);if(!ps)return null;const q=ps.filter(p=>sKj.test(p.w)||/[ァ-ヺ]/.test(p.w)||/^[おご]$/.test(p.w));
+      const one=p=>[...p.w].length===1&&sKj.test(p.w);if(q.length<2||q.some(p=>one(p)&&[...dPos(p.e)].every(x=>MNAF.has(x)||x==='int'))&&!exp&&n===2)return null;
+      // Two kanji with Chinese-style readings (加減, 計上) are one word; the Kanji row shows what they mean.
+      let KJ={};try{KJ=await kjLoad()||{}}catch(x){}const on=p=>one(p)&&KJ[p.w]&&SKON(KJ[p.w]).some(o=>o===p.h);if(q.some((p,i)=>i&&on(p)&&on(q[i-1])))return null;
+      for(const p of q)if(!await usual(p.e,p.h,p.w))return null;const vb=[...dPos(e)].some(x=>/^v\d|^vk/.test(x)),out=[];
+      // In a compound verb the first piece is a verb too: 飛び in 飛び込む is 飛ぶ, not the noun.
+      for(const p of q){let o={w:p.w,r:p.h,e:p.e,g:p.g,form:p.w,why:[]};if(vb&&p!==q[q.length-1])for(const c of dDeinflect(p.w).filter(c=>c.r.join()==='stem')){
+          const x=(await dGet(c.w)).find(x=>dFits(x,c.t)&&x[1].some(k=>k[0]===c.w&&k[1])&&x[2].some(y=>dDeinflect(p.h).some(d=>d.r.join()==='stem'&&d.w===dHira(y[0]))));if(x){o={w:p.w,r:p.h,e:x,g:G(x,c.w),form:c.w,why:c.r};break}}out.push(o)}
+      return uniq(out)},
+    // The same word twice (闇から闇) is listed once, and one word alone isn't a split.
+    uniq=l=>{const o=l.filter((p,i)=>l.findIndex(q=>q.e[0]===p.e[0]||q.w===p.w)===i);return o.length>1?o:null};
+  if(!exp){const q=await comp();if(q)return q}
+  const last=s=>{let k=-1;for(let i=0;i<s.length;i++)if(sKj.test(s[i]))k=i;return k+1},com=e=>e[1].some(k=>k[1])||e[2].some(x=>x[1]),uk=e=>!e[1].length||e[3].some(s=>s[1].split(',').includes('uk')),memo=new Map();
+  // Which entry a kana form stands for, or null when it isn't clear.
+  const pick=(es,form,a,b)=>{const by=es.filter(x=>x[1].some(k=>sKj.test(k[0])&&e[1].some(p=>p[0].includes(k[0].slice(0,last(k[0])))&&!w.includes(k[0].slice(0,last(k[0]))))));const at=x=>e[1].findIndex(p=>x[1].some(k=>sKj.test(k[0])&&p[0].includes(k[0].slice(0,last(k[0])))));if(by.length)return by.sort((x,y)=>at(x)-at(y))[0];
+    const k=MKK[form];if(k)return es.find(x=>x[1].some(y=>y[0]===k)&&com(x))||null;
+    const c=es.filter(com);return c.length===1&&(uk(c[0])||[...dPos(c[0])].some(x=>/^(v\d|adj-)/.test(x)))?c[0]:null};
+  // Every way to read w from a to b as one word: [entry, reading here, dictionary form, its reading, forms, cost].
+  const ways=async(a,b)=>{const k=a+'|'+b;if(memo.has(k))return memo.get(k);const s=w.slice(a,b),kj=sKj.test(s),out=[];memo.set(k,out);const ok=e=>[...dPos(e)].some(MKC);
+    const cs=dDeinflect(s).filter(c=>c.t!==T.TERM||!c.r.length).filter(c=>c.r.length<4);
+    for(const c of cs){let es=[];try{es=await dGet(c.w)}catch(x){}es=es.filter(e=>ok(e)&&(!c.r.length||dFits(e,c.t)));if(!es.length)continue;const cost=c.r.length?(c.r[c.r.length-1]==='stem'?1.4:1.25):exp&&dPos(es[0]).has('exp')?2.2:1;
+      if(!kj){if(s.length<2)continue;const e=pick(es.filter(e=>e[2].some(x=>x[0]===c.w)),c.w,a,b);if(e)out.push([e,dHira(s),c.w,dHira(c.w),c.r,cost+.3]);continue}
+      const L=last(c.w);if(!L||s.slice(0,L)!==c.w.slice(0,L))continue;
+      for(const e of es){const f=e[1].find(k=>k[0]===c.w);if(!f)continue;for(const x of e[2]){if(x[2]&&!x[2].includes(c.w)||x[3])continue;const h=dHira(x[0]),t=dHira(c.w.slice(L));if(!h.endsWith(t))continue;const lone=[...c.w].length===1;if(lone&&!(f[1]&&x[1])||!await usual(e,h,c.w))continue;
+        const st=h.slice(0,h.length-t.length);for(const q of e[3][0][0].split(',').includes('vk')?['く','こ','き']:[st])out.push([e,q+dHira(s.slice(L)),c.w,h,c.r,cost+(f[1]?0:.1)+(x[1]?0:.1)])}}}
+    return out};
+  const S=Array.from({length:n+1},()=>new Map());S[0].set('0|0',{at:0,c:0,k:0,p:0,ps:[]});
+  // Kept apart by how far the reading got and whether there are two words yet.
+  const put=(b,q,x)=>{const k=q+'|'+Math.min(x.k,2),o=S[b].get(k);if(!o||x.c<o.c)S[b].set(k,Object.assign(x,{at:q}))},kata=/[ァ-ヺー]/;
+  for(let a=0;a<n;a++)for(const x of S[a].values()){const at=x.at;for(let b=a+1;b<=n;b++){if(!a&&b===n||b<n&&kata.test(w[b-1])&&kata.test(w[b]))continue;const s=w.slice(a,b);
+      if(x.k&&MKP.has(s)&&r.startsWith(s,at))put(b,at+s.length,{c:x.c+.3,k:x.k,p:1,ps:x.ps});
+      if(b===a+1&&/^[おご御]$/.test(s)&&(s!=='御'?r[at]===s:/[おご]/.test(r[at]||'')))put(b,at+1,{c:x.c+.5,k:x.k,p:x.p,ps:x.ps});
+      for(const [e,h,f,fr,why,c] of await ways(a,b)){if(!sRd(r,at,h,!a))continue;put(b,at+h.length,{c:x.c+c,k:x.k+1,p:x.p,ps:[...x.ps,{w:s,r:h,e,form:f,fr,why}]})}}}
+  const P=S[n].get(r.length+'|2');if(!P||P.k>5)return exp?comp():null;
+  // Not a phrase: only a verb's stem or て form before another verb (食べ歩く, 見て取る).
+  if(!exp&&!P.p&&(!P.ps.some(p=>p.why.length)||P.ps.some((p,i)=>!sKj.test(p.w)||p.why.length&&(i===P.ps.length-1||!/^(stem|te)$/.test(p.why.join())))))return null;
+  return uniq(P.ps.map(p=>Object.assign(p,{g:G(p.e,p.form)})))}
+// A verb whose entry says "to be able to" and that is another verb's "can" form: 負える, from 負う.
+async function sFrom(w,r,e){if(!e||!/^to be able to/.test((e[3][0]||[])[2]||'')||!/[えけげせてねべめれ]る$/.test(w))return null;r=dHira(r||'');
+  for(const c of dDeinflect(w).filter(c=>c.r.join()==='potential'))for(const x of await dGet(c.w))if(dFits(x,c.t)&&x[1].some(k=>k[0]===c.w)){const h=x[2].map(y=>dHira(y[0])).find(h=>h.slice(0,-1)===r.slice(0,-2)&&h.slice(-1)===c.w.slice(-1));if(h)return{w:c.w,r:h,e:x,form:c.w,why:[],g:String(x[3][0][2]).split('; ').slice(0,2).join('; ')}}return null}
+// The popup's row for one word: what it's made of, or for a "can" form like 負える the verb it comes from. fw is the plain form to name after a part.
+async function sMadeOf(v){const e=v.it.e,m=await sMade(v,e);if(m){for(const p of m){const f=p.form!==p.w?null:await sFrom(p.w,p.r,p.e);p.fw=p.form!==p.w?p.form:f?f.w:''}return m}
+  const f=await sFrom(v.w,v.r,e);return f?Object.assign([f],{from:true}):null}
 // The answer side's dictionary extras, filled in once the entry has loaded: the part of speech, Jiten's frequency rank (the same number
 // as the dictionary box) and the meanings with their tags.
 // JMdict's "See also" links for each sense (dict/xref.json, tools/xref.py), loaded once and saved in this browser like the dictionary.
