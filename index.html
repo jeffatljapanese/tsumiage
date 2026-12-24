@@ -1037,7 +1037,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 #settings .setfold>summary>span{display:flex;flex-direction:column;min-width:0;font-weight:600;font-size:16px;color:var(--ink)}
 #settings .setfold>summary h3{margin:0}
 #settings .setfold>summary small{display:block;letter-spacing:0;text-transform:none;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
-#settings #cardSet>.setfold{border-top:1px solid var(--line);margin-top:14px}
+#settings #cardSet>.setfold,#settings #jrFold{border-top:1px solid var(--line);margin-top:14px}
 #settings .setfold[open]{padding-bottom:6px}
 #settings details.how>summary,#settings .pshwhat>summary{display:flex;font-size:15px;font-weight:600;color:var(--ink)}
 /* v407: Settings is one fold per area. The line under a closed area's name says what's set in it; open, the settings themselves say it. */
@@ -1453,7 +1453,7 @@ body.ycbulking #p-words{padding-bottom:140px}
       <div class="srsfit"><b class="small">Your schedule</b><p class="mute small" id="srsFitNow"></p><div class="srsrow"><button type="button" id="srsFit">Fit to my reviews</button><button type="button" id="srsFitOff" hidden>Use the default</button></div><div class="small srsfitst" id="srsFitSt" role="status"></div></div>
       <label class="srsl">Leech limit: suspend a card after you forget it this many times (0 turns it off)<input id="srsLc" type="number" min="0" max="99" inputmode="numeric"></label>
       <label class="chkrow"><input type="checkbox" id="srsO-kf"><span>Learn kanji first: a new word waits 3 days after you start its kanji</span></label>
-      <p class="mute small">A kanji opens its words 3 days after you first study it, as long as it's out of learning by then. If you forget it later, its new words wait until you get it right again. Kanji you already know from your words can be marked known when you bring in cards from Jiten.</p>
+      <p class="mute small">A kanji unlocks its words 3 days after you first study it, as long as it's out of learning by then. If you forget it later, its new words wait until you get it right again. Kanji you already know from your words can be marked known when you bring in cards from Jiten.</p>
       <label class="chkrow"><input type="checkbox" id="srsO-an"><span>Show an anchor word on kanji cards</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-tb"><span>Show a Tatoeba example sentence on word cards (folded away when the card has your own sentence)</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-kp"><span>Show the kanji in word cards, with meaning, strokes and JLPT level</span></label>
@@ -1490,7 +1490,11 @@ body.ycbulking #p-words{padding-bottom:140px}
     <section class="sset">
       <h4 class="ssub">Dictionary popup</h4>
         <label class="chkrow"><input type="checkbox" id="srsLook"><span>Look up a word when I tap it in books, manga and subtitles</span></label>
-        <p class="mute small">Turn this off if you use Yomitan, Jiten Reader or another popup dictionary, so only one popup opens. Also turn it off if tapping to turn a manga page opens the dictionary.</p>
+        <p class="mute small">Turn this off if it conflicts with Jiten Reader, Yomitan or another popup dictionary. Also turn it off if tapping to turn a manga page opens the dictionary.</p>
+      <details id="jrFold" class="setfold"><summary><span>Using Jiten Reader?<small>Set it up to work here without Alt+P</small></span></summary>
+        <p class="small" style="margin:0 0 8px">So it colors and looks up words here without pressing Alt+P: open Jiten Reader's settings, find the <b>Extra Meta</b> box, paste this in, and save. If you added this site under Additional hosts, remove it from there.</p>
+        <pre id="jrMeta" style="white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0 0 8px">[{&quot;host&quot;:&quot;tsumiage.atljapanese.com&quot;,&quot;auto&quot;:true,&quot;allFrames&quot;:false,&quot;parseVisibleObserver&quot;:true,&quot;addedObserver&quot;:{&quot;notifyFor&quot;:&quot;#rTxt > .rch, .mblk&quot;,&quot;checkNested&quot;:&quot;.mpg&quot;}}]</pre><button type="button" id="jrCopy">Copy</button> <span id="jrMsg" class="mute small"></span>
+      </details>
     </section>
     <section class="sset">
       <h4 class="ssub">Finishing a volume or book</h4>
@@ -1501,14 +1505,6 @@ body.ycbulking #p-words{padding-bottom:140px}
       <details class="setfold" id="rsDet"><summary><span>Reading speed<small>Titles to leave out</small></span></summary>
       <p class="mute small" style="margin:0 0 8px">Untick a title with little text, or one you skimmed, to leave it out of characters per minute. Its characters and time still count.</p>
       <div id="rsSetList"></div>
-      </details>
-    </section>
-    <section class="sset" id="rdFileSet">
-      <details id="rdFileFold" class="setfold"><summary><span>Files on this device<small>A folder of manga pages, and Jiten Reader</small></span></summary>
-        <p class="mute small">Open a folder of a manga's page images (JPG, PNG or WebP), with its .mokuro file if you have one. It gets a card in Now and opens in Tsumiage. Files stay in this browser and aren't uploaded anywhere.</p>
-        <button type="button" id="rdDirBtn">Open a folder</button>
-        <p class="small" style="margin:14px 0 8px"><b>Using Jiten Reader?</b> So it colors and looks up words here without pressing Alt+P: open Jiten Reader's settings, find the <b>Extra Meta</b> box, paste this in, and save. If you added this site under Additional hosts, remove it from there.</p>
-        <pre id="jrMeta" style="white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0 0 8px">[{&quot;host&quot;:&quot;tsumiage.atljapanese.com&quot;,&quot;auto&quot;:true,&quot;allFrames&quot;:false,&quot;parseVisibleObserver&quot;:true,&quot;addedObserver&quot;:{&quot;notifyFor&quot;:&quot;#rTxt > .rch, .mblk&quot;,&quot;checkNested&quot;:&quot;.mpg&quot;}}]</pre><button type="button" id="jrCopy">Copy</button> <span id="jrMsg" class="mute small"></span>
       </details>
     </section>
     </details>
@@ -1651,7 +1647,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 414</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 415</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2814,10 +2810,10 @@ async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.i
 // One chooser takes every kind of file (EPUB, CBZ, ZIP, page images, .mokuro). Phones hide files the accept list doesn't name,
 // so it lists the comic-book types too, and application/octet-stream for pickers that don't know .cbz.
 const R_ACC='.epub,.cbz,.zip,.mokuro,application/epub+zip,application/zip,application/x-zip-compressed,application/x-cbz,application/vnd.comicbook+zip,application/octet-stream,image/jpeg,image/png,image/webp,image/gif,image/avif';
-// This device (in + Add > Read a file, and on a card's Add file) opens the device's file chooser straight away. Settings > Books, manga and video > Files on
-// this device has Open a folder, for a folder of page images, and the Jiten Reader setup. Files stay in this browser.
-function rDevPick(dir){let i=$(dir?'rDevDir':'rDevIn');if(!i){i=document.createElement('input');i.type='file';i.id=dir?'rDevDir':'rDevIn';i.multiple=true;i.hidden=true;
-    if(dir)i.webkitdirectory=true;else i.accept=R_ACC;i.onchange=()=>{const fs=[...i.files];i.value='';if(fs.length)rFilesIn(fs)};document.body.append(i)}
+// This device (in + Add > Read a file, and on a card's Add file) opens the device's file chooser straight away. Several page
+// images picked together, with their .mokuro file, make one volume; a folder of them can be zipped and picked as one file. Files stay in this browser.
+function rDevPick(){let i=$('rDevIn');if(!i){i=document.createElement('input');i.type='file';i.id='rDevIn';i.multiple=true;i.hidden=true;
+    i.accept=R_ACC;i.onchange=()=>{const fs=[...i.files];i.value='';if(fs.length)rFilesIn(fs)};document.body.append(i)}
   i.click()}
 // EPUBs open as books; anything else (CBZ, ZIP, pages, .mokuro) as one manga volume. It gets a card in Now when Titles draws, and opens in the reader.
 async function rFilesIn(fs){const bad=t=>banner(t,true),go=()=>{try{if(!$('settings').hidden)closeSettings()}catch(e){}};
@@ -2827,18 +2823,17 @@ async function rFilesIn(fs){const bad=t=>banner(t,true),go=()=>{try{if(!$('setti
       await rFilePut({id,buf});await rMetaPut(m);go();rOpen(id)}
     catch(x){bad(x&&x.name==='QuotaExceededError'?'This browser is out of room for books. Remove one and try again.':(x.message||'That file could not be opened.'))}return}
   if(!fs.some(f=>/\.(cbz|zip)$/i.test(f.name)||MIMG.test(f.name))){bad("That isn't a file the app can open. Pick an EPUB, a CBZ or ZIP, or page images.");return}
-  let zf=fs.find(f=>/\.(cbz|zip)$/i.test(f.name));const mf=fs.find(f=>/\.mokuro$/i.test(f.name)),ims=fs.filter(f=>MIMG.test(f.name)).sort((a,b)=>mNat(a.webkitRelativePath||a.name,b.webkitRelativePath||b.name));
-  if(!zf&&ims.length){const dir=(ims[0].webkitRelativePath||'').split('/').slice(-2,-1)[0];banner('Packing '+ims.length+' pages…');
+  let zf=fs.find(f=>/\.(cbz|zip)$/i.test(f.name));const mf=fs.find(f=>/\.mokuro$/i.test(f.name)),ims=fs.filter(f=>MIMG.test(f.name)).sort((a,b)=>mNat(a.name,b.name));
+  if(!zf&&ims.length){banner('Packing '+ims.length+' pages…');
     // Loose pages are named by what their names share (すうとタイちゃん_1.jpg, _2.jpg… make すうとタイちゃん).
     const pre=ims.map(f=>f.name.replace(/\.[^.]+$/,'')).reduce((a,b)=>{let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(0,i)}).replace(/[\s_\-.(（0-9０-９]*$/,'');
-    zf=new File([await mZip(ims)],(mf?mf.name.replace(/\.mokuro$/i,''):dir||(pre.length>1?pre:ims[0].name.replace(/\.[^.]+$/,'')))+'.cbz');banner('')}
+    zf=new File([await mZip(ims)],(mf?mf.name.replace(/\.mokuro$/i,''):pre.length>1?pre:ims[0].name.replace(/\.[^.]+$/,''))+'.cbz');banner('')}
   try{const mlist=await mMetaAll().catch(()=>[]),buf=await zf.arrayBuffer(),z=await rUnzip(buf),names=mNames(z);if(!names.length)throw new Error('No page images were found in that file.');
     let mk=null;if(mf){try{mk=JSON.parse(await mf.text())}catch(x){throw new Error("That .mokuro file couldn't be read.")}}else mk=await mkInZip(z);
     const id=zf.name+'|'+zf.size,old=mlist.find(x=>x.id===id),m=old||{id,name:zf.name,title:(mk&&(mk.volume||mk.title))||zf.name.replace(/\.(cbz|zip)$/i,''),page:0,pages:names.length,sec:0,ch:0,ocr:{}};
     if(mk)m.mk=mk;m.opened=Date.now();if(!m.cov)m.cov=await rdCover(z,names[0])||'';await mFilePut({id,buf});await mMetaPut(m);go();mOpen(id);
     if(!/\.(cbz|zip)$/i.test((fs.find(f=>/\.(cbz|zip)$/i.test(f.name))||{}).name||''))banner(`Added ${names.length} ${names.length===1?'page':'pages'}.`)}
   catch(x){bad(x&&x.name==='QuotaExceededError'?'This browser is out of room. Remove a book or manga and try again.':(x.message||'That file could not be opened.'))}}
-if($('rdDirBtn'))$('rdDirBtn').onclick=()=>rDevPick(true);
 if($('jrCopy'))$('jrCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('jrMeta').textContent);ok=true}catch(e){}$('jrMsg').textContent=ok?'Copied.':'Select the text above and copy it.'};
 
 window.addEventListener('pagehide',()=>{if(rd){rCommit(true);rPosWrite(true);rMetaPut(rd.meta).catch(()=>{})}});
@@ -11792,8 +11787,16 @@ $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('inpu
   if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet')||e.composedPath().includes($('sfSteam')))return; // a Steam tick redraws its row, so it's no longer in the page here
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
 // Settings is one fold per area, all closed when it opens. setGo opens it at one place: that fold (and any it sits in) open, scrolled to.
-function openSettings(){$('srsRsSt').textContent='';document.querySelectorAll('#settings .setfold').forEach(d=>{d.open=false});acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
+function openSettings(){$('srsRsSt').textContent='';document.querySelectorAll('#settings .setfold,#settings .how').forEach(d=>{d.open=false});acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
 function setGo(id){openSettings();const t=$(id);if(!t)return;for(let d=t;d;d=d.parentElement)if(d.matches('.setfold'))d.open=true;t.scrollIntoView({block:'start'})}
+// One fold open at a time: opening one closes the others beside it, never the one it sits in. What's inside a closed fold stays as it was left.
+// The name that was pressed keeps its place on screen when a fold above it closes, unless Settings is already at its top.
+$('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d=s&&s.parentElement;if(!d||d.open)return;e.preventDefault();
+  const y=s.getBoundingClientRect().top,up=d.parentElement.closest('details'),c=$('settings').querySelector('.scard'),a=document.activeElement;
+  const o=[...c.querySelectorAll('details[open]')].filter(x=>x.parentElement.closest('details')===up);
+  // Leaving a box saves what was typed in it, so leave it before its fold closes.
+  if(a&&o.some(x=>x.contains(a)))a.blur();
+  o.forEach(x=>{x.open=false});d.open=true;setVals();c.scrollTop+=s.getBoundingClientRect().top-y});
 // The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
 const SETV={
   sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},

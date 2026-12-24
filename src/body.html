@@ -352,7 +352,7 @@
       <div class="srsfit"><b class="small">Your schedule</b><p class="mute small" id="srsFitNow"></p><div class="srsrow"><button type="button" id="srsFit">Fit to my reviews</button><button type="button" id="srsFitOff" hidden>Use the default</button></div><div class="small srsfitst" id="srsFitSt" role="status"></div></div>
       <label class="srsl">Leech limit: suspend a card after you forget it this many times (0 turns it off)<input id="srsLc" type="number" min="0" max="99" inputmode="numeric"></label>
       <label class="chkrow"><input type="checkbox" id="srsO-kf"><span>Learn kanji first: a new word waits 3 days after you start its kanji</span></label>
-      <p class="mute small">A kanji opens its words 3 days after you first study it, as long as it's out of learning by then. If you forget it later, its new words wait until you get it right again. Kanji you already know from your words can be marked known when you bring in cards from Jiten.</p>
+      <p class="mute small">A kanji unlocks its words 3 days after you first study it, as long as it's out of learning by then. If you forget it later, its new words wait until you get it right again. Kanji you already know from your words can be marked known when you bring in cards from Jiten.</p>
       <label class="chkrow"><input type="checkbox" id="srsO-an"><span>Show an anchor word on kanji cards</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-tb"><span>Show a Tatoeba example sentence on word cards (folded away when the card has your own sentence)</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-kp"><span>Show the kanji in word cards, with meaning, strokes and JLPT level</span></label>
@@ -389,7 +389,11 @@
     <section class="sset">
       <h4 class="ssub">Dictionary popup</h4>
         <label class="chkrow"><input type="checkbox" id="srsLook"><span>Look up a word when I tap it in books, manga and subtitles</span></label>
-        <p class="mute small">Turn this off if you use Yomitan, Jiten Reader or another popup dictionary, so only one popup opens. Also turn it off if tapping to turn a manga page opens the dictionary.</p>
+        <p class="mute small">Turn this off if it conflicts with Jiten Reader, Yomitan or another popup dictionary. Also turn it off if tapping to turn a manga page opens the dictionary.</p>
+      <details id="jrFold" class="setfold"><summary><span>Using Jiten Reader?<small>Set it up to work here without Alt+P</small></span></summary>
+        <p class="small" style="margin:0 0 8px">So it colors and looks up words here without pressing Alt+P: open Jiten Reader's settings, find the <b>Extra Meta</b> box, paste this in, and save. If you added this site under Additional hosts, remove it from there.</p>
+        <pre id="jrMeta" style="white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0 0 8px">[{&quot;host&quot;:&quot;tsumiage.atljapanese.com&quot;,&quot;auto&quot;:true,&quot;allFrames&quot;:false,&quot;parseVisibleObserver&quot;:true,&quot;addedObserver&quot;:{&quot;notifyFor&quot;:&quot;#rTxt > .rch, .mblk&quot;,&quot;checkNested&quot;:&quot;.mpg&quot;}}]</pre><button type="button" id="jrCopy">Copy</button> <span id="jrMsg" class="mute small"></span>
+      </details>
     </section>
     <section class="sset">
       <h4 class="ssub">Finishing a volume or book</h4>
@@ -400,14 +404,6 @@
       <details class="setfold" id="rsDet"><summary><span>Reading speed<small>Titles to leave out</small></span></summary>
       <p class="mute small" style="margin:0 0 8px">Untick a title with little text, or one you skimmed, to leave it out of characters per minute. Its characters and time still count.</p>
       <div id="rsSetList"></div>
-      </details>
-    </section>
-    <section class="sset" id="rdFileSet">
-      <details id="rdFileFold" class="setfold"><summary><span>Files on this device<small>A folder of manga pages, and Jiten Reader</small></span></summary>
-        <p class="mute small">Open a folder of a manga's page images (JPG, PNG or WebP), with its .mokuro file if you have one. It gets a card in Now and opens in Tsumiage. Files stay in this browser and aren't uploaded anywhere.</p>
-        <button type="button" id="rdDirBtn">Open a folder</button>
-        <p class="small" style="margin:14px 0 8px"><b>Using Jiten Reader?</b> So it colors and looks up words here without pressing Alt+P: open Jiten Reader's settings, find the <b>Extra Meta</b> box, paste this in, and save. If you added this site under Additional hosts, remove it from there.</p>
-        <pre id="jrMeta" style="white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0 0 8px">[{&quot;host&quot;:&quot;tsumiage.atljapanese.com&quot;,&quot;auto&quot;:true,&quot;allFrames&quot;:false,&quot;parseVisibleObserver&quot;:true,&quot;addedObserver&quot;:{&quot;notifyFor&quot;:&quot;#rTxt > .rch, .mblk&quot;,&quot;checkNested&quot;:&quot;.mpg&quot;}}]</pre><button type="button" id="jrCopy">Copy</button> <span id="jrMsg" class="mute small"></span>
       </details>
     </section>
     </details>

@@ -498,8 +498,16 @@ $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('inpu
   if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet')||e.composedPath().includes($('sfSteam')))return; // a Steam tick redraws its row, so it's no longer in the page here
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
 // Settings is one fold per area, all closed when it opens. setGo opens it at one place: that fold (and any it sits in) open, scrolled to.
-function openSettings(){$('srsRsSt').textContent='';document.querySelectorAll('#settings .setfold').forEach(d=>{d.open=false});acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
+function openSettings(){$('srsRsSt').textContent='';document.querySelectorAll('#settings .setfold,#settings .how').forEach(d=>{d.open=false});acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
 function setGo(id){openSettings();const t=$(id);if(!t)return;for(let d=t;d;d=d.parentElement)if(d.matches('.setfold'))d.open=true;t.scrollIntoView({block:'start'})}
+// One fold open at a time: opening one closes the others beside it, never the one it sits in. What's inside a closed fold stays as it was left.
+// The name that was pressed keeps its place on screen when a fold above it closes, unless Settings is already at its top.
+$('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d=s&&s.parentElement;if(!d||d.open)return;e.preventDefault();
+  const y=s.getBoundingClientRect().top,up=d.parentElement.closest('details'),c=$('settings').querySelector('.scard'),a=document.activeElement;
+  const o=[...c.querySelectorAll('details[open]')].filter(x=>x.parentElement.closest('details')===up);
+  // Leaving a box saves what was typed in it, so leave it before its fold closes.
+  if(a&&o.some(x=>x.contains(a)))a.blur();
+  o.forEach(x=>{x.open=false});d.open=true;setVals();c.scrollTop+=s.getBoundingClientRect().top-y});
 // The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
 const SETV={
   sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},
