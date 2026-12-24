@@ -104,8 +104,11 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     const sw=e.target.closest('[data-shw]');if(sw){const v=views[ix];return shWBtnSet(sw,shToggleW({w:v.w,r:v.r,m:dMeaning(v),seq:v.seq}))}
     if(e.target.closest('[data-fx=go]'))return mFxOpen(el,ctx,draw);if(el._fix)return;if(e.target.closest('[data-tr]'))return trTap(el,ctx,draw);
     const kj=e.target.closest('[data-kj]');if(kj)return kjOpen(kj.dataset.kj,el);
-    // A word in Made of opens in this same popup, and ‹ goes back. The buttons then act on the word that's showing.
-    const mk=e.target.closest('[data-mk]');if(mk){const p=views[ix].mk[+mk.dataset.mk];back.push({views,ix});views=[Object.assign(dView({e:p.e,form:p.form}),{why:[],it:{e:p.e,form:p.form,len:p.w.length,why:[]},f:p.w})];ix=0;more=false;draw();el.scrollTop=0;dRoom(el,ctx);const b=el.querySelector('.dlbk');if(b)b.focus({preventScroll:true});return}
+    // A word in Composed of opens in this same popup, and ‹ goes back. The buttons then act on the word that's showing.
+    const mk=e.target.closest('[data-mk]');if(mk){const p=views[ix].mk[+mk.dataset.mk];back.push({views,ix});const nv=dView({e:p.e,form:p.form}),sx=p.sn?p.e[3][p.sn]:null;
+      // The popup lists three meanings, so the one this word has here is among them.
+      if(sx&&nv.senses.indexOf(sx)>2)nv.senses=[...nv.senses.slice(0,2),sx,...nv.senses.slice(2).filter(s=>s!==sx)];
+      views=[Object.assign(nv,{why:[],it:{e:p.e,form:p.form,len:p.w.length,why:[]},f:p.w})];ix=0;more=false;draw();el.scrollTop=0;dRoom(el,ctx);const b=el.querySelector('.dlbk');if(b)b.focus({preventScroll:true});return}
     if(e.target.closest('[data-bk]'))return up();
     const a=e.target.closest('[data-v]');if(a){ix=+a.dataset.v;more=false;return draw()}
     const v=views[ix],c=card(v),g=e.target.closest('[data-g]');
