@@ -279,7 +279,7 @@ function ytRec(){const c=yt&&yt.cur;if(!c||!yt.lg.save)return;const sec=yt.lg.se
   const f=st.finished.find(f=>f[1]==='YouTube'&&meta(f).v===c.v);if(f){const m=meta(f);m.min=(m.min||0)+min;if(f[0]<d)f[0]=d;f[3]=m}
   else{const m={v:c.v,min,c:'https://i.ytimg.com/vi/'+c.v+'/mqdefault.jpg'};if(c.ch)m.s=c.ch;st.finished.push([d,'YouTube',c.t,m])}
   st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);c.s0=yt.lg.sec;yt.end=false;yt.saved=(yt.saved||0)+1;yt.savedT=c.t}
-function ytClose(toScene){if(!yt)return;clearInterval(yt.t);clearInterval(yt.sub);clearTimeout(yt.ot);if(yt.ro)yt.ro.disconnect();document.removeEventListener('keydown',yt.kd);if(document.fullscreenElement&&yt.w.contains(document.fullscreenElement))document.exitFullscreen().catch(()=>{});
+function ytClose(toScene){if(!yt)return;clearInterval(yt.t);clearInterval(yt.sub);clearTimeout(yt.ot);if(yt.ro)yt.ro.disconnect();document.removeEventListener('keydown',yt.kd);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   lgCommit(yt.lg,true);ytRec();const n=yt.saved,nt=yt.savedT,lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(n)refresh();
   if(!toScene||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',undo:()=>{if(n)st.finished=JSON.parse(fin0);ssBack(d,lg.cat||1,m,lg.link)}});mnAfter()}
 // Player keys follow mpv's, with JitenMPV's line keys. YouTube's frame keeps the keyboard after a click on the video, so these work once the page has it back.
@@ -307,9 +307,11 @@ function ytLoop(){if(!yt||!yt.cues)return;yt.loop=!yt.loop;yt.li=yt.loop?yt.ci:-
 // Moves the subtitles against the video, like mpv's Z and X, and keeps the change with the subtitle file.
 function subDelay(d){if(!yt)return;yt.sd=Math.round(((yt.sd||0)+d)*10)/10;const v=ytVid(),s=subAll()[v];if(s)subSave(v,Object.assign(s,{d:yt.sd}));yt.ci=-2;subTick(true);
   banner(yt.sd?`Subtitles ${Math.abs(yt.sd).toFixed(1)} s ${yt.sd>0?'later':'earlier'}.`:'Subtitles back on their own timing.')}
-// Full screen takes the video and the subtitle line together. Phones that can't do that get the player filling the screen instead.
-function ytFull(){if(!yt)return;if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}if(yt.w.classList.contains('ytbig')){yt.w.classList.remove('ytbig');return}
-  const f=$('ytFr');if(f.requestFullscreen)f.requestFullscreen().catch(()=>{if(yt)yt.w.classList.add('ytbig')});else yt.w.classList.add('ytbig')}
+// Full screen: the video and the subtitle line fill the player, and the whole page goes full screen, so notes, the popup and sheets show over it.
+// Phones that can't do that get the player filling the screen, with an × to leave.
+function ytFull(){if(!yt)return;const w=yt.w,R=document.documentElement;if(w.classList.contains('ytbig')){w.classList.remove('ytbig');yt.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
+  w.classList.add('ytbig');if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(yt)yt.fsOn=true}).catch(()=>{})}
+document.addEventListener('fullscreenchange',()=>{if(yt&&yt.fsOn&&!document.fullscreenElement){yt.fsOn=false;yt.w.classList.remove('ytbig')}});
 
 // ---- Podcasts: episodes from Apple's public podcast directory, played from the podcast's own audio link ----
 const PCACHE=STORE+'-pods',pc={};

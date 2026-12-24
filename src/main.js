@@ -217,7 +217,9 @@ function noteSwipe(el,close){if(el._sw)return;el._sw=1;let x0=null,dx=0;const re
   el.addEventListener('pointermove',e=>{if(x0===null)return;dx=e.clientX-x0;el.style.translate=dx+'px 0';el.style.opacity=String(Math.max(.2,1-Math.abs(dx)/240))});
   el.addEventListener('pointerup',()=>{if(x0===null)return;const far=Math.abs(dx)>70;reset();if(far)close()});el.addEventListener('pointercancel',reset)}
 // The note at the top of the page stays until it's closed or another note replaces it.
-function banner(t,bad){const b=$('banner');let s=b.querySelector('.bnt');if(!s){b.textContent='';s=document.createElement('span');s.className='bnt';b.append(s);noteX(b,()=>banner(''))}
+// Over a reader or player the note lies on top of it (.over) and goes by itself, since the page it normally sits on is covered.
+var bnT=0;
+function banner(t,bad){const b=$('banner'),ov=!!t&&!!document.querySelector('#ytw,#scw,#mgr,#rdr');clearTimeout(bnT);b.classList.toggle('over',ov);if(ov)bnT=setTimeout(()=>banner(''),bad?7000:3500);let s=b.querySelector('.bnt');if(!s){b.textContent='';s=document.createElement('span');s.className='bnt';b.append(s);noteX(b,()=>banner(''))}
   s.textContent=t||'';b.classList.toggle('on',!!t);b.classList.toggle('bad',!!bad)}
 /*CHARTS*/
 let imp=null,impJ=null,impWords=0,impHist=null,impKanji=0,impKHist=null;

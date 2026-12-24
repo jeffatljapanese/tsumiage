@@ -69,7 +69,7 @@ input:focus{border-color:var(--pur)}
 @media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cols .wide{grid-column:1/-1}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.6vw,24px)}
 .stack>*+*{margin-top:16px}
-.banner{display:none;margin-bottom:16px;padding:12px 16px;border-radius:10px;border:1px solid var(--grn);background:#0f2418;color:#dcfce7}.banner.on{display:flex;align-items:flex-start;gap:8px}.banner .bnt{flex:1;min-width:0}
+.banner{display:none;margin-bottom:16px;padding:12px 16px;border-radius:10px;border:1px solid var(--grn);background:#0f2418;color:#dcfce7}.banner.on{display:flex;align-items:flex-start;gap:8px}.banner.over{position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:96;margin:0;width:max-content;max-width:min(560px,calc(100% - 32px));box-shadow:0 6px 24px rgba(0,0,0,.4)}body:has(.ytbig,#rdr.focus,#mgr.focus) .banner.over{top:calc(16px + env(safe-area-inset-top))}.banner .bnt{flex:1;min-width:0}
 /* × on a note: quiet, round, easy to hit */
 .notex{flex:none;align-self:flex-start;min-width:32px;min-height:32px!important;width:32px;padding:0!important;margin:-6px -6px -6px 0;border:0!important;border-radius:50%;background:transparent!important;color:inherit!important;opacity:.6;font-size:20px;font-weight:400!important;line-height:1}
 .notex:hover,.notex:focus-visible{opacity:1}
@@ -290,9 +290,9 @@ details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{mi
 .ytbarr{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;touch-action:none}.ytbarr::after{content:"";position:absolute;right:5px;bottom:5px;width:9px;height:9px;border-right:2px solid rgba(255,255,255,.4);border-bottom:2px solid rgba(255,255,255,.4)}
 #ytw #ytSub::highlight(tw-nc),#ytw #ytSub *::highlight(tw-nc){color:#c8a2ff;-webkit-text-fill-color:#c8a2ff}#ytw #ytSub::highlight(tw-new),#ytw #ytSub *::highlight(tw-new){color:#7fb6ff;-webkit-text-fill-color:#7fb6ff}
 #ytw #ytSub::highlight(tw-lrn),#ytw #ytSub *::highlight(tw-lrn){color:#f6b24f;-webkit-text-fill-color:#f6b24f}#ytw #ytSub::highlight(tw-due),#ytw #ytSub *::highlight(tw-due){color:#ff8a80;-webkit-text-fill-color:#ff8a80}
-#ytw .ytfr:fullscreen{aspect-ratio:auto;width:100%;height:100%;min-height:0}#ytw .ytfr:fullscreen .ytsub,#ytw.ytbig .ytfr .ytsub{font-size:clamp(22px,3.4vw,48px)}
+#ytw.ytbig .ytfr .ytsub{font-size:clamp(22px,3.4vw,48px)}
 #ytw.ytbig .ytfr{position:fixed;inset:0;z-index:5;aspect-ratio:auto;width:auto;height:auto;min-height:0}
-.ytfsx{display:none}#ytw.ytbig .ytfsx{display:block;position:absolute;top:8px;right:8px;z-index:3;min-height:40px;min-width:40px;padding:0;border-radius:20px;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:22px}
+.ytfsx{display:none}#ytw.ytbig .ytfsx{display:block;position:absolute;top:8px;right:8px;z-index:3;min-height:40px;min-width:40px;padding:0;border-radius:20px;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:22px}:root:fullscreen #ytw.ytbig .ytfsx{display:none}
 .ytctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-top:10px}.ytgrp[hidden]{display:none}.ytgrp{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ytseg{display:inline-flex}.ytseg button{border-radius:0;margin:0}.ytseg button+button{margin-left:-1px}.ytseg button:first-child{border-radius:3px 0 0 3px}.ytseg button:last-child{border-radius:0 3px 3px 0}
 .ytmenu{position:relative;display:flex}.ytmenu summary{margin:0;color:inherit;display:inline-flex;align-items:center;list-style:none;cursor:pointer;min-height:38px;padding:0 12px;font-size:16px;border-radius:3px;box-sizing:border-box}.ytmenu summary::-webkit-details-marker{display:none}.ytmenu summary::after{content:'▾';margin-left:6px;opacity:.7}
@@ -1596,7 +1596,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 372</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 373</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -3708,7 +3708,7 @@ function ytRec(){const c=yt&&yt.cur;if(!c||!yt.lg.save)return;const sec=yt.lg.se
   const f=st.finished.find(f=>f[1]==='YouTube'&&meta(f).v===c.v);if(f){const m=meta(f);m.min=(m.min||0)+min;if(f[0]<d)f[0]=d;f[3]=m}
   else{const m={v:c.v,min,c:'https://i.ytimg.com/vi/'+c.v+'/mqdefault.jpg'};if(c.ch)m.s=c.ch;st.finished.push([d,'YouTube',c.t,m])}
   st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);c.s0=yt.lg.sec;yt.end=false;yt.saved=(yt.saved||0)+1;yt.savedT=c.t}
-function ytClose(toScene){if(!yt)return;clearInterval(yt.t);clearInterval(yt.sub);clearTimeout(yt.ot);if(yt.ro)yt.ro.disconnect();document.removeEventListener('keydown',yt.kd);if(document.fullscreenElement&&yt.w.contains(document.fullscreenElement))document.exitFullscreen().catch(()=>{});
+function ytClose(toScene){if(!yt)return;clearInterval(yt.t);clearInterval(yt.sub);clearTimeout(yt.ot);if(yt.ro)yt.ro.disconnect();document.removeEventListener('keydown',yt.kd);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   lgCommit(yt.lg,true);ytRec();const n=yt.saved,nt=yt.savedT,lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(n)refresh();
   if(!toScene||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',undo:()=>{if(n)st.finished=JSON.parse(fin0);ssBack(d,lg.cat||1,m,lg.link)}});mnAfter()}
 // Player keys follow mpv's, with JitenMPV's line keys. YouTube's frame keeps the keyboard after a click on the video, so these work once the page has it back.
@@ -3736,9 +3736,11 @@ function ytLoop(){if(!yt||!yt.cues)return;yt.loop=!yt.loop;yt.li=yt.loop?yt.ci:-
 // Moves the subtitles against the video, like mpv's Z and X, and keeps the change with the subtitle file.
 function subDelay(d){if(!yt)return;yt.sd=Math.round(((yt.sd||0)+d)*10)/10;const v=ytVid(),s=subAll()[v];if(s)subSave(v,Object.assign(s,{d:yt.sd}));yt.ci=-2;subTick(true);
   banner(yt.sd?`Subtitles ${Math.abs(yt.sd).toFixed(1)} s ${yt.sd>0?'later':'earlier'}.`:'Subtitles back on their own timing.')}
-// Full screen takes the video and the subtitle line together. Phones that can't do that get the player filling the screen instead.
-function ytFull(){if(!yt)return;if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}if(yt.w.classList.contains('ytbig')){yt.w.classList.remove('ytbig');return}
-  const f=$('ytFr');if(f.requestFullscreen)f.requestFullscreen().catch(()=>{if(yt)yt.w.classList.add('ytbig')});else yt.w.classList.add('ytbig')}
+// Full screen: the video and the subtitle line fill the player, and the whole page goes full screen, so notes, the popup and sheets show over it.
+// Phones that can't do that get the player filling the screen, with an × to leave.
+function ytFull(){if(!yt)return;const w=yt.w,R=document.documentElement;if(w.classList.contains('ytbig')){w.classList.remove('ytbig');yt.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
+  w.classList.add('ytbig');if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(yt)yt.fsOn=true}).catch(()=>{})}
+document.addEventListener('fullscreenchange',()=>{if(yt&&yt.fsOn&&!document.fullscreenElement){yt.fsOn=false;yt.w.classList.remove('ytbig')}});
 
 // ---- Podcasts: episodes from Apple's public podcast directory, played from the podcast's own audio link ----
 const PCACHE=STORE+'-pods',pc={};
@@ -9574,7 +9576,9 @@ function noteSwipe(el,close){if(el._sw)return;el._sw=1;let x0=null,dx=0;const re
   el.addEventListener('pointermove',e=>{if(x0===null)return;dx=e.clientX-x0;el.style.translate=dx+'px 0';el.style.opacity=String(Math.max(.2,1-Math.abs(dx)/240))});
   el.addEventListener('pointerup',()=>{if(x0===null)return;const far=Math.abs(dx)>70;reset();if(far)close()});el.addEventListener('pointercancel',reset)}
 // The note at the top of the page stays until it's closed or another note replaces it.
-function banner(t,bad){const b=$('banner');let s=b.querySelector('.bnt');if(!s){b.textContent='';s=document.createElement('span');s.className='bnt';b.append(s);noteX(b,()=>banner(''))}
+// Over a reader or player the note lies on top of it (.over) and goes by itself, since the page it normally sits on is covered.
+var bnT=0;
+function banner(t,bad){const b=$('banner'),ov=!!t&&!!document.querySelector('#ytw,#scw,#mgr,#rdr');clearTimeout(bnT);b.classList.toggle('over',ov);if(ov)bnT=setTimeout(()=>banner(''),bad?7000:3500);let s=b.querySelector('.bnt');if(!s){b.textContent='';s=document.createElement('span');s.className='bnt';b.append(s);noteX(b,()=>banner(''))}
   s.textContent=t||'';b.classList.toggle('on',!!t);b.classList.toggle('bad',!!bad)}
 function months(){const s=series(),out=[];const by=new Map();
   s.forEach(x=>{const k=x.d.getFullYear()+'-'+x.d.getMonth();if(!by.has(k))by.set(k,{d:new Date(x.d.getFullYear(),x.d.getMonth(),1),imm:0,srs:0,days:0});const m=by.get(k);m.imm+=(x.lis+x.read)/60;m.srs+=x.srs/60;if(x.lis+x.read>0)m.days++});
