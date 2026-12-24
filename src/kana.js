@@ -358,7 +358,14 @@ function kanaNav(){const b=document.querySelector('#subnav [data-sub=kana]');if(
   const cb=$('kanaTabSet');if(cb)cb.checked=on;if(!on&&!$('p-kana').hidden)show('words');else{const v=document.querySelector('.panel:not([hidden])');if(v)subSync(v.id.slice(2))}}
 function knDraw(){const p=$('p-kana');if(!p||p.hidden)return;const v=kV.v;
   $('knBody').innerHTML=v==='col'?knColView(kV.id,kV.step,true):v==='known'?knKnown():v==='intro'?kBack()+knIntro(kV.p||0,false):v==='part'?kBack()+knPart(true):v==='sent'?kBack()+knSent(true):v==='test'?knTest():v==='chart'?knChartView():knHome()}
-const kBack=t=>`<button type="button" class="knback" data-go="home">← ${t||'Back'}</button>`;
+// The page each page's own Back goes up to, as its data-go. The button (kBack) and the browser's back (back.js) both read it here, so they
+// always land on the same page. Kana's first page has none. Nor does the final test: back goes to Today and the test waits, so a stray
+// press can't end it (Stop does).
+const kUpOf=v=>v==='col'?(kGrad()?'chart':'home'):['known','intro','part','sent','chart'].includes(v)?'home':'';
+const kBack=t=>`<button type="button" class="knback" data-go="${kUpOf(kV.v)||'home'}">← ${t||'Back'}</button>`;
+// How many pages up Kana's first page is: 2 on a column opened from the chart, 1 on the others.
+function kUps(){const p=$('p-kana');if(!p||p.hidden)return 0;let n=0;for(let v=kUpOf(kV.v);v;v=kUpOf(v))n++;return n}
+function kUp(){kV={v:kUpOf(kV.v)||'home'};knDraw();scrollTo(0,0)}
 const knWords=list=>`<div class="knws">${list.map(w=>`<div class="knw" lang="ja"><button type="button" class="knwt"><b>${esc(w.k)}</b><span class="knwr">${esc(w.r)}${w.j?` · <span lang="ja">${esc(w.j)}</span>`:''}<br>${esc(w.m)}</span></button>${kPlay(w.k)}</div>`).join('')}</div>`;
 function knHome(){const L=kLr();
   if(kGrad())return knGrad();
@@ -411,7 +418,7 @@ function knColView(id,step,review){const c=KNC[id],R=c.R,b=c.sec==='b',h=c.s==='
     body=`<p>Every word here uses only kana you've learned. Read each one out loud, then tap it to check.</p>${knWords(c.words||[])}
      ${look.length?`<div class="knwatch"><b>Watch out for</b><ul class="knlook">${look.map(([g,t])=>`<li><b lang="ja">${esc(g)}</b>: ${esc(t)}</li>`).join('')}</ul></div>`:''}
      ${review?'':`<button type="button" class="prim knwide" data-fin>${nc?`Done. Next: ${kNameH(nc)}`:'Done'}</button>`}`}
-  return (review?`<button type="button" class="knback" data-go="${kGrad()?'chart':'home'}">← Back</button>`:'')+`<section class="card knhero"><p class="mute small knpos">${KSECS[c.sec]} · column ${c.n} of ${c.N}${c.s==='h'?' · hiragana':c.s==='k'?' · katakana':''}</p>
+  return (review?kBack():'')+`<section class="card knhero"><p class="mute small knpos">${KSECS[c.sec]} · column ${c.n} of ${c.N}${c.s==='h'?' · hiragana':c.s==='k'?' · katakana':''}</p>
    <h2 class="kncolh" lang="ja">${esc(c.sec==='b'||c.sec==='dk'||c.sec==='hk'?c.ks.join(' '):c.t||c.ks.join(' '))}</h2>${dots}${body}</section>`}
 
 // ---------- Particles, sentences ----------

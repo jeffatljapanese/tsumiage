@@ -1,7 +1,7 @@
 // ---------- the phone's back button ----------
 // Back closes what's open inside Tsumiage, one step at a time, top first: the word popup, the tour, a sheet,
 // the dictionary, Settings, then a full screen (a review, a grammar set, a player, a reader; full view first). With nothing open, back on a
-// page inside Grammar goes up a page, like that page's own Back button, back on any tab goes to Today, and back on Today leaves the app.
+// page inside Grammar or Kana goes up a page, like that page's own Back button, back on any tab goes to Today, and back on Today leaves the app.
 // A mouse's back button and Alt+Left do the same.
 // Each open step holds one entry in the browser's history ({tsd: depth}), added soon after the tap that opened
 // it. Closing something with its own button takes its entry back off, so back never has to be pressed twice.
@@ -27,11 +27,11 @@ const BACK=[
 ];
 const bkOn=f=>{try{return !!f()}catch(e){return false}};
 const bkTab=()=>{const p=document.querySelector('.panel:not([hidden])');return p?p.id.slice(2):'today'};
-// How many back steps there are now: one per open sheet and full screen, one per page up inside Grammar, and one for being on a tab other than Today.
+// How many back steps there are now: one per open sheet and full screen, one per page up inside Grammar or Kana, and one for being on a tab other than Today.
 // A sheet or popup with a ‹ of its own (kanji to kanji, a word in Composed of) holds one more for each ‹, and what waits under a sheet or the dictionary still counts.
 const bkDeep=e=>1+(e&&e._deep?e._deep():0);
 function bkWant(){let n=0;for(const x of BACK)if(bkOn(x[0]))n+=x===BACK[0]?bkDeep(dPop):x===BACK[2]?[...document.querySelectorAll('.lscrim:not([hidden])')].reduce((a,s)=>a+bkDeep(s),0):1;
-  for(const p of dPk)n+=bkDeep(p.el);for(const r of window.dictBack?dictBack():[])n+=bkDeep(r.s)+(r.was?1:0);return n+gUps()+(bkTab()!=='today'?1:0)}
+  for(const p of dPk)n+=bkDeep(p.el);for(const r of window.dictBack?dictBack():[])n+=bkDeep(r.s)+(r.was?1:0);return n+gUps()+kUps()+(bkTab()!=='today'?1:0)}
 let bkHave=(history.state&&history.state.tsd)||0,bkTapped=false;
 addEventListener('pointerdown',()=>{bkTapped=true},true);addEventListener('keydown',()=>{bkTapped=true},true);
 function bkSync(){const w=bkWant();
@@ -47,4 +47,5 @@ addEventListener('popstate',e=>{const d=(e.state&&e.state.tsd)||0;bkHave=d;
     // Something that closes in the background (the reader saves first) still counts until it's gone; the page and the tab wait for it.
     else if([...used].some(x=>bkOn(x[0])))break;
     else if(gUps())gUp();
+    else if(kUps())kUp();
     else{if(bkTab()!=='today')show('today');break}}});

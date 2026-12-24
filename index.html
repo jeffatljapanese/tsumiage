@@ -1653,7 +1653,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 417</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 418</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -7144,7 +7144,14 @@ function kanaNav(){const b=document.querySelector('#subnav [data-sub=kana]');if(
   const cb=$('kanaTabSet');if(cb)cb.checked=on;if(!on&&!$('p-kana').hidden)show('words');else{const v=document.querySelector('.panel:not([hidden])');if(v)subSync(v.id.slice(2))}}
 function knDraw(){const p=$('p-kana');if(!p||p.hidden)return;const v=kV.v;
   $('knBody').innerHTML=v==='col'?knColView(kV.id,kV.step,true):v==='known'?knKnown():v==='intro'?kBack()+knIntro(kV.p||0,false):v==='part'?kBack()+knPart(true):v==='sent'?kBack()+knSent(true):v==='test'?knTest():v==='chart'?knChartView():knHome()}
-const kBack=t=>`<button type="button" class="knback" data-go="home">← ${t||'Back'}</button>`;
+// The page each page's own Back goes up to, as its data-go. The button (kBack) and the browser's back (back.js) both read it here, so they
+// always land on the same page. Kana's first page has none. Nor does the final test: back goes to Today and the test waits, so a stray
+// press can't end it (Stop does).
+const kUpOf=v=>v==='col'?(kGrad()?'chart':'home'):['known','intro','part','sent','chart'].includes(v)?'home':'';
+const kBack=t=>`<button type="button" class="knback" data-go="${kUpOf(kV.v)||'home'}">← ${t||'Back'}</button>`;
+// How many pages up Kana's first page is: 2 on a column opened from the chart, 1 on the others.
+function kUps(){const p=$('p-kana');if(!p||p.hidden)return 0;let n=0;for(let v=kUpOf(kV.v);v;v=kUpOf(v))n++;return n}
+function kUp(){kV={v:kUpOf(kV.v)||'home'};knDraw();scrollTo(0,0)}
 const knWords=list=>`<div class="knws">${list.map(w=>`<div class="knw" lang="ja"><button type="button" class="knwt"><b>${esc(w.k)}</b><span class="knwr">${esc(w.r)}${w.j?` · <span lang="ja">${esc(w.j)}</span>`:''}<br>${esc(w.m)}</span></button>${kPlay(w.k)}</div>`).join('')}</div>`;
 function knHome(){const L=kLr();
   if(kGrad())return knGrad();
@@ -7197,7 +7204,7 @@ function knColView(id,step,review){const c=KNC[id],R=c.R,b=c.sec==='b',h=c.s==='
     body=`<p>Every word here uses only kana you've learned. Read each one out loud, then tap it to check.</p>${knWords(c.words||[])}
      ${look.length?`<div class="knwatch"><b>Watch out for</b><ul class="knlook">${look.map(([g,t])=>`<li><b lang="ja">${esc(g)}</b>: ${esc(t)}</li>`).join('')}</ul></div>`:''}
      ${review?'':`<button type="button" class="prim knwide" data-fin>${nc?`Done. Next: ${kNameH(nc)}`:'Done'}</button>`}`}
-  return (review?`<button type="button" class="knback" data-go="${kGrad()?'chart':'home'}">← Back</button>`:'')+`<section class="card knhero"><p class="mute small knpos">${KSECS[c.sec]} · column ${c.n} of ${c.N}${c.s==='h'?' · hiragana':c.s==='k'?' · katakana':''}</p>
+  return (review?kBack():'')+`<section class="card knhero"><p class="mute small knpos">${KSECS[c.sec]} · column ${c.n} of ${c.N}${c.s==='h'?' · hiragana':c.s==='k'?' · katakana':''}</p>
    <h2 class="kncolh" lang="ja">${esc(c.sec==='b'||c.sec==='dk'||c.sec==='hk'?c.ks.join(' '):c.t||c.ks.join(' '))}</h2>${dots}${body}</section>`}
 
 // ---------- Particles, sentences ----------
@@ -10302,7 +10309,7 @@ document.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(
 // ---------- the phone's back button ----------
 // Back closes what's open inside Tsumiage, one step at a time, top first: the word popup, the tour, a sheet,
 // the dictionary, Settings, then a full screen (a review, a grammar set, a player, a reader; full view first). With nothing open, back on a
-// page inside Grammar goes up a page, like that page's own Back button, back on any tab goes to Today, and back on Today leaves the app.
+// page inside Grammar or Kana goes up a page, like that page's own Back button, back on any tab goes to Today, and back on Today leaves the app.
 // A mouse's back button and Alt+Left do the same.
 // Each open step holds one entry in the browser's history ({tsd: depth}), added soon after the tap that opened
 // it. Closing something with its own button takes its entry back off, so back never has to be pressed twice.
@@ -10328,11 +10335,11 @@ const BACK=[
 ];
 const bkOn=f=>{try{return !!f()}catch(e){return false}};
 const bkTab=()=>{const p=document.querySelector('.panel:not([hidden])');return p?p.id.slice(2):'today'};
-// How many back steps there are now: one per open sheet and full screen, one per page up inside Grammar, and one for being on a tab other than Today.
+// How many back steps there are now: one per open sheet and full screen, one per page up inside Grammar or Kana, and one for being on a tab other than Today.
 // A sheet or popup with a ‹ of its own (kanji to kanji, a word in Composed of) holds one more for each ‹, and what waits under a sheet or the dictionary still counts.
 const bkDeep=e=>1+(e&&e._deep?e._deep():0);
 function bkWant(){let n=0;for(const x of BACK)if(bkOn(x[0]))n+=x===BACK[0]?bkDeep(dPop):x===BACK[2]?[...document.querySelectorAll('.lscrim:not([hidden])')].reduce((a,s)=>a+bkDeep(s),0):1;
-  for(const p of dPk)n+=bkDeep(p.el);for(const r of window.dictBack?dictBack():[])n+=bkDeep(r.s)+(r.was?1:0);return n+gUps()+(bkTab()!=='today'?1:0)}
+  for(const p of dPk)n+=bkDeep(p.el);for(const r of window.dictBack?dictBack():[])n+=bkDeep(r.s)+(r.was?1:0);return n+gUps()+kUps()+(bkTab()!=='today'?1:0)}
 let bkHave=(history.state&&history.state.tsd)||0,bkTapped=false;
 addEventListener('pointerdown',()=>{bkTapped=true},true);addEventListener('keydown',()=>{bkTapped=true},true);
 function bkSync(){const w=bkWant();
@@ -10348,6 +10355,7 @@ addEventListener('popstate',e=>{const d=(e.state&&e.state.tsd)||0;bkHave=d;
     // Something that closes in the background (the reader saves first) still counts until it's gone; the page and the tab wait for it.
     else if([...used].some(x=>bkOn(x[0])))break;
     else if(gUps())gUp();
+    else if(kUps())kUp();
     else{if(bkTab()!=='today')show('today');break}}});
 
 $('wGoal').onchange=()=>{const raw=$('wGoal').value.trim(),v=parseFloat(raw);if(!raw||v===0){st.wgoal=0;refresh()}else if(v>0&&v<=100){st.wgoal=Math.round(v*4)/4;refresh()}else $('wGoal').value=wGoalH()||''};
