@@ -99,7 +99,7 @@ jobs:
             echo "::error::Steam didn't accept STEAM_API_KEY (it answered ${says:-nothing}). Copy the key again from steamcommunity.com/dev/apikey and save it over the old one."; exit 1; fi
           printf '%s' "$k" | wrangler secret put STEAM_KEY --config "$cfg" > /dev/null
           echo "::notice::Steam time is on."
-          # What the list of games goes by to put the ones with Japanese first: Steam's languages for one game (Portal 2). Only shown, since the list works without it.
-          ja=$(printf 'url = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?key=%s&input_json=%%7B%%22ids%%22:%%5B%%7B%%22appid%%22:620%%7D%%5D,%%22context%%22:%%7B%%22language%%22:%%22english%%22,%%22country_code%%22:%%22US%%22%%7D,%%22data_request%%22:%%7B%%22include_supported_languages%%22:true%%7D%%7D"\n' "$k" \
-            | curl -sS -m 20 --config - | jq -c '.response.store_items[0] | {success, languages: (.supported_languages | length), japanese: (.supported_languages | map(select(.elanguage==10)))}' 2>/dev/null || true)
-          echo "::notice::Steam's languages for one game: ${ja:-no answer}"
+          # What the list of games goes by to put the ones with Japanese first and start the voiced ones as Listening: Steam's languages for two games, Portal 2 (Japanese text) and Persona 5 Royal (Japanese voices). Only shown, since the list works without it.
+          ja=$(printf 'url = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?key=%s&input_json=%%7B%%22ids%%22:%%5B%%7B%%22appid%%22:620%%7D,%%7B%%22appid%%22:1687950%%7D%%5D,%%22context%%22:%%7B%%22language%%22:%%22english%%22,%%22country_code%%22:%%22US%%22%%7D,%%22data_request%%22:%%7B%%22include_supported_languages%%22:true%%7D%%7D"\n' "$k" \
+            | curl -sS -m 20 --config - | jq -c '[.response.store_items[] | {appid, success, languages: (.supported_languages | length), japanese: (.supported_languages | map(select(.elanguage==10)))}]' 2>/dev/null || true)
+          echo "::notice::Steam's languages for two games: ${ja:-no answer}"

@@ -21,6 +21,6 @@ It turns on once the repository has the secret GOOGLE_CLIENT_SECRET and the depl
 ## Steam time
 It turns on once the repository has the secret STEAM_API_KEY and the deploy job has run again. The job checks the key with Steam and gives it to tsumiage-steam. Until then the app doesn't show Steam.
 
-- Which games have Japanese is kept in the table steam_lang, by game and not by person, and asked again after 30 days. The deploy run prints what Steam says for one game, as a check.
+- Which games have Japanese, and Japanese voices, is kept in the table steam_lang, by game and not by person, and asked again after 30 days. The deploy run prints what Steam says for two games, as a check.
 - To turn it off: delete the repository secret STEAM_API_KEY, then delete the Worker tsumiage-steam in Cloudflare. The app stops showing Steam, and time already logged stays.
 - For a leaked key: revoke it at steamcommunity.com/dev/apikey, register a new one, save it over STEAM_API_KEY and run the job.

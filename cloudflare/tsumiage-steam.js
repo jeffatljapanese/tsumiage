@@ -13,7 +13,7 @@
 // didn't tick, whether they're online, or any history. All of it goes when they disconnect or reset their account, or when Tsumiage hasn't been
 // opened for KEEP_DAYS days.
 //
-// And one thing about games, not people: whether Steam lists Japanese for a game (steam_lang), so Steam isn't asked again each time someone opens
+// And one thing about games, not people: whether Steam lists Japanese for a game, and Japanese voices (steam_lang), so Steam isn't asked again each time someone opens
 // their list. It says nothing about who has the game, and it stays when someone disconnects.
 //
 // Secret (put in place by .github/workflows/workers.yml, never in this repository):
@@ -42,7 +42,8 @@ async function setup(env){if(made)return;await env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS steam_game (email TEXT, app INTEGER, total INTEGER, up INTEGER, live INTEGER DEFAULT 0, seen INTEGER DEFAULT 0, hold INTEGER DEFAULT 0, base INTEGER DEFAULT 0, PRIMARY KEY (email, app))'),
   // x: 1 when at is when it was played, 0 when it's only when Steam's number was seen to go up.
   env.DB.prepare('CREATE TABLE IF NOT EXISTS steam_new (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, app INTEGER, at INTEGER, m INTEGER, x INTEGER)'),
-  // ja: 1 Steam lists Japanese, 0 it doesn't, -1 Steam gave no languages for the game. at: when it was asked.
+  // ja: 2 Steam lists Japanese voices, 3 Japanese without voices, 0 no Japanese, -1 Steam gave no languages for the game. at: when it was asked.
+  // 1 is Japanese from before voices were kept (Dec 24, 2026). It's asked about again the next time someone has the game in their list.
   env.DB.prepare('CREATE TABLE IF NOT EXISTS steam_lang (app INTEGER PRIMARY KEY, ja INTEGER, at INTEGER)')]);made=true}
 
 async function who(req,env,fx){const m=(req.headers.get('Authorization')||'').match(/^Bearer (.+)$/);if(!m)return null;const tok=m[1],c=seen.get(tok);
@@ -114,16 +115,16 @@ async function look(env,fx,L){const now=Date.now(),ups=[],chk=[];let bad=0,g=[];
   if(chk.length)q.push(env.DB.prepare(`UPDATE steam_link SET chk=?, hid=${V('h')} FROM json_each(?) AS j WHERE steam_link.email=${V('e')}`).bind(now,JSON.stringify(chk)));
   if(q.length)await env.DB.batch(q)}
 
-// Which of these games have Japanese: {game: 1, 0 or -1}. A game that Steam couldn't be asked about is left out, so the app doesn't take it for one without.
-// Steam lists each language a game has with supported (menus and text), full_audio and subtitles. Any of the three counts.
-const jaOf=x=>{const L=Array.isArray(x.supported_languages)?x.supported_languages:[];return L.length?(L.some(l=>l&&+l.elanguage===JA&&(l.supported||l.full_audio||l.subtitles))?1:0):-1};
+// Which of these games have Japanese: {game: a number as in steam_lang}. A game that Steam couldn't be asked about is left out, so the app doesn't take it for one without.
+// Steam lists each language a game has with supported (menus and text), full_audio and subtitles. Any of the three counts as Japanese, and full_audio as voices.
+const jaOf=x=>{const L=Array.isArray(x.supported_languages)?x.supported_languages:[];const j=L.filter(l=>l&&+l.elanguage===JA);return!L.length?-1:j.some(l=>l.full_audio)?2:j.some(l=>l.supported||l.subtitles)?3:0};
 async function japanese(env,fx,apps){const now=Date.now(),was=new Map(((await env.DB.prepare('SELECT app, ja, at FROM steam_lang WHERE app IN (SELECT value FROM json_each(?))').bind(JSON.stringify(apps)).all()).results||[]).map(r=>[+r.app,r])),
-    out=Object.fromEntries([...was].map(([a,r])=>[a,r.ja])),need=apps.filter(a=>{const r=was.get(a);return!r||r.at<now-(r.ja<0?JA_NONE:JA_KEEP)}),parts=[],fresh=[];
+    out=Object.fromEntries([...was].map(([a,r])=>[a,r.ja])),need=apps.filter(a=>{const r=was.get(a);return!r||r.ja===1||r.at<now-(r.ja<0?JA_NONE:JA_KEEP)}),parts=[],fresh=[];
   for(let i=0;i<need.length;i+=JA_ASK)parts.push(need.slice(i,i+JA_ASK));
   await Promise.all(parts.map(async p=>{let L;try{L=(await steam(env,fx,'IStoreBrowseService/GetItems/v1',{input_json:JSON.stringify({ids:p.map(appid=>({appid})),context:{language:'english',country_code:'US'},data_request:{include_supported_languages:true}})})).store_items}catch(e){return}
     const by=new Map((Array.isArray(L)?L:[]).map(x=>[+(x.appid||x.id),jaOf(x)]));if(![...by.values()].some(v=>v>=0))return; // not one language in the whole answer: more likely something wrong than all of them unlisted
-    // A game that has left the store since keeps the answer it had.
-    for(const a of p){const v=by.has(a)?by.get(a):-1,r=was.get(a);out[a]=v<0&&r?r.ja:v;fresh.push({a,j:out[a]})}}));
+    // A game that has left the store since keeps the answer it had. Whether that one had voices can't be asked any more.
+    for(const a of p){const v=by.has(a)?by.get(a):-1,r=was.get(a);out[a]=v<0&&r?(r.ja===1?3:r.ja):v;fresh.push({a,j:out[a]})}}));
   if(fresh.length)await env.DB.prepare(`INSERT INTO steam_lang (app, ja, at) SELECT ${V('a')}, ${V('j')}, ? FROM json_each(?) AS j WHERE true ON CONFLICT (app) DO UPDATE SET ja=excluded.ja, at=excluded.at`).bind(now,JSON.stringify(fresh)).run();
   return out}
 
@@ -182,8 +183,9 @@ export async function handle(req,env,fx=fetch){const h=cors(req,env),J=(o,s=200)
       for(const x of [...(o.games||[]),...(r.games||[])])if(x.name)g.set(+x.appid,[+x.appid,String(x.name).slice(0,160),mins(x),Math.round(+x.playtime_2weeks||0)]);
       const hid=hidden(r,o)||(!(o.games||[]).some(mins)&&!!(await env.DB.prepare('SELECT 1 FROM steam_game WHERE email=? AND total>0').bind(email).first()));if(!!l.hid!==hid)await env.DB.prepare('UPDATE steam_link SET hid=? WHERE email=?').bind(hid?1:0,email).run();
       return J({on:true,hid,name:String((w[0]||{}).personaname||'').slice(0,60),...await ticked(),games:[...g.values()].sort((a,b)=>b[3]-a[3]||b[2]-a[2]||a[1].localeCompare(b[1]))})}
-    // Which of these games have Japanese. Asked by the app after /games, so the list still opens when this fails.
-    if(p==='/ja'&&m==='POST')return J({on:true,ja:await japanese(env,fx,[...new Set([(await body()).apps].flat().filter(a=>Number.isInteger(a)&&a>0&&a<2**32))].slice(0,JA_MAX))});
+    // Which of these games have Japanese (ja: 1, 0 or -1 for each), and which of them Japanese voices (vo). Asked by the app after /games, so the list still opens when this fails.
+    if(p==='/ja'&&m==='POST'){const L=Object.entries(await japanese(env,fx,[...new Set([(await body()).apps].flat().filter(a=>Number.isInteger(a)&&a>0&&a<2**32))].slice(0,JA_MAX)));
+      return J({on:true,ja:Object.fromEntries(L.map(([a,v])=>[a,Math.min(v,1)])),vo:L.filter(x=>x[1]===2).map(x=>+x[0])})}
     // Ticking notes Steam's number now, so only what's played from here on counts.
     if(p==='/tick'&&m==='POST'){const b=await body(),app=+b.app;if(!Number.isInteger(app)||app<1)return J({err:'app'},400);
       if(!b.on){await env.DB.batch([env.DB.prepare('DELETE FROM steam_game WHERE email=? AND app=?').bind(email,app),env.DB.prepare('DELETE FROM steam_new WHERE email=? AND app=?').bind(email,app),
