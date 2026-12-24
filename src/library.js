@@ -171,9 +171,12 @@ async function nowCovers(){if(nowCovRun||$('p-library').hidden)return;const todo
   try{for(const x of todo){nowTried.add(x.t);const c=await coverFor([null,x.y,x.t,x.s?{s:x.s}:{}],{vol:isVolT(x.t)});if(c&&!x.c&&st.bc.includes(x)){x.c=c;any=true}}}finally{nowCovRun=false}
   if(any){save();refresh()}}
 // Moves title i from Reading now to the shelf. Returns its shelf entry.
-function libMove(i,d){const x=st.bc.splice(i,1)[0],m={};if(x.c)m.c=x.c;if(x.min)m.min=x.min;if(x.lv)m.lv=x.lv;if(x.s)m.s=x.s;if(uOf(x)==='pages')m.p=x.v;
+// A series whose volumes have cards of their own (fnShelf in finvol.js) gets no card, so nothing counts twice: its time goes on its last volume's card.
+function libMove(i,d){const x=st.bc.splice(i,1)[0],m={},vs=fnShelf(x);
+  if(vs.length){const fe=vs[vs.length-1];if(x.min)(fe[3]=fe[3]||{}).min=(meta(fe).min||0)+x.min;return fe}
+  if(x.c)m.c=x.c;if(x.min)m.min=x.min;if(x.lv)m.lv=x.lv;if(x.s)m.s=x.s;if(uOf(x)==='pages')m.p=x.v;
   const fe=[d||key(today()),x.y,x.t,...(Object.keys(m).length?[m]:[])];st.finished.push(fe);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);return fe}
-function libFinish(i,d,pre){const snap=pre||libSnap(),x=st.bc[i],fe=libMove(i,d);refresh();undoBar(d?`Finished ${x.t}. It's on your shelf.`:`Finished ${x.t} today. It's on your shelf.`,snap,['Change date',()=>{const i=st.finished.indexOf(fe);if(i>=0)tileSheet([i])}]);setTimeout(()=>confetti(center(),140,1.6),30)}
+function libFinish(i,d,pre){const snap=pre||libSnap(),x=st.bc[i],vn=fnShelf(x).length,fe=libMove(i,d);refresh();if(vn)undoBar(`Finished ${x.t}. ${vn===1?'The volume':`The ${vn} volumes`} you finished ${vn===1?'is':'are'} on your shelf.`,snap);else undoBar(d?`Finished ${x.t}. It's on your shelf.`:`Finished ${x.t} today. It's on your shelf.`,snap,['Change date',()=>{const i=st.finished.indexOf(fe);if(i>=0)tileSheet([i])}]);setTimeout(()=>confetti(center(),140,1.6),30)}
 $('lnow').onclick=e=>{let b=e.target.closest('button');
   // A tap on the card itself (cover, title or the line under it) does what its Read or Add file button does.
   if(!b&&!e.target.closest('input,select,textarea,a,details')){const c=e.target.closest('.lni[data-li]');if(c)b=c.querySelector('[data-rd],[data-af]')}
