@@ -574,6 +574,7 @@ details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{displ
 .dlalt .lnk{min-height:28px;padding:0;font-size:15px}
 .dlact{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;display:flex;flex-direction:column;gap:8px}
 .dlg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.dlg button[aria-pressed=true]{background:color-mix(in srgb,currentColor 20%,transparent);font-weight:700}
 .dlg button{min-height:40px;font-size:14px;background:transparent;border:1.5px solid var(--line2);border-radius:10px;padding:0 4px}
 .dlrow{display:flex;flex-wrap:wrap;gap:6px}
 .dlrow button{min-height:36px;font-size:14px;padding:0 12px}
@@ -1585,7 +1586,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 342</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 343</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -5738,9 +5739,15 @@ function wcChanged(){WC.idx=null;wcDrop(null);const now=Date.now();WC.marks.forE
 // Words in reviews still due now become due while you read; check once a minute.
 setInterval(()=>{if(WC.marks.length)wcChanged()},60000);
 
-// Study buttons in the popup. Grading here counts as a review, the same as on the review screen.
-async function wcGrade(c,g){const now=Date.now(),r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:0,sent:0};c.q=fNext(c.q,g,now,Math.random());c.u=now;
-  SR.revs.set(r.id,r);await sPutCards([c]);await sPutRevs([r]);srsChanged();return sWait(c.q,now)}
+// Study buttons in the popup. Grading here counts as a review, the same as on the review screen. While the popup is open only the last
+// tap counts: p holds the card's schedule from before the first tap (q) and the review that tap saved (r), which is taken back first.
+async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old)c.q=Object.assign({},p.q);else p.q=Object.assign({},c.q);
+  const now=Date.now(),r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:0,sent:0};c.q=fNext(c.q,g,now,Math.random());c.u=now;p.r=r;p.g=g;
+  SR.revs.set(r.id,r);if(old)await wcTakeBack(old);await sPutCards([c]);await sPutRevs([r]);srsChanged();return sWait(c.q,now)}
+// A review that's already on the sheet stays there, marked as undone, the same way Undo does it on the review screen. One that a sync is
+// sending right now is marked again once that sync is over.
+async function wcTakeBack(r){sKPC.n=-1;if(!r.sent&&!syncing){SR.revs.delete(r.id);try{await sIdb('revs','readwrite',o=>o.delete(r.id))}catch(e){}return}
+  r.undone=1;r.sent=0;await sPutRevs([r]);if(syncing){const t=setInterval(()=>{if(syncing)return;clearInterval(t);r.sent=0;sPutRevs([r]).catch(()=>{});srsChanged()},500)}}
 async function wcNew(v,ctx,sus){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:ctx&&ctx.f||'',src:ctx&&ctx.src||'',n:'',seq:v.seq||0,a:now,u:now,q:sQ0(),sus,x:0,wn:1};
   SR.cards.set(c.id,c);await sPutCards([c]);srsChanged();return c}
 // A card made only by Acquired or Blacklist, and never studied, goes away again when the button is turned off,
@@ -5767,7 +5774,7 @@ function dBeside(el,A,y,W,H){const m=10,ph=W<640;if(ph)el.classList.add('tight')
   if(at==='r'||at==='l'){const t=Math.round(Math.min(Math.max(m,A.top),H-h-m));el.style.left=Math.round(at==='r'?A.right+m:A.left-m-w)+'px';el.style.top=t+'px';el.style.maxHeight=`min(${cap},${H-t-m}px)`}
   else{el.style.left=cx+'px';el.style.maxHeight=`min(${cap},${Math.round(R[at])}px)`;if(at==='b')el.style.top=Math.round(A.bottom+m)+'px';else el.style.bottom=Math.round(H-A.top+m)+'px'}}
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
-  const views=res.items.map(it=>Object.assign(dView(it),{why:it.why,sv:it.sv,it}));let ix=0,more=false,note='';
+  const views=res.items.map(it=>Object.assign(dView(it),{why:it.why,sv:it.sv,it}));let ix=0,more=false,note='';const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
   const card=v=>wcCard(v.seq,v.w)||srsFind(v.w,v.r);
   const draw=()=>{const v=views[ix],c=card(v),k=wcStat(c),r=jtRank(v.seq),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
     const pr=(x,on)=>`aria-pressed="${on?'true':'false'}"`;
@@ -5780,7 +5787,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
       ${kjAny(v.w)?`<div class="dlkj"><span class="mute small" lang="en">Kanji</span>${kjChips([...new Set([...v.w])].filter(ch=>kjAny(ch)))}</div>`:''}
       ${c?'':'<div class="dlmn" lang="en"></div>'}
       ${alt.length?`<div class="dlalt"><span class="mute small" lang="en">Also</span>${alt.map(i=>{const x=views[i],dup=views.filter(y=>y.w===x.w).length>1;return `<button type="button" class="lnk" data-v="${i}">${esc(x.w)}${dup&&x.r!==x.w?` <span class="small">${esc(x.r)}</span>`:''}</button>`}).join('')}</div>`:''}
-      <div class="dlact" lang="en">${c&&k!=='bl'&&k!=='acq'?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}">${t}</button>`).join('')}</div>`:''}
+      <div class="dlact" lang="en">${c&&k!=='bl'&&k!=='acq'?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}" aria-pressed="${grOf(c)===i+1}">${t}</button>`).join('')}</div>`:''}
         <div class="dlrow">${c?'':'<button type="button" class="prim" data-do="add">+ Add</button>'}<button type="button" data-do="acq" ${pr(0,k==='acq')} title="${k==='acq'?'Acquired. Tap to put it back in your reviews.':'Acquire: you understand it without studying it, so it stays out of reviews.'}">${k==='acq'?'Acquired':'Acquire'}</button><button type="button" data-do="bl" ${pr(0,k==='bl')} title="Never color or review this word">Blacklist</button>${c?`<button type="button" data-do="more" aria-expanded="${more}" aria-label="More">⋯</button>`:''}</div>
         ${c&&more?`<div class="dlrow"><button type="button" data-do="sus" ${pr(0,k==='sus')}>Suspend</button><button type="button" data-do="fg" title="Start this card over as new">Forget</button><button type="button" data-do="ed">Edit card</button></div>`:''}
         ${note?`<div class="dlnote" role="status">${esc(note)}</div>`:''}</div>
@@ -5795,7 +5802,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     const kj=e.target.closest('[data-kj]');if(kj)return kjOpen(kj.dataset.kj);
     const a=e.target.closest('[data-v]');if(a){ix=+a.dataset.v;more=false;return draw()}
     const v=views[ix],c=card(v),g=e.target.closest('[data-g]');
-    if(g&&c){const at=await wcGrade(c,+g.dataset.g);note=`Next review in ${at}.`;return draw()}
+    if(g&&c){if(grOf(c)===+g.dataset.g)return;const p=gr.get(c.id)||{};gr.set(c.id,p);const at=await wcGrade(c,+g.dataset.g,p);note=`Next review in ${at}.`;return draw()}
     const b=e.target.closest('[data-do]');if(!b)return;const d=b.dataset.do;
     if(d==='more'){more=!more;return draw()}
     if(d==='add'){await srsAdd({w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:ctx&&ctx.f||'',src:ctx&&ctx.src||'',seq:v.seq});return draw()}
