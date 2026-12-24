@@ -1616,7 +1616,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 394</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 395</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -10824,7 +10824,7 @@ try{podTimerFix()}catch(e){}quiet=true;refresh();quiet=false;tLoop();jaInit();
 // ---------- Google sign-in and sync ----------
 const CLIENT_ID='913414363085-ae9r9j5vkg98ajqen56l8uiifr7gufe8.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive.file';
-const K={tok:STORE+'-tok',sid:STORE+'-sid',acct:STORE+'-acct',base:STORE+'-base',local:STORE+'-local',last:STORE+'-last',rtab:STORE+'-rtab',stab:STORE+'-stab'};
+const K={tok:STORE+'-tok',sid:STORE+'-sid',acct:STORE+'-acct',base:STORE+'-base',local:STORE+'-local',last:STORE+'-last',rtab:STORE+'-rtab',stab:STORE+'-stab',rk:STORE+'-rk'};
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 const SHEETS='https://sheets.googleapis.com/v4/spreadsheets';
 let tok=null,tc=null,tcWait=null,syncing=false,again=false,syncTimer=null,syncState='local',lastErr='';
@@ -10836,16 +10836,72 @@ function loadGis(){return new Promise((res,rej)=>{if(window.google&&google.accou
   const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>rej(new Error('gis'));document.head.append(s)})}
 function initTc(){if(tc||!(window.google&&google.accounts&&google.accounts.oauth2))return;
   tc=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,
-    callback:r=>{const w=tcWait;tcWait=null;if(r&&r.access_token){tok={t:r.access_token,exp:Date.now()+((+r.expires_in||3600)-60)*1000};ls.set(K.tok,JSON.stringify(tok));ls.set(K.acct,'1');w&&w.res()}else w&&w.rej(r)},
+    callback:r=>{const w=tcWait;tcWait=null;if(r&&r.access_token){ls.del(K.rk);setTok(r.access_token,r.expires_in);w&&w.res()}else w&&w.rej(r)},
     error_callback:e=>{const w=tcWait;tcWait=null;w&&w.rej(e)}})}
 loadGis().then(initTc).catch(()=>{});
+// Keeps the hour of access Google gives, and renews it a few minutes before it runs out.
+let tokLast=tok?tok.t:'',rkT=0;
+function setTok(t,sec){tok={t,exp:Date.now()+((+sec||3600)-60)*1000};tokLast=t;ls.set(K.tok,JSON.stringify(tok));ls.set(K.acct,'1');rkFail=false;rkSoon()}
+function rkSoon(){clearTimeout(rkT);if(tok&&rkHas())rkT=setTimeout(()=>{renew(true)},Math.max(5e3,tok.exp-Date.now()-5*60e3))}
+
+// ---------- staying signed in ----------
+// Google gives a page like this one an hour at a time. Tsumiage's sign-in helper (cloudflare/tsumiage-signin.js) can renew it: at sign-in it
+// hands this device a renewal key, locked so only the helper can open it, and keeps no copy. The device sends the locked key back each hour,
+// signed with a key of its own that the browser never gives out, so the locked key is no use on any other device.
+// When the helper isn't set up or doesn't answer, everything works the older way: an hour, then Tap to reconnect.
+const SIGN_URL='https://tsumiage-signin.jeffdsalazar-f71.workers.dev';
+let signOn=false,signBad=0,rkP=null,rkFail=false,rkWait=0,rkOff=0;
+const rkHas=()=>!!ls.get(K.rk);
+// Signed in as far as anyone needs to know: there's a token, or one can be had without a tap.
+const live=()=>tokenOk()||(rkHas()&&!rkFail);
+function sgIdb(mode,f){return new Promise((ok,no)=>{const r=indexedDB.open('tsumiage-signin',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>no(r.error);
+  r.onsuccess=()=>{const db=r.result,t=db.transaction('k',mode),q=f(t.objectStore('k'));t.oncomplete=()=>{db.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{db.close();no(t.error)}}})}
+const sgB64=u=>{let s='';new Uint8Array(u).forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+// This device's own signing key. The browser keeps the private half and won't show it, not even to this page. Two tabs opening at once share the first one made.
+let sgDev=null;
+async function sgKey(make){if(sgDev)return sgDev;let v=await sgIdb('readonly',o=>o.get('dev'));
+  if(!v&&make){const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']),n={k:kp.privateKey,p:sgB64(await crypto.subtle.exportKey('raw',kp.publicKey))};
+    try{await sgIdb('readwrite',o=>o.add(n,'dev'))}catch(e){}v=await sgIdb('readonly',o=>o.get('dev'))}
+  return v&&v.k&&v.p?(sgDev=v):null}
+async function sgAsk(path,body){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),12e3);
+  try{const r=await fetch(SIGN_URL+path,Object.assign({signal:ac.signal},body?{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'XmlHttpRequest'},body:JSON.stringify(body)}:{}));let j={};try{j=await r.json()}catch(e){}return{s:r.status,j:j||{}}}
+  finally{clearTimeout(t)}}
+// Asked when the app opens, so a tap on Sign in can open Google's window at once.
+async function signReady(){if(signOn||!navigator.onLine)return;try{const r=await sgAsk('/ready');if(r.s===200&&r.j.on===true&&await sgKey(true))signOn=true}catch(e){}}
+// A fresh hour without asking anyone. ahead: before the current one has run out. Answers true when there's a token to use.
+function renew(ahead){try{const x=JSON.parse(ls.get(K.tok));if(x&&x.t&&x.t!==tokLast&&x.exp>Date.now()+6*60e3){tok=x;tokLast=x.t;rkFail=false;rkSoon()}}catch(e){} // another tab already did
+  if(tok&&tok.exp>Date.now()+(ahead?6*60e3:30e3))return Promise.resolve(true);
+  if(!everSigned()||!rkHas()||!navigator.onLine||Date.now()<rkWait)return Promise.resolve(tokenOk());
+  return rkP||(rkP=renew1().catch(()=>{rkFail=true;return tokenOk()}).finally(()=>{rkP=null}))}
+async function renew1(){const key=ls.get(K.rk),same=()=>ls.get(K.rk)===key,gone=()=>{if(same())ls.del(K.rk);return tokenOk()};
+  let d=null;try{d=await sgKey()}catch(e){}if(!d)return gone();
+  for(let i=0;i<3;i++){let r=null;const ts=Date.now()+rkOff;
+    try{const sig=sgB64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},d.k,new TextEncoder().encode('tsumiage-renew|'+ts+'|'+key)));r=await sgAsk('/renew',{key,ts,sig})}catch(e){}
+    if(!same())return tokenOk(); // signed out, or signed in again, while this was out
+    if(r&&r.s===200&&r.j.t){if(r.j.key)ls.set(K.rk,r.j.key);setTok(r.j.t,r.j.expires_in);return true}
+    if(r&&r.s===409&&r.j.now){rkOff=r.j.now-Date.now();continue}
+    if(r&&r.s===401)return gone();
+    if(r){rkFail=true;signBad=Date.now()+10*60e3;rkWait=Date.now()+60e3;return tokenOk()}
+    if(i<2)await new Promise(k=>setTimeout(k,i?4e3:1500))}
+  rkFail=true;signBad=Date.now()+10*60e3;rkWait=Date.now()+5e3;return tokenOk()}
+// Google's sign-in window, asking for a one-time code that the helper trades for the hour of access and the locked key.
+function askCode(first){const b=crypto.getRandomValues(new Uint8Array(16)),state=sgB64(b);
+  return new Promise((res,rej)=>{const done=(ok,x)=>{const w=tcWait;tcWait=null;w&&(ok?w.res():w.rej(x))};tcWait={res,rej};
+    google.accounts.oauth2.initCodeClient({client_id:CLIENT_ID,scope:SCOPE,ux_mode:'popup',select_account:!!first,state,error_callback:e=>done(false,e),
+      callback:r=>{if(!r||!r.code||r.state!==state)return done(false,r);codeIn(r.code).then(()=>done(true),e=>done(false,e))}}).requestCode()})}
+async function codeIn(code){let r=null;try{r=await sgAsk('/code',{code,pub:(await sgKey()).p})}catch(e){}
+  if(r&&r.s===200&&r.j.t){if(r.j.key)ls.set(K.rk,r.j.key);else ls.del(K.rk);setTok(r.j.t,r.j.expires_in);return}
+  if(r&&r.j.err==='scope')throw{error:'access_denied'};
+  signBad=Date.now()+10*60e3;throw{error:'helper'}} // the next tap signs in the older way
 // Must be called from a tap so the Google popup is allowed.
-function requestToken(first){if(!tc){initTc()}if(!tc){setSync('bad','Google sign-in did not load. Check your connection and try again.');return Promise.reject(new Error('gis'))}
+function requestToken(first){if(!first&&live()&&rkHas()&&navigator.onLine)return renew().then(ok=>ok||askGoogle(false));return askGoogle(first)}
+function askGoogle(first){if(!tc){initTc()}if(!tc){setSync('bad','Google sign-in did not load. Check your connection and try again.');return Promise.reject(new Error('gis'))}
+  if(signOn&&Date.now()>signBad)return askCode(first);
   return new Promise((res,rej)=>{tcWait={res,rej};tc.requestAccessToken({prompt:first?'select_account':''})})}
 
-async function api(url,opt={}){if(!tokenOk())throw{auth:true};
+async function api(url,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};
   const r=await fetch(url,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'}}));
-  if(r.status===401){tok=null;ls.del(K.tok);throw{auth:true}}
+  if(r.status===401){tok=null;ls.del(K.tok);if(!opt.again&&await renew())return api(url,Object.assign({},opt,{again:1}));throw{auth:true}}
   if(!r.ok){const t=await r.text();throw new Error(r.status+' '+t.slice(0,160))}
   return r.status===204?null:r.json()}
 
@@ -11051,7 +11107,8 @@ async function ensureReadTab(id){if(ls.get(K.rtab)===id&&ls.get(K.stab)===id)ret
 const ssTabOk=id=>ls.get(K.stab)===id;
 let inSync=false;
 async function sync(){if(!everSigned()){setSync('local');return}
-  if(!tokenOk()){setSync('warn','Tap to reconnect');return}
+  if(!tokenOk()){if(rkHas()&&navigator.onLine){if(!rkFail)setSync('busy','Saving…');await renew()}
+    if(!tokenOk()){setSync('warn',rkHas()&&!navigator.onLine?'Offline':'Tap to reconnect');return}}
   if(!navigator.onLine){setSync('warn','Offline');return}
   if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');
   try{const id=await ensureSheet();await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);
@@ -11064,13 +11121,13 @@ async function sync(){if(!everSigned()){setSync('local');return}
   syncing=false;if(again){again=false;sync()}}
 
 function afterSave(){if(inSync||!everSigned())return;if(!localChanged())return;
-  if(!tokenOk()){setSync('warn','Tap to reconnect');return}
+  if(!live()){setSync('warn','Tap to reconnect');return}
   clearTimeout(syncTimer);syncTimer=setTimeout(sync,1200);setSync('busy','Saving…')}
 
 function setSync(state,txt){syncState=state;const b=$('sync');if(!b)return;
   b.className='sync '+state;const gr=$('gear');if(gr)gr.dataset.sync=state;b.querySelector('span').textContent=state==='local'?'Not signed in':txt||'';
   b.title=state==='bad'&&lastErr?lastErr:'';b.setAttribute('aria-label','Sync: '+(state==='local'?'not signed in':txt||state));
-  const rb=$('rebar');if(rb){const show=state==='warn'&&everSigned();rb.hidden=!show;if(show)$('rebarTxt').textContent=localChanged()?'Your Google sign-in expired, so your latest changes are only on this device.':'Your Google sign-in expired. Reconnect to get changes from your other devices.'}acct()}
+  const rb=$('rebar');if(rb){const show=state==='warn'&&everSigned()&&!(rkHas()&&!navigator.onLine);rb.hidden=!show;if(show)$('rebarTxt').textContent=localChanged()?'Your Google sign-in expired, so your latest changes are only on this device.':'Your Google sign-in expired. Reconnect to get changes from your other devices.'}acct()}
 
 async function connect(first){try{await requestToken(first);$('welcome').hidden=true;await sync();if(first)maybeSetup()}catch(e){signErr(e)}}
 function signErr(e){if(e&&(e.type==='popup_closed'||e.error==='access_denied'))banner('Sign-in was canceled. Your log is still saved on this device.',true);
@@ -11083,7 +11140,7 @@ const TEACHER='jeffatljapanese@gmail.com',DRV='https://www.googleapis.com/drive/
 // #cloud=https://... in the address uses another Worker, for testing on localhost only: on the live site, a link like that could hand the person's Google sign-in to someone else.
 const CLOUD_URL='https://tsumiage.jeffdsalazar-f71.workers.dev';
 const cloudBase=()=>{const h=location.hostname==='localhost'&&(location.hash.match(/cloud=([^&]+)/)||[])[1];return(h?decodeURIComponent(h):CLOUD_URL).replace(/\/+$/,'')};
-async function cloud(path,opt={}){if(!tokenOk())throw{auth:true};
+async function cloud(path,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};
   const r=await fetch(cloudBase()+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'}}));let j={};try{j=await r.json()}catch(e){}
   if(r.status===401)throw{auth:true};if(!r.ok)throw new Error(r.status+' '+(j.err||''));return j}
 async function tchFind(id){const r=await api(`${DRV}${id}/permissions?fields=permissions(id,emailAddress)`);return((r&&r.permissions)||[]).find(p=>(p.emailAddress||'').toLowerCase()===TEACHER)}
@@ -11100,7 +11157,7 @@ $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('inpu
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
 function openSettings(){acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}}
 function closeSettings(){$('settings').hidden=true}
-$('sync').onclick=()=>{if(!everSigned())openSettings();else if(!tokenOk())connect(false);else{setSync('busy','Saving…');sync()}};
+$('sync').onclick=()=>{if(!everSigned())openSettings();else if(!live())connect(false);else{setSync('busy','Saving…');sync()}};
 $('gear').onclick=openSettings;
 // The SRS tab's Review settings link opens Settings at the Reviews section, so review settings are one tap from where you review.
 $('srsSetGo').onclick=()=>{openSettings();const r=$('cardSet');if(r)requestAnimationFrame(()=>r.scrollIntoView({block:'start'}))};$('setClose').onclick=closeSettings;
@@ -11110,12 +11167,13 @@ $('wSign').onclick=()=>connect(true);
 $('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;maybeSetup()};
 $('aSign').onclick=()=>connect(!everSigned());
 $('rebarGo').onclick=()=>connect(false);
-$('aSync').onclick=()=>{if(!tokenOk())connect(false);else sync()};
-$('aOut').onclick=()=>{if(!confirm('Sign out? Your log stays in your Google Sheet. This device\'s copy will be cleared.'))return;
-  try{if(tok&&window.google)google.accounts.oauth2.revoke(tok.t,()=>{})}catch(e){}
-  Object.values(K).forEach(ls.del);ls.del(STORE);location.reload()};
+$('aSync').onclick=()=>{if(!live())connect(false);else sync()};
+// Signing out forgets this device's keys. It doesn't cancel the access at Google, because Google can only cancel it for every device at once.
+$('aOut').onclick=async()=>{if(!confirm('Sign out? Your log stays in your Google Sheet. This device\'s copy will be cleared.'))return;
+  try{if(tok&&window.google&&!signOn&&!rkHas())google.accounts.oauth2.revoke(tok.t,()=>{})}catch(e){}
+  Object.values(K).forEach(ls.del);ls.del(STORE);try{await Promise.race([sgIdb('readwrite',o=>o.clear()),new Promise(r=>setTimeout(r,1000))])}catch(e){}location.reload()};
 function ago(t){const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+(m===1?' minute ago':' minutes ago'):Math.round(m/60)<24?Math.round(m/60)+' hours ago':new Date(t).toLocaleDateString()}
-function acct(){const s=ls.get(K.sid),signed=everSigned(),fresh=tokenOk(),last=+ls.get(K.last)||0;
+function acct(){const s=ls.get(K.sid),signed=everSigned(),fresh=live(),last=+ls.get(K.last)||0;
   $('aSign').hidden=signed&&fresh;$('aSign').textContent=signed?'Reconnect to Google':'Sign in with Google';
   $('aSync').hidden=!(signed&&fresh&&(syncState==='bad'||syncState==='warn'));
   $('aOut').hidden=!signed;$('aSheet').hidden=!s;if(s)$('aSheet').href='https://docs.google.com/spreadsheets/d/'+s+'/edit';
@@ -11152,16 +11210,17 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){upBack=Date.now();upTry();reg.update().catch(()=>{})}})}).catch(()=>{});
   let reloaded=false,had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=upTook(!had);had=true})}
 // ---------- start ----------
-addEventListener('online',()=>sync());
+addEventListener('online',()=>{rkWait=0;signReady();sync()});
 // When Google sign-in has run out, the first tap anywhere in the app reconnects, so other devices' changes come in.
 // Not a tap on the New version toast: its Refresh reloads the page, which would cut that sign-in off and ask again after the reload.
-let tapTry=0;document.addEventListener('click',e=>{if(!everSigned()||tokenOk()||tcWait||Date.now()-tapTry<60e3)return;if(e.target.closest('#sync,#aSync,#aSign,#rebar,#toast'))return;tapTry=Date.now();connect(false)},true);
+let tapTry=0;document.addEventListener('click',e=>{if(!everSigned()||live()||rkP||tcWait||Date.now()-tapTry<60e3)return;if(e.target.closest('#sync,#aSync,#aSign,#rebar,#toast'))return;tapTry=Date.now();connect(false)},true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&everSigned()&&tokenOk()&&localChanged()&&!syncing){clearTimeout(syncTimer);sync()}});
 addEventListener('focus',()=>{if(everSigned()&&!syncing)sync()});
-setInterval(()=>{if(document.visibilityState==='visible'&&everSigned()&&tokenOk()&&!syncing)sync()},120000);
+setInterval(()=>{if(document.visibilityState==='visible'&&everSigned()&&(tokenOk()||rkHas())&&!syncing)sync()},120000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&everSigned())sync()});
 if(!everSigned()&&ls.get(K.local)!=='1'&&!st.days.length)$('welcome').hidden=false;
-setSync(everSigned()?(tokenOk()?'busy':'warn'):'local',everSigned()?(tokenOk()?'Saving…':'Tap to reconnect'):'');
+setSync(everSigned()?(live()?'busy':'warn'):'local',everSigned()?(live()?'Saving…':'Tap to reconnect'):'');
+signReady();rkSoon();
 if(everSigned())sync();
 window.__syncReady=true;
 // ---------- Sharing progress with Jeff, and Jeff's class list ----------

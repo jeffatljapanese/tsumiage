@@ -1,8 +1,10 @@
-# Deploys Tsumiage's four Cloudflare Workers (cloudflare/*.js) with their bindings, so nobody pastes code into the dashboard.
+# Deploys Tsumiage's five Cloudflare Workers (cloudflare/*.js) with their bindings, so nobody pastes code into the dashboard.
 # Runs when a Worker's code changes on main, or by hand (Actions > Cloudflare Workers > Run workflow).
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   CLOUDFLARE_API_TOKEN   (or CLOUDFARE_API_TOKEN) a Cloudflare API token from the "Edit Cloudflare Workers" template, plus Account > D1 > Edit
 #   CLOUDFLARE_ACCOUNT_ID  (or CLOUDFARE_ACCOUNT_ID) the account ID shown in the Cloudflare dashboard
+# One more turns on the longer Google sign-in; until it's there the app signs in the older way, an hour at a time:
+#   GOOGLE_CLIENT_SECRET   the client secret of the app's Google sign-in client (Google Cloud > Google Auth Platform > Clients)
 # The D1 database "tsumiage", the KV namespace "tsumiage-tatoeba" and the R2 bucket "tsumiage-voices" must exist first.
 # The run's summary lists each Worker's address.
 name: Cloudflare Workers
@@ -45,10 +47,33 @@ jobs:
       - name: Deploy the Workers
         run: |
           echo "## Worker addresses" >> "$GITHUB_STEP_SUMMARY"
-          for w in tsumiage tsumiage-stt tsumiage-tatoeba tsumiage-voices; do
+          for w in tsumiage tsumiage-stt tsumiage-tatoeba tsumiage-voices tsumiage-signin; do
             wrangler deploy --config "cloudflare/.deploy/$w.json" | tee "deploy-$w.log"
             url=$(grep -oE 'https://[^ ]+\.workers\.dev' "deploy-$w.log" | head -1)
             echo "- $w: ${url:-see the log}" >> "$GITHUB_STEP_SUMMARY"
             all="$all $w=${url:-?}"
           done
           echo "::notice::Worker addresses:$all"
+      # The sign-in helper's two secrets. Google is asked first whether the client secret is right, with a made-up code: a right one gets
+      # "invalid_grant", a wrong one "invalid_client". The locking key is made here once, goes straight to Cloudflare and is never shown.
+      - name: Set the sign-in helper's secrets
+        env:
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          set -o pipefail
+          s=$(printf '%s' "$GOOGLE_CLIENT_SECRET" | tr -d '[:space:]')
+          if [ -z "$s" ]; then echo "::notice::No GOOGLE_CLIENT_SECRET yet, so the longer Google sign-in stays off."; exit 0; fi
+          echo "::add-mask::$s"
+          id=$(sed -n "s/^const CID='\([^']*\)'.*/\1/p" cloudflare/tsumiage-signin.js)
+          says=$(printf 'client_id=%s&client_secret=%s&grant_type=authorization_code&code=check&redirect_uri=postmessage' "$id" "$s" \
+            | curl -sS --retry 3 --data @- https://oauth2.googleapis.com/token | jq -r '.error // empty')
+          if [ "$says" != invalid_grant ]; then
+            echo "::error::Google didn't accept GOOGLE_CLIENT_SECRET (it said: ${says:-nothing}). Copy the client secret again from Google Cloud and save it over the old one."; exit 1; fi
+          cfg=cloudflare/.deploy/tsumiage-signin.json
+          have=$(wrangler secret list --config "$cfg" | sed -n '/^\[/,$p' | jq -er 'map(.name) | join(" ") | "names: " + .')
+          case " $have " in
+            *" SEAL_KEY "*) ;;
+            *) openssl rand -base64 32 | tr -d '\n' | wrangler secret put SEAL_KEY --config "$cfg" > /dev/null; echo "Made the locking key." ;;
+          esac
+          printf '%s' "$s" | wrangler secret put GOOGLE_CLIENT_SECRET --config "$cfg" > /dev/null
+          echo "::notice::The longer Google sign-in is on."
