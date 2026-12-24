@@ -4,6 +4,8 @@ Voices (VOICES below):
   metan    VOICEVOX:四国めたん (Normal). Files go in audio/v/<reading>.mp3 in this repo; audio/v.txt lists them.
   nemo-f1, nemo-m1, nemo-m2   VOICEVOX Nemo 女声1, 男声1, 男声2. These are too big to keep in the repo, so each batch is
     uploaded to the voices bucket (Cloudflare R2) as <voice>/<reading>.mp3, and audio/<voice>.txt lists what is there.
+The app downloads only audio/v.txt and takes it as the list for every voice, so after adding words record the Nemo voices first
+and metan last, and add a new voice to audio/voices.json only once it has every reading.
 Needs a VOICEVOX engine at http://127.0.0.1:50021 (the Nemo engine for Nemo voices) and ffmpeg. Uploads need the aws
 command and R2_BUCKET, R2_ENDPOINT, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. Run by .github/workflows/voicevox.yml.
 Each reading is sent in katakana so it is read as written (は as ha, not wa).

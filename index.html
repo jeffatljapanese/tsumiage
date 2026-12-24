@@ -1615,7 +1615,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 382</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 383</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4358,27 +4358,24 @@ function dShield(){document.querySelectorAll('#ytFr>iframe,#scFr>iframe').forEac
 // A kana-only word with one of those is spoken in katakana, which voices read sound by sound. Set phrases ending in particle は (こんにちは, では) keep "wa".
 function dSpeak(t){t=String(t||'').trim();if(!/^[ぁ-ゖァ-ヺー]+$/.test(t)||!/[はへを]/.test(t))return t;
   const wa=/(にち|ばん|で|と|に|て)は$/.test(t),k=t.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));return wa?k.slice(0,-1)+'ワ':k}
-// VOICEVOX recordings, one mp3 per kana reading. 四国めたん (VOICEVOX:四国めたん) is in audio/v, and audio/v.txt lists its readings.
+// VOICEVOX recordings, one mp3 per kana reading. 四国めたん (VOICEVOX:四国めたん) is in audio/v.
 // Other voices (VOICEVOX Nemo) are too big for this site, so they live in the voices bucket at <base><voice>/<reading>.mp3.
-// audio/voices.json gives the bucket's address and the voices; audio/<voice>.txt lists each one's readings (tools/voicevox_make.py).
-// Settings > Word audio picks a voice or Mix (any of the four voices with that reading, at random each time). A reading the picked voice lacks plays in
-// 四国めたん, then in any voice that has it; a word with no recording at all uses the device's Japanese voice.
+// audio/voices.json gives the bucket's address and the voices. Every voice has the same readings, so audio/v.txt is the one list the app
+// downloads. The recording job records 四国めたん last, so a reading is only in that list once every voice has it (tools/voicevox_make.py).
+// Settings > Word audio picks a voice or Mix (any of the four voices, at random each time). A word with no recording,
+// or whose file can't play, uses the device's Japanese voice.
 let vvSet=null,vvP=null,vvA=null,wvX=[],wvXP=null;
 const WV_K='-wvoice',wvPref=()=>{try{return localStorage.getItem(STORE+WV_K)||'mix'}catch(e){return 'mix'}};
-function wvLoad(){return wvXP||(wvXP=fetch('audio/voices.json').then(r=>r.ok?r.json():null).then(c=>{const b=c&&c.base;if(!b)return [];
-  return Promise.all((c.voices||[]).map(v=>fetch('audio/'+encodeURIComponent(v.id)+'.txt').then(r=>r.ok?r.text():'').catch(()=>'')
-    .then(t=>({id:v.id,name:v.name,base:b+encodeURIComponent(v.id)+'/',set:new Set(t.split('\n').filter(Boolean))}))))})
-  .then(a=>{wvX=a.filter(v=>v.set.size);wvFill();return wvX}).catch(()=>{wvXP=null;return []}))}
+function wvLoad(){return wvXP||(wvXP=fetch('audio/voices.json').then(r=>r.ok?r.json():null).then(c=>{const b=c&&c.base;
+  wvX=b?(c.voices||[]).map(v=>({id:v.id,name:v.name,base:b+encodeURIComponent(v.id)+'/'})):[];wvFill();return wvX}).catch(()=>{wvXP=null;return []}))}
 function vvLoad(){wvLoad();return vvP||(vvP=fetch('audio/v.txt').then(r=>r.ok?r.text():'').then(t=>vvSet=new Set(t.split('\n').filter(Boolean))).catch(()=>{vvP=null;return null}))}
 const vvKey=t=>dHira(String(t||'').trim());
-// The address of the recording to play for reading k, or '' when no voice has it.
-function wvPick(k){const p=wvPref(),f=k=>'audio/v/'+encodeURIComponent(k)+'.mp3',x=v=>v.base+encodeURIComponent(k)+'.mp3',has=wvX.filter(v=>v.set.has(k));
-  if(p==='mix'){const all=[...has.map(x),...(vvSet&&vvSet.has(k)?[f(k)]:[])];if(all.length)return all[Math.floor(Math.random()*all.length)]}
-  const me=has.find(v=>v.id===p);if(me)return x(me);
-  if(vvSet&&vvSet.has(k))return f(k);return has.length?x(has[0]):''}
+// The address of the recording to play for reading k, or '' when there is none.
+function wvPick(k){if(!vvSet||!vvSet.has(k))return '';const p=wvPref(),f=encodeURIComponent(k)+'.mp3',all=[...wvX.map(v=>v.base+f),'audio/v/'+f];
+  if(p==='mix')return all[Math.floor(Math.random()*all.length)];const i=wvX.findIndex(v=>v.id===p);return all[i<0?all.length-1:i]}
 const vvUrl=k=>wvPick(k)||'audio/v/'+encodeURIComponent(k)+'.mp3';
 // Is there a recording for this reading? (Kana only, hiragana or katakana.)
-const vvHas=t=>{const k=vvKey(t);return !!(vvSet&&/^[ぁ-ゖゔー]+$/.test(k)&&wvPick(k))};
+const vvHas=t=>{const k=vvKey(t);return !!(vvSet&&/^[ぁ-ゖゔー]+$/.test(k)&&vvSet.has(k))};
 // Plays the recording, or calls fall() when there is none or it can't play. Returns the Audio element when it plays.
 function vvPlay(t,fall){if(!vvHas(t)){fall&&fall();return null}try{if(vvA)vvA.pause();try{speechSynthesis.cancel()}catch(e){}
   const a=vvA=new Audio(vvUrl(vvKey(t)));const p=a.play();if(p&&p.catch)p.catch(()=>{if(vvA===a)fall&&fall()});return a}catch(e){fall&&fall();return null}}

@@ -5,6 +5,7 @@
 #     only the list audio/<voice>.txt is committed. Needs the repository secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and
 #     R2_SECRET_ACCESS_KEY, and the variable R2_BUCKET (Settings > Secrets and variables > Actions).
 #   all-nemo: the three Nemo voices at once, each on its own runner.
+# After adding words, run all-nemo first and metan last: the app downloads only metan's list and uses it for every voice.
 name: Word audio
 on:
   workflow_dispatch:
