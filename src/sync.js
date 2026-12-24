@@ -148,8 +148,30 @@ const rsNorm=a=>(a||[]).map(r=>[String(r[0]),String(r[1]||''),String(r[2]||''),r
 const baseProj=()=>{try{const b=JSON.parse(ls.get(K.base));if(b){if(b.rs==null)b.rs='[]';if(b.ss==null)b.ss='[]';return b}}catch(e){}const o=Object.assign(proj(blank()),{days:{},lib:JSON.stringify({bc:[],fin:[]}),rs:'[]',ss:'[]'});DEVN.forEach(n=>delete o.prof['dev:'+n]);return o};
 function localChanged(){const B=baseProj();tabIn();const L=proj(st);if(JSON.stringify(L.days)!==JSON.stringify(B.days))return true;if(L.lib!==B.lib||L.rs!==B.rs||L.ss!==B.ss)return true;return PK.some(k=>L.prof[k]!==(B.prof[k]===undefined&&k.startsWith('dev:')?'null':B.prof[k]))}
 
+// ---------- Two devices at once ----------
+// A device reads the sheet, adds its own changes and writes it back. When two do that at the same moment, the second write can land on the
+// first without having seen it. So each write leaves a note on the Profile tab (saves): for every device, its last write that this copy
+// includes. A device whose own write is missing from the note knows it was written over, and merges from the last copy both had, so its changes
+// go back on the sheet. Those earlier copies are kept in this browser (pv): what each write started from, and what it wrote.
+const PVDB='tsumiage-saves',pvGone=()=>{try{indexedDB.deleteDatabase(PVDB)}catch(e){}};
+function pvIdb(mode,f){return new Promise((ok,no)=>{const r=indexedDB.open(PVDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('k',{autoIncrement:true});r.onerror=()=>no(r.error);
+  r.onsuccess=()=>{const db=r.result,t=db.transaction('k',mode),q=f(t.objectStore('k'));t.oncomplete=()=>{db.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{db.close();no(t.error)}}})}
+// Whether a copy with the note tv includes everything in the note v. Devices not used for 80 days don't count, since old ones drop off the note.
+const svHas=(tv,v)=>Object.keys(v||{}).every(k=>(tv[k]||0)>=v[k]||v[k]<Date.now()-80*864e5);
+const svMine=()=>{try{return JSON.parse(ls.get(K.base)).tv||null}catch(e){return null}};
+function svNote(R,write){const tv={},now=Date.now(),mine=svMine()||{},r=R&&R.tv||{};for(const k of new Set([...Object.keys(mine),...Object.keys(r)])){const n=Math.max(mine[k]||0,r[k]||0);if(n>now-90*864e5)tv[k]=n}
+  if(write)tv[mnDev()]=Math.max(now,(tv[mnDev()]||0)+1);return tv}
+// The sheet as it was read, in the same form as K.base.
+const pvOf=R=>{const prof=Object.assign({},R.prof);PROF.forEach(k=>{if(prof[k]===undefined)prof[k]='null'});return{days:R.days,lib:JSON.stringify({bc:R.bc,fin:R.fin}),prof,rs:JSON.stringify(R.rs),ss:JSON.stringify(R.ss||[])}};
+async function pvAdd(id,tv,b){if(!tv)return;try{const now=Date.now();let ks=null;await pvIdb('readwrite',o=>{o.add({at:now,id,tv,b});const q=o.getAllKeys();q.onsuccess=()=>{ks=q.result;ks.slice(0,-3).forEach((k,i)=>{if(ks.length-i>12)o.delete(k);else{const g=o.get(k);g.onsuccess=()=>{if(g.result&&g.result.at<now-6e5)o.delete(k)}}})}})}catch(e){}}
+// When the sheet lacks a write this device knows of: the newest earlier copy that the sheet's last writer had too. Otherwise null, and K.base is the one.
+// A sheet last written by a version without the note says nothing, so it goes by K.base as before.
+async function pvBase(id,R){const mine=svMine();if(!R.tv||!mine||svHas(R.tv,mine))return null;R.over=true;
+  try{const l=((await pvIdb('readonly',o=>o.getAll()))||[]).filter(x=>x.id===id&&svHas(R.tv,x.tv));return l.length?l[l.length-1].b:null}catch(e){return null}}
+
 async function pull(id){const r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Days!A2:D&ranges=Library!A2:M&ranges=Profile!A1:B&ranges=Reading!A2:H${ssTabOk(id)?'&ranges=Sessions!A2:J':''}&valueRenderOption=UNFORMATTED_VALUE`);
-  const [d,l,p,rd0,ss0]=r.valueRanges.map(v=>v.values||[]);
+  const [d,l,p,rd0,ss0]=r.valueRanges.map(v=>v.values||[]),n=[d,l,p,rd0,ss0].map(x=>x?x.length:0);let tv=null;
+  try{const x=JSON.parse((p.find(x=>x[0]==='saves')||[])[1]);if(x&&x.tv)tv=x.tv}catch(e){}
   // Dates may come back as text (2026-12-11) or, if someone edited the sheet by hand, as Sheets date numbers.
   const dk=v=>{if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5);return d.toISOString().slice(0,10)}
     const t=String(v||'').trim(),m=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0')}return t};
@@ -160,7 +182,7 @@ async function pull(id){const r=await api(`${SHEETS}/${id}/values:batchGet?range
   const prof={};p.forEach(x=>{if(PK.includes(x[0]))prof[x[0]]=String(x[1]??'null')});
   const rs=rsNorm(rd0.filter(x=>x[0]).map(x=>[x[0],dk(x[1]),x[2],x[3]==='Manga'?'m':'b',Math.round((+x[4]||0)*60),x[5],x[6],x[7]]));
   const ss=ss0?ssNorm(ss0.filter(x=>x[0]&&dk(x[1])).map(x=>[x[0],dk(x[1]),+x[7]||0,SS_CAT.indexOf(String(x[3]))<0?1:SS_CAT.indexOf(String(x[3])),+x[4]||0,x[5],x[6],0,+x[8]||0,x[9]])):null;
-  return{days,bc,fin,prof,rs,ss,empty:!d.length&&!l.length&&!p.length}}
+  return{days,bc,fin,prof,rs,ss,tv,n,empty:!d.length&&!l.length&&!p.length}}
 
 // ---------- Open in two tabs ----------
 // Takes in what another tab of this browser saved since this tab last looked: a three-way merge, the same one a sync uses, from the
@@ -174,7 +196,7 @@ function tabIn(){let raw=null;try{raw=localStorage.getItem(STORE)}catch(e){retur
   let B=null;try{B=JSON.parse(((lost?TAB.log.filter(x=>has(x.tv)).pop():null)||(lost&&TAB.log[0])||{raw:TAB.seen}).raw)}catch(e){}B=Object.assign(blank(),B||{});R=Object.assign(blank(),R);
   const J=x=>JSON.stringify(x===undefined?null:x),same=TAB.body!=null&&J(st)===TAB.body,P=proj(R),O=proj(B),lb=JSON.parse(P.lib),pos=[st.pos,B.pos,R.pos],t=[st.timer,B.timer,R.timer];
   tabSaw(raw,R);
-  merge({days:P.days,bc:lb.bc,fin:lb.fin,prof:P.prof,rs:JSON.parse(P.rs),ss:JSON.parse(P.ss),empty:false},O);
+  merge({days:P.days,bc:lb.bc,fin:lb.fin,prof:P.prof,rs:JSON.parse(P.rs),ss:JSON.parse(P.ss),empty:false},O,true);
   st.pos=merge3(...pos,(x,y)=>x&&y?((+y.t||0)>(+x.t||0)?y:x):x||y);
   // What isn't on the sheet, like the running timer: whichever tab changed it.
   for(const k of new Set([...Object.keys(st),...Object.keys(R),...Object.keys(B)]))if(!TABK.has(k)&&J(st[k])===J(B[k])&&J(R[k])!==J(B[k])){if(R[k]===undefined)delete st[k];else st[k]=R[k]}
@@ -195,7 +217,7 @@ const tabTurn=()=>new Promise(ok=>{if(!navigator.locks)return ok(()=>{});const c
   navigator.locks.request(STORE+'-sync',{signal:c.signal},()=>{clearTimeout(t);return new Promise(done=>ok(done))}).catch(()=>ok(()=>{}))});
 
 // R: the sheet, or another tab's copy. B: what both had before; without it, what this browser last synced.
-function merge(R,B){if(!B){B=baseProj();tabIn()}const L=proj(st);
+function merge(R,B,tab){if(!tab){B=B||baseProj();tabIn()}const L=proj(st);
   const days=Object.assign({},R.days),ssl=JSON.parse(L.ss),ssb=JSON.parse(B.ss),ssm=R.ss?ssNorm(mergeList(ssl,ssb,R.ss,x=>x[0],ssBoth)):null;
   // Minutes that changed on both sides: the sessions from both, each counted once by its id, plus any time that has no session.
   // A sheet without a Sessions tab yet goes by the totals. pick chooses the sessions: a day's of one kind, or a title's.
@@ -295,18 +317,25 @@ const PMERGE={tl:mergeTl,gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:m
   rsHide:(l,b,r)=>mergeList(l,b,r,x=>x,mine3),                                       // titles left out of reading speed
   srs:mergeSet,mine:mergeSet,rcp:mergeSet,ui:mergeSet,shc:mergeSet};                 // settings, one switch at a time
 
-async function push(id){const days=st.days.filter(r=>r[1]||r[2]||r[3]).map(r=>[r[0],r[1],r[2],r[3]]);
+// How many rows each tab has, asked once each time the app opens.
+let gridP=null;
+function gridRows(id){if(!gridP||gridP.id!==id){const p=api(`${SHEETS}/${id}?fields=sheets.properties`).then(r=>{const o={};((r&&r.sheets)||[]).forEach(s=>{const q=s.properties||{};if(q.gridProperties)o[q.title]=+q.gridProperties.rowCount||0});return o}).catch(e=>{gridP=null;if(e&&e.auth)throw e;return{}});gridP={id,p}}return gridP.p}
+async function push(id,tv,R){const days=st.days.filter(r=>r[1]||r[2]||r[3]).map(r=>[r[0],r[1],r[2],r[3]]);
   const lib=[...st.bc.map(b=>[b.t,b.y,b.v,b.r,'',b.u||'',b.st||'',b.lv||'','',b.s||'',b.c||'',b.min||'',b.rt!=null?b.rt:'']),...st.finished.map(f=>{const m=f[3]||{};return[f[2],f[1],'','',f[0]||'Date unknown','','',m.lv||'',m.p||'',m.s||'',m.c||(m.nc?'-':''),m.min||'','']})];
   const LP=proj(st).prof,prof=PK.map(k=>[k,LP[k]]);
   const rs=rsNorm(st.rs).map(r=>[r[0],r[1],r[2],r[3]==='m'?'Manga':'Book',Math.round(r[4]/60*100)/100,r[5],r[6]||'',r[7]||'',r[4]>=60&&r[5]?Math.round(r[5]/(r[4]/60)):'']);
   const ssOn=ssTabOk(id),sr=ssOn?ssNorm(st.ss).map(x=>[x[0],x[1],x[2]?ssClock(x[2]):'',SS_CAT[x[3]],x[4],x[5],x[6],x[2]||'',x[8]||'',x[9]]):[];
+  prof.push(['saves',JSON.stringify({tv})]);
+  // Rows the sheet has beyond these are emptied in the same write, and 200 more in case another device made a list longer a moment ago.
+  // Emptied afterwards, they could be ones another device had just added. Never past the last row the tab has (gridRows).
+  const n=R?R.n:[0,0,0,0,0],g=await gridRows(id),pad=(a,t,i,w,h=1)=>{const to=Math.max(n[i],Math.min(Math.max(a.length,n[i])+200,(g[t]||0)-h));while(a.length<to)a.push(Array(w).fill(''))};
+  pad(days,'Days',0,4);pad(lib,'Library',1,13);pad(prof,'Profile',2,2,0);pad(rs,'Reading',3,9);if(ssOn)pad(sr,'Sessions',4,10);
   await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:[
     {range:'Days!A1',values:[['Date','SRS and Grammar (min)','Listening (min)','Reading (min)'],...days]},
     {range:'Library!A1',values:[['Title','Type','Total','Progress','Finished on','Count by','Status','Level','Pages','Series','Cover','Minutes','Episode minutes'],...lib]},
     {range:'Profile!A1',values:prof},
     {range:'Reading!A1',values:[['Session','Date','Title','Type','Minutes','Characters','Pages','Pages with text','Characters per minute'],...rs]},
-    ...(ssOn?[{range:'Sessions!A1',values:[['Session','Date','Start','Activity','Minutes','Title','Source','Start (ms)','End (ms)','Counts toward'],...sr]}]:[])]})});
-  await api(`${SHEETS}/${id}/values:batchClear`,{method:'POST',body:JSON.stringify({ranges:[`Days!A${days.length+2}:D`,`Library!A${lib.length+2}:M`,`Profile!A${prof.length+1}:B`,`Reading!A${rs.length+2}:I`,...(ssOn?[`Sessions!A${sr.length+2}:J`]:[])]})})}
+    ...(ssOn?[{range:'Sessions!A1',values:[['Session','Date','Start','Activity','Minutes','Title','Source','Start (ms)','End (ms)','Counts toward'],...sr]}]:[])]})});}
 
 // Sheets made before reading speed have no Reading tab, so it's added the first time this device syncs with them.
 // Sessions (Stats > History) get a Sessions tab the same way.
@@ -322,12 +351,14 @@ async function sync(){if(!everSigned()){setSync('local');return}
   if(!navigator.onLine){setSync('warn','Offline');return}
   if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');const turnOver=await tabTurn();
   try{const id=await ensureSheet();await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);
-    if(R){inSync=true;merge(R);quiet=true;refresh();quiet=false;inSync=false;if(window.posPulled)posPulled()}
-    const L=proj(st);
+    if(R){const over=await pvBase(id,R);inSync=true;merge(R,over);quiet=true;refresh();quiet=false;inSync=false;if(window.posPulled)posPulled()}
+    let L=proj(st),tv=svNote(R);
     const same=R&&JSON.stringify(L.days)===JSON.stringify(R.days)&&L.rs===JSON.stringify(R.rs)&&(!R.ss||L.ss===JSON.stringify(R.ss))&&L.lib===JSON.stringify({bc:R.bc,fin:R.fin})&&PK.every(k=>R.prof[k]===L.prof[k]);
-    if(!same)await push(id);
-    ls.set(K.base,JSON.stringify(L));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
-  catch(e){inSync=false;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
+    if(!same){tv=svNote(R,true);if(R)await pvAdd(id,R.tv||{},pvOf(R));await gridRows(id);L=proj(st);await push(id,tv,R)}
+    // What this device last had is kept too, before the new one takes its place.
+    const was=svMine();if(was&&JSON.stringify(was)!==JSON.stringify(tv))await pvAdd(id,was,JSON.parse(ls.get(K.base)));
+    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv})));try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
+  catch(e){inSync=false;gridP=null;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
   turnOver();syncing=false;if(again){again=false;sync()}}
 
 function afterSave(){if(inSync||!everSigned())return;if(!localChanged())return;
@@ -381,7 +412,7 @@ $('aSync').onclick=()=>{if(!live())connect(false);else sync()};
 // Signing out forgets this device's keys. It doesn't cancel the access at Google, because Google can only cancel it for every device at once.
 $('aOut').onclick=async()=>{if(!confirm('Sign out? Your log stays in your Google Sheet. This device\'s copy will be cleared.'))return;
   try{if(tok&&window.google&&!signOn&&!rkHas())google.accounts.oauth2.revoke(tok.t,()=>{})}catch(e){}
-  Object.values(K).forEach(ls.del);ls.del(STORE);try{await Promise.race([sgIdb('readwrite',o=>o.clear()),new Promise(r=>setTimeout(r,1000))])}catch(e){}location.reload()};
+  Object.values(K).forEach(ls.del);ls.del(STORE);pvGone();try{await Promise.race([sgIdb('readwrite',o=>o.clear()),new Promise(r=>setTimeout(r,1000))])}catch(e){}location.reload()};
 function ago(t){const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+(m===1?' minute ago':' minutes ago'):Math.round(m/60)<24?Math.round(m/60)+' hours ago':new Date(t).toLocaleDateString()}
 function acct(){const s=ls.get(K.sid),signed=everSigned(),fresh=live(),last=+ls.get(K.last)||0;
   $('aSign').hidden=signed&&fresh;$('aSign').textContent=signed?'Reconnect to Google':'Sign in with Google';
