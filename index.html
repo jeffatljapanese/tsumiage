@@ -1584,7 +1584,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 340</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 341</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -5759,7 +5759,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
       ${kjAny(v.w)?`<div class="dlkj"><span class="mute small" lang="en">Kanji</span>${kjChips([...new Set([...v.w])].filter(ch=>kjAny(ch)))}</div>`:''}
       ${c?'':'<div class="dlmn" lang="en"></div>'}
       ${alt.length?`<div class="dlalt"><span class="mute small" lang="en">Also</span>${alt.map(i=>{const x=views[i],dup=views.filter(y=>y.w===x.w).length>1;return `<button type="button" class="lnk" data-v="${i}">${esc(x.w)}${dup&&x.r!==x.w?` <span class="small">${esc(x.r)}</span>`:''}</button>`}).join('')}</div>`:''}
-      <div class="dlact" lang="en">${c&&k!=='bl'?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}">${t}</button>`).join('')}</div>`:''}
+      <div class="dlact" lang="en">${c&&k!=='bl'&&k!=='acq'?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}">${t}</button>`).join('')}</div>`:''}
         <div class="dlrow">${c?'':'<button type="button" class="prim" data-do="add">+ Add</button>'}<button type="button" data-do="acq" ${pr(0,k==='acq')} title="${k==='acq'?'Acquired. Tap to put it back in your reviews.':'Acquire: you understand it without studying it, so it stays out of reviews.'}">${k==='acq'?'Acquired':'Acquire'}</button><button type="button" data-do="bl" ${pr(0,k==='bl')} title="Never color or review this word">Blacklist</button>${c?`<button type="button" data-do="more" aria-expanded="${more}" aria-label="More">⋯</button>`:''}</div>
         ${c&&more?`<div class="dlrow"><button type="button" data-do="sus" ${pr(0,k==='sus')}>Suspend</button><button type="button" data-do="fg" title="Start this card over as new">Forget</button><button type="button" data-do="ed">Edit card</button></div>`:''}
         ${note?`<div class="dlnote" role="status">${esc(note)}</div>`:''}</div>
