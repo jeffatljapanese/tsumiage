@@ -70,12 +70,12 @@ function devSet(n,v){let raw=null;if(devIsObj(v)){const keep=DEV[n].keep;if(keep
   else if(v!=null)raw=typeof v==='string'?v:JSON.stringify(v);
   devQuiet=true;try{raw==null?localStorage.removeItem(STORE+DEV[n].k):localStorage.setItem(STORE+DEV[n].k,raw)}catch(e){}devQuiet=false}
 function devGet0(n){try{const r=localStorage.getItem(STORE+DEV[n].k);return r&&/^{/.test(r)?JSON.parse(r):null}catch(e){return null}}
-// Three-way merge of one dev value: objects entry by entry, anything else as a whole. A row the sheet doesn't have yet counts as empty,
+// Three-way merge of one dev value: objects entry by entry (of two places with a time, the newer), anything else as a whole. A row the sheet doesn't have yet counts as empty,
 // so the first sync after the update adds what each device has instead of clearing it.
 function devMerge(L,B,R){const P=x=>{try{return x===undefined?undefined:JSON.parse(x)}catch(e){return null}};let l=P(L),b=P(B),r=P(R);
   if(R===undefined||r==='__big')return l;if(l==='__big')return undefined;if(b===undefined)b=devIsObj(l)||devIsObj(r)?{}:null;
   if(devIsObj(l)||devIsObj(r)){l=devIsObj(l)?l:{};b=devIsObj(b)?b:{};r=devIsObj(r)?r:{};const J=x=>JSON.stringify(x===undefined?null:x),o={};
-    for(const k of new Set([...Object.keys(l),...Object.keys(b),...Object.keys(r)])){const v=J(l[k])!==J(b[k])?l[k]:r[k];if(v!==undefined)o[k]=v}return o}
+    for(const k of new Set([...Object.keys(l),...Object.keys(b),...Object.keys(r)])){const m=J(l[k])!==J(b[k]),v=m&&J(r[k])!==J(b[k])&&l[k]&&r[k]&&r[k].at>l[k].at?r[k]:m?l[k]:r[k];if(v!==undefined)o[k]=v}return o}
   return JSON.stringify(l)!==JSON.stringify(b)?l:r}
 // Settings read once when the app opens are picked up again after a sync brings in a change.
 function devApplied(ns){try{if(ns.includes('lib')&&typeof libMode!=='undefined'){const o=devGet('lib')||{};libMode=o.m==='fin'?'fin':'now';libGroup=o.g!==false}}catch(e){}
@@ -114,26 +114,29 @@ function merge(R){const L=proj(st),B=baseProj();
     const v=[0,1,2].map(i=>l[i]!==b[i]?l[i]:r[i]);if(v[0]||v[1]||v[2])days[k]=v;else delete days[k]});
   st.days=Object.keys(days).sort().map(k=>[k,...days[k],0,0]);
   if(!R.empty){const lb=JSON.parse(L.lib),bb=JSON.parse(B.lib);st.bc=mergeList(lb.bc,bb.bc,R.bc,b=>b.t);st.finished=mergeList(lb.fin,bb.fin,R.fin,f=>f[0]+'|'+f[1]+'|'+f[2])}
-  {const P=s=>{try{return JSON.parse(s||'null')||[]}catch(e){return[]}};if(R.prof.drv!==undefined||st.drv)st.drv=mergeList(P(L.prof.drv),P(B.prof.drv),P(R.prof.drv),x=>x.i)}
+  {const P=s=>{try{return JSON.parse(s||'null')||[]}catch(e){return[]}};if(R.prof.drv!==undefined)st.drv=mergeList(P(L.prof.drv),P(B.prof.drv),P(R.prof.drv),x=>x.i)}
   PROF.forEach(k=>{if(k!=='pos'&&k!=='drv'&&k!=='gset'&&L.prof[k]===B.prof[k]&&R.prof[k]!==undefined){try{st[k]=JSON.parse(R.prof[k])}catch(e){}}});
   {const ch=[];DEVN.forEach(n=>{const k='dev:'+n,v=devMerge(L.prof[k],B.prof[k],R.prof[k]);if(v===undefined)return;if(JSON.stringify(v)!==L.prof[k]){devSet(n,v);ch.push(n)}});if(ch.length)devApplied(ch)}
   if(!R.empty)try{fnMerge(L,B,R)}catch(e){}
   try{uiPull()}catch(e){}
   let rp={};try{rp=JSON.parse(R.prof.pos||'null')||{}}catch(e){}st.pos=mergePos(st.pos,rp);
-  // The grammar record and the Genki and Quartet lesson ticks: when both sides changed since the last sync, what each did is kept, entry by entry.
-  for(const [k,f] of [['gramL',mergeGram],['genkiL',mergeGenki]]){const l=L.prof[k],b=B.prof[k],r=R.prof[k];if(r===undefined||l===r||l===b||r===b)continue;
-    try{const o=x=>{const v=JSON.parse(x||'null');return devIsObj(v)?v:{}};st[k]=f(o(l),o(b),o(r))}catch(e){}}
+  // Records and groups of settings (PMERGE below): when both sides changed since the last sync, what each did is kept, entry by entry.
+  // Known words and kanji are one number each: the one from the side whose history has the later day.
+  const both=k=>{const l=L.prof[k],b=B.prof[k],r=R.prof[k];return r!==undefined&&l!==r&&l!==b&&r!==b},val=(S,k)=>{try{return JSON.parse(S.prof[k]||'null')}catch(e){return null}};
+  for(const [k,h] of [['words','wH'],['kanji','kH']])if(both(k)){const last=S=>(val(S,h)||[]).reduce((a,p)=>p[0]>a?p[0]:a,'');if(last(R)>last(L))st[k]=val(R,k)}
+  for(const k in PMERGE)if(both(k))try{st[k]=PMERGE[k](val(L,k),val(B,k),val(R,k))}catch(e){}
   try{const was=JSON.stringify(st.gset);st.gset=mergeGset(st.gset,JSON.parse(R.prof.gset||'null'));if(JSON.stringify(st.gset)!==was)setTimeout(grPulled,0)}catch(e){}
   if(R.rs)st.rs=rsNorm(mergeList(JSON.parse(L.rs),JSON.parse(B.rs),R.rs,x=>x[0]));
   if(R.ss)st.ss=ssNorm(mergeList(JSON.parse(L.ss),JSON.parse(B.ss),R.ss,x=>x[0]))}
 // Three-way merge of a list, one title at a time: a title changed on this device keeps this device's version,
 // anything else takes the sheet's version, so changes made on two devices both survive. Same keys are told apart by count.
 // A title the sheet has unchanged stays the same object, so a sheet that's open on it (Titles ⋯) still points at it.
-function mergeList(L,B,R,key){const ix=a=>{const m=new Map(),seen={};(a||[]).forEach(x=>{let k=key(x);seen[k]=(seen[k]||0)+1;m.set(k+'#'+seen[k],x)});return m};
+// With both(mine, sheet's, before): an item changed on both sides is worked out from the two, and one removed on either side stays removed.
+function mergeList(L,B,R,key,both){const ix=a=>{const m=new Map(),seen={};(a||[]).forEach(x=>{let k=key(x);seen[k]=(seen[k]||0)+1;m.set(k+'#'+seen[k],x)});return m};
   const l=ix(L),b=ix(B),r=ix(R),J=x=>JSON.stringify(x===undefined?null:x),out=new Map();
   // New titles from the sheet go first (new titles are added at the top), then this device's order.
   for(const [k,x] of r)if(!l.has(k)&&!b.has(k))out.set(k,x);
-  for(const [k,x] of l){const same=J(x)===J(b.get(k));if(!same)out.set(k,x);else if(r.has(k)){const y=r.get(k);out.set(k,J(y)===J(x)?x:y)}}
+  for(const [k,x] of l){const same=J(x)===J(b.get(k));if(!same){if(!both||!b.has(k)&&!r.has(k))out.set(k,x);else if(r.has(k)){const y=r.get(k);out.set(k,J(y)===J(b.get(k))||J(y)===J(x)?x:both(x,y,b.get(k)))}}else if(r.has(k)){const y=r.get(k);out.set(k,J(y)===J(x)?x:y)}}
   return[...out.values()]}
 // Reading places in uploaded books and manga, by file fingerprint: the newer one wins. Keeps the 150 most recent.
 function mergePos(a,b){const o=Object.assign({},a||{});for(const [k,v] of Object.entries(b||{}))if(v&&(!o[k]||(+v.t||0)>(+o[k].t||0)))o[k]=v;
@@ -153,6 +156,24 @@ function mergeGram(l,b,r){const done=(x,y)=>!x||!y?x||y:Object.assign({},x.d>=y.
     :k==='cf'?merge3(x,Object.assign({},GCF0,z),y,mine3):k==='best'?Math.max(x||0,y||0):x))}
 // Lesson ticks (st.genkiL): c is {lesson: {item: day ticked}}, so a tick or untick on each device stands.
 function mergeGenki(l,b,r){return merge3(l,b,r,(x,y,z,k)=>k==='c'?merge3(x,z,y,(p,q,s)=>{const o=merge3(p,s,q,(m,n)=>m||n);return Object.keys(o).length?o:null}):x)}
+
+// Kana (st.kanaL). c: what's ticked in each group, and unmarking a group stands; wn: times written. k: a card's history, both devices' answers added up.
+function mergeKana(l,b,r){const day=(m,n)=>!m||!n?m||n:m<n?m:n,most=(m,n)=>Math.max(m||0,n||0);
+  const group=(p,q,s)=>p&&q?merge3(p,s,q,(m,n,o,f)=>f==='wn'?merge3(m,o,n,most):day(m,n)):null;
+  const card=(p,q,s)=>{if(!p||!q)return p||q;const w=(p.l||0)>=(q.l||0)?p:q,o=Object.assign({},w);['n','f','m'].forEach(i=>o[i]=addUp(p[i],q[i],s&&s[i]));return o};
+  return merge3(l,b,r,(x,y,z,k)=>k==='c'?merge3(x,z,y,group):k==='k'?merge3(x,z,y,card):k==='best'?merge3(x,z,y,(m,n)=>!m||!n?m||n:Math.min(m,n)):k==='pr'?merge3(x,z,y,mine3)
+    :k==='test'&&x&&y?Object.assign({},x.d>=y.d?x:y,{best:most(x.best,y.best)}):k==='ip'?most(x,y):k==='intro'||k==='grad'?day(x,y):k==='dq'||k==='part'||k==='sent'?(x>y?x:y):x)}
+// A count that went up on both devices: both amounts, on top of what it was. With no earlier count to go by, the higher one.
+const addUp=(x,y,z)=>{x=+x||0;y=+y||0;return z==null?Math.max(x,y):Math.max(0,x+y-z)};
+// The shadowing list (st.shd): words and sentences one by one, the times added up. One taken off the list on either device stays off.
+function mergeShd(l,b,r){const it=(x,y,z)=>{const o=Object.assign({},y,x,{l:Math.max(x.l||0,y.l||0),n:addUp(x.n,y.n,z&&z.n)});if(x.ls||y.ls)o.ls=Math.max(x.ls||0,y.ls||0);return o},f=(k,key)=>mergeList((l||{})[k],(b||{})[k],(r||{})[k],key,it);
+  return{w:f('w',x=>x.w+'|'+(x.r||'')),s:f('s',x=>String(x.id))}}
+const mergeSet=(l,b,r)=>merge3(l,b,r,mine3),mergeHist=(l,b,r)=>mergeList(l,b,r,x=>x[0],mine3).sort((x,y)=>x[0]<y[0]?-1:1);
+const PMERGE={gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:mergeShd,wH:mergeHist,kH:mergeHist,
+  mock:(l,b,r)=>mergeList(l,b,r,x=>JSON.stringify([x.d,x.lv,x.s]),mine3),            // practice test results
+  bd:(l,b,r)=>merge3(l,b,r,(x,y)=>!x||!y?x||y:x<y?x:y),                              // badges: the first day it was earned
+  rsHide:(l,b,r)=>mergeList(l,b,r,x=>x,mine3),                                       // titles left out of reading speed
+  srs:mergeSet,mine:mergeSet,rcp:mergeSet,ui:mergeSet,shc:mergeSet};                 // settings, one switch at a time
 
 async function push(id){const days=st.days.filter(r=>r[1]||r[2]||r[3]).map(r=>[r[0],r[1],r[2],r[3]]);
   const lib=[...st.bc.map(b=>[b.t,b.y,b.v,b.r,'',b.u||'',b.st||'',b.lv||'','',b.s||'',b.c||'',b.min||'',b.rt!=null?b.rt:'']),...st.finished.map(f=>{const m=f[3]||{};return[f[2],f[1],'','',f[0]||'Date unknown','','',m.lv||'',m.p||'',m.s||'',m.c||(m.nc?'-':''),m.min||'','']})];
