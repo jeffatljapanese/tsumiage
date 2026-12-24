@@ -309,6 +309,22 @@ function mZoomOff(){const z=mg&&mg.zm;if(!z)return;const v=$('mView'),S=mg.pref.
 // Pages are laid out at each new size, and the text over them is redrawn once the fingers are off: redrawing it earlier could take away the
 // element a finger started on, and with it the rest of that finger's events.
 const MZMAX=4;
+// Sets the browser's own page zoom back to normal. Says whether it was zoomed.
+function mPgOut(){const V=window.visualViewport,t=document.querySelector('meta[name=viewport]');if(!V||V.scale<=1.01||!t)return false;if(!/maximum-scale/.test(t.content)){const c=t.content;t.content=c+', maximum-scale=1';setTimeout(()=>{t.content=c},300)}return true}
+// Double tap with a finger: the same zoom as the double-click, on that spot, and another double tap goes back to normal size (after a pinch too).
+// The browser tells of a tap only when the finger is off, so a first tap that would turn the page or show the bars waits MTAP to see whether a
+// second press begins on the same spot. Everything else goes at once: bubbles, a tap somewhere else, and a page turn that follows another one
+// (MRUN), so going through pages tap after tap has only the first tap wait. Tapping so fast that the first two look like a double tap shows
+// at the third: the zoom is taken back and all three turn a page.
+const MTAP=220,MRUN=600;
+function mTaps(v){let t=null,turned=0;const fin=run=>{const a=t;t=null;if(!a)return;clearTimeout(a.id);if(run&&a.go&&mg)a.go()};
+  v.addEventListener('pointerdown',e=>{if(!t)return;if(e.pointerType!=='mouse'&&e.isPrimary!==false&&!mg.ocrMode&&!e.target.closest('.mblk')&&e.timeStamp-t.at<MTAP&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<40){
+    // The second press. Held down or moved it won't end in a click, and then the first tap still counts.
+    clearTimeout(t.id);t.two=true;t.id=setTimeout(()=>fin(true),350)}else fin(true)});
+  v.addEventListener('pointercancel',()=>{if(t&&t.two)fin(true)});
+  return{stop:()=>fin(false),tap:(e,go,turn)=>{const f=turn?()=>{turned=Date.now();go()}:go;if(t&&t.two){const t0=t.run;fin(false);if(dPop&&dPop._fix)return;getSelection().removeAllRanges();if(t0){mZoomOff();for(let k=0;k<3;k++)t0();return}
+      if(!mg.zm&&mPgOut())return;mZoom(e);if(turn&&mg.zm)t={x:e.clientX,y:e.clientY,at:e.timeStamp,run:f,id:setTimeout(()=>fin(true),MTAP)};return}
+    fin(true);if(turn&&Date.now()-turned<MRUN){f();return}t={x:e.clientX,y:e.clientY,at:e.timeStamp,go:f,id:setTimeout(()=>fin(true),MTAP)}}}}
 function mPinch(v,stop){let P=null,raf=0;const kids=()=>[...v.children].filter(w=>w._img),near=x=>{let b=null,bd=1e9;for(const w of kids()){const r=w.getBoundingClientRect(),d=x<r.left?r.left-x:x>r.right?x-r.right:0;if(d<bd){bd=d;b=w}}return b};
   const two=e=>{const t=[...e.touches].filter(t=>v.contains(t.target));return t.length===2?{x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2,d:Math.max(20,Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY))}:null};
   const hold=(x,y)=>{const w=near(x);if(!w||!w._img.clientHeight)return false;const R=w.getBoundingClientRect(),c=k=>Math.min(1,Math.max(0,k));Object.assign(P,{w,fx:c((x-R.left)/R.width),fy:c((y-R.top)/R.height)});return true};
@@ -330,7 +346,7 @@ function mPinch(v,stop){let P=null,raf=0;const kids=()=>[...v.children].filter(w
   ['touchend','touchcancel'].forEach(k=>v.addEventListener(k,e=>{if(!P||!mg)return;if(k==='touchend'&&e.cancelable)e.preventDefault();size();P.t=null;if(!e.touches.length)end()},{passive:false}));
   // A browser that keeps its own page zoom on the way into full screen would leave you stuck in it, so it's set back to normal size there.
   const fs=()=>{if(!v.isConnected||!mg){document.removeEventListener('fullscreenchange',fs);return}if(!document.fullscreenElement){end();if(mg.zm&&mg.zm.z)mZoomOff();return}
-    setTimeout(()=>{const V=window.visualViewport,t=document.querySelector('meta[name=viewport]');if(!V||V.scale<=1.01||!document.fullscreenElement||!t)return;const c=t.content;t.content=c+', maximum-scale=1';setTimeout(()=>{t.content=c},300)},400)};
+    setTimeout(()=>{if(document.fullscreenElement)mPgOut()},400)};
   document.addEventListener('fullscreenchange',fs)}
 function mGo(d){if(mg.pref.scroll){const v=$('mView');v.scrollBy({left:(mg.pref.rtl?-d:d)*v.clientWidth*.9,behavior:'smooth'});return}const p=mg.pref,i=mg.meta.page||0,step=p.two&&i!==0?2:1;let n=d>0?i+(p.two&&i===0?1:step):i-(p.two?2:1);if(p.two&&d<0&&n===0-1)n=0;
   n=Math.max(0,Math.min(mg.names.length-1,n));if(n!==i){mg.meta.page=n;mShow()}}
@@ -454,14 +470,15 @@ async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.i
   v.addEventListener('pointerdown',e=>{const w=e.target.closest('.mpg');if(!w)return;if(mg.ocrMode){e.preventDefault();const R=w.getBoundingClientRect();drag={w,R,x:e.clientX-R.left,y:e.clientY-R.top};box=document.createElement('div');box.className='mbox';w.append(box);v.setPointerCapture(e.pointerId);return}});
   v.addEventListener('pointermove',e=>{if(!drag)return;const x=Math.max(0,Math.min(drag.R.width,e.clientX-drag.R.left)),y=Math.max(0,Math.min(drag.R.height,e.clientY-drag.R.top));
     Object.assign(box.style,{left:Math.min(x,drag.x)+'px',top:Math.min(y,drag.y)+'px',width:Math.abs(x-drag.x)+'px',height:Math.abs(y-drag.y)+'px'});drag.r={x:Math.min(x,drag.x),y:Math.min(y,drag.y),w:Math.abs(x-drag.x),h:Math.abs(y-drag.y)}});
-  mPinch(v,()=>{if(drag){drag=null;box.remove()}});
+  const taps=mTaps(v);mPinch(v,()=>{taps.stop();if(drag){drag=null;box.remove()}});
   v.addEventListener('pointerover',e=>{const b=e.target.closest('.mblk');if(b&&!(e.relatedTarget&&b.contains(e.relatedTarget)))mOver(b)});
   v.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;box.remove();if(d.r&&d.r.w>8&&d.r.h>8)mOcr(d.w,d.r)});
   v.addEventListener('click',e=>{if(mg.selOff){mg.selOff=false;return}if(Date.now()-(mg.panned||0)<300)return;if(mg.ocrMode||e.target.closest('.mblk')||getSelection().toString())return;const R=v.getBoundingClientRect(),fx=(e.clientX-R.left)/R.width;
     // On a phone, a tap in the middle third of the page hides the bars above and below it, and the next one brings them back.
-    if(rTapBars(e)&&fx>1/3&&fx<2/3){wrap.classList.toggle('hb');return}if(mg.pref.scroll||mg.zm)return;const left=fx<.5,go=()=>{if(mg)mGo((left===mg.pref.rtl)?1:-1)};
+    if(rTapBars(e)&&fx>1/3&&fx<2/3){const bars=()=>wrap.classList.toggle('hb');if(mouse)bars();else taps.tap(e,bars);return}const left=fx<.5,go=()=>{if(mg)mGo((left===mg.pref.rtl)?1:-1)},turn=!mg.pref.scroll&&!mg.zm;
+    if(!mouse){taps.tap(e,turn?go:null,turn);return}if(!turn)return;
     // With a mouse, a page turn waits a quarter second, in case the click is the first half of a double-click.
-    clearTimeout(flip);if(!mouse)go();else if(e.detail<2)flip=setTimeout(go,250)});
+    clearTimeout(flip);if(e.detail<2)flip=setTimeout(go,250)});
   v.addEventListener('wheel',e=>{if(mg.zm)return;if(mg.pref.scroll){if(e.ctrlKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;e.preventDefault();const k=e.deltaMode===1?40:e.deltaMode===2?v.clientWidth:1;v.scrollBy({left:(mg.pref.rtl?-1:1)*e.deltaY*k});return}if(e.target.closest('.mblk'))return;e.preventDefault();if(Math.abs(e.deltaY)<20)return;clearTimeout(mg.wh);mg.wh=setTimeout(()=>mGo(e.deltaY>0?1:-1),60)},{passive:false});
   mg.act=e=>{if(!mg)return;if(e.type==='keydown'&&!document.querySelector('.lscrim:not([hidden])')&&$('mgr').contains(e.target)&&e.target.tagName!=='SELECT'&&!e.target.closest('.rmenu')&&!(e.key===' '&&e.target.closest('button'))){const fw=mg.pref.rtl?'ArrowLeft':'ArrowRight',bk=mg.pref.rtl?'ArrowRight':'ArrowLeft';
       if(e.key===fw||e.key==='PageDown'||e.key===' '){e.preventDefault();mGo(1)}else if(e.key===bk||e.key==='PageUp'){e.preventDefault();mGo(-1)}else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey)mFocus();else if(e.key==='Escape'){if(mg.ocrMode)mScan(false);else if(mg.zm)mZoomOff();else if(wrap.classList.contains('focus'))mFocus(false);else mClose()}}
