@@ -11,7 +11,8 @@ const mnPref=()=>Object.assign({on:1,cut:'auto'},st.mine||{});
 let mnDbP=null;
 function mnDb(){return mnDbP||(mnDbP=new Promise((ok,no)=>{const r=indexedDB.open(MNDB,1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('w',{keyPath:'id'});d.createObjectStore('snt');d.createObjectStore('meta')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function mnIdb(s,mode,fn){const db=await mnDb();return new Promise((ok,no)=>{const t=db.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
-function mnLoad(){return MN.ready||(MN.ready=(async()=>{try{(await mnIdb('w','readonly',o=>o.getAll())||[]).forEach(r=>MN.w.set(r.id,r));(await mnIdb('snt','readonly',o=>o.getAllKeys())||[]).forEach(k=>MN.snt.add(k))}catch(e){}})())}
+function mnLoad(){return MN.ready||(MN.ready=(async()=>{try{(await mnIdb('w','readonly',o=>o.getAll())||[]).forEach(r=>MN.w.set(r.id,r));(await mnIdb('snt','readonly',o=>o.getAllKeys())||[]).forEach(k=>MN.snt.add(k))}catch(e){}
+  try{MN.mgT=(await mMetaAll()).map(m=>String(m.title||m.name||'').slice(0,60)).filter(Boolean)}catch(e){}})())}
 // Word ranks: entry id to its place in the frequency list. Saved in this browser after the first download.
 function mnFreq(){return MN.fqP||(MN.fqP=(async()=>{let j=null;try{j=await mnIdb('meta','readonly',o=>o.get('freq'))}catch(e){}
   if(!j||j.v!==5){const r=await fetch('dict/freq.json');if(!r.ok)throw new Error('freq '+r.status);j={v:5,d:await r.json()};mnIdb('meta','readwrite',o=>o.put(j,'freq')).catch(()=>{})}
@@ -43,13 +44,18 @@ function mnClass(e,w){const ss=e[3]||[],pos=s=>s[0].split(','),misc=s=>s[1].spli
   return 'n'}
 // One kana by itself (せ, from a misread ぜ) says too little to count as meeting a word like 背.
 const mnLone=x=>/^[ぁ-ゖァ-ヺ]$/.test(x);
+// In manga only words with kanji count toward mining and get the yellow mark: its kana is full of names, slang and drawn-out sounds, which
+// are easy to split in the wrong place. Counts made before this stay saved, but a kana word last met in manga isn't offered as ready.
+const mnKj=x=>/[\u3400-\u4dbf\u4e00-\u9fff々]/.test(x||'');
+function mnMgT(){const s=new Set(MN.mgT||[]);for(const p of Object.values(st.pos||{}))if(p&&p.k==='m'&&p.n)s.add(p.n);return s}
+const mnMgKana=rec=>!!rec.f&&!mnKj(rec.f)&&!!rec.src&&mnMgT().has(rec.src.slice(0,60));
 const mnForms=e=>[...new Set([...e[1].map(k=>k[0]),...e[2].map(r=>r[0])])].slice(0,8);
 // When you have far fewer cards here than known words (your SRS lives in Jiten, say), the most common half of your known-word
 // count is taken as known, so the list doesn't fill up with words like その and 使う.
 function mnFloor(){const K=st.words||0,n=mnKw().size;return n<K*.5?Math.round(K*.5):0}
 const mnIsKnown=rec=>{const kw=mnKw();if(rec.fs.some(f=>kw.has(f)))return true;const r=mnRank(rec.id),fl=mnFloor();return !!(fl&&r&&r<=fl)};
 // The rule itself: met 3 or more times, inside the cutoff, a word worth a card, not known and not skipped.
-function mnGood(rec,cut=mnCut()){if(!rec||rec.sk||rec.n<3||!(rec.cl==='n'||rec.cl==='w'))return false;const r=mnRank(rec.id);if(cut!==Infinity&&(!r||r>cut))return false;return !mnIsKnown(rec)}
+function mnGood(rec,cut=mnCut()){if(!rec||rec.sk||rec.n<3||!(rec.cl==='n'||rec.cl==='w'))return false;const r=mnRank(rec.id);if(cut!==Infinity&&(!r||r>cut)||mnIsKnown(rec))return false;return !mnMgKana(rec)}
 
 // Words in a piece of text, as [start, length, lookup item]. Every place a dictionary word can start is looked up, and the
 // split that reads best wins: fewer, more common words, with a cost for hiragana that only spells a word normally written in
@@ -91,8 +97,9 @@ async function mnTok(s){if(MN.memo.has(s))return MN.memo.get(s);const n=s.length
   const at=await Promise.all([...s].map(async(ch,p)=>{if(!dJa.test(s[p]))return [];let res=null;try{res=await dLookup(s.slice(p))}catch(e){return []}if(!res)return [];
     // のでは is almost always の + では (のではないか), so ので before は costs a little more. A word ending in で right before
     // す, しょう or した is almost always cut out of です, でしょう or でした (何ですか is 何 + です + か, not 何で + すか).
-    const by=new Map();
-    for(const it of res.all||res.items){const span=s.substr(p,it.len),c=mnCost(it,span)-(ends.has(p+it.len)?.1:0)+(span==='ので'&&s[p+2]==='は'?.5:0)+(span.length>1&&/で$/.test(span)&&/^(す|しょう|した)/.test(s.slice(p+it.len))?1.5:0),o=by.get(it.len);if(!o||c<o[1])by.set(it.len,[it,c])}
+    // Rough speech (うめえ for うまい) gives way to a pronoun spelled just that way (おめえ, you).
+    const by=new Map(),all=res.all||res.items,ex=new Set(all.filter(x=>!x.why.length&&dPos(x.e).has('pn')).map(x=>x.len));
+    for(const it of all){const span=s.substr(p,it.len),c=mnCost(it,span)+(it.why[0]==='casual'&&it.why.length===1&&ex.has(it.len)?1.5:0)-(ends.has(p+it.len)?.1:0)+(span==='ので'&&s[p+2]==='は'?.5:0)+(span.length>1&&/で$/.test(span)&&/^(す|しょう|した)/.test(s.slice(p+it.len))?1.5:0),o=by.get(it.len);if(!o||c<o[1])by.set(it.len,[it,c])}
     return [...by.entries()].map(([len,[it,c]])=>[len,it,c])}));
   // Cheapest path through the text. A Japanese character left out of every word costs more than any one word.
   const best=new Array(n+1).fill(Infinity),from=new Array(n+1);best[0]=0;
@@ -109,17 +116,17 @@ function mnSentences(t){const out=[];const re=/[^。！？!?\n]+[。！？!?」�
 function mnScan(el,count,src){if(!el||!(mnPref().on||wcOn()))return;MN.els.add(el);MN.q=MN.q.then(async()=>{await mnScan1(el,count,src);if(MN.redo){MN.redo=false;for(const x of [...MN.els]){if(!x.isConnected){MN.els.delete(x);continue}if(x!==el)await mnScan1(x,false,src)}}}).catch(()=>{})}
 async function mnScan1(el,count,src){if(!el.isConnected)return;await mnLoad();await SR.ready;try{await mnFreq()}catch(e){}
   if(MN.hl)MN.marks=MN.marks.filter(([r,,sp,mb])=>{const n=r.startContainer;if(!n.isConnected||el.contains(n)){if(mb)mOvPut(mb);else if(sp)sp.classList.remove('mn');else MN.hl.delete(r);return false}return true});wcDrop(el);
-  const span=WCSPAN&&!!el.closest('#rdr');if(span)wcUnwrap(el);
+  const span=WCSPAN&&!!el.closest('#rdr'),mga=!!el.closest('#mView'),skip=x=>mnLone(x)||mga&&!mnKj(x);if(span)wcUnwrap(el);
   let {t,map}=mnText(el);const put=[],snt=[],cut=mnCut(),mine=!!mnPref().on,all=[];
   for(const [at,s0] of mnSentences(t)){const s=s0.replace(/\s+/g,' ').trim(),toks=await mnTok(s0),h=fpHash(s),fresh=mine&&count&&!MN.snt.has(h);all.push([at,toks]);
     if(fresh){MN.snt.add(h);snt.push(h);mnSntNew().add(h);const once=new Set();
-      for(const [p,len,it] of toks){const e=it.e;if(once.has(e[0])||mnLone(s0.substr(p,len)))continue;once.add(e[0]);let rec=MN.w.get(e[0]);
+      for(const [p,len,it] of toks){const e=it.e;if(once.has(e[0])||skip(s0.substr(p,len)))continue;once.add(e[0]);let rec=MN.w.get(e[0]);
         if(!rec){const v=dView(it),cl=mnClass(e,v.w);if(cl==='g')continue;rec={id:e[0],n:0,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),cl,fs:mnForms(e),t0:Date.now()};MN.w.set(e[0],rec)}
         mnBump(rec,src);rec.t=Date.now();if(rec.n===3){MN.redo=true;if(mnGood(rec,cut))MN.fresh.add(rec.id)}if(s.length<=120||!rec.s){rec.s=s.slice(0,200);rec.f=s0.substr(p,len)}
         rec.src=src||rec.src||'';put.push(rec)}}}
   const gram=(it,rec)=>(rec?rec.cl:mnClass(it.e,dView(it).w))==='g';
   if(span&&el.isConnected){const w=[];for(const [at,toks] of all)for(const [p,len,it] of toks)if(!gram(it,MN.w.get(it.e[0])))w.push([at+p,len]);wcWrap(map,w);map=mnText(el).map}
-  for(const [at,toks] of all)for(const [p,len,it] of toks){const rec=MN.w.get(it.e[0]);if(mine&&rec&&mnGood(rec,cut)&&!mnLone(t.substr(at+p,len)))mnMark(map,at+p,len,rec.id);
+  for(const [at,toks] of all)for(const [p,len,it] of toks){const rec=MN.w.get(it.e[0]);if(mine&&rec&&mnGood(rec,cut)&&!skip(t.substr(at+p,len)))mnMark(map,at+p,len,rec.id);
       if(!gram(it,rec))wcMark(map,at+p,len,it)}
   if(put.length)mnIdb('w','readwrite',o=>{put.forEach(r=>o.put(r))}).catch(()=>{});
   if(snt.length)mnIdb('snt','readwrite',o=>{snt.forEach(h=>o.put(1,h))}).catch(()=>{})}

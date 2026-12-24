@@ -59,7 +59,7 @@ const DR=(()=>{const R=[],add=(i,o,a,b,why)=>R.push([i,o,a,b,why]);
   const G={'う':['わ','い','え','お','って','った'],'く':['か','き','け','こ','いて','いた'],'ぐ':['が','ぎ','げ','ご','いで','いだ'],'す':['さ','し','せ','そ','して','した'],
     'つ':['た','ち','て','と','って','った'],'ぬ':['な','に','ね','の','んで','んだ'],'ぶ':['ば','び','べ','ぼ','んで','んだ'],'む':['ま','み','め','も','んで','んだ'],'る':['ら','り','れ','ろ','って','った']};
   const NEG=[['ない',T.ADJ,'negative'],['ず',T.TERM,'negative'],['ずに',T.TERM,'without'],['ぬ',T.TERM,'negative'],['ん',T.TERM,'negative'],['なきゃ',T.TERM,'must'],['なくちゃ',T.TERM,'must']],
-    STEM=[['ます',T.MASU,'polite'],['たい',T.ADJ,'want to'],['ながら',T.TERM,'while'],['そう',T.TERM,'looks like'],['すぎる',T.V1,'too much'],['なさい',T.TERM,'command'],['かた',T.TERM,'way of']];
+    STEM=[['ます',T.MASU,'polite'],['たい',T.ADJ,'want to'],['ながら',T.TERM,'while'],['そう',T.TERM,'looks like'],['すぎる',T.V1,'too much'],['なさい',T.TERM,'command'],['かた',T.TERM,'way of'],['やがる',T.V5,'rude']];
   for(const [end,[a,i,e,o,te,ta]] of Object.entries(G)){
     NEG.forEach(([x,t,w])=>add(a+x,end,t,T.V5,w));add(a+'れる',end,T.V1,T.V5,'passive');add(a+'せる',end,T.V1,T.V5,'causative');add(a+'せられる',end,T.V1,T.V5,'causative passive');
     if(end!=='す')add(a+'される',end,T.V1,T.V5,'causative passive');
@@ -100,9 +100,14 @@ const DR=(()=>{const R=[],add=(i,o,a,b,why)=>R.push([i,o,a,b,why]);
   for(const x of ['ねえ','ねぇ','ねェ','ねー'])add(x,'ない',T.ADJ,T.ADJ,'casual');
   for(const x of ['ァない','ぁない','あない'])add(x,'はない',T.ADJ,T.ADJ,'casual');
   add('んない','らない',T.ADJ,T.ADJ,'casual');
+  // すげえ for すごい, うるせえ for うるさい, 痛え for 痛い, 行きてえ for 行きたい.
+  for(const [e,k] of Object.entries({'け':'かこ','げ':'がご','せ':'さそ','て':'たと','で':'だど','ね':'の','べ':'ばぼ','め':'まも','れ':'らろ','え':'よわ'}))for(const v of k)for(const x of 'えェぇー')add(e+x,v+'い',T.ADJ,T.ADJ,'casual');
+  for(const x of 'えェぇ')add(x,'い',T.ADJ,T.ADJ,'casual');
+  for(const x of ['て','で'])add(x+'やがる',x,T.V5,T.TE,'rude');
   return R})();
-// A drawn-out あ written small (ざまァみろ) is looked up as あ too. Only after a character that ends in あ, so ファ stays as it is.
-const dLongA=s=>s.replace(/([あかさたなはまやらわがざだばぱゃ])[ぁァ]/g,'$1あ');
+// A drawn-out あ or え written small (ざまァみろ, てめェ) is looked up at full size too. Only after a character that ends in the same sound,
+// so ファ and チェ stay as they are.
+const dLongA=s=>s.replace(/([あかさたなはまやらわがざだばぱゃ])[ぁァ]/g,'$1あ').replace(/([えけせてねへめれげぜでべぺ])[ぇェ]/g,'$1え');
 // Rules grouped by the last character they match, in their original order, so each form checks only the rules that can apply.
 const DRG=(()=>{const g=new Map(),e=DR.filter(r=>!r[0]);for(const r of DR){if(!r[0])continue;const k=r[0].slice(-1);if(!g.has(k))g.set(k,DR.filter(x=>!x[0]||x[0].slice(-1)===k))}return{g,e}})();
 function dDeinflect(s){const out=[{w:s,t:T.ALL,r:[]}],seen=new Set([s+'|'+T.ALL]),la=dLongA(s);if(la!==s){out.push({w:la,t:T.ALL,r:[]});seen.add(la+'|'+T.ALL)}
