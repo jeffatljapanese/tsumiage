@@ -104,13 +104,22 @@ async function stmOff(){if(!confirm('Disconnect Steam?\n\nNew time in your games
   stmBusy='Disconnecting…';stmDraw();try{await stmCall('/link',{method:'DELETE'});stmSet({on:0,g:{}});save();stmList=null;stmMsg='Steam is disconnected.'}catch(e){stmMsg='Couldn\'t disconnect. Check your connection and try again.'}stmBusy='';stmDraw()}
 
 // ----- Settings -----
+// Which games have Japanese, by Steam's id: 1 yes, 0 Steam doesn't list it, -1 Steam gives no languages for the game. Nothing here for one not asked yet.
+// The helper takes 300 at a time, and they go in the list's order, so the latest played are asked first.
+const stmJa=new Map(),STM_JA=5e3;
+async function stmJaGet(ids){for(let i=0;i<ids.length;i+=300){const j=await stmCall('/ja',{method:'POST',body:JSON.stringify({apps:ids.slice(i,i+300)})});for(const [a,v] of Object.entries(j.ja||{}))stmJa.set(+a,v)}}
 // The games, straight from Steam each time the fold opens.
 let stmLoading=false;
 async function stmLoad(){if(stmLoading||!stmOn())return;stmLoading=true;stmMsg='';stmDraw();
   try{const j=await stmCall('/games');if(!j.on){stmSet({on:0,g:{}});save();stmList=null}
-    else{stmList=j;stmKeep({hid:j.hid?1:0});if(stmBase(j))save();
+    else{stmKeep({hid:j.hid?1:0});if(stmBase(j))save();
       // The helper has the last word on what's ticked, for example after a tick that got there but whose answer didn't come back.
-      const g=stmG(),n={};for(const a of j.apps||[]){const x=(j.games||[]).find(y=>y[0]===a);n[a]=g[a]||{n:x?x[1]:'Steam game '+a,t:stmTitle(x?x[1]:''),c:2}}if(JSON.stringify(n)!==JSON.stringify(g)){stmSet({g:n});save()}}}
+      const g=stmG(),n={};for(const a of j.apps||[]){const x=(j.games||[]).find(y=>y[0]===a);n[a]=g[a]||{n:x?x[1]:'Steam game '+a,t:stmTitle(x?x[1]:''),c:2}}if(JSON.stringify(n)!==JSON.stringify(g)){stmSet({g:n});save()}
+      // The list waits a few seconds for the languages, so it doesn't change order under someone's finger. What comes later, or while a list
+      // is already showing, is used the next time it opens. Without any answer it's the plain list, latest played first.
+      const ids=(j.games||[]).map(x=>x[0]).filter(a=>!stmJa.has(a)),ask=ids.length&&stmJaGet(ids).catch(()=>{});
+      if(ask&&!(stmList&&stmList.games.length))await Promise.race([ask,new Promise(k=>setTimeout(k,STM_JA))]);
+      if(stmOn()){j.ja=new Map(stmJa);stmList=j}}}
   catch(e){stmMsg=e&&e.auth?'Your Google sign-in expired. Reconnect to Google to see your games.':/ day$/.test(e&&e.message)?'That\'s a lot of changes for one day. Try again tomorrow.':'Couldn\'t reach Steam. Try again in a moment.'}
   stmLoading=false;stmDraw()}
 const stmN=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s™®:：・!！\-–~～]/g,'');
@@ -125,7 +134,8 @@ async function stmTick(a,on){const x=stmList&&stmList.games.find(y=>y[0]===a),g=
   catch(e){const m=String(e&&e.message);stmMsg=/hidden/.test(m)?'':/many/.test(m)?'That\'s the most games you can tick. Untick one first.':e&&e.auth?'Your Google sign-in expired. Reconnect to Google first.':'Couldn\'t save that. Try again in a moment.';if(/hidden/.test(m)){stmKeep({hid:1});if(stmList)stmList.hid=true}}
   stmBusy='';stmDraw();stmFocus(`[data-stm="${a}"]`)}
 const stmHr=m=>m<1?'Not played yet':m<60?m+' min':(m<600?Math.round(m/6)/10:Math.round(m/60)).toLocaleString()+' hr';
-function stmRow(a,name,m,e){const dis=stmBusy===String(a)?' disabled':'';return`<div class="stmg"><label class="chkrow"><input type="checkbox" data-stm="${a}"${!e===!!dis?' checked':''}${dis}><span>${esc(name)}${m==null?'':`<small class="mute">${stmHr(m)}</small>`}</span></label>${e?`<div class="stmo">
+const stmJaOf=a=>{const v=stmList&&stmList.ja&&stmList.ja.get(+a);return v==null?-1:v};
+function stmRow(a,name,m,e){const dis=stmBusy===String(a)?' disabled':'';return`<div class="stmg"><label class="chkrow"><input type="checkbox" data-stm="${a}"${!e===!!dis?' checked':''}${dis}><span>${esc(name)}${m==null?'':`<small class="mute">${stmHr(m)}${stmJaOf(a)===1?' · Japanese':''}</small>`}</span></label>${e?`<div class="stmo">
     <div class="seg" role="group" aria-label="What ${esc(name)} counts as">${[2,1].map(c=>`<button type="button" data-stmc="${a}|${c}" aria-pressed="${(e.c===1?1:2)===c}">${SS_CAT[c]}</button>`).join('')}</div>
     <label class="srsl">Counts toward<select data-stmt="${a}">${st.bc.filter(b=>!b.st).map(b=>`<option value="${esc(b.t)}"${b.t===e.t?' selected':''}>${esc(b.t)}</option>`).join('')}<option value=""${st.bc.some(b=>b.t===e.t&&!b.st)?'':' selected'}>No specific title</option></select></label>${stmPastRow(a,'',e)}</div>`:''}</div>`}
 function stmDraw(){const f=$('stmSet');if(!f)return;f.hidden=!(everSigned()&&(stmHas||Object.keys(stmP()).length));if(f.hidden)return;setVals();const box=$('stmBox'),S=stmSt(),say_=`<p class="small" role="status" style="margin:10px 0 0">${esc(stmMsg)}</p>`,word=/\D/.test(stmBusy)?stmBusy:'';
@@ -141,9 +151,11 @@ function stmDraw(){const f=$('stmSet');if(!f)return;f.hidden=!(everSigned()&&(st
     ${rest.length?`<h4 class="ssub" style="margin-top:18px">${on.length?'More games':'Tick the games that count'}</h4>${L.length>8?`<input id="stmFind" type="search" placeholder="Find a game" aria-label="Find a game" value="${esc(stmQ)}">`:''}<div id="stmRest"></div>`:stmLoading?'<p class="mute small">Getting your games from Steam…</p>':''}
     ${stmPastList()}${stmMsg?say_:''}<p class="mute small" style="margin:14px 0 0">Time counts from when you tick a game. The whole time a game is open counts, and you can change a session under Stats &gt; History.</p>
     <button type="button" class="textbtn" id="stmOff"${word?' disabled':''}>${esc(word||'Disconnect Steam')}</button>`;stmRest()}
-// The rest of the games: the latest played first, eight until Find or Show all.
-function stmRest(){const el=$('stmRest');if(!el)return;const g=stmG(),q=stmN(stmQ),all=stmList.games.filter(x=>!g[x[0]]&&(!q||stmN(x[1]).includes(q))),show=stmAll||q?all.slice(0,q?40:1e4):all.slice(0,8);
-  el.innerHTML=show.map(x=>stmRow(x[0],x[1],x[2],null)).join('')+(!all.length?'<p class="mute small">No game matches.</p>':show.length<all.length&&!q?`<button type="button" class="textbtn stmmore" id="stmAllB">Show all ${all.length.toLocaleString()}</button>`:'')}
+// The rest of the games: the ones with Japanese, then the ones Steam lists without it, then the ones it gives no languages for. The latest played first in
+// each, eight in all until Find or Show all. One plain list when nothing is known about any of them.
+function stmRest(){const el=$('stmRest');if(!el)return;const g=stmG(),q=stmN(stmQ),all=stmList.games.filter(x=>!g[x[0]]&&(!q||stmN(x[1]).includes(q))),known=stmList.games.some(x=>stmJaOf(x[0])>=0),at=x=>known?[2,1,0][stmJaOf(x[0])+1]:0;
+  all.sort((x,y)=>at(x)-at(y));const show=stmAll||q?all.slice(0,q?40:1e4):all.slice(0,8);
+  el.innerHTML=show.map((x,i)=>(at(x)&&(!i||at(show[i-1])!==at(x))?`<h4 class="ssub stmh4">${at(x)===1?'No Japanese listed':'Languages unknown'}</h4>`:'')+stmRow(x[0],x[1],x[2],null)).join('')+(!all.length?'<p class="mute small">No game matches.</p>':show.length<all.length&&!q?`<button type="button" class="textbtn stmmore" id="stmAllB">Show all ${all.length.toLocaleString()}</button>`:'')}
 if($('sfSteam')){
   $('sfSteam').addEventListener('toggle',e=>{if(e.target!==$('sfSteam'))return;if($('sfSteam').open){stmQ='';stmAll=false;stmDraw();if(stmOn()&&!stmBusy)stmLoad()}});
   $('stmBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='stmGo')stmGo();else if(b.id==='stmOff')stmOff();else if(b.id==='stmRe')stmLoad();else if(b.id==='stmAllB'){stmAll=true;stmRest()}
