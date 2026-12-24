@@ -76,7 +76,7 @@ async function kjOpen(k){try{await Promise.all([kjLoad(),kjwLoad().catch(()=>{})
       <div class="mute small">${[x[0]?x[0]+' strokes':'',rad?`radical ${rad} (${x[4]})`:'',grade,x[10]?'JLPT N'+x[10]:'',x[11]?'Kanken '+String(x[11]).replace(/^p/,'pre-'):'',x[3]?'#'+x[3]+' most used':''].filter(Boolean).join(' · ')}</div>
       <div class="kjsec" id="kjParts">${parts.length?`<b>Parts</b><div>${kjChips(parts)}</div>`:''}</div>
       ${ui.list.length?`<div class="kjsec"><b>${ui.label}</b><div>${kjChips(ui.list)}</div></div>`:''}
-      ${like.length?`<div class="kjsec"><b>Looks like</b><div>${kjChips(like)}</div></div>`:''}
+      ${like.length?`<div class="kjsec"><b>Lookalikes</b><div>${kjChips(like)}</div></div>`:''}
       ${cw.length?`<div class="kjsec"><b>Common words</b><div class="kjcws">${cw.slice(0,8).map(x=>kjCwItem(x,mm,1)).join('')}</div>${cw.length>8?`<details class="kjmore"><summary>More</summary><div class="kjcws">${cw.slice(8).map(x=>kjCwItem(x,mm,1)).join('')}</div></details>`:''}</div>`:''}
       ${knw.length?`<div class="kjsec"><b>${cw.length?'Your other known words':'Your known words'}</b><div class="kjw" lang="ja">${kjWords(knw)}</div></div>`:''}
       ${lrn.length?`<div class="kjsec"><b>${cw.length?'Other words you\'re learning':'Words you\'re learning'}</b><div class="kjw" lang="ja">${kjWords(lrn)}</div></div>`:''}

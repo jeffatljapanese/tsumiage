@@ -683,7 +683,7 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .kjc{min-height:40px;min-width:40px;padding:0 10px;font-size:20px;border-radius:10px;background:var(--card2)}
 .kjtop{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.kjbig{font-size:72px;line-height:1;font-weight:700}
 .kjplay{width:44px;height:44px;min-height:44px;padding:0;font-size:18px;align-self:center;margin-left:-6px}
-.kjsvgw{width:120px;height:120px;background:#0a0a0a;border:1px solid var(--line);border-radius:10px}.kjsvg{width:100%;height:100%}
+.kjsvgw{width:120px;height:120px;background:var(--well,#0a0a0a);border:1px solid var(--line);border-radius:10px}.kjsvg{width:100%;height:100%}
 .kjsvg path{stroke:var(--ink)!important}.kjsvg text{fill:var(--mute)!important;font-size:8px}
 .kjm{font-size:17px;margin:12px 0 4px}.kjr{font-size:15px;color:var(--mute)}.kjsec{margin-top:14px}.kjsec h4{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:600}
 .kjw{display:flex;flex-wrap:wrap;gap:2px 14px;padding:6px 0;border-top:1px solid var(--line);font-size:16px}.kjwd{min-height:36px;padding:0}.kjback{border:0;padding:0 8px;min-height:36px;color:var(--pur)}
@@ -1589,7 +1589,7 @@ div.srsmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>butt
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 346</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 347</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4293,7 +4293,7 @@ async function kjOpen(k){try{await Promise.all([kjLoad(),kjwLoad().catch(()=>{})
       <div class="mute small">${[x[0]?x[0]+' strokes':'',rad?`radical ${rad} (${x[4]})`:'',grade,x[10]?'JLPT N'+x[10]:'',x[11]?'Kanken '+String(x[11]).replace(/^p/,'pre-'):'',x[3]?'#'+x[3]+' most used':''].filter(Boolean).join(' · ')}</div>
       <div class="kjsec" id="kjParts">${parts.length?`<b>Parts</b><div>${kjChips(parts)}</div>`:''}</div>
       ${ui.list.length?`<div class="kjsec"><b>${ui.label}</b><div>${kjChips(ui.list)}</div></div>`:''}
-      ${like.length?`<div class="kjsec"><b>Looks like</b><div>${kjChips(like)}</div></div>`:''}
+      ${like.length?`<div class="kjsec"><b>Lookalikes</b><div>${kjChips(like)}</div></div>`:''}
       ${cw.length?`<div class="kjsec"><b>Common words</b><div class="kjcws">${cw.slice(0,8).map(x=>kjCwItem(x,mm,1)).join('')}</div>${cw.length>8?`<details class="kjmore"><summary>More</summary><div class="kjcws">${cw.slice(8).map(x=>kjCwItem(x,mm,1)).join('')}</div></details>`:''}</div>`:''}
       ${knw.length?`<div class="kjsec"><b>${cw.length?'Your other known words':'Your known words'}</b><div class="kjw" lang="ja">${kjWords(knw)}</div></div>`:''}
       ${lrn.length?`<div class="kjsec"><b>${cw.length?'Other words you\'re learning':'Words you\'re learning'}</b><div class="kjw" lang="ja">${kjWords(lrn)}</div></div>`:''}
