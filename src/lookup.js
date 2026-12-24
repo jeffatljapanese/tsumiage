@@ -96,10 +96,16 @@ const DR=(()=>{const R=[],add=(i,o,a,b,why)=>R.push([i,o,a,b,why]);
   // い-adjectives.
   [['くない',T.ADJ,'negative'],['かった',T.TERM,'past'],['くて',T.TE,'te'],['ければ',T.TERM,'if'],['く',T.TERM,'adverb'],['さ',T.TERM,'-ness'],['そう',T.TERM,'looks'],
    ['すぎる',T.V1,'too'],['くありません',T.TERM,'negative'],['かろう',T.TERM,'probably'],['きゃ',T.TERM,'if']].forEach(([x,t,w])=>add(x,'い',t,T.ADJ,w));
+  // Rough speech: ねえ for ない (知らねえ), んない for らない (わかんない), and ざまァねえ for ざまはない.
+  for(const x of ['ねえ','ねぇ','ねェ','ねー'])add(x,'ない',T.ADJ,T.ADJ,'casual');
+  for(const x of ['ァない','ぁない','あない'])add(x,'はない',T.ADJ,T.ADJ,'casual');
+  add('んない','らない',T.ADJ,T.ADJ,'casual');
   return R})();
+// A drawn-out あ written small (ざまァみろ) is looked up as あ too. Only after a character that ends in あ, so ファ stays as it is.
+const dLongA=s=>s.replace(/([あかさたなはまやらわがざだばぱゃ])[ぁァ]/g,'$1あ');
 // Rules grouped by the last character they match, in their original order, so each form checks only the rules that can apply.
 const DRG=(()=>{const g=new Map(),e=DR.filter(r=>!r[0]);for(const r of DR){if(!r[0])continue;const k=r[0].slice(-1);if(!g.has(k))g.set(k,DR.filter(x=>!x[0]||x[0].slice(-1)===k))}return{g,e}})();
-function dDeinflect(s){const out=[{w:s,t:T.ALL,r:[]}],seen=new Set([s+'|'+T.ALL]);
+function dDeinflect(s){const out=[{w:s,t:T.ALL,r:[]}],seen=new Set([s+'|'+T.ALL]),la=dLongA(s);if(la!==s){out.push({w:la,t:T.ALL,r:[]});seen.add(la+'|'+T.ALL)}
   for(let i=0;i<out.length&&out.length<400;i++){const c=out[i];if(c.r.length>=6)continue;
     for(const [inS,outS,a,b,why] of DRG.g.get(c.w.slice(-1))||DRG.e){if(!(c.t&a)||!c.w.endsWith(inS)||!inS&&i)continue;const w=c.w.slice(0,c.w.length-inS.length)+outS;
       if(!w||w===outS&&inS.length<2&&outS.length<2)continue;const k=w+'|'+b;if(seen.has(k))continue;seen.add(k);out.push({w,t:b,r:[why,...c.r]})}}

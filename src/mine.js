@@ -41,6 +41,8 @@ function mnClass(e,w){const ss=e[3]||[],pos=s=>s[0].split(','),misc=s=>s[1].spli
   if(!e[1].length&&e[2].length&&e[2].every(r=>/^[ァ-ヺー・]+$/.test(r[0])))return MN.wasei.has(e[0])?'w':'l';
   if(/^[\p{Script=Han}々]+[ぁ-ゖ][\p{Script=Han}々]+[ぁ-ゖ]+$/u.test(w)&&[...all].some(p=>/^v5|^v1$/.test(p)))return 'c';
   return 'n'}
+// One kana by itself (せ, from a misread ぜ) says too little to count as meeting a word like 背.
+const mnLone=x=>/^[ぁ-ゖァ-ヺ]$/.test(x);
 const mnForms=e=>[...new Set([...e[1].map(k=>k[0]),...e[2].map(r=>r[0])])].slice(0,8);
 // When you have far fewer cards here than known words (your SRS lives in Jiten, say), the most common half of your known-word
 // count is taken as known, so the list doesn't fill up with words like その and 使う.
@@ -68,12 +70,19 @@ function mnCost(it,span){let c=1+it.why.length*.05;const r=mnRank(it.e[0]);if(MN
   if(/^[ぁ-ゖー]+$/.test(span)&&it.e[1].length&&it.e[2][0]&&it.e[2][0][0]!==span&&it.e[2][0][0]!==it.form)c+=.8;
   // A hiragana match that's not in the frequency list at all is a rare word, often one usually in kanji (はないか, a cuttlefish).
   if(MN.fq&&!r&&/^[ぁ-ゖー]{2,}$/.test(span)&&[...dPos(it.e)].every(x=>!MNG.has(x)&&x!=='exp'&&x!=='int'))c+=1.2;
-  // A lone hiragana that isn't grammar is rarely a word of its own (き as 葱).
-  if(/^[ぁ-ゖ]$/.test(span)&&!MNG.has(it.e[3][0]&&it.e[3][0][0].split(',')[0]))c+=.8;
+  // A lone kana that isn't grammar is rarely a word of its own (き as 葱, or ガ + キ for ガキ).
+  if(/^[ぁ-ゖァ-ヺ]$/.test(span)&&!MNG.has(it.e[3][0]&&it.e[3][0][0].split(',')[0]))c+=.8;
+  // A lone kana that's only a set phrase (ざ, for ずば) is nearly always a piece of a longer word.
+  if(/^[ぁ-ゖァ-ヺ]$/.test(span)&&[...dPos(it.e)].every(x=>x==='exp'))c+=2;
+  // Katakana and hiragana mixed (スが, from グリフィスが) is a word only when the dictionary writes it that way (サボる), or its kanji has the same ending
+  // (コワい for 怖い). Small and drawn-out
+  // katakana after hiragana are just a way to write the sound (まァ).
+  if(/^[ぁ-ゖァ-ヺー]+$/.test(span)&&/[ぁ-ゖ]/.test(span)&&/[ァ-ヺ]/.test(span.replace(/[ァィゥェォッャュョ]/g,''))&&!it.e[1].concat(it.e[2]).some(x=>x[0]===it.form)&&
+    !it.e[1].some(x=>(/[ぁ-ゖ]+$/.exec(x[0])||[])[0]===(/[ぁ-ゖ]+$/.exec(it.form)||[])[0]))c+=2.5;
   // A word written only in katakana, matched in hiragana (すか as スカ, in 何ですか), is almost never that word.
   if(/^[ぁ-ゖー]+$/.test(span)&&!it.e[1].length&&it.e[2].length&&it.e[2].every(r=>/^[ァ-ヺー・]+$/.test(r[0])))c+=1.2;
-  // Set phrases cost more, except でしょう and だろう, which are grammar.
-  if(it.len>=3&&[...dPos(it.e)].every(x=>x==='exp'||x==='int')&&!/^(でしょう|でしょ|だろう)$/.test(span))c+=1.5;
+  // Set phrases cost more, except でしょう and だろう, which are grammar, and slang written only in kana (ざまぁ).
+  if(it.len>=3&&[...dPos(it.e)].every(x=>x==='exp'||x==='int')&&!/^(でしょう|でしょ|だろう)$/.test(span)&&!(!it.e[1].length&&it.e[3].every(s=>s[1].split(',').includes('sl'))))c+=1.5;
   // A kanji match that isn't the entry's usual spelling (本 as 元, read もと) costs a little more than the entry spelled that way (本, ほん).
   if(/\p{Script=Han}/u.test(span)&&it.e[1].length&&it.e[1][0][0]!==span&&it.e[1][0][0]!==it.form&&!it.e[1][0][0].startsWith(span))c+=.3;return c}
 async function mnTok(s){if(MN.memo.has(s))return MN.memo.get(s);const n=s.length,ends=new Set([0,n]);try{await mnFreq()}catch(e){}
@@ -104,13 +113,13 @@ async function mnScan1(el,count,src){if(!el.isConnected)return;await mnLoad();aw
   let {t,map}=mnText(el);const put=[],snt=[],cut=mnCut(),mine=!!mnPref().on,all=[];
   for(const [at,s0] of mnSentences(t)){const s=s0.replace(/\s+/g,' ').trim(),toks=await mnTok(s0),h=fpHash(s),fresh=mine&&count&&!MN.snt.has(h);all.push([at,toks]);
     if(fresh){MN.snt.add(h);snt.push(h);mnSntNew().add(h);const once=new Set();
-      for(const [p,len,it] of toks){const e=it.e;if(once.has(e[0]))continue;once.add(e[0]);let rec=MN.w.get(e[0]);
+      for(const [p,len,it] of toks){const e=it.e;if(once.has(e[0])||mnLone(s0.substr(p,len)))continue;once.add(e[0]);let rec=MN.w.get(e[0]);
         if(!rec){const v=dView(it),cl=mnClass(e,v.w);if(cl==='g')continue;rec={id:e[0],n:0,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),cl,fs:mnForms(e),t0:Date.now()};MN.w.set(e[0],rec)}
         mnBump(rec,src);rec.t=Date.now();if(rec.n===3){MN.redo=true;if(mnGood(rec,cut))MN.fresh.add(rec.id)}if(s.length<=120||!rec.s){rec.s=s.slice(0,200);rec.f=s0.substr(p,len)}
         rec.src=src||rec.src||'';put.push(rec)}}}
   const gram=(it,rec)=>(rec?rec.cl:mnClass(it.e,dView(it).w))==='g';
   if(span&&el.isConnected){const w=[];for(const [at,toks] of all)for(const [p,len,it] of toks)if(!gram(it,MN.w.get(it.e[0])))w.push([at+p,len]);wcWrap(map,w);map=mnText(el).map}
-  for(const [at,toks] of all)for(const [p,len,it] of toks){const rec=MN.w.get(it.e[0]);if(mine&&rec&&mnGood(rec,cut))mnMark(map,at+p,len,rec.id);
+  for(const [at,toks] of all)for(const [p,len,it] of toks){const rec=MN.w.get(it.e[0]);if(mine&&rec&&mnGood(rec,cut)&&!mnLone(t.substr(at+p,len)))mnMark(map,at+p,len,rec.id);
       if(!gram(it,rec))wcMark(map,at+p,len,it)}
   if(put.length)mnIdb('w','readwrite',o=>{put.forEach(r=>o.put(r))}).catch(()=>{});
   if(snt.length)mnIdb('snt','readwrite',o=>{snt.forEach(h=>o.put(1,h))}).catch(()=>{})}
