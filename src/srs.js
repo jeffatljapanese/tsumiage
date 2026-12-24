@@ -358,10 +358,15 @@ const sAnBtn=an=>!an[0]?'':sAnHas(an[0])?' <span class="mute small srvanin">In y
 async function sAnAdd(btn,an){const [w,r,g]=an;if(!w||sAnHas(w))return;btn.disabled=true;let m=g||'',seq=0;
   try{const es=await dGet(w),e=es.find(e=>e[1].some(k=>k[0]===w)&&e[2].some(x=>x[0]===r))||es.find(e=>e[1].some(k=>k[0]===w));if(e){seq=e[0];m=dMeaning({senses:e[3]})||m}}catch(x){}
   await srsAdd({w,r:r||'',m,seq,wl:SME});btn.outerHTML='<span class="mute small srvanin">In your cards</span>'}
+// A kanji card's readings: On and Kun each on their own line, as in the kanji panel, and a line only breaks between readings.
+// The card's saved text (ゾク ショク、つづ(く) つづ(ける)) stays as it is; one you typed that isn't on readings then kun readings shows as you wrote it.
+function sKjRd(r){const ps=String(r||'').trim().split(/\s*、\s*/).map(x=>x.split(/\s+/).filter(Boolean)),on=a=>a.length&&a.every(x=>/^-?[ァ-ヺー]+$/.test(x)),kun=a=>a.some(x=>/[ぁ-ゖ]/.test(x))&&a.every(x=>/^[ぁ-ゖァ-ヺー]+(\([ぁ-ゖー]+\))?$/.test(x));
+  const [a,b]=ps,rows=ps.length===2&&on(a)&&kun(b)?[['On',a],['Kun',b]]:ps.length===1&&on(a)?[['On',a]]:ps.length===1&&kun(a)?[['Kun',a]]:null;
+  return rows?`<div class="kjrd kjrl">${rows.map(([t,l])=>`<div><span class="kjrt">${t}</span> ${l.map(x=>`<span class="kjr1" lang="ja">${esc(x)}</span>`).join(' ')}</div>`).join('')}</div>`:`<div class="srvr kjrd" lang="ja">${esc(r)}</div>`}
 // The answer side, shared by reviews and the edit sheet.
 function sBack(c){const pr=sPref();
   if(c.t==='k'){const an=(c.an||'').split('|'),parts=[...(c.p||'')];
-    return `<div class="srvm">${esc(c.m)}</div><div class="srvr kjrd" lang="ja">${esc(c.r)}</div>
+    return `<div class="srvm">${esc(c.m)}</div>${sKjRd(c.r)}
       ${pr.an&&an[0]?`<div class="srvan"><span class="mute small">Anchor word</span> <span class="tslook" lang="ja"><b>${esc(an[0])}</b></span>${an[1]&&an[1]!==an[0]?` <span lang="ja">${esc(an[1])}</span>`:''} <button type="button" class="dlsay" data-say="${esc(an[1]||an[0])}" aria-label="Say it" title="Play (R)">▶</button><span class="mute"> ${esc(an[2]||'')}</span>${sAnBtn(an)}</div>`:''}
       ${kjCwBack(c.w,pr.an?an[0]:"")}
       ${parts.length?`<div class="srvkj"><span class="mute small">Parts</span> ${kjChips(parts)}</div>`:''}
