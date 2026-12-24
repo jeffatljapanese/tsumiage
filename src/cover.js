@@ -67,7 +67,7 @@ function cvScore(wl){if(!wl||!wl.n)return null;const K=cvKnown();let kn=0;const 
 
 // ----- Scores on this device. Word lists are kept in their own small database, by file. -----
 const CVDB='tsumiage-cover',cvMem=new Map(),cvQ=[],cvFail=new Set();let cvDbP=null,cvLoaded=null,cvRun=false;
-function cvDb(){return cvDbP||(cvDbP=new Promise((ok,no)=>{const r=indexedDB.open(CVDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('w');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+function cvDb(){return cvDbP||(cvDbP=wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(CVDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('w');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})))}
 function cvReady(){return cvLoaded||(cvLoaded=(async()=>{try{await SR.ready}catch(e){}try{const db=await cvDb();await new Promise(ok=>{const r=db.transaction('w','readonly').objectStore('w').openCursor();
   r.onsuccess=()=>{const c=r.result;if(c){cvMem.set(c.key,c.value);c.continue()}else ok()};r.onerror=()=>ok()})}catch(e){}})())}
 function cvSave(k,v){cvMem.set(k,v);if(k[0]!=='f')cvDb().then(db=>db.transaction('w','readwrite').objectStore('w').put(v,k)).catch(()=>{})}

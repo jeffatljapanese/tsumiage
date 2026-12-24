@@ -232,7 +232,8 @@ function mFxNone(full,ctx){const el=document.createElement('div');el.className='
   el.onclick=e=>{e.stopPropagation();if(e.target.closest('.dlkx'))dClose();else if(e.target.closest('[data-fx=go]'))mFxOpen(el,ctx,draw);else if(!el._fix&&e.target.closest('[data-tr]'))trTap(el,ctx,draw)}}
 // Corrections sync on the sheet's Fixes tab, one row each. Rows changed on another device since are taken in; newer ones here are written.
 const MFXH=['ID','Title','Page','Read as','Corrected to','Changed','Volume','Place'],mFxRow=f=>[f.id,f.ti||'',f.i+1,f.o,f.n,f.u,f.k,f.x+','+f.y];
-async function mFxSync(id){const TK=STORE+'-fixtab';if(ls.get(TK)!==id){const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`),have=((r&&r.sheets)||[]).map(s=>s.properties&&s.properties.title);
+const OKF=STORE+'-okf';
+async function mFxSync(id){const TK=STORE+'-fixtab',t0=Date.now();if(ls.get(TK)!==id){const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`),have=((r&&r.sheets)||[]).map(s=>s.properties&&s.properties.title);
     if(!have.includes('Fixes')){await api(`${SHEETS}/${id}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:[{addSheet:{properties:{title:'Fixes',gridProperties:{frozenRowCount:1}}}}]})});
       await api(`${SHEETS}/${id}/values/Fixes!A1?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[MFXH]})})}ls.set(TK,id)}
   let r;try{r=await api(`${SHEETS}/${id}/values/Fixes!A2:H?valueRenderOption=UNFORMATTED_VALUE`)}catch(e){ls.del(TK);throw e}
@@ -241,7 +242,7 @@ async function mFxSync(id){const TK=STORE+'-fixtab';if(ls.get(TK)!==id){const r=
   if(got.size){mFxKeep();if(mg&&!(dPop&&dPop._fix))new Set([...got].filter(f=>f.k===mFxVol()).map(f=>f.i)).forEach(mRedraw)}
   const out=Object.values(m).filter(f=>!row.has(f.id)||f.u>row.get(f.id)[1]),upd=out.filter(f=>row.has(f.id)),add=out.filter(f=>!row.has(f.id));
   if(upd.length)await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:upd.map(f=>({range:`Fixes!A${row.get(f.id)[0]}`,values:[mFxRow(f)]}))})});
-  if(add.length)await api(`${SHEETS}/${id}/values/Fixes!A1:H:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:add.map(mFxRow)})})}
+  if(add.length)await api(`${SHEETS}/${id}/values/Fixes!A1:H:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:add.map(mFxRow)})});ls.set(OKF,String(t0))}
 function mSpread(){const p=mg.pref,i=mg.meta.page||0;if(p.scroll)return[i];if(!p.two||i===0)return[i];return i+1<mg.names.length?[i,i+1]:[i]}
 function mPage(i,u){const w=document.createElement('div');w.className='mpg';w.dataset.i=i;const im=document.createElement('img');im.alt='';im.draggable=false;w.append(im);
   w._draw=()=>{if(!im.complete||!im.naturalWidth)return;if(mg&&mg.pin){w._late=1;return}w._late=0;w._cw=im.clientWidth;w.querySelectorAll('.mblk').forEach(e=>e.remove());let fresh=false;const bs=mBlocks(i),fx=mFxOn(i,bs);for(const b of bs){if(!b.fs&&b.lv!==8){const r=mLines(im,b);if(r){b.v=r.v;b.L=r.L||0}else b.L=0;b.lv=8;fresh=true}mFxDraw(w,b,im,i,fx.get(b))}

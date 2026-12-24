@@ -31,8 +31,8 @@ let signOn=false,signBad=0,rkP=null,rkFail=false,rkWait=0,rkOff=0;
 const rkHas=()=>!!ls.get(K.rk);
 // Signed in as far as anyone needs to know: there's a token, or one can be had without a tap.
 const live=()=>tokenOk()||(rkHas()&&!rkFail);
-function sgIdb(mode,f){return new Promise((ok,no)=>{const r=indexedDB.open('tsumiage-signin',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>no(r.error);
-  r.onsuccess=()=>{const db=r.result,t=db.transaction('k',mode),q=f(t.objectStore('k'));t.oncomplete=()=>{db.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{db.close();no(t.error)}}})}
+function sgIdb(mode,f){return wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open('tsumiage-signin',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>no(r.error);
+  r.onsuccess=()=>{const db=r.result,t=db.transaction('k',mode),q=f(t.objectStore('k'));t.oncomplete=()=>{db.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{db.close();no(t.error)}}}))}
 const sgB64=u=>{let s='';new Uint8Array(u).forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 // This device's own signing key. The browser keeps the private half and won't show it, not even to this page. Two tabs opening at once share the first one made.
 let sgDev=null;
@@ -64,7 +64,7 @@ async function renew1(){const key=ls.get(K.rk),same=()=>ls.get(K.rk)===key,gone=
 // Google's sign-in window, asking for a one-time code that the helper trades for the hour of access and the locked key.
 function askCode(first){const b=crypto.getRandomValues(new Uint8Array(16)),state=sgB64(b);
   return new Promise((res,rej)=>{const done=(ok,x)=>{const w=tcWait;tcWait=null;w&&(ok?w.res():w.rej(x))};tcWait={res,rej};
-    google.accounts.oauth2.initCodeClient({client_id:CLIENT_ID,scope:SCOPE,ux_mode:'popup',select_account:!!first,state,error_callback:e=>done(false,e),
+    google.accounts.oauth2.initCodeClient({client_id:CLIENT_ID,scope:SCOPE,ux_mode:'popup',select_account:!!first,state,...whoHint(),error_callback:e=>done(false,e),
       callback:r=>{if(!r||!r.code||r.state!==state)return done(false,r);codeIn(r.code).then(()=>done(true),e=>done(false,e))}}).requestCode()})}
 async function codeIn(code){let r=null;try{r=await sgAsk('/code',{code,pub:(await sgKey()).p})}catch(e){}
   if(r&&r.s===200&&r.j.t){if(r.j.key)ls.set(K.rk,r.j.key);else ls.del(K.rk);setTok(r.j.t,r.j.expires_in);return}
@@ -74,9 +74,24 @@ async function codeIn(code){let r=null;try{r=await sgAsk('/code',{code,pub:(awai
 function requestToken(first){if(!first&&live()&&rkHas()&&navigator.onLine)return renew().then(ok=>ok||askGoogle(false));return askGoogle(first)}
 function askGoogle(first){if(!tc){initTc()}if(!tc){setSync('bad','Google sign-in did not load. Check your connection and try again.');return Promise.reject(new Error('gis'))}
   if(signOn&&Date.now()>signBad)return askCode(first);
-  return new Promise((res,rej)=>{tcWait={res,rej};tc.requestAccessToken({prompt:first?'select_account':''})})}
+  return new Promise((res,rej)=>{tcWait={res,rej};tc.requestAccessToken({prompt:first?'select_account':'',...whoHint()})})}
 
-async function api(url,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};
+// ---------- One account on a device ----------
+// What's saved in this browser belongs to one Google account. Reconnecting can come back with another one (Google's window lets people pick), and its
+// sheet would then get this account's log. So each new sign-in is checked before it's used, and a different account is turned away until this one signs out.
+const WHO=STORE+'-who';let whoP=null;
+function whoGet(){try{const w=JSON.parse(ls.get(WHO));if(w&&(w.e||w.p))return w}catch(e){}
+  try{const m=JSON.parse(ls.get(STORE+'-me'));if(m&&m.e&&m.s&&m.s===ls.get(K.sid))return{e:m.e,p:''}}catch(e){}return null} // from before v404
+const whoHint=()=>{const w=everSigned()&&whoGet();return w&&w.e?{login_hint:w.e}:{}};
+function whoOk(){if(!tok)return;const w=whoGet();if(w&&w.t===fpHash(tok.t))return;return whoP||(whoP=who1(tok.t).finally(()=>{whoP=null}))}
+async function who1(t){const r=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,permissionId)',{headers:{Authorization:'Bearer '+t}});
+  if(r.status===401)return;if(!r.ok)throw new Error(r.status+' account check'); // an expired sign-in shows itself in the call this was for
+  const u=((await r.json())||{}).user||{},e=String(u.emailAddress||'').toLowerCase(),p=String(u.permissionId||''),w=whoGet();
+  if(w&&(w.p&&p?w.p!==p:w.e&&e&&w.e!==e)){if(tok&&tok.t===t){tok=null;ls.del(K.tok);ls.del(K.rk)}
+    banner(`This browser holds the log for ${w.e||'another account'}, and you picked ${e||'a different one'}. Sign in with ${w.e||'the first one'}, or sign out at the bottom of Settings to switch.`,true);throw{auth:true,who:true}}
+  if(e||p)ls.set(WHO,JSON.stringify({e,p,t:fpHash(t)}))}
+
+async function api(url,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};await whoOk();
   const r=await fetch(url,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'}}));
   if(r.status===401){tok=null;ls.del(K.tok);if(!opt.again&&await renew())return api(url,Object.assign({},opt,{again:1}));throw{auth:true}}
   if(!r.ok){const t=await r.text();throw new Error(r.status+' '+t.slice(0,160))}
@@ -153,9 +168,9 @@ function localChanged(){const B=baseProj();tabIn();const L=proj(st);if(JSON.stri
 // first without having seen it. So each write leaves a note on the Profile tab (saves): for every device, its last write that this copy
 // includes. A device whose own write is missing from the note knows it was written over, and merges from the last copy both had, so its changes
 // go back on the sheet. Those earlier copies are kept in this browser (pv): what each write started from, and what it wrote.
-const PVDB='tsumiage-saves',pvGone=()=>{try{indexedDB.deleteDatabase(PVDB)}catch(e){}};
-function pvIdb(mode,f){return new Promise((ok,no)=>{const r=indexedDB.open(PVDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('k',{autoIncrement:true});r.onerror=()=>no(r.error);
-  r.onsuccess=()=>{const db=r.result,t=db.transaction('k',mode),q=f(t.objectStore('k'));t.oncomplete=()=>{db.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{db.close();no(t.error)}}})}
+const PVDB='tsumiage-saves';
+function pvIdb(mode,f){return wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(PVDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('k',{autoIncrement:true});r.onerror=()=>no(r.error);
+  r.onsuccess=()=>{const db=r.result,t=db.transaction('k',mode),q=f(t.objectStore('k'));t.oncomplete=()=>{db.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{db.close();no(t.error)}}}))}
 // Whether a copy with the note tv includes everything in the note v. Devices not used for 80 days don't count, since old ones drop off the note.
 const svHas=(tv,v)=>Object.keys(v||{}).every(k=>(tv[k]||0)>=v[k]||v[k]<Date.now()-80*864e5);
 const svMine=()=>{try{return JSON.parse(ls.get(K.base)).tv||null}catch(e){return null}};
@@ -210,7 +225,7 @@ function tabTimer(l,b,r){const J=t=>JSON.stringify(t?Object.assign({},t,{ga:0,se
 // answering each other, except when both saved at the same moment and this tab's save has to be put back.
 function tabDraw(){if(!TAB.draw)return;TAB.draw=false;const q=quiet;TAB.quiet=quiet=true;try{refresh();if(window.posPulled)posPulled()}finally{TAB.quiet=false;quiet=q}if(TAB.body!=null)TAB.body=JSON.stringify(st)}
 function tabPull(){if(!tabIn()){location.reload();return}if(TAB.lost){TAB.lost=false;save()}if(!TAB.draw)return;if(document.visibilityState==='visible')tabDraw();tLoop()}
-addEventListener('storage',e=>{if(e.storageArea===localStorage&&(e.key===STORE||e.key===K.acct||e.key==null))tabPull()});
+addEventListener('storage',e=>{if(e.key===WIPE&&e.newValue&&!e.oldValue){location.reload();return}if(e.storageArea===localStorage&&(e.key===STORE||e.key===K.acct||e.key==null))tabPull()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tabPull()});
 // One tab syncs at a time, so two never read and write the sheet over each other. Gives up waiting after a minute.
 const tabTurn=()=>new Promise(ok=>{if(!navigator.locks)return ok(()=>{});const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);
@@ -368,7 +383,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!tokenOk()){setSync('warn',rkHas()&&!navigator.onLine?'Offline':'Tap to reconnect');return}}
   if(!navigator.onLine){setSync('warn','Offline');return}
   if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');const turnOver=await tabTurn();
-  try{const id=await ensureSheet();await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);
+  try{const had=ls.get(K.sid),id=await ensureSheet();if(!had)await oldHere(id);await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);
     if(R){const over=await pvBase(id,R);inSync=true;merge(R,over);quiet=true;refresh();quiet=false;inSync=false;if(window.posPulled)posPulled()}
     let L=proj(st),tv=svNote(R);
     const same=R&&JSON.stringify(L.days)===JSON.stringify(R.days)&&L.rs===JSON.stringify(R.rs)&&(!R.ss||L.ss===JSON.stringify(R.ss))&&L.lib===JSON.stringify({bc:R.bc,fin:R.fin})&&PK.every(k=>R.prof[k]===L.prof[k]);
@@ -388,6 +403,26 @@ function setSync(state,txt){syncState=state;const b=$('sync');if(!b)return;
   b.title=state==='bad'&&lastErr?lastErr:'';b.setAttribute('aria-label','Sync: '+(state==='local'?'not signed in':txt||state));
   const rb=$('rebar');if(rb){const show=state==='warn'&&everSigned()&&!(rkHas()&&!navigator.onLine);rb.hidden=!show;if(show)$('rebarTxt').textContent=localChanged()?'Your Google sign-in expired, so your latest changes are only on this device.':'Your Google sign-in expired. Reconnect to get changes from your other devices.'}acct()}
 
+// Before v404, signing out left cards and mined words in the browser. The first time an account signs in where some are left, it's asked about them,
+// so they don't go into its sheet unseen.
+async function oldHere(id){const was=(ls.get(SK2.tab)||'').split('|')[0];if(!was||was===id)return;await SR.ready;await mnLoad();const n=sLive().length,m=MN.w.size;if(!n&&!m)return;
+  if(!confirm(`This browser still has ${cnt(n,'card')} and ${cnt(m,'mined word')} from an account that signed out here before.\n\nOK: remove them from this browser. What that account saved stays in its own sheet.\n\nCancel: add them to the account you just signed in to.`))return;
+  await wipeDb('tsumiage-srs');await wipeDb('tsumiage-mine');const keep=new Set([STORE,WHO,...Object.values(K),...['-setup','-touroffer','-devid',...Object.values(UIK)].map(k=>STORE+k)]);
+  wipeLs(k=>keep.has(k));location.reload();return new Promise(()=>{})}
+const cnt=(n,w)=>n.toLocaleString()+' '+w+(n===1?'':'s');
+// What this device has that its account's sheet doesn't yet, in words. Empty when everything is saved.
+async function unsaved(){const out=[];await SR.ready;await mnLoad();const id=ls.get(K.sid)||'',at=k=>+ls.get(k)||0,add=(n,w)=>{if(n)out.push(cnt(n,w))};
+  if(localChanged())out.push('changes to your log or settings');if(DEVN.some(n=>devStr(n)==='"__big"'))out.push('a list too long for your sheet');
+  add([...SR.cards.values()].filter(c=>(+c.u||0)>at(OKC)).length,'card');add([...SR.revs.values()].filter(r=>!r.sent).length,'review');
+  add([...MN.w.values()].filter(r=>r.ns||ls.get(STORE+'-mntab')!==id).length,'mined word');add(Object.values(mFxAll()).filter(f=>f.u>at(OKF)).length,'manga text fix'.replace('fix','correction'));
+  let B={};try{B=JSON.parse(ls.get(SUBB+id)||'{}')||{}}catch(e){}add(Object.entries(subAll()).filter(([v,o])=>+o.at!==B[v]).length,'subtitle file');
+  if(st.timer)out.push('the timer that\'s running');return out}
+const listed=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+// Saves what's here and waits until it's done, a minute at most.
+async function syncDone(){const end=Date.now()+60e3,nap=()=>new Promise(r=>setTimeout(r,150));clearTimeout(syncTimer);while(syncing&&Date.now()<end)await nap();
+  await Promise.race([sync(),new Promise(r=>setTimeout(r,Math.max(0,end-Date.now())))]);while((syncing||again)&&Date.now()<end)await nap()}
+// Books and manga the person added here. Their files are only in this browser.
+async function filesHere(){try{const [a,b]=await Promise.all([rMetaAll(),mMetaAll()]);return[...a,...b].filter(m=>!/^(az|wp):/.test(m.id)).length}catch(e){return 0}}
 async function connect(first){try{await requestToken(first);$('welcome').hidden=true;await sync();if(first)maybeSetup()}catch(e){signErr(e)}}
 function signErr(e){if(e&&(e.type==='popup_closed'||e.error==='access_denied'))banner('Sign-in was canceled. Your log is still saved on this device.',true);
     else if(e&&e.type==='popup_failed_to_open')banner('Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.',true);
@@ -399,7 +434,7 @@ const TEACHER='jeffatljapanese@gmail.com',DRV='https://www.googleapis.com/drive/
 // #cloud=https://... in the address uses another Worker, for testing on localhost only: on the live site, a link like that could hand the person's Google sign-in to someone else.
 const CLOUD_URL='https://tsumiage.jeffdsalazar-f71.workers.dev';
 const cloudBase=()=>{const h=location.hostname==='localhost'&&(location.hash.match(/cloud=([^&]+)/)||[])[1];return(h?decodeURIComponent(h):CLOUD_URL).replace(/\/+$/,'')};
-async function cloud(path,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};
+async function cloud(path,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};await whoOk();
   const r=await fetch(cloudBase()+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'}}));let j={};try{j=await r.json()}catch(e){}
   if(r.status===401)throw{auth:true};if(!r.ok)throw new Error(r.status+' '+(j.err||''));return j}
 async function tchFind(id){const r=await api(`${DRV}${id}/permissions?fields=permissions(id,emailAddress)`);return((r&&r.permissions)||[]).find(p=>(p.emailAddress||'').toLowerCase()===TEACHER)}
@@ -428,9 +463,15 @@ $('aSign').onclick=()=>connect(!everSigned());
 $('rebarGo').onclick=()=>connect(false);
 $('aSync').onclick=()=>{if(!live())connect(false);else sync()};
 // Signing out forgets this device's keys. It doesn't cancel the access at Google, because Google can only cancel it for every device at once.
-$('aOut').onclick=async()=>{if(!confirm('Sign out? Your log stays in your Google Sheet. This device\'s copy will be cleared.'))return;
+// First everything is saved to the sheet. Anything that couldn't be is named, so nothing is lost without a word.
+$('aOut').onclick=async()=>{const b=$('aOut');if(b.disabled)return;b.disabled=true;b.textContent='Checking…';let un=[],f=0;
+  try{if(live()&&navigator.onLine)await syncDone();un=await unsaved();f=await filesHere()}catch(e){un=['your latest changes']}finally{b.disabled=false;b.textContent='Sign out'}
+  const files=f?`\n\n${f===1?'The book or manga file':'The '+f+' book and manga files'} saved in this browser will be removed too. You'd add ${f===1?'it':'them'} again.`:'',
+    con=[['-jx','Jiten'],['-wk','WaniKani']].filter(x=>ls.get(STORE+x[0])).map(x=>x[1]),more=files+(con.length?`\n\nYou'd connect ${listed(con)} again too.`:'');
+  if(!confirm(un.length?`Sign out and lose what isn't saved?\n\nNot in your Google Sheet yet: ${listed(un)}. If you sign out now, that's gone for good.\n\nTo keep it, press Cancel, then ${st.timer&&un.length===1?'save the timer':!navigator.onLine?'sign out once you\'re online':live()?'press Sync now':'press Reconnect to Google'}.${more}`
+    :`Sign out?\n\nEverything is saved in your Google Sheet. This browser's copy will be cleared: your log, cards, reviews and mined words.${more}`))return;
   try{if(tok&&window.google&&!signOn&&!rkHas())google.accounts.oauth2.revoke(tok.t,()=>{})}catch(e){}
-  Object.values(K).forEach(ls.del);ls.del(STORE);pvGone();try{await Promise.race([sgIdb('readwrite',o=>o.clear()),new Promise(r=>setTimeout(r,1000))])}catch(e){}location.reload()};
+  wipeHere()};
 function ago(t){const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+(m===1?' minute ago':' minutes ago'):Math.round(m/60)<24?Math.round(m/60)+' hours ago':new Date(t).toLocaleDateString()}
 function acct(){const s=ls.get(K.sid),signed=everSigned(),fresh=live(),last=+ls.get(K.last)||0;
   $('aSign').hidden=signed&&fresh;$('aSign').textContent=signed?'Reconnect to Google':'Sign in with Google';
@@ -480,5 +521,6 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 if(!everSigned()&&ls.get(K.local)!=='1'&&!st.days.length)$('welcome').hidden=false;
 setSync(everSigned()?(live()?'busy':'warn'):'local',everSigned()?(live()?'Saving…':'Tap to reconnect'):'');
 signReady();rkSoon();
+wipeP.then(()=>{if(wipeSay){$('wNote').textContent=wipeSay;$('wNote').hidden=false}});
 if(everSigned())sync();
 window.__syncReady=true;

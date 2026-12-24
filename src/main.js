@@ -14,6 +14,26 @@ const STORE='tsumiage-v1';
 try{if(!localStorage.getItem(STORE)){const ks=[];for(let i=0;i<localStorage.length;i++)ks.push(localStorage.key(i));
   const base=ks.find(k=>/^[a-z]+-[a-z]+-v1$/.test(k)&&k!==STORE&&/"days"/.test(localStorage.getItem(k)||''));
   if(base)ks.filter(k=>k===base||k.startsWith(base+'-')).forEach(k=>{localStorage.setItem(STORE+k.slice(base.length),localStorage.getItem(k));localStorage.removeItem(k)})}}catch(e){}
+// ---------- Clearing this device ----------
+// Signing out clears everything of the person's from this browser, so the next account starts clean: the log and every setting, cards, reviews,
+// mined words, saved books and manga. What stays holds nothing about them: the dictionary, word ranks, the manga text model, and which
+// batches the extension already handed over (so none is added twice).
+// It takes two steps, with a note (WIPE) that says how far it got, so closing the page halfway can't leave half behind: the settings go at once and
+// the page reloads, then the databases are emptied before anything opens them (wipeP). Other open tabs reload too.
+const WIPE='tsumiage-wipe',wipeGet=()=>{try{return JSON.parse(localStorage.getItem(WIPE))}catch(e){return null}};
+const WIPEDB={'tsumiage-srs':[],'tsumiage-mine':['meta'],'tsumiage-books':[],'tsumiage-cover':[],'tsumiage-saves':[],'tsumiage-signin':[]}; // and what each keeps
+function wipeLs(keep){try{const ks=[];for(let i=0;i<localStorage.length;i++)ks.push(localStorage.key(i));
+  ks.filter(k=>(k===STORE||k.startsWith(STORE+'-'))&&k!==STORE+'-ext'&&!(keep&&keep(k))).forEach(k=>localStorage.removeItem(k));sessionStorage.clear()}catch(e){}}
+// Empties a database, and leaves one that isn't there alone.
+function wipeDb(name){const keep=WIPEDB[name];return new Promise(ok=>{let none=false,r;try{r=indexedDB.open(name)}catch(e){return ok(false)}r.onupgradeneeded=()=>{none=true;r.transaction.abort()};r.onerror=e=>{e.preventDefault();ok(none)};
+  r.onsuccess=()=>{const db=r.result,ss=[...db.objectStoreNames].filter(s=>!keep.includes(s));if(!ss.length){db.close();return ok(true)}
+    const t=db.transaction(ss,'readwrite');ss.forEach(s=>t.objectStore(s).clear());t.oncomplete=()=>{db.close();ok(true)};t.onerror=t.onabort=()=>{db.close();ok(false)}}})}
+function wipeHere(m){try{localStorage.setItem(WIPE,JSON.stringify({m:m||''}))}catch(e){}wipeLs();location.reload()}
+let wipeSay='';
+const wipeP=(async()=>{const w=wipeGet();if(!w)return;if(!w.db){wipeLs();w.db=1;try{localStorage.setItem(WIPE,JSON.stringify(w))}catch(e){}}
+  const run=async()=>{if(!wipeGet())return;const ok=await Promise.all(Object.keys(WIPEDB).map(wipeDb));try{if(self.caches)for(const k of await caches.keys())if(/^ts-tatoeba/.test(k))await caches.delete(k)}catch(e){}
+    localStorage.removeItem(WIPE);wipeSay=ok.every(x=>x)?w.m||'':'Some of your data couldn\'t be cleared from this browser. To finish, clear this site\'s data in your browser\'s settings.'};
+  await (navigator.locks?navigator.locks.request(WIPE,run):run())})().catch(()=>{});
 let st, map=new Map(), chart='recent', log={finished:[]};
 
 const STAGES=[
@@ -42,7 +62,7 @@ function uiPull(){const u=st.ui;if(!u||typeof u!=='object')return;let ch=false;
 const TAB={id:Math.random().toString(36).slice(2,8),seen:null,body:null,tv:{},log:[],draw:false,quiet:false,lost:false,signed:false};
 function tabLog(tv,raw){const l=TAB.log,now=Date.now();l.push({at:now,tv,raw});while(l.length>1&&l[1].at<now-15000)l.shift()}
 function tabSaw(raw,s){const tv=s.tv||{};TAB.seen=raw;TAB.body=null;TAB.tv=Object.assign({},TAB.tv);for(const k in tv)TAB.tv[k]=Math.max(TAB.tv[k]||0,tv[k]);tabLog(tv,raw)}
-function save(){if(TAB.quiet)return;if(window.__syncReady&&!tabIn())return;
+function save(){if(TAB.quiet)return;{const w=wipeGet();if(w&&!w.db)return}if(window.__syncReady&&!tabIn())return;
   try{const body=JSON.stringify(st);if(body!==TAB.body||localStorage.getItem(STORE)==null){const now=Date.now(),n=Math.max(now,(TAB.tv[TAB.id]||0)+1),tv={};
     for(const [k,t] of Object.entries(TAB.tv))if(t>now-864e5)tv[k]=t;tv[TAB.id]=n;const raw=body.slice(0,-1)+',"tv":'+JSON.stringify(tv)+'}';
     localStorage.setItem(STORE,raw);TAB.seen=raw;TAB.body=body;TAB.tv=tv;tabLog(tv,raw)}}catch(e){}

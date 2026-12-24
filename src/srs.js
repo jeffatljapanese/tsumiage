@@ -93,7 +93,7 @@ const sWait=(o,now)=>{const m=Math.round((o.due-now)/SMIN);if(o.st!==2)return m<
 
 // Storage.
 let sDbP=null;const SR={cards:new Map(),revs:new Map(),ready:null};
-function sDb(){return sDbP||(sDbP=new Promise((ok,no)=>{const r=indexedDB.open(SDB,1);r.onupgradeneeded=()=>{const d=r.result;['cards','revs'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+function sDb(){return sDbP||(sDbP=wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(SDB,1);r.onupgradeneeded=()=>{const d=r.result;['cards','revs'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})))}
 async function sIdb(s,mode,fn){const db=await sDb();return new Promise((ok,no)=>{const t=db.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
 const sPutCards=a=>(sGen++,a.length)?sIdb('cards','readwrite',o=>{a.forEach(c=>o.put(c))}).then(()=>tabTell('c',a)):Promise.resolve(),sPutRevs=a=>a.length?sIdb('revs','readwrite',o=>{a.forEach(r=>o.put(r))}).then(()=>tabTell('r',a)):Promise.resolve();
 // Cards, reviews and mined words are kept one by one in this browser's database, with a copy in memory in each open tab. A tab that saves one
@@ -735,7 +735,8 @@ function sUnrow(x){const st0=SSTN.indexOf(String(x[9]||'new'));const c={id:Strin
   if(c.q.Sf)c.q.v=FSRS_V;
   try{const o=x[27]?JSON.parse(x[27]):null;if(o&&o.i===c.id){if(Array.isArray(o.g)&&o.g.length)c.g=o.g.map(String);if(+o.b)c.bur=+o.b}}catch(e){}
   if(c.q.st===2&&c.q.last&&c.q.due)c.q.ivl=Math.max(1,Math.round((sMid(c.q.due)-sMid(c.q.last))/SDAY));return c}
-const SK2={tab:STORE+'-srstab',rows:STORE+'-srsrows-'};
+// OKC: when the cards last went to the sheet, so signing out can tell which haven't.
+const OKC=STORE+'-okc',SK2={tab:STORE+'-srstab',rows:STORE+'-srsrows-'};
 async function srsTabs(id){if(ls.get(SK2.tab)===id+'|9')return;const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`),have=((r&&r.sheets)||[]).map(s=>s.properties&&s.properties.title);
   const add=['Words','Reviews'].filter(t=>!have.includes(t));
   if(add.length){await api(`${SHEETS}/${id}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:add.map(t=>({addSheet:{properties:{title:t,gridProperties:{frozenRowCount:1}}}}))})});
@@ -746,7 +747,7 @@ async function srsTabs(id){if(ls.get(SK2.tab)===id+'|9')return;const r=await api
 // Before v283, reviews brought in from Jiten stayed on the device that imported them. The first sync after that sends them,
 // after reading the whole Reviews tab once, so a review another device already sent isn't sent twice.
 const SJT=STORE+'-jtsync';
-async function srsSync(id){await SR.ready;
+async function srsSync(id){await SR.ready;const t0=Date.now();
   const jtMove=ls.get(SJT)!==id;
   if(jtMove){const fix=[];for(const r of SR.revs.values())if(r.jt&&r.sent){r.sent=0;fix.push(r)}for(let i=0;i<fix.length;i+=5000)await sPutRevs(fix.slice(i,i+5000));ls.del(SK2.rows+id)}
   const from=+ls.get(SK2.rows+id)||0;
@@ -769,4 +770,4 @@ async function srsSync(id){await SR.ready;
   for(let i=0;i<out.length;i+=5000){const part=out.slice(i,i+5000);
     await api(`${SHEETS}/${id}/values/Reviews!A1:I:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(x=>[x.id,x.c,x.w,sIso(x.t),x.g,x.st>=0?SSTN[x.st]||'new':'',x.d||0,x.undone?1:'',x.jt?'Jiten':x.ah?'Review ahead':''])})});
     part.forEach(x=>{x.sent=1});await sPutRevs(part);newR.push(...part)}
-  if(newR.length)await sPutRevs(newR);if(jtMove)ls.set(SJT,id);if(got.length||newR.length){sPaceC=null;srsChanged()}}
+  if(newR.length)await sPutRevs(newR);if(jtMove)ls.set(SJT,id);ls.set(OKC,String(t0));if(got.length||newR.length){sPaceC=null;srsChanged()}}
