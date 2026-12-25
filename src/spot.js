@@ -42,11 +42,12 @@ function vsBook(sp,s){const L=rd.leaves;if(!L.length)return;let i=L.length-1;whi
 function vsBub(w,i){const sp=vs&&vs.sp;if(!sp||sp.k!=='m'||sp.i!==i)return;let b=null,bd=.02;w.querySelectorAll('.mblk').forEach(e=>{const f=e._fx,d=f?Math.abs(f.x-sp.x)+Math.abs(f.y-sp.y):1;if(d<bd){bd=d;b=e}});if(b)b.classList.add('spot')}
 
 // ----- video files -----
-// The app never keeps a video. Chrome and Edge can keep a pointer to the file you picked, so it opens again after a yes to the browser's own question.
+// The app never keeps a video, only the sound of lines you add (clip.js). Chrome and Edge can keep a pointer to the file you picked, so it opens again after a yes to the browser's own question.
 // Elsewhere you pick the file again.
 const VIDDB='tsumiage-vid';let vidP=null;
-function vidDb(){return vidP||(vidP=wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(VIDDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('h',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})))}
-async function vidTx(mode,fn){const db=await vidDb();return new Promise((ok,no)=>{const t=db.transaction('h',mode),q=fn(t.objectStore('h'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}
+function vidDb(){return vidP||(vidP=wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(VIDDB,2);r.onupgradeneeded=()=>{const d=r.result;['h','c'].forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})})}; // c: clip.js
+  r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})))}
+async function vidTx(mode,fn,s='h'){const db=await vidDb();return new Promise((ok,no)=>{const t=db.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}
 const vidKey=(name,size)=>'f:'+name+'|'+size;
 // Opens the file chooser and hands over the file. go runs only when one was picked.
 async function vidPick(go){if(window.showOpenFilePicker)try{const [h]=await showOpenFilePicker({types:[{description:'Video',accept:{'video/*':['.mp4','.mkv','.webm','.m4v','.mov']}}]}),f=await h.getFile();

@@ -4,7 +4,7 @@
 // at least one word in it is waiting to be mined or is a card in your reviews. A novel comes to about 0.7 MB, so there's no limit.
 // Saved sentences are only ever added. Taking one off a card leaves a mark (the word and the sentence's fingerprint), and a sentence you type belongs to its
 // card under an id of its own. So no device ever undoes another's: two that add at once both keep theirs, and one taken off stays off everywhere.
-// a: {id, s, src, t: when, k: whose it is, at: [start, length] for each of k, p: where it was found (spot.js), o: 1 for a typed one, z: 1 until it's on the sheet}. r: {id, t, z}, the marks.
+// a: {id, s, src, t: when, k: whose it is, at: [start, length] for each of k, p: where it was found (spot.js), au: its sound (clip.js), o: 1 for a typed one, z: 1 until it's on the sheet}. r: {id, t, z}, the marks.
 const SNDB='tsumiage-sent',SN={a:new Set(),r:new Set(),k:new Set(),c:new Map(),g:0,ready:null,on:false};
 let snDbP=null;
 function snDb(){return snDbP||(snDbP=wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(SNDB,1);r.onupgradeneeded=()=>{const d=r.result,a=d.createObjectStore('a',{keyPath:'id'}),x=d.createObjectStore('r',{keyPath:'id'});
@@ -21,14 +21,16 @@ async function snPut(list,far){if(!list.length)return;await snLoad();
   const by=new Map();for(const n of list){const l=by.get(n.id);if(l)snJoin(l,n);else by.set(n.id,Object.assign({},n,{k:[...n.k],at:[...n.at]}))}list=[...by.values()];
   await snTx('a','readwrite',o=>{for(const n of list)o.get(n.id).onsuccess=e=>{const l=e.target.result;if(!l){o.put(far?n:Object.assign({},n,{z:1}));return}
     const ch=snJoin(l,n);
-    if(far&&l.z&&l.k.length===n.k.length&&(l.src||'')===(n.src||'')&&(l.p||'')===(n.p||''))delete l.z;else if(!ch)return;else if(!far)l.z=1;o.put(l)}});
+    if(far&&l.z&&l.k.length===n.k.length&&(l.src||'')===(n.src||'')&&(l.p||'')===(n.p||'')&&(l.au||'')===(n.au||''))delete l.z;else if(!ch)return;else if(!far)l.z=1;o.put(l)}});
   const ks=list.map(n=>[n.id,...n.k]);snKeys(ks);tabTell('na',ks)}
 // Two copies of a sentence, put together in l: every word of both, and the earlier date. True when l changed.
-function snJoin(l,n){let ch=snFrom(l,n);n.k.forEach((k,i)=>{if(!l.k.includes(k)){l.k.push(k);l.at.push(n.at[i]);ch=true}});if(n.t<l.t){l.t=n.t;ch=true}return ch}
+function snJoin(l,n){let ch=snFrom(l,n);n.k.forEach((k,i)=>{if(!l.k.includes(k)){l.k.push(k);l.at.push(n.at[i]);ch=true}});if(n.au&&!l.au){l.au=n.au;ch=true}if(n.t<l.t){l.t=n.t;ch=true}return ch}
 // The source, and the spot that goes with it: a sentence met in two places keeps the first one's.
 function snFrom(l,n){let ch=false;if(!l.src&&n.src){l.src=n.src;delete l.p;ch=true}if(n.p&&!l.p&&(l.src||'')===(n.src||'')){l.p=n.p;ch=true}return ch}
 // A card added from a tapped word: its sentence is saved with the spot, since the readers may not have saved it (a word in kana, a page just opened).
-async function snAdd(cs,p){cs=cs.filter(c=>c.s);if(!p||!cs.length)return;try{const s=cs[0].s;await snLoad();await snPut([{id:snId(fpHash(s)),s,src:cs[0].src||'',t:Date.now(),k:cs.map(c=>c.id),at:cs.map(c=>[s.indexOf(c.f||c.w),(c.f||c.w).length]),p}])}catch(e){}}
+async function snAdd(cs,p){cs=cs.filter(c=>c.s);if(!p||!cs.length)return;try{const s=cs[0].s,id=snId(fpHash(s));clTake(id,p);await snLoad();await snPut([{id,s,src:cs[0].src||'',t:Date.now(),k:cs.map(c=>c.id),at:cs.map(c=>[s.indexOf(c.f||c.w),(c.f||c.w).length]),p}])}catch(e){}}
+// Its sound, once recorded.
+async function snAu(id,au){await snTx('a','readwrite',o=>{o.get(id).onsuccess=e=>{const r=e.target.result;if(r&&!r.au){r.au=au;r.z=1;o.put(r)}}});snKeys([[id]]);tabTell('na',[[id]])}
 function snKeys(l){l.forEach(([id,...k])=>{SN.a.add(id);k.forEach(x=>SN.k.add(x))});snFresh()}
 async function snOff(ids,far){ids=[...new Set(ids)].filter(i=>!SN.r.has(i));if(!ids.length)return;const t=Date.now();await snTx('r','readwrite',o=>{ids.forEach(id=>o.put(far?{id,t}:{id,t,z:1}))});ids.forEach(i=>SN.r.add(i));snFresh();tabTell('nr',ids)}
 // Told by another tab (srs.js, tabCh).
@@ -60,12 +62,12 @@ async function snList(c){await snLoad();const got=[];if(c.t!=='k')for(const k of
 // Whose sentences a card shows: its word's (a card with no dictionary id goes by how it's written) and its own.
 function snOwn(c){const card='q' in c;let seq=card?c.seq:c.id;if(card&&!seq&&c.t!=='k')for(const r of MN.w.values())if(r.w===c.w){seq=r.id;break}return card?[seq,c.id].filter(Boolean):[seq]}
 function snMake(c,got){const card='q' in c,own=snOwn(c),rec=c.t==='k'?null:MN.w.get(own[0]),by=new Map(),out=[];
-  const off=id=>SN.r.has('*|'+id)||own.some(k=>SN.r.has(k+'|'+id)),add=(s,f,src,t,id,typed,sure,p)=>{if(!s||(typed?SN.r.has(id):off(id)))return;const n=snNorm(s),z=out[0];let o=by.get(n);
+  const off=id=>SN.r.has('*|'+id)||own.some(k=>SN.r.has(k+'|'+id)),add=(s,f,src,t,id,typed,sure,p,au)=>{if(!s||(typed?SN.r.has(id):off(id)))return;const n=snNorm(s),z=out[0];let o=by.get(n);
     if(!o&&z&&z.first&&Math.min(n.length,z.n.length)>7&&(n.includes(z.n)||z.n.includes(n)))o=z;
-    if(o){o.ids.push([id,typed]);if(typed||!o.typed&&(!o.src||!o.sure))if(typed||src){o.src=src;o.p=p;o.sure=1}if(p&&!o.p&&o.src===src)o.p=p;if(typed){o.typed=1;o.f=f||o.f}if(sure&&o.t)o.t=t;return}
-    o={s:snCut(s,f||c.w),full:s,f,src,p,t,n,ids:[[id,typed]],typed,own,sure,first:!out.length&&t===0};by.set(n,o);out.push(o)};
+    if(o){o.ids.push([id,typed]);if(typed||!o.typed&&(!o.src||!o.sure))if(typed||src){o.src=src;o.p=p;o.sure=1}if(p&&!o.p&&o.src===src)o.p=p;if(au&&!o.au)o.au=au;if(typed){o.typed=1;o.f=f||o.f}if(sure&&o.t)o.t=t;return}
+    o={s:snCut(s,f||c.w),full:s,f,src,p,au,t,n,ids:[[id,typed]],typed,own,sure,first:!out.length&&t===0};by.set(n,o);out.push(o)};
   if(card)add(c.s,c.f,c.src||'',0,fpHash(c.s||''));if(rec&&rec.s&&!mnWrong(rec))add(rec.s,rec.f,rec.src||'',rec.t||1,fpHash(rec.s));
-  got.sort((a,b)=>a[0].t-b[0].t||(a[0].id<b[0].id?-1:1));for(const [r,i] of got){const [p,l]=r.at[i]||[-1,0];add(r.s,p<0?'':r.s.substr(p,l),r.src||'',r.t,r.id,r.o,1,r.p)}
+  got.sort((a,b)=>a[0].t-b[0].t||(a[0].id<b[0].id?-1:1));for(const [r,i] of got){const [p,l]=r.at[i]||[-1,0];add(r.s,p<0?'':r.s.substr(p,l),r.src||'',r.t,r.id,r.o,1,r.p,r.au)}
   return out.sort((a,b)=>a.t-b.t)}
 // A card's sentences, kept while nothing changes. snGot gives them only if they're here already.
 const snGot=c=>{if(c.t==='k')return c.s?[{s:c.s,f:c.f,src:'',t:0,ids:[]}]:[];const h=SN.c.get(c.id);return h&&h.u===c.u?h.l:SN.on&&!snOwn(c).some(k=>SN.k.has(k))?snMake(c,[]):null};
@@ -91,9 +93,9 @@ function snEdit(box,c){let L=[],n=0,ready=false;const N=[];
     draw();const f=d==='add'?[...box.querySelectorAll('.sned textarea')].pop():d==='ed'?box.querySelector(`[data-i="${L.indexOf(at(b))}"] textarea`):null;if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}};
   const P=snOf(c).then(l=>{L=l.map(x=>Object.assign({},x));n=l.length>4?3:4;ready=true;draw()}).catch(()=>{});
   return{ready:P,async save(){if(!ready)return;keep();const off=[],put=[],now=Date.now(),took=x=>x.ids.forEach(([id,typed])=>{if(typed)off.push(id);x.own.forEach(k=>off.push(k+'|'+(typed?fpHash(x.full):id)))});
-    const mk=async(s,src,i,p)=>{const f=await snForm(c,s);put.push({id:sId('o')+i,s,src,t:now+i,k:[c.id],at:[f?[s.indexOf(f),f.length]:[-1,0]],o:1,...(p?{p}:{})});return{s,f}};
+    const mk=async(s,src,i,p,au)=>{const f=await snForm(c,s);put.push({id:sId('o')+i,s,src,t:now+i,k:[c.id],at:[f?[s.indexOf(f),f.length]:[-1,0]],o:1,...(p?{p}:{}),...(au?{au}:{})});return{s,f}};
     let first=null;for(const [i,x] of L.entries()){const w=x.ed&&x.nw,s=w?w.s.trim():'',src=w?w.src.trim():'';
-      if(x.x||w&&!s)took(x);else if(w&&(s!==x.full||src!==x.src)){took(x);const m=await mk(s,src,put.length,x.p);put[put.length-1].t=x.t||c.a||1;first=first||m}else first=first||{s:x.full,f:x.f}}
+      if(x.x||w&&!s)took(x);else if(w&&(s!==x.full||src!==x.src)){took(x);const m=await mk(s,src,put.length,x.p,x.au);put[put.length-1].t=x.t||c.a||1;first=first||m}else first=first||{s:x.full,f:x.f}}
     for(const x of N){const s=((x.nw||{}).s||'').trim();if(x.gone||!s||L.some(y=>!y.x&&!y.ed&&snNorm(y.full)===snNorm(s)))continue;const m=await mk(s,x.nw.src.trim(),put.length);first=first||m}
     if(!off.length&&!put.length)return;await snPut(put);await snOff(off);
     // The card's own row keeps the first one, for the search box, the CSV file and older versions of the app.
@@ -104,23 +106,23 @@ async function snForm(c,s){if(s.includes(c.w))return c.w;try{for(const [p,l,it] 
 // ----- sync -----
 // The sheet's Sentences tab is a log that only grows, like Reviews: a row for each sentence, and a row for each mark. Each device reads the rows added since
 // it last looked. A sentence two devices saved has two rows, which come together as one.
-const SNH=['ID','Sentence','Source','Words','Added','Kind','Spot'],SNK={tab:STORE+'-sntab2',rows:STORE+'-snrows-'};
-const snCell=r=>[r.id,r.s,r.src||'',r.k.map((k,i)=>[k,...r.at[i]].join(':')).join(' '),sIso(r.t),r.o?'typed':'',r.p||''];
-function snUncell(x){const k=[],at=[];String(x[3]||'').split(' ').forEach(w=>{const [a,p,l]=w.split(':');if(!a)return;k.push(/^\d+$/.test(a)?+a:a);at.push([+p,+l||0])});const r={id:String(x[0]),s:String(x[1]||''),src:String(x[2]||''),t:sMs(x[4])||1,k,at};if(x[5]==='typed')r.o=1;if(x[6])r.p=String(x[6]);return r}
+const SNH=['ID','Sentence','Source','Words','Added','Kind','Spot','Audio'],SNK={tab:STORE+'-sntab3',rows:STORE+'-snrows-'};
+const snCell=r=>[r.id,r.s,r.src||'',r.k.map((k,i)=>[k,...r.at[i]].join(':')).join(' '),sIso(r.t),r.o?'typed':'',r.p||'',r.au||''];
+function snUncell(x){const k=[],at=[];String(x[3]||'').split(' ').forEach(w=>{const [a,p,l]=w.split(':');if(!a)return;k.push(/^\d+$/.test(a)?+a:a);at.push([+p,+l||0])});const r={id:String(x[0]),s:String(x[1]||''),src:String(x[2]||''),t:sMs(x[4])||1,k,at};if(x[5]==='typed')r.o=1;if(x[6])r.p=String(x[6]);if(x[7])r.au=String(x[7]);return r}
 async function snSync(id){await snLoad();
   if(ls.get(SNK.tab)!==id){const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`);
     if(!((r&&r.sheets)||[]).some(s=>s.properties&&s.properties.title==='Sentences')){await api(`${SHEETS}/${id}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:[{addSheet:{properties:{title:'Sentences',gridProperties:{frozenRowCount:1}}}}]})});ls.del(SNK.rows+id)}
     await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:[{range:'Sentences!A1',values:[SNH]}]})});ls.set(SNK.tab,id)}
   // Read 5,000 rows at a time, so a new device's first look doesn't come as one huge answer. The place is kept after each.
   let from=+ls.get(SNK.rows+id)||0,rows=0;if(!from){const r=await api(`${SHEETS}/${id}?fields=sheets.properties(title,gridProperties.rowCount)`);rows=(((r&&r.sheets)||[]).map(s=>s.properties||{}).find(p=>p.title==='Sentences')||{gridProperties:{}}).gridProperties.rowCount||0}
-  for(;;){const to=rows>from+5001?from+5001:'',r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Sentences!A${from+2}:G${to}&valueRenderOption=UNFORMATTED_VALUE`),v=r.valueRanges[0].values||[];
+  for(;;){const to=rows>from+5001?from+5001:'',r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Sentences!A${from+2}:H${to}&valueRenderOption=UNFORMATTED_VALUE`),v=r.valueRanges[0].values||[];
     const add=new Map(),off=[];for(const x of v){if(!x[0])continue;if(x[5]==='removed'){off.push(String(x[0]));continue}const n=snUncell(x);if(!n.s||!n.k.length)continue;const l=add.get(n.id);
       if(l)snJoin(l,n);else add.set(n.id,n)}
     if(add.size)await snPut([...add.values()],true);if(off.length)await snOff(off,true);from+=v.length;ls.set(SNK.rows+id,String(from));if(!to||v.length<5000)break}
   const send=async(s,row)=>{const l=await snTx(s,'readonly',o=>o.index('z').getAll(1))||[];for(let i=0;i<l.length;i+=2000){const part=l.slice(i,i+2000);
-    await api(`${SHEETS}/${id}/values/Sentences!A1:G:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(row)})});
+    await api(`${SHEETS}/${id}/values/Sentences!A1:H:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(row)})});
     // Sent, unless it gained a word meanwhile.
-    await snTx(s,'readwrite',o=>{part.forEach(p=>{o.get(p.id).onsuccess=e=>{const c=e.target.result;if(c&&(!c.k||c.k.length===p.k.length&&(c.p||'')===(p.p||''))){delete c.z;o.put(c)}}})})}};
+    await snTx(s,'readwrite',o=>{part.forEach(p=>{o.get(p.id).onsuccess=e=>{const c=e.target.result;if(c&&(!c.k||c.k.length===p.k.length&&(c.p||'')===(p.p||'')&&(c.au||'')===(p.au||''))){delete c.z;o.put(c)}}})})}};
   await send('a',snCell);await send('r',x=>[x.id,'','','',sIso(x.t),'removed'])}
 // Not on the sheet yet, for the question before signing out.
 const snUnsent=async()=>{try{return(await snTx('a','readonly',o=>o.index('z').count())||0)+(await snTx('r','readonly',o=>o.index('z').count())||0)}catch(e){return 0}};

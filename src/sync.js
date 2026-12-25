@@ -92,10 +92,10 @@ async function who1(t){const r=await fetch('https://www.googleapis.com/drive/v3/
   if(e||p)ls.set(WHO,JSON.stringify({e,p,t:fpHash(t)}))}
 
 async function api(url,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};await whoOk();
-  const r=await fetch(url,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'}}));
+  const r=await fetch(url,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':opt.type||'application/json'}}));
   if(r.status===401){tok=null;ls.del(K.tok);if(!opt.again&&await renew())return api(url,Object.assign({},opt,{again:1}));throw{auth:true}}
   if(!r.ok){const t=await r.text();throw new Error(r.status+' '+t.slice(0,160))}
-  return r.status===204?null:r.json()}
+  return r.status===204?null:opt.blob?r.blob():r.json()}
 
 let freshSheet=false,sheetChecked=false;
 async function newSheet(props){const s=await api(SHEETS,{method:'POST',body:JSON.stringify({properties:{title:'Tsumiage'},sheets:[
@@ -396,7 +396,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!same){tv=svNote(R,true);if(R)await pvAdd(id,R.tv||{},pvOf(R));await gridRows(id);L=proj(st);await push(id,tv,R)}
     // What this device last had is kept too, before the new one takes its place.
     const was=svMine();if(was&&JSON.stringify(was)!==JSON.stringify(tv))await pvAdd(id,was,JSON.parse(ls.get(K.base)));
-    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv})));stmGot();try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await snSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('sentences sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
+    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv})));stmGot();try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await snSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('sentences sync',e)}try{await clSync()}catch(e){if(e&&e.auth)throw e;console.warn('line audio sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
   catch(e){inSync=false;gridP=null;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.reset)resetSeen(e.reset);else if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
   turnOver();syncing=false;if(again){again=false;sync()}}
 
@@ -426,6 +426,7 @@ async function wasReset(id){let f=null;try{f=await api(`${DRV}${id}?fields=trash
 async function resetSheet(){const id=ls.get(K.sid),at=String(Date.now()),mark=x=>api(DRV+x,{method:'PATCH',body:JSON.stringify({name:'Tsumiage (reset '+key(today())+')',trashed:true,appProperties:{tsumiageApp:'reset',tsumiageReset:at}})});
   if((st.shc||{}).on){await cloud('/share',{method:'DELETE'});await tchSheet(false)}
   if(stmOn())await stmCall('/link',{method:'DELETE'});
+  await clTrash();
   const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and appProperties has { key='tsumiageApp' and value='1' }"),l=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
   for(const f of(l&&l.files)||[])if(f.id!==id)await mark(f.id);
   await newSheet({tsumiageFrom:at});if(id)await mark(id)}
@@ -436,7 +437,7 @@ async function resetAsk(){const b=$('rsGo'),signed=everSigned();if(b.disabled)re
   const B={data:st,cards:sLive(),reviews:[...SR.revs.values()],mined:[...MN.w.values()]},c=bkSaysC(B),jeff=signed&&lbIsJeff===true;
   const sh=lsheet(`<h3>Reset your account?<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 6px">This erases everything, and you start over:</p>
     <ul class="rslist"><li>${bkSays(B)}</li>${c.length?`<li>${listed(c)}</li>`:''}<li>Your settings, badges, and kana and grammar progress</li>${f?`<li>${f===1?'1 book or manga file':f+' book and manga files'} saved in this browser</li>`:''}</ul>
-    ${signed?`<p class="mute small" style="margin:0 0 12px">You'll be signed out, and your other devices clear themselves when they're next online.${(st.shc||{}).on?' Sharing with Jeff stops.':''}${stmOn()?' Steam is disconnected.':''} Your sheet goes to the trash in your Google Drive, and Google deletes it for good after 30 days.${jeff?' Your class list and class settings stay.':''}</p>`:''}
+    ${signed?`<p class="mute small" style="margin:0 0 12px">You'll be signed out, and your other devices clear themselves when they're next online.${(st.shc||{}).on?' Sharing with Jeff stops.':''}${stmOn()?' Steam is disconnected.':''} Your sheet and recorded lines go to the trash in your Google Drive, and Google deletes them for good after 30 days.${jeff?' Your class list and class settings stay.':''}</p>`:''}
     <div class="acctbtns"><button type="button" id="rsBk">Download a backup</button></div><p id="rsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
     <label class="chkrow"><input type="checkbox" id="rsOk" data-nofocus><span>I have a backup, or I don't need one</span></label>
     <div class="obnav"><button type="button" data-close>Cancel</button><button type="button" class="danger" id="rsDo" disabled>Reset account</button></div>`,async e=>{const t=e.target;
@@ -463,7 +464,7 @@ async function resetSeen(at){resetAt=at;setSync('bad','Account reset');if(resetB
 async function unsaved(){const out=[];await SR.ready;await mnLoad();const id=ls.get(K.sid)||'',at=k=>+ls.get(k)||0,add=(n,w)=>{if(n)out.push(cnt(n,w))};
   if(localChanged())out.push('changes to your log or settings');if(DEVN.some(n=>devStr(n)==='"__big"'))out.push('a list too long for your sheet');
   add([...SR.cards.values()].filter(c=>(+c.u||0)>at(OKC)).length,'card');add([...SR.revs.values()].filter(r=>!r.sent).length,'review');
-  add([...MN.w.values()].filter(r=>r.ns||ls.get(STORE+'-mntab')!==id).length,'mined word');add(await snUnsent(),'sentence');add(Object.values(mFxAll()).filter(f=>f.u>at(OKF)).length,'manga text fix'.replace('fix','correction'));
+  add([...MN.w.values()].filter(r=>r.ns||ls.get(STORE+'-mntab')!==id).length,'mined word');add(await snUnsent(),'sentence');add(await clUnsent(),'recorded line');add(Object.values(mFxAll()).filter(f=>f.u>at(OKF)).length,'manga text fix'.replace('fix','correction'));
   let B={};try{B=JSON.parse(ls.get(SUBB+id)||'{}')||{}}catch(e){}add(Object.entries(subAll()).filter(([v,o])=>+o.at!==B[v]).length,'subtitle file');
   if(st.timer)out.push('the timer that\'s running');return out}
 const listed=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];

@@ -1676,7 +1676,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 437</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 438</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4751,7 +4751,7 @@ function vvPlay(t,fall){if(!vvHas(t)){fall&&fall();return null}try{if(vvA)vvA.pa
   const a=vvA=new Audio(vvUrl(vvKey(t)));const p=a.play();if(p&&p.catch)p.catch(()=>{if(vvA===a)fall&&fall()});return a}catch(e){fall&&fall();return null}}
 function dDevSay(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(dSpeak(t));u.lang='ja-JP';u.rate=.9;const v=typeof kBestVoice==='function'&&kBestVoice();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 // Waits for the list of recordings when it hasn't loaded yet, so an early tap still gets the VOICEVOX recording.
-const dSay=t=>{const go=()=>vvPlay(t,()=>dDevSay(t));if(vvSet)go();else{const p=vvLoad();p?p.then(go):dDevSay(t)}};
+const dSay=t=>{clHush();const go=()=>vvPlay(t,()=>dDevSay(t));if(vvSet)go();else{const p=vvLoad();p?p.then(go):dDevSay(t)}};
 // Settings > Reviews > Word audio. The row shows once a second voice has recordings; until then every word plays in 四国めたん.
 function wvFill(){const s=$('wvSet'),row=$('wvRow');if(!s||!row)return;row.hidden=!wvX.length;if(!wvX.length)return;const p=wvPref();
   s.innerHTML=[['mix','Mix'],['metan','Woman 1'],...wvX.map(v=>[v.id,v.name])].map(([v,n])=>`<option value="${esc(v)}"${v===p?' selected':''}>${esc(n)}</option>`).join('')}
@@ -5302,7 +5302,8 @@ function srsLAShow(){try{const box=$('wcCard');if(!box)return;const x=srsStats()
   if($('srsFc')&&$('srsFc').open)srsForecast();
   $('wcToday').textContent=(td?`${td} review${td===1?'':'s'} today. `:'')+(m30.length>=20?`You remembered ${Math.round(m30.filter(r=>r.g>1).length/m30.length*100)}% of due cards in the last 30 days. Your target is ${Math.round(sPref().ret*100)}%.`:'')}catch(e){}}
 let sSyncT=null;function srsChanged(far){sGen++;srsLAShow();try{srsBadge();if(!$('p-words').hidden)srsDraw()}catch(e){}try{mnKnownChanged()}catch(e){}try{wcChanged()}catch(e){}
-  if(far!==true)try{if(window.__syncReady&&everSigned()&&tokenOk()){clearTimeout(sSyncT);sSyncT=setTimeout(()=>{if(!syncing)sync();else again=true},2000)}}catch(e){}}
+  if(far!==true)syncSoon()}
+function syncSoon(){try{if(window.__syncReady&&everSigned()&&tokenOk()){clearTimeout(sSyncT);sSyncT=setTimeout(()=>{if(!syncing)sync();else again=true},2000)}}catch(e){}}
 const sQ0=()=>({st:0,S:0,D:0,reps:0,lap:0,last:0,step:0,due:0});
 async function srsAdd(o){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:o.w,r:o.r||'',m:o.m||'',s:o.s||'',f:o.f||'',src:o.src||'',n:'',seq:o.seq||0,a:now,u:now,q:sQ0(),sus:0,x:0};if(o.wl)c.wl=o.wl;
   SR.cards.set(c.id,c);await sPutCards([c]);await snAdd([c],o.p);let ks=[];if(sPref().kf&&kjAny(c.w)){try{ks=await srsKanjiFor([c])}catch(e){}}
@@ -5444,7 +5445,7 @@ function sTmGo(c){sTmOff();sv.sg=0;if(!sPref().tm||c.q.st===0)return;$('srvF').f
 // The card's sentence with its play button under it. On the front the button's room is kept but it isn't shown (playing it
 // would give the reading away), so nothing moves when the card turns over. Also used by the card's info in Your cards.
 // x: which of the card's sentences (snNext in sents.js). Its source goes right under it, on both sides, with the play button beside it.
-const sSay=(c,x)=>c.t==='k'?'':`<button type="button" class="dlsay srvsp" data-say="${esc(x.s)}" aria-label="Play the sentence" title="Play the sentence">▶</button>`;
+const sSay=(c,x)=>c.t==='k'?'':`<button type="button" class="dlsay srvsp" data-say="${esc(x.s)}"${x.au?` data-au="${esc(x.au)}"`:''} aria-label="Play the sentence" title="${x.au?'Play the line from the video':'Play the sentence'}">▶</button>`;
 // Translate sits on the other side of the source, or right beside the play button when there's no source. Like the play button it keeps its room on the
 // front without being shown. The English goes under the sentence and is gone on the next card. What's sent is the sentence as it's shown here.
 const sTr=x=>`<button type="button" class="lnk sntr" lang="en" data-tx="${esc(x.s)}" title="Translate the sentence">Translate</button>`;
@@ -5616,7 +5617,7 @@ function sMnHtml(ks,open){const l=ks.map(k=>[k,((sFindK(k)||{}).n||'').trim()]).
 function sMnTog(b){const l=b.nextElementSibling,o=l.hidden;l.hidden=!o;b.setAttribute('aria-expanded',o);if(o)l.scrollIntoView({block:'nearest'})}
 // A kanji card edited from the review screen: the word card behind it shows the note as it is now.
 function sMnRe(){const m=sv&&sv.el.querySelector('.srvmn'),b=m&&m.querySelector('[data-mnb]');if(m)m.innerHTML=sMnHtml([...m.dataset.mn],b&&b.getAttribute('aria-expanded')==='true')}
-function sBackWire(b,c,inReview){const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp)sp.onclick=e=>{e.stopPropagation();dSay(sp.dataset.say)};
+function sBackWire(b,c,inReview){const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp){const au=sp.dataset.au;if(au)clGet(au);sp.onclick=e=>{e.stopPropagation();au?clPlay(au,sp.dataset.say):dSay(sp.dataset.say)}}
   const tr=b.parentElement&&b.parentElement.querySelector('.sntr');if(tr)tr.onclick=e=>{e.stopPropagation();sTrGo(tr,!e.detail)};
   b.onclick=e=>{const mb=e.target.closest('[data-mnb]');if(mb){sMnTog(mb);return}const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
     if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k'){sFill(b,c);const kj=b.querySelector('.srvkj');if(kj&&!KJD)kjLoad().then(()=>{if(!kj.isConnected)return;const ks=[...kj.querySelectorAll('[data-kj]')].map(x=>x.dataset.kj);kj.innerHTML='<span class="mute small">Kanji</span> '+sKjRows(ks)}).catch(()=>{})}
@@ -6921,7 +6922,7 @@ async function mnSync(id){await mnLoad();const MK={tab:STORE+'-mntab',seen:STORE
 // at least one word in it is waiting to be mined or is a card in your reviews. A novel comes to about 0.7 MB, so there's no limit.
 // Saved sentences are only ever added. Taking one off a card leaves a mark (the word and the sentence's fingerprint), and a sentence you type belongs to its
 // card under an id of its own. So no device ever undoes another's: two that add at once both keep theirs, and one taken off stays off everywhere.
-// a: {id, s, src, t: when, k: whose it is, at: [start, length] for each of k, p: where it was found (spot.js), o: 1 for a typed one, z: 1 until it's on the sheet}. r: {id, t, z}, the marks.
+// a: {id, s, src, t: when, k: whose it is, at: [start, length] for each of k, p: where it was found (spot.js), au: its sound (clip.js), o: 1 for a typed one, z: 1 until it's on the sheet}. r: {id, t, z}, the marks.
 const SNDB='tsumiage-sent',SN={a:new Set(),r:new Set(),k:new Set(),c:new Map(),g:0,ready:null,on:false};
 let snDbP=null;
 function snDb(){return snDbP||(snDbP=wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(SNDB,1);r.onupgradeneeded=()=>{const d=r.result,a=d.createObjectStore('a',{keyPath:'id'}),x=d.createObjectStore('r',{keyPath:'id'});
@@ -6938,14 +6939,16 @@ async function snPut(list,far){if(!list.length)return;await snLoad();
   const by=new Map();for(const n of list){const l=by.get(n.id);if(l)snJoin(l,n);else by.set(n.id,Object.assign({},n,{k:[...n.k],at:[...n.at]}))}list=[...by.values()];
   await snTx('a','readwrite',o=>{for(const n of list)o.get(n.id).onsuccess=e=>{const l=e.target.result;if(!l){o.put(far?n:Object.assign({},n,{z:1}));return}
     const ch=snJoin(l,n);
-    if(far&&l.z&&l.k.length===n.k.length&&(l.src||'')===(n.src||'')&&(l.p||'')===(n.p||''))delete l.z;else if(!ch)return;else if(!far)l.z=1;o.put(l)}});
+    if(far&&l.z&&l.k.length===n.k.length&&(l.src||'')===(n.src||'')&&(l.p||'')===(n.p||'')&&(l.au||'')===(n.au||''))delete l.z;else if(!ch)return;else if(!far)l.z=1;o.put(l)}});
   const ks=list.map(n=>[n.id,...n.k]);snKeys(ks);tabTell('na',ks)}
 // Two copies of a sentence, put together in l: every word of both, and the earlier date. True when l changed.
-function snJoin(l,n){let ch=snFrom(l,n);n.k.forEach((k,i)=>{if(!l.k.includes(k)){l.k.push(k);l.at.push(n.at[i]);ch=true}});if(n.t<l.t){l.t=n.t;ch=true}return ch}
+function snJoin(l,n){let ch=snFrom(l,n);n.k.forEach((k,i)=>{if(!l.k.includes(k)){l.k.push(k);l.at.push(n.at[i]);ch=true}});if(n.au&&!l.au){l.au=n.au;ch=true}if(n.t<l.t){l.t=n.t;ch=true}return ch}
 // The source, and the spot that goes with it: a sentence met in two places keeps the first one's.
 function snFrom(l,n){let ch=false;if(!l.src&&n.src){l.src=n.src;delete l.p;ch=true}if(n.p&&!l.p&&(l.src||'')===(n.src||'')){l.p=n.p;ch=true}return ch}
 // A card added from a tapped word: its sentence is saved with the spot, since the readers may not have saved it (a word in kana, a page just opened).
-async function snAdd(cs,p){cs=cs.filter(c=>c.s);if(!p||!cs.length)return;try{const s=cs[0].s;await snLoad();await snPut([{id:snId(fpHash(s)),s,src:cs[0].src||'',t:Date.now(),k:cs.map(c=>c.id),at:cs.map(c=>[s.indexOf(c.f||c.w),(c.f||c.w).length]),p}])}catch(e){}}
+async function snAdd(cs,p){cs=cs.filter(c=>c.s);if(!p||!cs.length)return;try{const s=cs[0].s,id=snId(fpHash(s));clTake(id,p);await snLoad();await snPut([{id,s,src:cs[0].src||'',t:Date.now(),k:cs.map(c=>c.id),at:cs.map(c=>[s.indexOf(c.f||c.w),(c.f||c.w).length]),p}])}catch(e){}}
+// Its sound, once recorded.
+async function snAu(id,au){await snTx('a','readwrite',o=>{o.get(id).onsuccess=e=>{const r=e.target.result;if(r&&!r.au){r.au=au;r.z=1;o.put(r)}}});snKeys([[id]]);tabTell('na',[[id]])}
 function snKeys(l){l.forEach(([id,...k])=>{SN.a.add(id);k.forEach(x=>SN.k.add(x))});snFresh()}
 async function snOff(ids,far){ids=[...new Set(ids)].filter(i=>!SN.r.has(i));if(!ids.length)return;const t=Date.now();await snTx('r','readwrite',o=>{ids.forEach(id=>o.put(far?{id,t}:{id,t,z:1}))});ids.forEach(i=>SN.r.add(i));snFresh();tabTell('nr',ids)}
 // Told by another tab (srs.js, tabCh).
@@ -6977,12 +6980,12 @@ async function snList(c){await snLoad();const got=[];if(c.t!=='k')for(const k of
 // Whose sentences a card shows: its word's (a card with no dictionary id goes by how it's written) and its own.
 function snOwn(c){const card='q' in c;let seq=card?c.seq:c.id;if(card&&!seq&&c.t!=='k')for(const r of MN.w.values())if(r.w===c.w){seq=r.id;break}return card?[seq,c.id].filter(Boolean):[seq]}
 function snMake(c,got){const card='q' in c,own=snOwn(c),rec=c.t==='k'?null:MN.w.get(own[0]),by=new Map(),out=[];
-  const off=id=>SN.r.has('*|'+id)||own.some(k=>SN.r.has(k+'|'+id)),add=(s,f,src,t,id,typed,sure,p)=>{if(!s||(typed?SN.r.has(id):off(id)))return;const n=snNorm(s),z=out[0];let o=by.get(n);
+  const off=id=>SN.r.has('*|'+id)||own.some(k=>SN.r.has(k+'|'+id)),add=(s,f,src,t,id,typed,sure,p,au)=>{if(!s||(typed?SN.r.has(id):off(id)))return;const n=snNorm(s),z=out[0];let o=by.get(n);
     if(!o&&z&&z.first&&Math.min(n.length,z.n.length)>7&&(n.includes(z.n)||z.n.includes(n)))o=z;
-    if(o){o.ids.push([id,typed]);if(typed||!o.typed&&(!o.src||!o.sure))if(typed||src){o.src=src;o.p=p;o.sure=1}if(p&&!o.p&&o.src===src)o.p=p;if(typed){o.typed=1;o.f=f||o.f}if(sure&&o.t)o.t=t;return}
-    o={s:snCut(s,f||c.w),full:s,f,src,p,t,n,ids:[[id,typed]],typed,own,sure,first:!out.length&&t===0};by.set(n,o);out.push(o)};
+    if(o){o.ids.push([id,typed]);if(typed||!o.typed&&(!o.src||!o.sure))if(typed||src){o.src=src;o.p=p;o.sure=1}if(p&&!o.p&&o.src===src)o.p=p;if(au&&!o.au)o.au=au;if(typed){o.typed=1;o.f=f||o.f}if(sure&&o.t)o.t=t;return}
+    o={s:snCut(s,f||c.w),full:s,f,src,p,au,t,n,ids:[[id,typed]],typed,own,sure,first:!out.length&&t===0};by.set(n,o);out.push(o)};
   if(card)add(c.s,c.f,c.src||'',0,fpHash(c.s||''));if(rec&&rec.s&&!mnWrong(rec))add(rec.s,rec.f,rec.src||'',rec.t||1,fpHash(rec.s));
-  got.sort((a,b)=>a[0].t-b[0].t||(a[0].id<b[0].id?-1:1));for(const [r,i] of got){const [p,l]=r.at[i]||[-1,0];add(r.s,p<0?'':r.s.substr(p,l),r.src||'',r.t,r.id,r.o,1,r.p)}
+  got.sort((a,b)=>a[0].t-b[0].t||(a[0].id<b[0].id?-1:1));for(const [r,i] of got){const [p,l]=r.at[i]||[-1,0];add(r.s,p<0?'':r.s.substr(p,l),r.src||'',r.t,r.id,r.o,1,r.p,r.au)}
   return out.sort((a,b)=>a.t-b.t)}
 // A card's sentences, kept while nothing changes. snGot gives them only if they're here already.
 const snGot=c=>{if(c.t==='k')return c.s?[{s:c.s,f:c.f,src:'',t:0,ids:[]}]:[];const h=SN.c.get(c.id);return h&&h.u===c.u?h.l:SN.on&&!snOwn(c).some(k=>SN.k.has(k))?snMake(c,[]):null};
@@ -7008,9 +7011,9 @@ function snEdit(box,c){let L=[],n=0,ready=false;const N=[];
     draw();const f=d==='add'?[...box.querySelectorAll('.sned textarea')].pop():d==='ed'?box.querySelector(`[data-i="${L.indexOf(at(b))}"] textarea`):null;if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}};
   const P=snOf(c).then(l=>{L=l.map(x=>Object.assign({},x));n=l.length>4?3:4;ready=true;draw()}).catch(()=>{});
   return{ready:P,async save(){if(!ready)return;keep();const off=[],put=[],now=Date.now(),took=x=>x.ids.forEach(([id,typed])=>{if(typed)off.push(id);x.own.forEach(k=>off.push(k+'|'+(typed?fpHash(x.full):id)))});
-    const mk=async(s,src,i,p)=>{const f=await snForm(c,s);put.push({id:sId('o')+i,s,src,t:now+i,k:[c.id],at:[f?[s.indexOf(f),f.length]:[-1,0]],o:1,...(p?{p}:{})});return{s,f}};
+    const mk=async(s,src,i,p,au)=>{const f=await snForm(c,s);put.push({id:sId('o')+i,s,src,t:now+i,k:[c.id],at:[f?[s.indexOf(f),f.length]:[-1,0]],o:1,...(p?{p}:{}),...(au?{au}:{})});return{s,f}};
     let first=null;for(const [i,x] of L.entries()){const w=x.ed&&x.nw,s=w?w.s.trim():'',src=w?w.src.trim():'';
-      if(x.x||w&&!s)took(x);else if(w&&(s!==x.full||src!==x.src)){took(x);const m=await mk(s,src,put.length,x.p);put[put.length-1].t=x.t||c.a||1;first=first||m}else first=first||{s:x.full,f:x.f}}
+      if(x.x||w&&!s)took(x);else if(w&&(s!==x.full||src!==x.src)){took(x);const m=await mk(s,src,put.length,x.p,x.au);put[put.length-1].t=x.t||c.a||1;first=first||m}else first=first||{s:x.full,f:x.f}}
     for(const x of N){const s=((x.nw||{}).s||'').trim();if(x.gone||!s||L.some(y=>!y.x&&!y.ed&&snNorm(y.full)===snNorm(s)))continue;const m=await mk(s,x.nw.src.trim(),put.length);first=first||m}
     if(!off.length&&!put.length)return;await snPut(put);await snOff(off);
     // The card's own row keeps the first one, for the search box, the CSV file and older versions of the app.
@@ -7021,23 +7024,23 @@ async function snForm(c,s){if(s.includes(c.w))return c.w;try{for(const [p,l,it] 
 // ----- sync -----
 // The sheet's Sentences tab is a log that only grows, like Reviews: a row for each sentence, and a row for each mark. Each device reads the rows added since
 // it last looked. A sentence two devices saved has two rows, which come together as one.
-const SNH=['ID','Sentence','Source','Words','Added','Kind','Spot'],SNK={tab:STORE+'-sntab2',rows:STORE+'-snrows-'};
-const snCell=r=>[r.id,r.s,r.src||'',r.k.map((k,i)=>[k,...r.at[i]].join(':')).join(' '),sIso(r.t),r.o?'typed':'',r.p||''];
-function snUncell(x){const k=[],at=[];String(x[3]||'').split(' ').forEach(w=>{const [a,p,l]=w.split(':');if(!a)return;k.push(/^\d+$/.test(a)?+a:a);at.push([+p,+l||0])});const r={id:String(x[0]),s:String(x[1]||''),src:String(x[2]||''),t:sMs(x[4])||1,k,at};if(x[5]==='typed')r.o=1;if(x[6])r.p=String(x[6]);return r}
+const SNH=['ID','Sentence','Source','Words','Added','Kind','Spot','Audio'],SNK={tab:STORE+'-sntab3',rows:STORE+'-snrows-'};
+const snCell=r=>[r.id,r.s,r.src||'',r.k.map((k,i)=>[k,...r.at[i]].join(':')).join(' '),sIso(r.t),r.o?'typed':'',r.p||'',r.au||''];
+function snUncell(x){const k=[],at=[];String(x[3]||'').split(' ').forEach(w=>{const [a,p,l]=w.split(':');if(!a)return;k.push(/^\d+$/.test(a)?+a:a);at.push([+p,+l||0])});const r={id:String(x[0]),s:String(x[1]||''),src:String(x[2]||''),t:sMs(x[4])||1,k,at};if(x[5]==='typed')r.o=1;if(x[6])r.p=String(x[6]);if(x[7])r.au=String(x[7]);return r}
 async function snSync(id){await snLoad();
   if(ls.get(SNK.tab)!==id){const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`);
     if(!((r&&r.sheets)||[]).some(s=>s.properties&&s.properties.title==='Sentences')){await api(`${SHEETS}/${id}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:[{addSheet:{properties:{title:'Sentences',gridProperties:{frozenRowCount:1}}}}]})});ls.del(SNK.rows+id)}
     await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:[{range:'Sentences!A1',values:[SNH]}]})});ls.set(SNK.tab,id)}
   // Read 5,000 rows at a time, so a new device's first look doesn't come as one huge answer. The place is kept after each.
   let from=+ls.get(SNK.rows+id)||0,rows=0;if(!from){const r=await api(`${SHEETS}/${id}?fields=sheets.properties(title,gridProperties.rowCount)`);rows=(((r&&r.sheets)||[]).map(s=>s.properties||{}).find(p=>p.title==='Sentences')||{gridProperties:{}}).gridProperties.rowCount||0}
-  for(;;){const to=rows>from+5001?from+5001:'',r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Sentences!A${from+2}:G${to}&valueRenderOption=UNFORMATTED_VALUE`),v=r.valueRanges[0].values||[];
+  for(;;){const to=rows>from+5001?from+5001:'',r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Sentences!A${from+2}:H${to}&valueRenderOption=UNFORMATTED_VALUE`),v=r.valueRanges[0].values||[];
     const add=new Map(),off=[];for(const x of v){if(!x[0])continue;if(x[5]==='removed'){off.push(String(x[0]));continue}const n=snUncell(x);if(!n.s||!n.k.length)continue;const l=add.get(n.id);
       if(l)snJoin(l,n);else add.set(n.id,n)}
     if(add.size)await snPut([...add.values()],true);if(off.length)await snOff(off,true);from+=v.length;ls.set(SNK.rows+id,String(from));if(!to||v.length<5000)break}
   const send=async(s,row)=>{const l=await snTx(s,'readonly',o=>o.index('z').getAll(1))||[];for(let i=0;i<l.length;i+=2000){const part=l.slice(i,i+2000);
-    await api(`${SHEETS}/${id}/values/Sentences!A1:G:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(row)})});
+    await api(`${SHEETS}/${id}/values/Sentences!A1:H:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(row)})});
     // Sent, unless it gained a word meanwhile.
-    await snTx(s,'readwrite',o=>{part.forEach(p=>{o.get(p.id).onsuccess=e=>{const c=e.target.result;if(c&&(!c.k||c.k.length===p.k.length&&(c.p||'')===(p.p||''))){delete c.z;o.put(c)}}})})}};
+    await snTx(s,'readwrite',o=>{part.forEach(p=>{o.get(p.id).onsuccess=e=>{const c=e.target.result;if(c&&(!c.k||c.k.length===p.k.length&&(c.p||'')===(p.p||'')&&(c.au||'')===(p.au||''))){delete c.z;o.put(c)}}})})}};
   await send('a',snCell);await send('r',x=>[x.id,'','','',sIso(x.t),'removed'])}
 // Not on the sheet yet, for the question before signing out.
 const snUnsent=async()=>{try{return(await snTx('a','readonly',o=>o.index('z').count())||0)+(await snTx('r','readonly',o=>o.index('z').count())||0)}catch(e){return 0}};
@@ -7089,11 +7092,12 @@ function vsBook(sp,s){const L=rd.leaves;if(!L.length)return;let i=L.length-1;whi
 function vsBub(w,i){const sp=vs&&vs.sp;if(!sp||sp.k!=='m'||sp.i!==i)return;let b=null,bd=.02;w.querySelectorAll('.mblk').forEach(e=>{const f=e._fx,d=f?Math.abs(f.x-sp.x)+Math.abs(f.y-sp.y):1;if(d<bd){bd=d;b=e}});if(b)b.classList.add('spot')}
 
 // ----- video files -----
-// The app never keeps a video. Chrome and Edge can keep a pointer to the file you picked, so it opens again after a yes to the browser's own question.
+// The app never keeps a video, only the sound of lines you add (clip.js). Chrome and Edge can keep a pointer to the file you picked, so it opens again after a yes to the browser's own question.
 // Elsewhere you pick the file again.
 const VIDDB='tsumiage-vid';let vidP=null;
-function vidDb(){return vidP||(vidP=wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(VIDDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('h',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})))}
-async function vidTx(mode,fn){const db=await vidDb();return new Promise((ok,no)=>{const t=db.transaction('h',mode),q=fn(t.objectStore('h'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}
+function vidDb(){return vidP||(vidP=wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(VIDDB,2);r.onupgradeneeded=()=>{const d=r.result;['h','c'].forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})})}; // c: clip.js
+  r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})))}
+async function vidTx(mode,fn,s='h'){const db=await vidDb();return new Promise((ok,no)=>{const t=db.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}
 const vidKey=(name,size)=>'f:'+name+'|'+size;
 // Opens the file chooser and hands over the file. go runs only when one was picked.
 async function vidPick(go){if(window.showOpenFilePicker)try{const [h]=await showOpenFilePicker({types:[{description:'Video',accept:{'video/*':['.mp4','.mkv','.webm','.m4v','.mov']}}]}),f=await h.getFile();
@@ -7121,6 +7125,58 @@ async function vsGo(p,src,s){const sp=spRead(p);if(!sp||vsBusy||rd||mg||sc||yt)r
       catch(x){drvDl.delete(e.i);b.disabled=false;rdNote(row,x&&x.auth?'Your Google sign-in expired. Tap Download again to reconnect.':x&&x.name==='QuotaExceededError'?'This device is out of room. Remove a file you finished and try again.':(x&&x.message)||'That file could not be downloaded.')}}}
   finally{vsBusy=false}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.sngo');if(!b)return;e.stopPropagation();vsGo(b.dataset.p,b.textContent,b.dataset.s)});
+// ---------- The line as it was spoken ----------
+// + Add on a subtitle line of your own video file keeps that line's sound with its sentence, and ▶ by the sentence on the card plays it instead of the
+// computer voice. The line is played once more by a second, silent player in the background and recorded as it goes, so it takes as long as the line does
+// (10 to 15 KB for a usual line). A file only: YouTube's sound isn't recorded. Where a browser can't do it, or the line has no sound, nothing is kept and the
+// computer voice reads the sentence as before.
+// A clip has an id of its own, which its sentence carries (au on its row, sents.js). The sheet can't hold sound, so clips are small files in a folder named
+// Tsumiage audio in your own Drive. Sharing with a teacher shares the sheet only, so nobody else gets them. A device that doesn't have a clip yet gets it
+// when its card comes up. c in the video database: {id, b: the sound, n: 1 until it's in your Drive}.
+const CL={q:Promise.resolve(),ac:null,a:null,get:new Map(),no:new Set(),dir:null},CLMAX=20,CLDIR='application/vnd.google-apps.folder',CLUP='https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
+const clTx=(mode,fn)=>vidTx(mode,fn,'c');
+// The sound of file f from second a to second b, or null.
+async function clRec(f,a,b){const mt=['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));if(!mt)return null;
+  const ac=CL.ac,v=document.createElement('video'),url=URL.createObjectURL(f),on=(e,ms)=>new Promise((ok,no)=>{v.addEventListener(e,ok,{once:true});v.addEventListener('error',no,{once:true});setTimeout(no,ms)});let src,t;
+  try{v.preload='auto';v.playsInline=true;let w=on('loadedmetadata',15e3);v.src=url;await w;if(ac.state!=='running')await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,2e3))]);if(ac.state!=='running')return null;
+    // From here its sound goes to the recorder and nowhere else.
+    src=ac.createMediaElementSource(v);const out=ac.createMediaStreamDestination(),an=ac.createAnalyser(),buf=new Float32Array(an.fftSize);out.channelCount=1;src.connect(out);src.connect(an);
+    w=on('seeked',15e3);v.currentTime=Math.max(0,a-.2);await w;const mr=new MediaRecorder(out.stream,{mimeType:mt,audioBitsPerSecond:32000}),ch=[],end=new Promise(ok=>{mr.onstop=ok});mr.ondataavailable=e=>ch.push(e.data);
+    await v.play();mr.start();let loud=0;const till=Math.min(b+.25,a+CLMAX),stop=Date.now()+(till-a+8)*1000;
+    await new Promise(ok=>{t=setInterval(()=>{an.getFloatTimeDomainData(buf);for(const x of buf)if(x>loud)loud=x;if(v.currentTime>=till||v.ended||v.paused||Date.now()>stop)ok()},25)});
+    const full=v.currentTime>=till-.3||v.ended;v.pause();mr.stop();await end;return full&&loud>.002?new Blob(ch,{type:mt.split(';')[0]}):null}
+  finally{clearInterval(t);v.pause();if(src)src.disconnect();v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}}
+// Called as + Add saves the sentence (snAdd). One line at a time, and closing the player doesn't stop it.
+function clTake(sid,p){const sp=spRead(p),f=sp&&sp.k==='f'&&sc&&sc.kind==='f'&&sc.o.file;if(!f||f.size!==sp.size||f.name!==sp.name||!(sp.e>sp.t)||!window.MediaRecorder||!window.AudioContext)return;
+  try{CL.ac=CL.ac||new AudioContext();if(CL.ac.state!=='running')CL.ac.resume().catch(()=>{})}catch(e){return}
+  CL.q=CL.q.then(async()=>{const has=await snTx('a','readonly',o=>o.get(sid));if(!has||has.au)return;const b=await clRec(f,sp.t,sp.e);if(!b)return;
+    const id=sId('v');await clTx('readwrite',o=>o.put({id,b,n:1}));await snAu(sid,id);syncSoon()}).catch(e=>console.warn('line audio',e)).then(()=>{if(CL.ac)CL.ac.suspend().catch(()=>{})})}
+// A clip, from this device or from your Drive. null when neither has it.
+function clGet(id){if(!CL.get.has(id))CL.get.set(id,(async()=>{const l=await clTx('readonly',o=>o.get(id));if(l)return l.b;if(CL.no.has(id)||!everSigned()||!tokenOk()||!navigator.onLine)return null;
+    const q=encodeURIComponent(`name='${id.replace(/[^\w-]/g,'')}' and trashed=false`),r=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id,mimeType)&pageSize=1`),f=((r&&r.files)||[])[0];if(!f){CL.no.add(id);return null}
+    const b=new Blob([await api(`${DRV}${f.id}?alt=media`,{blob:1})],{type:f.mimeType||'audio/webm'});await clTx('readwrite',o=>o.put({id,b}));return b})().catch(()=>null).finally(()=>CL.get.delete(id)));return CL.get.get(id)}
+// ▶ by a sentence. t is its text, for the computer voice.
+async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clGet(id);if(n!==CL.n)return;if(!b)return dSay(t);clHush();try{if(vvA)vvA.pause();speechSynthesis.cancel()}catch(e){}
+  const a=CL.a=new Audio(URL.createObjectURL(b)),off=()=>URL.revokeObjectURL(a.src);a.onended=off;try{await a.play()}catch(e){off();if(CL.a===a&&e.name!=='AbortError')dSay(t)}}
+const clHush=()=>{if(CL.a){CL.a.pause();CL.a=null}};
+
+// ----- your Drive -----
+async function clDir(){if(CL.dir)return CL.dir;const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&orderBy=createdTime&fields=files(id)&pageSize=1`),f=((r&&r.files)||[])[0];
+  return CL.dir=(f||await api(DRV.slice(0,-1),{method:'POST',body:JSON.stringify({name:'Tsumiage audio',mimeType:CLDIR,appProperties:{tsumiageApp:'audio'}})})).id}
+async function clSync(){const l=(await clTx('readonly',o=>o.getAll())||[]).filter(c=>c.n);for(const c of l){const B='ts'+c.id,dir=await clDir(),
+    body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:c.id,parents:[dir]})}\r\n--${B}\r\nContent-Type: ${c.b.type}\r\n\r\n`,c.b,`\r\n--${B}--`]);
+    // A folder deleted in Drive is made again next time.
+    try{await api(CLUP,{method:'POST',body,type:'multipart/related; boundary='+B})}catch(e){CL.dir=null;throw e}
+    await clTx('readwrite',o=>o.put({id:c.id,b:c.b}))}}
+// An account reset puts the folder in the trash with the sheet.
+async function clTrash(){const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
+  for(const f of(r&&r.files)||[])await api(DRV+f.id,{method:'PATCH',body:JSON.stringify({trashed:true})})}
+const clUnsent=async()=>{try{return(await clTx('readonly',o=>o.getAll())||[]).filter(c=>c.n).length}catch(e){return 0}};
+// For a backup (every clip your sentences have, six at a time from Drive when this device lacks them), and back from one.
+async function clAll(a){const ids=[...new Set(a.map(r=>r.au).filter(Boolean))],out=[];const one=async()=>{for(let id;id=ids.pop();){const b=await clGet(id);if(b)out.push({id,t:b.type,b:await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)})})}};
+  await Promise.all([1,2,3,4,5,6].map(one));return out}
+async function clBack(l){for(const c of Array.isArray(l)?l:[])try{if(!c||!/^[\w-]+$/.test(c.id)||!/^audio\/\w+$/.test(c.t)||await clGet(c.id))continue;
+    await clTx('readwrite',o=>o.put({id:c.id,b:new Blob([Uint8Array.from(atob(c.b),x=>x.charCodeAt(0))],{type:c.t}),n:1}))}catch(e){}}
 // ---------- Word colors and the study popup ----------
 // Like Jiten Reader: in the book reader, manga text and subtitle lines, each word is colored by where it stands in your cards
 // (not in your cards, new, learning, due). Known, acquired, suspended and blacklisted words and grammar stay plain.
@@ -11580,13 +11636,13 @@ const csvQ=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g
 const csvOut=rows=>'﻿'+rows.map(r=>r.map(csvQ).join(',')).join('\r\n');
 const stamp=()=>key(today());
 // A backup holds everything the account has: the log, titles and settings (data), cards, reviews and mined words, places and checkmarks (records),
-// subtitle files and corrected manga text. Book and manga files stay out, since they're too big. So do keys for other sites, and the choices to
+// subtitle files, corrected manga text and the sound of mined video lines. Book and manga files stay out, since they're too big. So do keys for other sites, and the choices to
 // share with a teacher or connect Steam, which each account makes for itself. who: a mark of the account it came from (not readable as an address).
 const bkWho=()=>{const w=everSigned()&&whoGet();return w?fpHash(w.e||w.p):''};
 async function bkMake(){await SR.ready;await mnLoad();const o=JSON.parse(JSON.stringify(st));delete o.timer;delete o.shc;delete o.steam;Object.keys(o).filter(k=>k[0]==='_').forEach(k=>delete o[k]);
-  const no=(r,...ks)=>{const c=Object.assign({},r);ks.forEach(k=>delete c[k]);return c},rec={};DEVN.forEach(n=>{const v=devGet(n);if(v!=null)rec[n]=v});
+  const no=(r,...ks)=>{const c=Object.assign({},r);ks.forEach(k=>delete c[k]);return c},rec={};DEVN.forEach(n=>{const v=devGet(n);if(v!=null)rec[n]=v});const sents=await snAll();
   return{app:'Tsumiage',version:2,saved:new Date().toISOString(),who:bkWho(),data:o,cards:[...SR.cards.values()],reviews:[...SR.revs.values()].map(r=>no(r,'sent')),
-    mined:[...MN.w.values()].map(r=>{mnNd(r);return no(r,'ns')}),seen:[...MN.snt],sents:await snAll(),records:rec,subs:subAll(),fixes:mFxAll()}}
+    mined:[...MN.w.values()].map(r=>{mnNd(r);return no(r,'ns')}),seen:[...MN.snt],sents,audio:await clAll(sents.a),records:rec,subs:subAll(),fixes:mFxAll()}}
 async function bkSave(){const b=await bkMake();dl(`tsumiage-backup-${stamp()}.json`,JSON.stringify(b),'application/json');return b}
 const bkSays=b=>`${cnt(b.data.days.filter(r=>r[1]||r[2]||r[3]).length,'day')} and ${cnt((b.data.finished||[]).length+(b.data.bc||[]).length,'title')}`,
   bkSaysC=b=>[[(b.cards||[]).filter(c=>c&&!c.x).length,'card'],[(b.reviews||[]).filter(r=>r&&!r.undone).length,'review'],[(b.mined||[]).length,'mined word']].filter(x=>x[0]).map(x=>cnt(...x));
@@ -11620,7 +11676,7 @@ $('imJson').onchange=async()=>{const f=$('imJson').files[0];$('imJson').value=''
     +(more.length?`\n\nIts ${listed(more)} will be added to yours. None of your cards or reviews are removed.`:"\n\nThis backup has no cards in it, so your cards stay as they are.")+(everSigned()?'\n\nYour sheet will be updated to match.':'')))return;
   say('exSt','Restoring…');
   try{const end=Date.now()+20e3;while(syncing&&Date.now()<end)await new Promise(r=>setTimeout(r,150));
-    await bkCards(j);await bkMined(j);await snBack(j);bkRest(j);
+    await bkCards(j);await bkMined(j);await snBack(j);await clBack(j.audio);bkRest(j);
     gramBack(d);const n=Object.assign(blank(),d);delete n.shc;delete n.tv;if(st.timer)n.timer=st.timer;else delete n.timer;if(st.shc)n.shc=st.shc;
     // Which Steam games count belongs to the connection this account has now, not to the backup. Past Steam hours (stp) are part of the log, so they come from it.
     if(st.steam)n.steam=st.steam;else delete n.steam;
@@ -12063,10 +12119,10 @@ async function who1(t){const r=await fetch('https://www.googleapis.com/drive/v3/
   if(e||p)ls.set(WHO,JSON.stringify({e,p,t:fpHash(t)}))}
 
 async function api(url,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};await whoOk();
-  const r=await fetch(url,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'}}));
+  const r=await fetch(url,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':opt.type||'application/json'}}));
   if(r.status===401){tok=null;ls.del(K.tok);if(!opt.again&&await renew())return api(url,Object.assign({},opt,{again:1}));throw{auth:true}}
   if(!r.ok){const t=await r.text();throw new Error(r.status+' '+t.slice(0,160))}
-  return r.status===204?null:r.json()}
+  return r.status===204?null:opt.blob?r.blob():r.json()}
 
 let freshSheet=false,sheetChecked=false;
 async function newSheet(props){const s=await api(SHEETS,{method:'POST',body:JSON.stringify({properties:{title:'Tsumiage'},sheets:[
@@ -12367,7 +12423,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!same){tv=svNote(R,true);if(R)await pvAdd(id,R.tv||{},pvOf(R));await gridRows(id);L=proj(st);await push(id,tv,R)}
     // What this device last had is kept too, before the new one takes its place.
     const was=svMine();if(was&&JSON.stringify(was)!==JSON.stringify(tv))await pvAdd(id,was,JSON.parse(ls.get(K.base)));
-    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv})));stmGot();try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await snSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('sentences sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
+    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv})));stmGot();try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await snSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('sentences sync',e)}try{await clSync()}catch(e){if(e&&e.auth)throw e;console.warn('line audio sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
   catch(e){inSync=false;gridP=null;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.reset)resetSeen(e.reset);else if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
   turnOver();syncing=false;if(again){again=false;sync()}}
 
@@ -12397,6 +12453,7 @@ async function wasReset(id){let f=null;try{f=await api(`${DRV}${id}?fields=trash
 async function resetSheet(){const id=ls.get(K.sid),at=String(Date.now()),mark=x=>api(DRV+x,{method:'PATCH',body:JSON.stringify({name:'Tsumiage (reset '+key(today())+')',trashed:true,appProperties:{tsumiageApp:'reset',tsumiageReset:at}})});
   if((st.shc||{}).on){await cloud('/share',{method:'DELETE'});await tchSheet(false)}
   if(stmOn())await stmCall('/link',{method:'DELETE'});
+  await clTrash();
   const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and appProperties has { key='tsumiageApp' and value='1' }"),l=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
   for(const f of(l&&l.files)||[])if(f.id!==id)await mark(f.id);
   await newSheet({tsumiageFrom:at});if(id)await mark(id)}
@@ -12407,7 +12464,7 @@ async function resetAsk(){const b=$('rsGo'),signed=everSigned();if(b.disabled)re
   const B={data:st,cards:sLive(),reviews:[...SR.revs.values()],mined:[...MN.w.values()]},c=bkSaysC(B),jeff=signed&&lbIsJeff===true;
   const sh=lsheet(`<h3>Reset your account?<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 6px">This erases everything, and you start over:</p>
     <ul class="rslist"><li>${bkSays(B)}</li>${c.length?`<li>${listed(c)}</li>`:''}<li>Your settings, badges, and kana and grammar progress</li>${f?`<li>${f===1?'1 book or manga file':f+' book and manga files'} saved in this browser</li>`:''}</ul>
-    ${signed?`<p class="mute small" style="margin:0 0 12px">You'll be signed out, and your other devices clear themselves when they're next online.${(st.shc||{}).on?' Sharing with Jeff stops.':''}${stmOn()?' Steam is disconnected.':''} Your sheet goes to the trash in your Google Drive, and Google deletes it for good after 30 days.${jeff?' Your class list and class settings stay.':''}</p>`:''}
+    ${signed?`<p class="mute small" style="margin:0 0 12px">You'll be signed out, and your other devices clear themselves when they're next online.${(st.shc||{}).on?' Sharing with Jeff stops.':''}${stmOn()?' Steam is disconnected.':''} Your sheet and recorded lines go to the trash in your Google Drive, and Google deletes them for good after 30 days.${jeff?' Your class list and class settings stay.':''}</p>`:''}
     <div class="acctbtns"><button type="button" id="rsBk">Download a backup</button></div><p id="rsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
     <label class="chkrow"><input type="checkbox" id="rsOk" data-nofocus><span>I have a backup, or I don't need one</span></label>
     <div class="obnav"><button type="button" data-close>Cancel</button><button type="button" class="danger" id="rsDo" disabled>Reset account</button></div>`,async e=>{const t=e.target;
@@ -12434,7 +12491,7 @@ async function resetSeen(at){resetAt=at;setSync('bad','Account reset');if(resetB
 async function unsaved(){const out=[];await SR.ready;await mnLoad();const id=ls.get(K.sid)||'',at=k=>+ls.get(k)||0,add=(n,w)=>{if(n)out.push(cnt(n,w))};
   if(localChanged())out.push('changes to your log or settings');if(DEVN.some(n=>devStr(n)==='"__big"'))out.push('a list too long for your sheet');
   add([...SR.cards.values()].filter(c=>(+c.u||0)>at(OKC)).length,'card');add([...SR.revs.values()].filter(r=>!r.sent).length,'review');
-  add([...MN.w.values()].filter(r=>r.ns||ls.get(STORE+'-mntab')!==id).length,'mined word');add(await snUnsent(),'sentence');add(Object.values(mFxAll()).filter(f=>f.u>at(OKF)).length,'manga text fix'.replace('fix','correction'));
+  add([...MN.w.values()].filter(r=>r.ns||ls.get(STORE+'-mntab')!==id).length,'mined word');add(await snUnsent(),'sentence');add(await clUnsent(),'recorded line');add(Object.values(mFxAll()).filter(f=>f.u>at(OKF)).length,'manga text fix'.replace('fix','correction'));
   let B={};try{B=JSON.parse(ls.get(SUBB+id)||'{}')||{}}catch(e){}add(Object.entries(subAll()).filter(([v,o])=>+o.at!==B[v]).length,'subtitle file');
   if(st.timer)out.push('the timer that\'s running');return out}
 const listed=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
