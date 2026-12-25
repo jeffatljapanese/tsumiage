@@ -4,7 +4,7 @@
 // spread through the whole text. Known: a word card that has passed learning (in review) or is marked known. Kanji cards
 // don't count. Particles, auxiliaries, the copula and numbers aren't counted, and neither is text the dictionary has no
 // entry for (mostly names). Each file's word list is kept on this device, so the score updates as your cards change.
-const CVV=2,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
+const CVV=3,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
 const cvKana=s=>/^[ぁ-ゖァ-ヺー]+$/.test(s);
 // Pieces spread evenly through the text, starting at a sentence where one starts nearby.
 function cvSample(t){t=String(t||'').replace(/[\s　]+/g,' ');if(t.length<=CV_MAX)return[t];const n=18,L=Math.floor(CV_MAX/n),out=[];
@@ -18,10 +18,11 @@ function cvCost(it,surf){const e=it.e,p=dPos(e),uk=e[3].some(x=>String(x[1]).spl
   let c=sk?.6:1;if(!cvCom(e))c+=.8;if(!kana&&/[一-鿿]/.test(surf)&&String(e[3][0][1]).split(',').includes('uk'))c+=.8;if(kana&&e[1].length&&!uk)c+=.6+.3*surf.length;else if(kana&&!cvCom(e))c+=.3*surf.length;
   if(cvExp(e)&&!sk)c+=2.5;return c+it.why.length*.15}
 function cvSplit(s,got){const N=s.length,opt=new Array(N);
-  for(let i=0;i<N;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+12),12),r=P&&dJoin(P,got);if(!r)continue;const by=new Map();
+  // よい is usually written in kanji, but not after a verb (使ってよい, 食べてもよかった).
+  for(let i=0;i<N;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+15),12),r=P&&dJoin(P,got);if(!r)continue;const by=new Map();
     for(const it of r.all){const surf=s.slice(i,i+it.len);
       if(cvKana(surf)&&!(it.e[1].some(k=>k[0]===it.form)||it.e[2].some(x=>x[0]===it.form)))continue;
-      const c=cvCost(it,surf),o=by.get(it.len);if(!o||c<o.c)by.set(it.len,{it:Object.assign({s:surf},it),c})}
+      const c=cvCost(it,surf)-(it.form==='よい'&&/[てでも]/.test(s[i-1]||'')?1:0),o=by.get(it.len);if(!o||c<o.c)by.set(it.len,{it:Object.assign({s:surf},it),c})}
     if(s[i]==='行')for(const o of by.values())o.it=Object.assign({s:o.it.s},dIku(o.it,r.all,s[i-1]));
     opt[i]=[...by.values()]}
   const best=new Array(N+1).fill(Infinity),back=new Array(N+1);best[0]=0;

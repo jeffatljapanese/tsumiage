@@ -54,6 +54,7 @@ function dRomaji(t){let s=String(t||'').trim().toLowerCase().normalize('NFC');if
 // Deinflection: turns a conjugated form back into dictionary forms, each with the word class it must have.
 // Written for Tsumiage from the rules of Japanese conjugation. T = what the form is, so rules can chain (食べなかった → 食べない → 食べる).
 const T={V1:1,V5:2,VK:4,VS:8,ADJ:16,TE:32,MASU:64,TERM:128,ALL:255};
+const DITA='have done (humble)';
 const DR=(()=>{const R=[],add=(i,o,a,b,why)=>R.push([i,o,a,b,why]);
   // Godan endings: a-row (negative), i-row (stem), e-row, o-row, te, ta.
   const G={'う':['わ','い','え','お','って','った'],'く':['か','き','け','こ','いて','いた'],'ぐ':['が','ぎ','げ','ご','いで','いだ'],'す':['さ','し','せ','そ','して','した'],
@@ -91,7 +92,7 @@ const DR=(()=>{const R=[],add=(i,o,a,b,why)=>R.push([i,o,a,b,why]);
   add('たら','た',T.TERM,T.TERM,'if');add('だら','だ',T.TERM,T.TERM,'if');add('たり','た',T.TERM,T.TERM,'-tari');add('だり','だ',T.TERM,T.TERM,'-tari');
   add('ても','て',T.TERM,T.TE,'even if');add('でも','で',T.TERM,T.TE,'even if');add('ては','て',T.TERM,T.TE,'te wa');add('では','で',T.TERM,T.TE,'te wa');
   [['いる',T.V1,'-ing'],['る',T.V1,'-ing'],['おく',T.V5,'in advance'],['しまう',T.V5,'completely'],['ある',T.V5,'done'],['みる',T.V1,'try'],['いく',T.V5,'going'],['くる',T.VK,'coming'],
-   ['くれる',T.V1,'for me'],['あげる',T.V1,'for someone'],['もらう',T.V5,'have done'],['ください',T.TERM,'please'],['ほしい',T.ADJ,'want done']].forEach(([x,t,w])=>{add('て'+x,'て',t,T.TE,w);add('で'+x,'で',t,T.TE,w)});
+   ['くれる',T.V1,'for me'],['あげる',T.V1,'for someone'],['もらう',T.V5,'have done'],['ください',T.TERM,'please'],['ほしい',T.ADJ,'want done'],['いただく',T.V5,DITA]].forEach(([x,t,w])=>{add('て'+x,'て',t,T.TE,w);add('で'+x,'で',t,T.TE,w)});
   [['ちゃう','て'],['じゃう','で'],['ちまう','て'],['じまう','で']].forEach(([x,y])=>add(x,y,T.V5,T.TE,'completely'));add('とく','て',T.V5,T.TE,'in advance');add('どく','で',T.V5,T.TE,'in advance');
   // い-adjectives.
   [['くない',T.ADJ,'negative'],['かった',T.TERM,'past'],['くて',T.TE,'te'],['ければ',T.TERM,'if'],['く',T.TERM,'adverb'],['さ',T.TERM,'-ness'],['そう',T.TERM,'looks'],
@@ -127,12 +128,17 @@ const dJa=/[々-〇぀-ヿ㐀-鿿豈-﫿ｦ-ﾟー]/;
 const dCutJa=t=>{const cut=t.search(/[^々-〇぀-ヿ㐀-鿿豈-﫿０-ｚー々〆ヶ0-9A-Za-z]/);return cut>=0?t.slice(0,cut):t};
 // Noun + する: 勉強した → 勉強する → 勉強 (a noun that takes suru).
 function dForms(s){const cs=dDeinflect(s);cs.filter(c=>c.t===T.VS&&c.w.endsWith('する')&&c.w.length>2).forEach(c=>cs.push({w:c.w.slice(0,-2),t:-1,r:c.r,sv:1}));return cs}
-function dPrep(text,max){text=dCutJa(text.slice(0,max||14));if(!text||!dJa.test(text[0]))return null;const P=[];
+function dPrep(text,max){const t=text.slice(0,(max||14)+3);text=dCutJa(text.slice(0,max||14));if(!text||!dJa.test(text[0]))return null;const P=[];P.t=t;
   for(let L=text.length;L>=1;L--)P.push([L,dForms(text.slice(0,L))]);
   return P}
-// got(form) gives the entries for one form. All matching entries, longest first.
-function dJoin(P,got){const out=[],have=new Set();
-  for(const [L,cs] of P)for(const c of cs){for(const e of got(c.w)||[]){if(c.t===-1?!dPos(e).has('vs'):c.r.length&&!dFits(e,c.t))continue;if(have.has(e[0]))continue;have.add(e[0]);out.push({e,form:c.w,len:L,why:c.r,sv:c.sv})}}
+// A て form keeps to itself when the word after it only looks like its ending. 帰っていいよ is 帰って + いい, not 帰ってい(る) + いよ. The same goes for
+// いつも and いらっしゃる, for よい, よく, よかった, よろしい and よこす (使ってよい isn't 使ってよ + い, and これでよかった has no 出よ), and for ありがとう (来てくれてありがとう isn't
+// 来てくれてあり + が + とう). 食べていただけだ is 食べていた + だけ, never 食べていただけ(る). s: the text matched, nx: what follows, r: how it was undone.
+function dTeEnd(s,nx,r){const e=r.slice(-2).join();
+  return e==='-ing,stem'?/^(い|つ[もかの]|ら[っッ]しゃ)/.test(nx):e==='-ing,command'&&/[てで]よ$/.test(s)||s==='でよ'?/^(い|か[っろ]|く|こ[さしすせそ]|さ|し|ろし|り)/.test(nx):e==='done,stem'?nx[0]==='が':r.includes(DITA)&&/いただけよ?$/.test(s)}
+// got(form) gives the entries for one form, and P.t is the text looked at. All matching entries, longest first.
+function dJoin(P,got){const out=[],have=new Set(),t=P.t||'';
+  for(const [L,cs] of P)for(const c of cs){if(c.r.length&&t&&dTeEnd(t.slice(0,L),t.slice(L),c.r))continue;for(const e of got(c.w)||[]){if(c.t===-1?!dPos(e).has('vs'):c.r.length&&!dFits(e,c.t))continue;if(have.has(e[0]))continue;have.add(e[0]);out.push({e,form:c.w,len:L,why:c.r,sv:c.sv})}}
   if(!out.length)return null;
   const com=e=>e[1].some(k=>k[1])||e[2].some(r=>r[1]);
   out.sort((a,b)=>b.len-a.len||(com(b.e)-com(a.e))||a.why.length-b.why.length);return{len:out[0].len,items:out.slice(0,8),all:out}}

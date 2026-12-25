@@ -28,7 +28,7 @@ async function fwIndex(S,prog){const win=new Map(),by=new Map(),have=new Map(),p
       w.P.reverse();last=await fwRest(last)}
     if(prog)prog(++n/bs.length)}
   const got=w=>have.get(dHira(w));
-  return (s,p)=>{const w=win.get(dCutJa(s.slice(p,p+14)));if(!w)return null;if(w.r===undefined){w.r=dJoin(w.P,got);w.P=null}return w.r}}
+  return (s,p)=>{const w=win.get(dCutJa(s.slice(p,p+14)));if(!w)return null;if(w.r===undefined){w.P.t=w.t;w.r=dJoin(w.P,got);w.P=null}return w.r}}
 // ----- which words are worth learning -----
 // Names are the trouble: a novel's hero is often the word it repeats most that isn't in a student's cards. The dictionary has few names, but plenty
 // of names look like words (青木 is a shrub, 清 is "pure"). What gives one away: さん or 君 after it, お before it (お杉), furigana the dictionary

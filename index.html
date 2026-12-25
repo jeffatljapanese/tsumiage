@@ -1676,7 +1676,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 440</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 441</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4556,6 +4556,7 @@ function dRomaji(t){let s=String(t||'').trim().toLowerCase().normalize('NFC');if
 // Deinflection: turns a conjugated form back into dictionary forms, each with the word class it must have.
 // Written for Tsumiage from the rules of Japanese conjugation. T = what the form is, so rules can chain (食べなかった → 食べない → 食べる).
 const T={V1:1,V5:2,VK:4,VS:8,ADJ:16,TE:32,MASU:64,TERM:128,ALL:255};
+const DITA='have done (humble)';
 const DR=(()=>{const R=[],add=(i,o,a,b,why)=>R.push([i,o,a,b,why]);
   // Godan endings: a-row (negative), i-row (stem), e-row, o-row, te, ta.
   const G={'う':['わ','い','え','お','って','った'],'く':['か','き','け','こ','いて','いた'],'ぐ':['が','ぎ','げ','ご','いで','いだ'],'す':['さ','し','せ','そ','して','した'],
@@ -4593,7 +4594,7 @@ const DR=(()=>{const R=[],add=(i,o,a,b,why)=>R.push([i,o,a,b,why]);
   add('たら','た',T.TERM,T.TERM,'if');add('だら','だ',T.TERM,T.TERM,'if');add('たり','た',T.TERM,T.TERM,'-tari');add('だり','だ',T.TERM,T.TERM,'-tari');
   add('ても','て',T.TERM,T.TE,'even if');add('でも','で',T.TERM,T.TE,'even if');add('ては','て',T.TERM,T.TE,'te wa');add('では','で',T.TERM,T.TE,'te wa');
   [['いる',T.V1,'-ing'],['る',T.V1,'-ing'],['おく',T.V5,'in advance'],['しまう',T.V5,'completely'],['ある',T.V5,'done'],['みる',T.V1,'try'],['いく',T.V5,'going'],['くる',T.VK,'coming'],
-   ['くれる',T.V1,'for me'],['あげる',T.V1,'for someone'],['もらう',T.V5,'have done'],['ください',T.TERM,'please'],['ほしい',T.ADJ,'want done']].forEach(([x,t,w])=>{add('て'+x,'て',t,T.TE,w);add('で'+x,'で',t,T.TE,w)});
+   ['くれる',T.V1,'for me'],['あげる',T.V1,'for someone'],['もらう',T.V5,'have done'],['ください',T.TERM,'please'],['ほしい',T.ADJ,'want done'],['いただく',T.V5,DITA]].forEach(([x,t,w])=>{add('て'+x,'て',t,T.TE,w);add('で'+x,'で',t,T.TE,w)});
   [['ちゃう','て'],['じゃう','で'],['ちまう','て'],['じまう','で']].forEach(([x,y])=>add(x,y,T.V5,T.TE,'completely'));add('とく','て',T.V5,T.TE,'in advance');add('どく','で',T.V5,T.TE,'in advance');
   // い-adjectives.
   [['くない',T.ADJ,'negative'],['かった',T.TERM,'past'],['くて',T.TE,'te'],['ければ',T.TERM,'if'],['く',T.TERM,'adverb'],['さ',T.TERM,'-ness'],['そう',T.TERM,'looks'],
@@ -4629,12 +4630,17 @@ const dJa=/[々-〇぀-ヿ㐀-鿿豈-﫿ｦ-ﾟー]/;
 const dCutJa=t=>{const cut=t.search(/[^々-〇぀-ヿ㐀-鿿豈-﫿０-ｚー々〆ヶ0-9A-Za-z]/);return cut>=0?t.slice(0,cut):t};
 // Noun + する: 勉強した → 勉強する → 勉強 (a noun that takes suru).
 function dForms(s){const cs=dDeinflect(s);cs.filter(c=>c.t===T.VS&&c.w.endsWith('する')&&c.w.length>2).forEach(c=>cs.push({w:c.w.slice(0,-2),t:-1,r:c.r,sv:1}));return cs}
-function dPrep(text,max){text=dCutJa(text.slice(0,max||14));if(!text||!dJa.test(text[0]))return null;const P=[];
+function dPrep(text,max){const t=text.slice(0,(max||14)+3);text=dCutJa(text.slice(0,max||14));if(!text||!dJa.test(text[0]))return null;const P=[];P.t=t;
   for(let L=text.length;L>=1;L--)P.push([L,dForms(text.slice(0,L))]);
   return P}
-// got(form) gives the entries for one form. All matching entries, longest first.
-function dJoin(P,got){const out=[],have=new Set();
-  for(const [L,cs] of P)for(const c of cs){for(const e of got(c.w)||[]){if(c.t===-1?!dPos(e).has('vs'):c.r.length&&!dFits(e,c.t))continue;if(have.has(e[0]))continue;have.add(e[0]);out.push({e,form:c.w,len:L,why:c.r,sv:c.sv})}}
+// A て form keeps to itself when the word after it only looks like its ending. 帰っていいよ is 帰って + いい, not 帰ってい(る) + いよ. The same goes for
+// いつも and いらっしゃる, for よい, よく, よかった, よろしい and よこす (使ってよい isn't 使ってよ + い, and これでよかった has no 出よ), and for ありがとう (来てくれてありがとう isn't
+// 来てくれてあり + が + とう). 食べていただけだ is 食べていた + だけ, never 食べていただけ(る). s: the text matched, nx: what follows, r: how it was undone.
+function dTeEnd(s,nx,r){const e=r.slice(-2).join();
+  return e==='-ing,stem'?/^(い|つ[もかの]|ら[っッ]しゃ)/.test(nx):e==='-ing,command'&&/[てで]よ$/.test(s)||s==='でよ'?/^(い|か[っろ]|く|こ[さしすせそ]|さ|し|ろし|り)/.test(nx):e==='done,stem'?nx[0]==='が':r.includes(DITA)&&/いただけよ?$/.test(s)}
+// got(form) gives the entries for one form, and P.t is the text looked at. All matching entries, longest first.
+function dJoin(P,got){const out=[],have=new Set(),t=P.t||'';
+  for(const [L,cs] of P)for(const c of cs){if(c.r.length&&t&&dTeEnd(t.slice(0,L),t.slice(L),c.r))continue;for(const e of got(c.w)||[]){if(c.t===-1?!dPos(e).has('vs'):c.r.length&&!dFits(e,c.t))continue;if(have.has(e[0]))continue;have.add(e[0]);out.push({e,form:c.w,len:L,why:c.r,sv:c.sv})}}
   if(!out.length)return null;
   const com=e=>e[1].some(k=>k[1])||e[2].some(r=>r[1]);
   out.sort((a,b)=>b.len-a.len||(com(b.e)-com(a.e))||a.why.length-b.why.length);return{len:out[0].len,items:out.slice(0,8),all:out}}
@@ -6590,7 +6596,7 @@ if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoi
 // The readers count each word as its sentence comes on screen (a sentence counts once, even if you read it again), and
 // underline the words that are ready to add. Counts live in this browser. The cutoffs go by Jiten's ranks (dict/jiten.json), the # each word
 // shows. dict/freq.json (tools/freq.py) helps split sentences, and stands in until Jiten's ranks are here.
-const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=3;
+const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=4;
 const MN={fresh:new Set(),pc:new Map(),els:new Set(),redo:false,w:new Map(),snt:new Set(),ready:null,fq:null,fqP:null,wasei:new Set(),kw:null,hl:null,marks:[],memo:new Map(),q:Promise.resolve()};
 const mnPref=()=>Object.assign({on:1,cut:'auto'},st.mine||{});
 let mnDbP=null;
@@ -6727,9 +6733,10 @@ async function mnTok(s,lk){if(MN.memo.has(s))return MN.memo.get(s);const miss=dM
     // のでは is almost always の + では (のではないか), so ので before は costs a little more. A word ending in で right before
     // す, しょう or した is almost always cut out of です, でしょう or でした (何ですか is 何 + です + か, not 何で + すか).
     // 彼の is 彼 + の (かれの). The dictionary also has it as an old spelling of あの and かの, and 彼の人 of あの人. 彼の地 stays かのち.
+    // いいよ is いい + よ, not い + いよ (いる), いいか is いい + か, いいさ is いい + さ, and 安いのっていいよね has の + って, not 乗って.
     // Rough speech (うめえ for うまい) gives way to a pronoun spelled just that way (おめえ, you).
     const by=new Map(),all=res.all||res.items,ex=new Set(all.filter(x=>!x.why.length&&dPos(x.e).has('pn')).map(x=>x.len));
-    for(const it of all){const span=s.substr(p,it.len),c=mnCost(it,span)+(it.why[0]==='casual'&&it.why.length===1&&ex.has(it.len)?1.5:0)-(ends.has(p+it.len)?.1:0)+(span==='ので'&&s[p+2]==='は'?.5:0)+(span.length>1&&/で$/.test(span)&&/^(す|しょう|した)/.test(s.slice(p+it.len))?1.5:0)+(mnTail(it,span,all)?1.5:0)+(/^彼の(?!地)/.test(span)?1.5:0),o=by.get(it.len);if(!o||c<o[1])by.set(it.len,[it,c])}
+    for(const it of all){const span=s.substr(p,it.len),c=mnCost(it,span)+(it.why[0]==='casual'&&it.why.length===1&&ex.has(it.len)?1.5:0)-(ends.has(p+it.len)?.1:0)+(span==='ので'&&s[p+2]==='は'?.5:0)+(span.length>1&&/で$/.test(span)&&/^(す|しょう|した)/.test(s.slice(p+it.len))?1.5:0)+(mnTail(it,span,all)?1.5:0)+(/^彼の(?!地)/.test(span)?1.5:0)+(/^い[よかさ]$/.test(span)&&s[p-1]==='い'||/^い.$/.test(span)&&/[てで]い$/.test(s.slice(0,p))?1:0)+(span==='のって'&&s[p-1]!=='に'&&/[いよ]/.test(s[p+3]||'')?1.2:0),o=by.get(it.len);if(!o||c<o[1])by.set(it.len,[it,c])}
     return [...by.entries()].map(([len,[it,c]])=>[len,dIku(mnReading(it,s.substr(p,len),all),all,s[p-1]),c])}));
   // Cheapest path through the text. A Japanese character left out of every word costs more than any one word.
   const best=new Array(n+1).fill(Infinity),from=new Array(n+1);best[0]=0;
@@ -7367,7 +7374,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
 // spread through the whole text. Known: a word card that has passed learning (in review) or is marked known. Kanji cards
 // don't count. Particles, auxiliaries, the copula and numbers aren't counted, and neither is text the dictionary has no
 // entry for (mostly names). Each file's word list is kept on this device, so the score updates as your cards change.
-const CVV=2,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
+const CVV=3,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
 const cvKana=s=>/^[ぁ-ゖァ-ヺー]+$/.test(s);
 // Pieces spread evenly through the text, starting at a sentence where one starts nearby.
 function cvSample(t){t=String(t||'').replace(/[\s　]+/g,' ');if(t.length<=CV_MAX)return[t];const n=18,L=Math.floor(CV_MAX/n),out=[];
@@ -7381,10 +7388,11 @@ function cvCost(it,surf){const e=it.e,p=dPos(e),uk=e[3].some(x=>String(x[1]).spl
   let c=sk?.6:1;if(!cvCom(e))c+=.8;if(!kana&&/[一-鿿]/.test(surf)&&String(e[3][0][1]).split(',').includes('uk'))c+=.8;if(kana&&e[1].length&&!uk)c+=.6+.3*surf.length;else if(kana&&!cvCom(e))c+=.3*surf.length;
   if(cvExp(e)&&!sk)c+=2.5;return c+it.why.length*.15}
 function cvSplit(s,got){const N=s.length,opt=new Array(N);
-  for(let i=0;i<N;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+12),12),r=P&&dJoin(P,got);if(!r)continue;const by=new Map();
+  // よい is usually written in kanji, but not after a verb (使ってよい, 食べてもよかった).
+  for(let i=0;i<N;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+15),12),r=P&&dJoin(P,got);if(!r)continue;const by=new Map();
     for(const it of r.all){const surf=s.slice(i,i+it.len);
       if(cvKana(surf)&&!(it.e[1].some(k=>k[0]===it.form)||it.e[2].some(x=>x[0]===it.form)))continue;
-      const c=cvCost(it,surf),o=by.get(it.len);if(!o||c<o.c)by.set(it.len,{it:Object.assign({s:surf},it),c})}
+      const c=cvCost(it,surf)-(it.form==='よい'&&/[てでも]/.test(s[i-1]||'')?1:0),o=by.get(it.len);if(!o||c<o.c)by.set(it.len,{it:Object.assign({s:surf},it),c})}
     if(s[i]==='行')for(const o of by.values())o.it=Object.assign({s:o.it.s},dIku(o.it,r.all,s[i-1]));
     opt[i]=[...by.values()]}
   const best=new Array(N+1).fill(Infinity),back=new Array(N+1);best[0]=0;
@@ -7505,7 +7513,7 @@ async function fwIndex(S,prog){const win=new Map(),by=new Map(),have=new Map(),p
       w.P.reverse();last=await fwRest(last)}
     if(prog)prog(++n/bs.length)}
   const got=w=>have.get(dHira(w));
-  return (s,p)=>{const w=win.get(dCutJa(s.slice(p,p+14)));if(!w)return null;if(w.r===undefined){w.r=dJoin(w.P,got);w.P=null}return w.r}}
+  return (s,p)=>{const w=win.get(dCutJa(s.slice(p,p+14)));if(!w)return null;if(w.r===undefined){w.P.t=w.t;w.r=dJoin(w.P,got);w.P=null}return w.r}}
 // ----- which words are worth learning -----
 // Names are the trouble: a novel's hero is often the word it repeats most that isn't in a student's cards. The dictionary has few names, but plenty
 // of names look like words (青木 is a shrub, 清 is "pure"). What gives one away: さん or 君 after it, お before it (お杉), furigana the dictionary
