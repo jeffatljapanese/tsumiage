@@ -89,24 +89,25 @@ async function cvGo(){if(cvRun)return;cvRun=true;
 const cvSel=k=>`[data-cvw="${CSS.escape(k)}"]`;
 function cvProg(k,p){document.querySelectorAll(cvSel(k)).forEach(el=>el.textContent=`Checking words ${Math.round(p*100)}%`)}
 function cvDone(k){document.querySelectorAll(cvSel(k)).forEach(el=>{const v=cvMem.get(k),s=v&&cvScore(v);if(s)el.outerHTML=cvPill(k,s);else el.remove()})}
+// Each text a score or a word list was asked for, by its key, with how to get at it again.
+const cvJob=new Map();
 const cvBand=p=>p>=90?'g':p>=80?'y':'r';
 function cvPill(k,s){return `<button type="button" class="cvp ${cvBand(s.p)}" data-cvk="${esc(k)}" title="How many of the words you know. Tap for more.">${Math.floor(s.p)}% known</button>`}
 // The score for one file, or a note that it's being checked (the check starts in the background), or nothing.
-function cvTag(j){if(!cvHas())return '';const v=cvMem.get(j.key);
+function cvTag(j){cvJob.set(j.key,j);if(!cvHas())return '';const v=cvMem.get(j.key);
   if(v&&v.v===CVV&&v.sig===j.sig){const s=cvScore(v);return s?cvPill(j.key,s):''}
   if(cvFail.has(j.key))return '';cvAsk(j);return `<span class="cvp cvwt" data-cvw="${esc(j.key)}">Checking words…</span>`}
 // A book or manga saved on this device (k is 'b' or 'm', m its saved details). Manga need text on at least 5 pages.
-function cvFor(k,m){if(!m)return '';const t=m.title||m.name||'';
-  if(k==='b')return cvTag({key:'b:'+m.id,sig:'b',t,k,get:()=>cvBook(m.id)});
-  const x=cvManga(m);if(x.pg<5||x.t.length<300)return '';return cvTag({key:'m:'+m.id,sig:'m'+x.pg+':'+x.t.length,t,k,pg:x.pg,get:async()=>x.t})}
-function cvSheet(k){const v=cvMem.get(k),s=v&&cvScore(v);if(!s)return;const p=Math.floor(s.p),b=cvBand(s.p);
+function cvOf(k,m){if(!m)return null;const t=m.title||m.name||'';if(k==='b')return{key:'b:'+m.id,sig:'b',t,k,id:m.id,get:()=>cvBook(m.id)};
+  const x=cvManga(m);return x.pg<5||x.t.length<300?null:{key:'m:'+m.id,sig:'m'+x.pg+':'+x.t.length,t,k,pg:x.pg,get:async()=>x.t}}
+const cvFor=(k,m)=>{const j=cvOf(k,m);return j?cvTag(j)+fwLink(j,m):''};
+// The sheet behind the score: the score, then the words to know first (first.js). A text with no score yet shows just the words.
+function cvSheet(k){const v=cvMem.get(k),j=cvJob.get(k),s=v&&cvHas()&&cvScore(v);if(!s&&!j)return;const p=s?Math.floor(s.p):0,b=s?cvBand(s.p):'';
   const say=p>=95?'You should be able to read this with very few lookups.':p>=90?"A good level for you. You'll look up a word every so often.":p>=80?'Readable with lookups. Expect a new word every line or two.':'Hard for now, with lots of lookups. It gets easier as your cards grow.';
-  const from=v.k==='b'?`${s.n.toLocaleString()} words spread through the book`:v.k==='m'?`the text on ${v.pg} pages`:v.k==='y'?'the subtitle file':`${s.n.toLocaleString()} words in the file`;
-  const sh=lsheet(`<h3>${esc(v.t||'Your score')}<button class="x" data-close aria-label="Close">×</button></h3>
-    <div class="cvbig ${b}"><b>${p}%</b><span>of the words are ones you know</span></div><p style="margin:10px 0">${esc(say)}</p>
-    ${s.miss.length?`<h4 class="cvh">New words you'd see most</h4><p class="mute small" style="margin:0 0 8px">Tap one to look it up and add it to your cards.</p><div class="cvmiss" lang="ja">${s.miss.slice(0,16).map(([f])=>`<span class="tslook">${esc(f)}</span>`).join('')}</div>`:''}
-    <p class="mute small" style="margin-top:14px">Counted from ${esc(from)}. Known words are your Words cards that are past learning, plus words marked known. Particles, numbers and names aren't counted.</p>`);
-  // A tap on a chip's edge misses the text, so look up its first character instead.
-  sh&&sh.el&&sh.el.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.cvmiss span');if(!c||!c.firstChild)return;
-    const r=document.createRange();r.setStart(c.firstChild,0);r.setEnd(c.firstChild,1);const q=r.getBoundingClientRect();dAt(q.left+q.width/2,q.top+q.height/2,e)})}
+  const from=!s?'':v.k==='b'?`${s.n.toLocaleString()} words spread through the book`:v.k==='m'?`the text on ${v.pg} pages`:v.k==='y'?'the subtitle file':`${s.n.toLocaleString()} words in the file`;
+  const sh=lsheet(`<h3><span lang="ja">${esc((j||v).t||'Your score')}</span><button class="x" data-close aria-label="Close">×</button></h3>
+    ${s?`<div class="cvbig ${b}"><b>${p}%</b><span>of the words are ones you know</span></div><p style="margin:10px 0">${esc(say)}</p>`:''}
+    ${j?'<div id="fwBox"></div>':''}
+    ${s?`<p class="mute small" style="margin-top:14px">The score is counted from ${esc(from)}. Known words are your Words cards that are past learning, plus words marked known. Particles, numbers and names aren't counted.</p>`:''}`,(e,close)=>fwTap(e));
+  if(j&&sh&&sh.el)fwDraw(sh.el.querySelector('#fwBox'),j)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cvk]');if(!b)return;e.stopPropagation();e.preventDefault();cvSheet(b.dataset.cvk)},true);

@@ -115,7 +115,7 @@ function dDeinflect(s){const out=[{w:s,t:T.ALL,r:[]}],seen=new Set([s+'|'+T.ALL]
     for(const [inS,outS,a,b,why] of DRG.g.get(c.w.slice(-1))||DRG.e){if(!(c.t&a)||!c.w.endsWith(inS)||!inS&&i)continue;const w=c.w.slice(0,c.w.length-inS.length)+outS;
       if(!w||w===outS&&inS.length<2&&outS.length<2)continue;const k=w+'|'+b;if(seen.has(k))continue;seen.add(k);out.push({w,t:b,r:[why,...c.r]})}}
   return out}
-const dPos=e=>new Set(e[3].flatMap(s=>s[0].split(',')));
+const dPosM=new WeakMap(),dPos=e=>{let p=dPosM.get(e);if(!p)dPosM.set(e,p=new Set(e[3].flatMap(s=>s[0].split(','))));return p};
 function dFits(e,t){const p=dPos(e),has=f=>[...p].some(f);
   if(t&T.V1&&has(x=>x==='v1'||x==='v1-s'))return true;if(t&T.V5&&has(x=>/^v5/.test(x)))return true;if(t&T.VK&&p.has('vk'))return true;
   if(t&T.VS&&has(x=>x==='vs-i'||x==='vs-s'))return true;if(t&T.ADJ&&has(x=>x==='adj-i'||x==='adj-ix'))return true;return false}
@@ -123,11 +123,12 @@ const dJa=/[々-〇぀-ヿ㐀-鿿豈-﫿ｦ-ﾟー]/;
 // All entries for text starting at its first character, longest match first.
 // The forms to look up for text starting at its first character: for each length, longest first, the text and what its
 // conjugations undo to. dLookup fetches them; the comprehension score (cover.js) fetches many at once and uses dJoin itself.
-function dPrep(text,max){text=text.slice(0,max||14);const cut=text.search(/[^々-〇぀-ヿ㐀-鿿豈-﫿０-ｚー々〆ヶ0-9A-Za-z]/);if(cut>=0)text=text.slice(0,cut);
-  if(!text||!dJa.test(text[0]))return null;const P=[];
-  for(let L=text.length;L>=1;L--){const s=text.slice(0,L),cs=dDeinflect(s);
-    // Noun + する: 勉強した → 勉強する → 勉強 (a noun that takes suru).
-    cs.filter(c=>c.t===T.VS&&c.w.endsWith('する')&&c.w.length>2).forEach(c=>cs.push({w:c.w.slice(0,-2),t:-1,r:c.r,sv:1}));P.push([L,cs])}
+// The text up to the first character that can't be in a word.
+const dCutJa=t=>{const cut=t.search(/[^々-〇぀-ヿ㐀-鿿豈-﫿０-ｚー々〆ヶ0-9A-Za-z]/);return cut>=0?t.slice(0,cut):t};
+// Noun + する: 勉強した → 勉強する → 勉強 (a noun that takes suru).
+function dForms(s){const cs=dDeinflect(s);cs.filter(c=>c.t===T.VS&&c.w.endsWith('する')&&c.w.length>2).forEach(c=>cs.push({w:c.w.slice(0,-2),t:-1,r:c.r,sv:1}));return cs}
+function dPrep(text,max){text=dCutJa(text.slice(0,max||14));if(!text||!dJa.test(text[0]))return null;const P=[];
+  for(let L=text.length;L>=1;L--)P.push([L,dForms(text.slice(0,L))]);
   return P}
 // got(form) gives the entries for one form. All matching entries, longest first.
 function dJoin(P,got){const out=[],have=new Set();

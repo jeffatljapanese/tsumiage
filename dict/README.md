@@ -43,3 +43,7 @@ learn before it. It is made with tools/starter.mjs and tools/starter.py, and is 
 
 quartet.json holds the words of Quartet I (lessons 1 to 6) and Quartet II (7 to 12) for Add a word list: word, reading and lesson, each matched to its JMdict
 entry, which gives the meaning. Names of people, places, companies and works are left out. It is shared under CC BY-SA 4.0.
+
+names.json lists dictionary words that are also Japanese surnames, given names or place names, so "Words to know first" can leave a book's
+names out. It is built with tools/names.py from the name and place lists of IPADIC (mecab-ipadic 2.7.0, Copyright 2000-2003 Nara Institute of
+Science and Technology), cut down to JMdict words in Jiten's top 50,000. IPADIC's notice and terms are in names-LICENSE.txt.

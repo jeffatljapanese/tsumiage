@@ -135,10 +135,11 @@ function mnReading(it,span,all){if(!MN.jt||!mnKj(span))return it;const r=x=>jtRa
   for(const x of all)if(x.len===it.len&&x.why.length===it.why.length&&(x.form===it.form||/す$/.test(it.form)&&x.form===it.form+'る')&&(own||!odd(x)||un&&r(x)<=25e3)&&r(x)*3<r(it)&&r(x)<r(b))b=x;return b}
 // A rare verb that's only a common word and what follows it: 同じよう is 同じ + よう, not 同じる, and 戦いで is 戦い + で, not 戦ぐ.
 const mnTail=(it,span,all)=>!!it.why.length&&!!MN.jt&&mnKj(span[0])&&all.some(x=>{if(x.why.length||x.len>=it.len||!/^(よう|で|に|と)$/.test(span.slice(x.len)))return false;const a=jtRank(x.e[0]);return !!a&&a*4<(jtRank(it.e[0])||1e9)});
-async function mnTok(s){if(MN.memo.has(s))return MN.memo.get(s);const miss=dMiss,n=s.length,ends=new Set([0,n]);try{await mnFreq()}catch(e){}if(!MN.jt)jtFreq().catch(()=>{});
+// lk: a ready-made lookup for a whole text (first.js), or none.
+async function mnTok(s,lk){if(MN.memo.has(s))return MN.memo.get(s);const miss=dMiss,n=s.length,ends=new Set([0,n]);try{await mnFreq()}catch(e){}if(!MN.jt)jtFreq().catch(()=>{});
   if(MNSEG)for(const x of MNSEG.segment(s)){ends.add(x.index);ends.add(x.index+x.segment.length)}
   // Choices at each start: the best entry for each length. Longer set phrases cost more, so plain words win unless the phrase saves a lot.
-  const at=await Promise.all(s.split('').map(async(ch,p)=>{if(!dJa.test(s[p]))return [];let res=null;try{res=await dLookup(s.slice(p))}catch(e){return []}if(!res)return [];
+  const at=await Promise.all(s.split('').map(async(ch,p)=>{if(!dJa.test(s[p]))return [];let res=null;try{res=lk?lk(s,p):await dLookup(s.slice(p))}catch(e){return []}if(!res)return [];
     // のでは is almost always の + では (のではないか), so ので before は costs a little more. A word ending in で right before
     // す, しょう or した is almost always cut out of です, でしょう or でした (何ですか is 何 + です + か, not 何で + すか).
     // 彼の is 彼 + の (かれの). The dictionary also has it as an old spelling of あの and かの, and 彼の人 of あの人. 彼の地 stays かのち.
