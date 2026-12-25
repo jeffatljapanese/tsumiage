@@ -870,7 +870,7 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .cvp.g{border-color:var(--grn);color:var(--grn)}.cvp.y{border-color:var(--amb);color:var(--amb)}.cvp.r{border-color:var(--red);color:var(--red)}
 .cvwt{font-weight:500;border-style:dashed;cursor:default}
 .cvbig{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.cvbig b{font-size:46px;line-height:1.1;font-variant-numeric:tabular-nums}.cvbig.g b{color:var(--grn)}.cvbig.y b{color:var(--amb)}.cvbig.r b{color:var(--red)}
-.cvh{margin:16px 0 2px;font-size:15px}.cvp:has(+.fwk){margin-right:12px}.fwk{margin:5px 0 2px;min-height:28px;vertical-align:middle}.fwl{margin:6px 0 0}.fwr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.fww{flex:1;min-width:0}.fww b{font-size:20px;cursor:pointer}.fwm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.fwr button{flex:none;min-height:40px;margin:0}.fwr .lnk{color:var(--mute);padding:0 4px}.fwun{margin:10px 0 0}.fwun .lnk{min-height:32px;padding:0 6px}.fwok{flex:none;color:var(--grn);padding:0 8px}
+.cvh{margin:16px 0 2px;font-size:15px}.cvp:has(+.fwk){margin-right:12px}.fwk{margin:5px 0 2px;min-height:28px;vertical-align:middle}.fwl{margin:6px 0 0}.fwr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.fww{flex:1;min-width:0}.fww b{font-size:20px;cursor:pointer}.fwn{white-space:nowrap}@media(max-width:480px){.fwn{display:block;line-height:1.5}.fwn .mnn:first-child{margin-left:0}}.fwm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.fwr button{flex:none;min-height:40px;margin:0}.fwr .lnk{color:var(--mute);padding:0 4px}.fwun{margin:10px 0 0}.fwun .lnk{min-height:32px;padding:0 6px}.fwok{flex:none;color:var(--grn);padding:0 8px}
 
 .cvline{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0 0}
 /* Grammar tab: conjugation practice and grammar drills */
@@ -1677,7 +1677,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 446</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 447</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -6861,6 +6861,8 @@ function mnAddedToday(){const t0=sMid(Date.now());let n=0;for(const c of SR.card
 // Each shows its Jiten number, and a tag when it has a kanji that's in none of your cards. No tag while mnFloor stands in for your word list,
 // since then your cards don't show which kanji you know.
 let mnMore=false,mnDrawN=0;
+// A word's Jiten # beside its count, here and in Words to know first.
+const mnNo=id=>MN.jt?` <span class="mnn"${jtRank(id)?` title="Jiten frequency rank">#${jtRank(id).toLocaleString()}`:'>not ranked'}</span>`:'';
 async function mnDraw(){const turn=++mnDrawN;const box=$('mnList');if(!box)return;const pr=mnPref();$('mnOn').checked=!!pr.on;$('mnCut').value=pr.cut||'auto';
   const cut=mnCut();$('mnCutNow').textContent=pr.cut==='auto'||!pr.cut?`Auto is top ${mnK(cut)} for you now, from ${mnKnownN().toLocaleString()} known words.`:'';
   if(!pr.on){box.innerHTML='<p class="mute small">Word counting is off.</p>';$('mnHead').textContent='';$('mnSum').textContent='Word counting is off';return}
@@ -6879,7 +6881,7 @@ async function mnDraw(){const turn=++mnDrawN;const box=$('mnList');if(!box)retur
   if(!list.length){box.innerHTML=`<p class="mute small">${MN.w.size?'Nothing yet. Words with kanji show up here once you have seen them 3 times in immersion.':'Read a book, manga or subtitles here, and words with kanji you meet 3 times show up in this list.'}</p>`;return}
   const show=mnMore?list.slice(0,200):list.slice(0,12),sn=new Map(await Promise.all(show.map(async r=>[r.id,(await snList(r).catch(()=>[])).reverse()])));if(turn!==mnDrawN)return;
   const open=new Set([...box.querySelectorAll('.mnr details[open]')].map(d=>d.closest('.mnr').dataset.id));
-  box.innerHTML=show.map(r=>`<div class="mnr" data-id="${r.id}"><div class="mnw"><b lang="ja">${esc(r.w)}</b>${r.r&&r.r!==r.w?` <span class="mute" lang="ja">${esc(r.r)}</span>`:''} <span class="mnn">${r.n}×</span>${MN.jt?` <span class="mnn"${jtRank(r.id)?` title="Jiten frequency rank">#${jtRank(r.id).toLocaleString()}`:'>not ranked'}</span>`:''}${nk(r)?'<span class="mnkk">new kanji</span>':''}</div>
+  box.innerHTML=show.map(r=>`<div class="mnr" data-id="${r.id}"><div class="mnw"><b lang="ja">${esc(r.w)}</b>${r.r&&r.r!==r.w?` <span class="mute" lang="ja">${esc(r.r)}</span>`:''} <span class="mnn">${r.n}×</span>${mnNo(r.id)}${nk(r)?'<span class="mnkk">new kanji</span>':''}</div>
     <div class="mnm small">${esc(r.m)}</div>${(l=>l.length?snRow(l[0],r.w)+(l.length>1?`<details class="snmo small"${open.has(String(r.id))?' open':''}><summary>${l.length-1} more sentence${l.length===2?'':'s'}</summary>${l.slice(1,51).map(x=>snRow(x,r.w)).join('')}${l.length>51?`<p class="mute">The newest 51 of ${l.length.toLocaleString()}. The card gets them all.</p>`:''}</details>`:''):'')(sn.get(r.id))}
     <div class="mnb"><button type="button" class="out" data-mn="add">+ Add</button><button type="button" data-mn="ms">Acquire</button><button type="button" data-mn="sk" aria-label="Skip ${esc(r.w)}">Skip</button></div></div>`).join('')+
     (list.length>show.length?`<button type="button" class="lnk" id="mnMoreB">Show ${Math.min(200,list.length)-show.length} more</button>`:'')}
@@ -7635,10 +7637,10 @@ let fwUi=null;
 async function fwDraw(box,j){const u=fwUi={box,j,n:10,done:new Map(),l:null};FWS.fast=true;box.innerHTML='<h4 class="cvh">Words to know first</h4><p class="mute small fwsay" role="status">Finding the words…</p>';
   try{u.v=await fwGet(j,p=>{const s=box.querySelector('.fwsay');if(s)s.textContent=`Finding the words… ${Math.min(99,Math.round(p*100))}%`});u.l=await fwLeft(u.v)}
   catch(e){const s=box.querySelector('.fwsay');if(s)s.textContent=navigator.onLine?"The words couldn't be read this time. Close this and try again.":'This needs an internet connection the first time.';return}finally{FWS.fast=false}
-  fwShow(u)}
+  await jtSoon();fwShow(u);if(!MN.jt)jtFreq().then(()=>{if(fwUi===u&&u.box.isConnected&&!u.busy)fwShow(u)}).catch(()=>{})}
 function fwShow(u){const l=u.l.slice(0,u.n),todo=l.filter(x=>!u.done.has(x.id)),more=Math.min(10,u.l.length-l.length);
   u.box.innerHTML=`<h4 class="cvh">Words to know first</h4>${!l.length?`<p class="mute small">Nothing to learn first. The words that come up most here are ones you know.</p>`:`<p class="mute small" style="margin:0">The words you'd meet most that you don't know yet.</p>
-    <div class="fwl">${l.map(x=>`<div class="fwr" data-id="${x.id}"><div class="fww"><b lang="ja" class="tslook">${esc(x.w)}</b>${x.r!==x.w?` <span class="mute" lang="ja">${esc(x.r)}</span>`:''} <span class="mnn">${x.n}×</span><div class="fwm small">${esc(x.m.replace(/^1\. (.*?) 2\. .*$/,"$1"))}</div></div>${u.done.has(x.id)?'<span class="fwok small">Added</span>':`<button type="button" class="lnk small" data-fw="ms" aria-label="Acquire ${esc(x.w)}">Acquire</button><button type="button" class="out" data-fw="add" aria-label="Add ${esc(x.w)}">+ Add</button>`}</div>`).join('')}</div>
+    <div class="fwl">${l.map(x=>`<div class="fwr" data-id="${x.id}"><div class="fww"><b lang="ja" class="tslook">${esc(x.w)}</b>${x.r!==x.w?` <span class="mute" lang="ja">${esc(x.r)}</span>`:''} <span class="fwn"><span class="mnn">${x.n}×</span>${mnNo(x.id)}</span><div class="fwm small">${esc(x.m.replace(/^1\. (.*?) 2\. .*$/,"$1"))}</div></div>${u.done.has(x.id)?'<span class="fwok small">Added</span>':`<button type="button" class="lnk small" data-fw="ms" aria-label="Acquire ${esc(x.w)}">Acquire</button><button type="button" class="out" data-fw="add" aria-label="Add ${esc(x.w)}">+ Add</button>`}</div>`).join('')}</div>
     ${u.last?`<p class="fwun small" role="status">${esc(u.last.t)} <button type="button" class="lnk" data-fw="undo">Undo</button></p>`:''}<div class="afbtns">${more>0?`<button type="button" data-fw="more">${more} more</button>`:''}${todo.length>1?`<button type="button" class="prim" data-fw="all">Add ${todo.length===l.length?'all '+l.length:'the other '+todo.length}</button>`:''}</div>`}`}
 // Adds words as cards in the order they're listed, each with the first good sentence it has in the text, which is one you'd meet early on.
 async function fwAdd(l,t){await SR.ready;const now=Date.now(),cs=l.map((x,i)=>({id:sId('c'),t:'',w:x.w,r:x.r,m:x.m,s:x.s||'',f:x.f||'',src:t||'',n:'',seq:x.id,a:now+i,u:now,q:sQ0(),sus:0,x:0})),had=new Set(SR.cards.keys());

@@ -232,6 +232,8 @@ function mnAddedToday(){const t0=sMid(Date.now());let n=0;for(const c of SR.card
 // Each shows its Jiten number, and a tag when it has a kanji that's in none of your cards. No tag while mnFloor stands in for your word list,
 // since then your cards don't show which kanji you know.
 let mnMore=false,mnDrawN=0;
+// A word's Jiten # beside its count, here and in Words to know first.
+const mnNo=id=>MN.jt?` <span class="mnn"${jtRank(id)?` title="Jiten frequency rank">#${jtRank(id).toLocaleString()}`:'>not ranked'}</span>`:'';
 async function mnDraw(){const turn=++mnDrawN;const box=$('mnList');if(!box)return;const pr=mnPref();$('mnOn').checked=!!pr.on;$('mnCut').value=pr.cut||'auto';
   const cut=mnCut();$('mnCutNow').textContent=pr.cut==='auto'||!pr.cut?`Auto is top ${mnK(cut)} for you now, from ${mnKnownN().toLocaleString()} known words.`:'';
   if(!pr.on){box.innerHTML='<p class="mute small">Word counting is off.</p>';$('mnHead').textContent='';$('mnSum').textContent='Word counting is off';return}
@@ -250,7 +252,7 @@ async function mnDraw(){const turn=++mnDrawN;const box=$('mnList');if(!box)retur
   if(!list.length){box.innerHTML=`<p class="mute small">${MN.w.size?'Nothing yet. Words with kanji show up here once you have seen them 3 times in immersion.':'Read a book, manga or subtitles here, and words with kanji you meet 3 times show up in this list.'}</p>`;return}
   const show=mnMore?list.slice(0,200):list.slice(0,12),sn=new Map(await Promise.all(show.map(async r=>[r.id,(await snList(r).catch(()=>[])).reverse()])));if(turn!==mnDrawN)return;
   const open=new Set([...box.querySelectorAll('.mnr details[open]')].map(d=>d.closest('.mnr').dataset.id));
-  box.innerHTML=show.map(r=>`<div class="mnr" data-id="${r.id}"><div class="mnw"><b lang="ja">${esc(r.w)}</b>${r.r&&r.r!==r.w?` <span class="mute" lang="ja">${esc(r.r)}</span>`:''} <span class="mnn">${r.n}×</span>${MN.jt?` <span class="mnn"${jtRank(r.id)?` title="Jiten frequency rank">#${jtRank(r.id).toLocaleString()}`:'>not ranked'}</span>`:''}${nk(r)?'<span class="mnkk">new kanji</span>':''}</div>
+  box.innerHTML=show.map(r=>`<div class="mnr" data-id="${r.id}"><div class="mnw"><b lang="ja">${esc(r.w)}</b>${r.r&&r.r!==r.w?` <span class="mute" lang="ja">${esc(r.r)}</span>`:''} <span class="mnn">${r.n}×</span>${mnNo(r.id)}${nk(r)?'<span class="mnkk">new kanji</span>':''}</div>
     <div class="mnm small">${esc(r.m)}</div>${(l=>l.length?snRow(l[0],r.w)+(l.length>1?`<details class="snmo small"${open.has(String(r.id))?' open':''}><summary>${l.length-1} more sentence${l.length===2?'':'s'}</summary>${l.slice(1,51).map(x=>snRow(x,r.w)).join('')}${l.length>51?`<p class="mute">The newest 51 of ${l.length.toLocaleString()}. The card gets them all.</p>`:''}</details>`:''):'')(sn.get(r.id))}
     <div class="mnb"><button type="button" class="out" data-mn="add">+ Add</button><button type="button" data-mn="ms">Acquire</button><button type="button" data-mn="sk" aria-label="Skip ${esc(r.w)}">Skip</button></div></div>`).join('')+
     (list.length>show.length?`<button type="button" class="lnk" id="mnMoreB">Show ${Math.min(200,list.length)-show.length} more</button>`:'')}
