@@ -264,6 +264,8 @@ function srsReview(pq){if(sv)return;const el=document.createElement('div');el.id
     const s=Math.floor(sv.ms/1000);$('srvT').textContent=Math.floor(s/60)+':'+pad(s%60)},1000);
   const act=()=>{if(sv)sv.last=Date.now()};el.addEventListener('pointerdown',act);
   sv.kd=e=>{if(!sv||document.querySelector('.lscrim,.shv'))return;act();if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+    // Space and Enter on the sentence's Translate link are for the link.
+    if((e.key===' '||e.key==='Enter')&&e.target.closest&&e.target.closest('.sntr'))return;
     if(e.key==='Escape'){if(dPop)return;e.preventDefault();srsClose();return}
     if(!sv.show&&(e.key===' '||e.key==='Enter')){e.preventDefault();sShow();return}
     if(sv.show&&/^[1-4]$/.test(e.key)){e.preventDefault();sGrade(+e.key);return}if(sv.show&&(e.key===' '||e.key==='Enter')){e.preventDefault();sGrade(sv.sg||3);return}
@@ -292,11 +294,18 @@ function sTmGo(c){sTmOff();sv.sg=0;if(!sPref().tm||c.q.st===0)return;$('srvF').f
   sv.tm={t:0,at:performance.now(),on:true,rm:matchMedia('(prefers-reduced-motion:reduce)').matches,i:setInterval(()=>{if(!sv||!sv.tm)return;sTmAdd();if(sv.tm.t<STMX){sTmDraw();return}
     // A tap or key meant for Show answer can land just after the card flips by itself, so grades wait a moment.
     sv.hold=Date.now()+700;sShow()},100)};sTmDraw()}
-// The card's sentence with its play button at the end. On the front the button's room is kept but it isn't shown (playing it
+// The card's sentence with its play button under it. On the front the button's room is kept but it isn't shown (playing it
 // would give the reading away), so nothing moves when the card turns over. Also used by the card's info in Your cards.
 // x: which of the card's sentences (snNext in sents.js). Its source goes right under it, on both sides, with the play button beside it.
 const sSay=(c,x)=>c.t==='k'?'':`<button type="button" class="dlsay srvsp" data-say="${esc(x.s)}" aria-label="Play the sentence" title="Play the sentence">▶</button>`;
-const sSentBox=(c,x)=>x?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src||'')}"><span class="srvst0">${sHl(x.s,x.f,c.w)}</span>${x.src?'':sSay(c,x)}</div>${x.src?`<div class="snline">${snSrc(x)}${sSay(c,x)}</div>`:''}</div>`:'';
+// Translate sits on the other side of the source, or right beside the play button when there's no source. Like the play button it keeps its room on the
+// front without being shown. The English goes under the sentence and is gone on the next card. What's sent is the sentence as it's shown here.
+const sTr=x=>`<button type="button" class="lnk sntr" lang="en" data-tx="${esc(x.s)}" title="Translate the sentence">Translate</button>`;
+const sSentBox=(c,x)=>x?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src||'')}"><span class="srvst0">${sHl(x.s,x.f,c.w)}</span></div><div class="snline${x.src?'':' ns'}">${sTr(x)}${snSrc(x)}${sSay(c,x)}</div><div class="sntro" role="status"></div></div>`:'';
+async function sTrGo(b,key){if(b.getAttribute('aria-disabled'))return;const o=b.closest('.snbox').querySelector('.sntro'),v=b.dataset.tx,put=r=>{o.innerHTML=trHtml(r);if(o.scrollIntoView)o.scrollIntoView({block:'nearest'})};
+  // A click leaves the keyboard with the card, so Space still grades it. From the keyboard, a key held on the link doesn't grade the card once the link is gone.
+  if(!key)b.blur();if(!trMem.has(v)&&!trStop()){b.setAttribute('aria-disabled','true');put({msg:'Translating…'})}
+  const r=await trAsk(v);if(!o.isConnected)return;b.removeAttribute('aria-disabled');b.classList.toggle('done',!!r.en);if(r.en&&key&&sv)sv.hold=Date.now()+700;put(r)}
 // A card's sentences are nearly always here already (sUpcoming's are fetched ahead). When they aren't, the card waits for them a moment.
 function sFront(c){const go=l=>{const w=sv.wait;sv.wait=0;sv.sx=snNext(c,l);sFront1(c);if(w===2)sShow()},l=snGot(c);if(l)return go(l);sv.wait=1;$('srvF').inert=true;const me=sv,ok=l=>{if(sv===me&&sv.card===c&&sv.wait)go(l)};snOf(c).then(ok,()=>ok(c.s?[{s:c.s,f:c.f,src:sMined(c)?c.src:'',t:0,ids:[]}]:[]))}
 function sFront1(c){const x=sv.sx;$('srvF').inert=false;sv.el.classList.remove('back');const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
@@ -461,6 +470,7 @@ function sMnTog(b){const l=b.nextElementSibling,o=l.hidden;l.hidden=!o;b.setAttr
 // A kanji card edited from the review screen: the word card behind it shows the note as it is now.
 function sMnRe(){const m=sv&&sv.el.querySelector('.srvmn'),b=m&&m.querySelector('[data-mnb]');if(m)m.innerHTML=sMnHtml([...m.dataset.mn],b&&b.getAttribute('aria-expanded')==='true')}
 function sBackWire(b,c,inReview){const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp)sp.onclick=e=>{e.stopPropagation();dSay(sp.dataset.say)};
+  const tr=b.parentElement&&b.parentElement.querySelector('.sntr');if(tr)tr.onclick=e=>{e.stopPropagation();sTrGo(tr,!e.detail)};
   b.onclick=e=>{const mb=e.target.closest('[data-mnb]');if(mb){sMnTog(mb);return}const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
     if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k'){sFill(b,c);const kj=b.querySelector('.srvkj');if(kj&&!KJD)kjLoad().then(()=>{if(!kj.isConnected)return;const ks=[...kj.querySelectorAll('[data-kj]')].map(x=>x.dataset.kj);kj.innerHTML='<span class="mute small">Kanji</span> '+sKjRows(ks)}).catch(()=>{})}
   const mo=b.querySelector('.srvmo'),tb=b.querySelector('.srvtb'),inMo=mo&&tb&&mo.contains(tb),tbGo=()=>{if(tb&&!tb.firstChild)tbBox(tb,c)};if(tb&&!inMo)tbGo();if(!mo)return;

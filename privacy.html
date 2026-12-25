@@ -4,7 +4,7 @@
 <style>body{margin:0;background:#000;color:#f5f5f5;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:680px;margin:0 auto;padding:32px 20px}h1{font-size:26px}h2{font-size:18px;margin-top:28px}a{color:#9db2ff}</style></head>
 <body><main>
 <h1>Tsumiage privacy</h1>
-<p>Tsumiage is a study tracker for Japanese learners, made by ATLJapanese. This page explains what the app stores, what it asks Google for, and who can see your data. Last updated December 24, 2026.</p>
+<p>Tsumiage is a study tracker for Japanese learners, made by ATLJapanese. This page explains what the app stores, what it asks Google for, and who can see your data. Last updated December 25, 2026.</p>
 <h2>What the app stores</h2>
 <p>Your study time, known word and kanji counts, goals, badges, and the titles you add. This is saved in two places: on your own device, and, if you sign in with Google, in a Google Sheet called "Tsumiage" in your own Google Drive.</p>
 <h2>What access it asks for</h2>
@@ -31,7 +31,7 @@
 <h2>Shadowing and Check</h2>
 <p>Recordings you make in Shadowing stay in memory on your device and are gone when you close the screen. When you're signed in, each recording is also sent to Cloudflare to be written out as text by its speech-to-text (Cloudflare Workers AI, through a small Tsumiage service that runs there), and the text comes back to your device, which shows in green the parts that match the sentence. Tsumiage keeps neither the recording nor the text. Cloudflare says it doesn't keep what it processes once the request is done and doesn't use it to train AI models. To hold a daily limit, the service asks Google which account is signed in and counts how many recordings that account checks that day, under a scrambled id that changes every day, and deletes the count after a day.</p>
 <h2>Translate</h2>
-<p>When you tap Translate in the word popup or the Dictionary box, that text (a manga bubble, a sentence or a subtitle line) goes to Cloudflare to be translated (Cloudflare Workers AI, through the same Tsumiage service), and the English comes back to your device. Nothing is sent until you tap. Tsumiage keeps neither the text nor the translation, only how many translations your account asked for that day, counted the same way as recordings.</p>
+<p>When you tap Translate in the word popup, in the Dictionary box or on a card, that text (a manga bubble, a sentence or a subtitle line) goes to Cloudflare to be translated (Cloudflare Workers AI, through the same Tsumiage service), and the English comes back to your device. Nothing is sent until you tap. Tsumiage keeps neither the text nor the translation, only how many translations your account asked for that day, counted the same way as recordings.</p>
 <h2>Posting to Discord</h2>
 <p>If you paste a Discord posting link in Settings, the app keeps it in your account and sheet. When you press Post to Discord, it sends your weekly summary text and the name you chose to that Discord channel. Nothing is posted unless you press the button. Remove the link in Settings to turn this off.</p>
 <h2>Tsumiage for Netflix (browser extension)</h2>

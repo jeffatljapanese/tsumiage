@@ -179,7 +179,7 @@ async function dLoose(p,len,any){let a=p.i,b=p.i+len;try{for(const [at,s] of mnS
 // The sentence the word sits in, for its card.
 function dSentence(p,len,max){const b=p.before,a=p.txt,s=b.search(/[^。！？!?\n」』]*$/),head=b.slice(s<0?0:s).replace(/^[\s「『（(]+/,'');
   const m=a.slice(len).match(/^[^。！？!?\n]*[。！？!?]?[」』]?/),tail=m?m[0]:'';return(head+a.slice(0,len)+tail).replace(/\s+/g,' ').trim().slice(0,max||200)}
-// Translate, in the Dictionary box and in the word popup over manga, books and subtitles. Only a tap sends text, to the speech-check service's /tr
+// Translate, in the Dictionary box, in the word popup over manga, books and subtitles, and by the sentence on a card's answer side (sTrGo in srs.js). Only a tap sends text, to the speech-check service's /tr
 // (Cloudflare Workers AI), signed in with Google like the shadowing check. Answers are kept for this visit.
 const trMem=new Map();
 // Why it can't be asked right now, or ''.
