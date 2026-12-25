@@ -1,6 +1,6 @@
 // Manga reader: CBZ or ZIP page images, kept in this browser. Text comes from a .mokuro file if you have one,
 // or from reading a speech bubble you drag a box around (manga-ocr running in the browser, downloaded once).
-const mMetaAll=()=>rStore('mmeta','readonly',o=>o.getAll()),mMetaPut=m=>rStore('mmeta','readwrite',o=>o.put(m)),mFileGet=id=>rStore('mfile','readonly',o=>o.get(id)),
+const mMetaAll=()=>rStore('mmeta','readonly',o=>o.getAll()),mMetaPut=m=>rStore('mmeta','readwrite',o=>o.put(vsKeep(m))),mFileGet=id=>rStore('mfile','readonly',o=>o.get(id)),
   mFilePut=f=>rStore('mfile','readwrite',o=>o.put(f)),mDel=async id=>{await rStore('mmeta','readwrite',o=>o.delete(id));await rStore('mfile','readwrite',o=>o.delete(id))};
 const MIMG=/\.(jpe?g|png|webp|gif|avif)$/i,mColl=new Intl.Collator('en',{numeric:true});
 // Page order: numbers by value (2 before 10), full-width digits (１２) the same as plain ones.
@@ -250,7 +250,7 @@ async function mFxSync(id){const TK=STORE+'-fixtab',t0=Date.now();if(ls.get(TK)!
 function mSpread(){const p=mg.pref,i=mg.meta.page||0;if(p.scroll)return[i];if(!p.two||i===0)return[i];return i+1<mg.names.length?[i,i+1]:[i]}
 function mPage(i,u){const w=document.createElement('div');w.className='mpg';w.dataset.i=i;const im=document.createElement('img');im.alt='';im.draggable=false;w.append(im);
   w._draw=()=>{if(!im.complete||!im.naturalWidth)return;if(mg&&mg.pin){w._late=1;return}w._late=0;w._cw=im.clientWidth;w.querySelectorAll('.mblk').forEach(e=>e.remove());let fresh=false;const bs=mBlocks(i),fx=mFxOn(i,bs);for(const b of bs){if(!b.fs&&b.lv!==8){const r=mLines(im,b);if(r){b.v=r.v;b.L=r.L||0}else b.L=0;b.lv=8;fresh=true}mFxDraw(w,b,im,i,fx.get(b))}
-    if(fresh)mMetaPut(mg.meta).catch(()=>{});mnManga(i,false)};
+    if(fresh)mMetaPut(mg.meta).catch(()=>{});vsBub(w,i);mnManga(i,false)};
   im.onload=()=>{if(mg&&!mg.ar){mg.ar=im.naturalHeight/im.naturalWidth;$('mView').style.setProperty('--ar',mg.ar)}w.classList.add('in');w._draw()};if(u)im.src=u;w._img=im;
   // The picture can change size after its text was laid out (the page beside it loads, a bar opens), so the text is laid out again.
   if(window.ResizeObserver)new ResizeObserver(()=>{if(w._cw&&im.clientWidth&&Math.abs(im.clientWidth-w._cw)>1)w._draw()}).observe(im);return w}
@@ -277,7 +277,7 @@ function mAt(raw){const v=$('mView'),rtl=mg.pref.rtl,R=v.getBoundingClientRect()
 function mKeep(){if(!mg||!mg.pref.scroll||!mg.anc)return;const v=$('mView'),w=v.children[mg.anc.i];if(!w)return;const R=v.getBoundingClientRect(),P=w.getBoundingClientRect(),x=mg.anc.o*P.width;
   const dx=mg.pref.rtl?P.right-x-R.right:P.left+x-R.left;if(Math.abs(dx)>1){v.scrollBy({left:dx});mg.kx=v.scrollLeft}mg.kw=v.scrollWidth;mg.wz=mSize()}
 function mScrollAt(i){if(mg.pref.auto&&!mHasMk(i))mQueue([i].concat(mNextIdx([i])));clearTimeout(mg.ps);mg.ps=setTimeout(()=>mMetaPut(mg&&mg.meta).catch(()=>{}),1000);mPosNote();mStatus()}
-function mPosNote(){clearTimeout(mg.pn);mg.pn=setTimeout(()=>mPosWrite(),6000)}
+function mPosNote(){vsPast(mg,'page');clearTimeout(mg.pn);mg.pn=setTimeout(()=>mPosWrite(),6000)}
 function mPosWrite(now){if(!mg)return;clearTimeout(mg.pn);if(posPut(mg.meta,mg.meta.page||0,'m')){mMetaPut(mg.meta).catch(()=>{});const j=$('mJump');if(j&&!j._t)j.hidden=true;if(now)posPush()}}
 function mPosCheck(){if(!mg)return;const P=posNewer(mg.meta,mg.meta.page||0);if(!P||P.p>=mg.names.length)return;
   posTip('mJump','Your other device is on page '+(P.p+1)+'. Go there',()=>{mg.meta.page=mg.p0=P.p;mg.meta.pt=P.t;mMetaPut(mg.meta).catch(()=>{});if(mg.pref.scroll){mScrollTo(P.p,false);mScrollAt(P.p)}else mShow()})}
@@ -377,11 +377,11 @@ function mStatus(){if(!mg)return;if(mg.ocrMode)$('mScanT').textContent=mg.ocrMsg
     `Page ${last+1} of ${mg.names.length}`+(pv?` · ${pv} page${pv===1?'':'s'} and ${mg.ch.toLocaleString()} characters this session`:'')+(sp?` · ${sp.toLocaleString()} per minute`:'')}
 function mCommit(final){if(!mg)return;rsNote(mg);const left=mg.sec-mg.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;mg.done+=m*60;
   ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh()}
-async function mClose(){if(!mg)return;const w=fnManga();dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
+async function mClose(){if(!mg)return;const w=mg.meta.at0?null:fnManga();dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
   // A title counted in pages takes the page you stopped on, so its bar moves and other devices see it. Reaching the last page shows Mark finished.
-  {const b=lk&&st.bc.find(b=>b.t===lk&&!b.st);if(b&&uOf(b)==='pages'){if(!b.v&&m.pages)b.v=m.pages;const p=(m.page||0)+1;if(p>(b.r||0)){b.r=b.v?Math.min(b.v,p):p;refresh()}}}m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
-  if(m.tdk&&(m.page||0)>=(m.pages||1)-1&&typeof imDoneSet==='function')imDoneSet(m.tdk,true);
-  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();fnClose(m,w,{m:added,to:lk,d:key(today()),k:'m'});mnAfter()}
+  {const b=lk&&!m.at0&&st.bc.find(b=>b.t===lk&&!b.st);if(b&&uOf(b)==='pages'){if(!b.v&&m.pages)b.v=m.pages;const p=(m.page||0)+1;if(p>(b.r||0)){b.r=b.v?Math.min(b.v,p):p;refresh()}}}m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
+  if(m.tdk&&!m.at0&&(m.page||0)>=(m.pages||1)-1&&typeof imDoneSet==='function')imDoneSet(m.tdk,true);
+  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();const v=vs;vsOff();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'m'});if(!v)mnAfter()}
 // Reading a bubble: crop the box from the full-size page and run manga-ocr (the model mokuro uses) in the browser.
 // All model work runs in a background worker, so the page never freezes (Chrome closes tabs that stop responding).
 const MWORK=`importScripts('ORTBASEort.webgpu.min.js');ort.env.wasm.wasmPaths='ORTBASE';ort.env.wasm.numThreads=1;let det,enc,dec,runs=0;const o={executionProviders:['wasm']};
@@ -450,13 +450,14 @@ async function mOcr(w,r){const i=+w.dataset.i,im=w.querySelector('img'),nm=mg.na
     if(!mg)return;mg.ocrMsg=t?'':'No text found in that box.';if(t){const b={x:r.x/im.clientWidth,y:r.y/im.clientHeight,w:r.w/im.clientWidth,h:r.h/im.clientHeight,v:r.w<=r.h*1.6,t};
       (mg.meta.ocr=mg.meta.ocr||{})[nm]=((mg.meta.ocr[nm])||[]).concat(b);mMetaPut(mg.meta).catch(()=>{});mRedraw(i);mCount(i)}}
   catch(e){if(mg)mg.ocrMsg="Couldn't load the text reader. It needs an internet connection the first time.";}mStatus()}
-async function mOpen(id){await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.');return}
+async function mOpen(id,sp){if(!sp)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.');return}
+  if(sp){m.at0={page:m.page||0,pt:m.pt};m.page=sp.i;vsOn(sp)}
   const pref=mPref(),wrap=document.createElement('div');wrap.id='mgr';wrap.className='rdrlike';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Manga reader');
-  wrap.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="mRec"></button><button type="button" class="prim" id="mX" aria-label="Save your reading time and close the manga">Save</button></span><b class="rttl">${esc(tagless(m.title||m.name))}</b>
+  wrap.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="mRec"></button><button type="button" class="prim" id="mX" aria-label="${sp?vsLab():'Save your reading time and close the manga'}">${sp?vsLabH():'Save'}</button></span><b class="rttl">${esc(tagless(m.title||m.name))}</b>
     <span class="rtools">${rFsH('mFull','Fill the screen and hide the bars. Move the mouse to the top or bottom edge to see them again (F)')}<button type="button" class="rmore" aria-label="More reader options" title="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
     <div class="rmenu" hidden>${rSegH('mScr','Pages',[['s','Scroll'],['f','Flip']],pref.scroll?'s':'f')}${rSegH('mTwo','At a time',[['1','One page'],['2','Two pages']],pref.two?'2':'1',pref.scroll)}${rSegH('mDir','Direction',[['r','Right to left'],['l','Left to right']],pref.rtl?'r':'l')}${rColH('mTh')}<button type="button" class="rsw" id="mAuto" role="switch" aria-checked="${!!pref.auto}" title="Find and read every speech bubble on each page"><span>Scan all pages</span><i aria-hidden="true"></i></button><button type="button" id="mOcrB" title="Drag a box around a speech bubble to read its text">Scan a box</button><label class="rmlink">Counts toward<select id="mLink" aria-label="Count reading time toward">${rLinkOpts(m)}</select></label></div></span></div>
     <div class="mview" id="mView" tabindex="0"></div><div class="rst" id="mSt" role="status"></div><div class="mscan" id="mScan" hidden><span id="mScanT" role="status"></span><button type="button" id="mScanX" title="Stop scanning (Esc)">Done</button></div><button type="button" class="posjump" id="mJump" hidden></button>`;
-  document.body.append(wrap);const z=await rUnzip(f.buf);mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:false,last:Date.now(),seq:0,ocrMode:false,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};
+  document.body.append(wrap);const z=await rUnzip(f.buf);mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:!!sp,last:Date.now(),seq:0,ocrMode:false,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};
   if(rNowLink(m,'Manga'))$('mLink').innerHTML=rLinkOpts(m);
   if(!m.fp){try{const n=mg.names,a=await z.get(n[0]),b=await z.get(n[n.length-1]),L=x=>x?(x.byteLength||x.length||0):0;m.fp='m'+fpHash(n.length+'|'+n.map(x=>x.split('/').pop()).join('/')+'|'+L(a)+'|'+L(b));mMetaPut(m).catch(()=>{})}catch(e){}}
   drvNote(m,mg.names.length);if(!m.cov)rdCover(z,mg.names[0]).then(c=>{if(c){m.cov=c;mMetaPut(m).catch(()=>{})}});

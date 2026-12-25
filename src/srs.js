@@ -158,7 +158,7 @@ let sSyncT=null;function srsChanged(far){sGen++;srsLAShow();try{srsBadge();if(!$
   if(far!==true)try{if(window.__syncReady&&everSigned()&&tokenOk()){clearTimeout(sSyncT);sSyncT=setTimeout(()=>{if(!syncing)sync();else again=true},2000)}}catch(e){}}
 const sQ0=()=>({st:0,S:0,D:0,reps:0,lap:0,last:0,step:0,due:0});
 async function srsAdd(o){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:o.w,r:o.r||'',m:o.m||'',s:o.s||'',f:o.f||'',src:o.src||'',n:'',seq:o.seq||0,a:now,u:now,q:sQ0(),sus:0,x:0};if(o.wl)c.wl=o.wl;
-  SR.cards.set(c.id,c);await sPutCards([c]);let ks=[];if(sPref().kf&&kjAny(c.w)){try{ks=await srsKanjiFor([c])}catch(e){}}
+  SR.cards.set(c.id,c);await sPutCards([c]);await snAdd([c],o.p);let ks=[];if(sPref().kf&&kjAny(c.w)){try{ks=await srsKanjiFor([c])}catch(e){}}
   banner(`Added ${c.w} to ${o.wl?sDeckName(o.wl):'your cards'}.`+(ks.length?` Its kanji come first: ${ks.join('、')}.`:''));srsChanged();return c}
 // Kanji cards, made in learning order and dated just before the first card that needs them, so they come up first.
 async function srsAddKanji(list,before,acc,gk){await SR.ready;try{await kjLoad()}catch(e){return[]}const km=sKMap(),out=[],now=Date.now();let i=list.length;
@@ -260,10 +260,10 @@ function srsReview(pq){if(sv)return;const el=document.createElement('div');el.id
   el.innerHTML=`<div class="srvbar"><button type="button" class="srvx" aria-label="Close reviews">×</button><span class="srvn" id="srvN"></span><span class="srvix" id="srvI" aria-label="Card position"></span><span class="srvt" id="srvT"></span><button type="button" id="srvU" disabled>Undo</button></div>
     <div class="srvp" aria-hidden="true"><i id="srvP"></i></div><p class="srvmsg" id="srvM" role="status" hidden></p><div class="srvc" id="srvC"></div><div class="srvf" id="srvF"></div>`;document.body.append(el);
   sv={el,card:null,show:false,ms:0,done:0,d0:key(today()),last:Date.now(),seen:Date.now(),undo:null,n:0,kn:0,pq:Array.isArray(pq)?pq.slice():null};
-  sv.tick=setInterval(()=>{if(!sv)return;const now=Date.now();if(document.visibilityState==='visible'&&now-sv.last<90e3){sv.ms+=1000;if(sv.ms-sv.done*SMIN>=SMIN*2)srsCommit(false)}
+  sv.tick=setInterval(()=>{if(!sv)return;const now=Date.now();if(document.visibilityState==='visible'&&now-sv.last<90e3&&!svOver()){sv.ms+=1000;if(sv.ms-sv.done*SMIN>=SMIN*2)srsCommit(false)}
     const s=Math.floor(sv.ms/1000);$('srvT').textContent=Math.floor(s/60)+':'+pad(s%60)},1000);
   const act=()=>{if(sv)sv.last=Date.now()};el.addEventListener('pointerdown',act);
-  sv.kd=e=>{if(!sv||document.querySelector('.lscrim,.shv'))return;act();if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  sv.kd=e=>{if(!sv||svOver()||document.querySelector('.lscrim:not([hidden]),.shv')||e.key==='Enter'&&e.target.matches&&e.target.matches('.sngo:focus-visible'))return;act();if(e.target.closest&&e.target.closest('input,textarea,select'))return;
     // Space and Enter on the sentence's Translate link are for the link.
     if((e.key===' '||e.key==='Enter')&&e.target.closest&&e.target.closest('.sntr'))return;
     if(e.key==='Escape'){if(dPop)return;e.preventDefault();srsClose();return}
@@ -287,7 +287,7 @@ function sNext(){if(!sv)return;dClose();sTmOff();const now=Date.now(),c=sv.pq?(s
 // Only time you can see the card counts: it waits while the app is hidden or a popup or sheet is open over the card.
 const STMG=5e3,STMX=8e3,STMN=['','Again','Hard','Good'],sTmG=t=>t<STMG?3:t<STMX?2:1;
 function sTmOff(){if(sv&&sv.tm){clearInterval(sv.tm.i);sv.tm=null}}
-function sTmAdd(){const m=sv.tm,n=performance.now(),on=document.visibilityState==='visible'&&!dPop&&!document.querySelector('.lscrim,.shv');if(on&&m.on)m.t+=Math.min(300,n-m.at);m.at=n;m.on=on}
+function sTmAdd(){const m=sv.tm,n=performance.now(),on=document.visibilityState==='visible'&&!dPop&&!svOver()&&!document.querySelector('.lscrim,.shv');if(on&&m.on)m.t+=Math.min(300,n-m.at);m.at=n;m.on=on}
 function sTmDraw(){const m=sv.tm,b=$('srvTm');if(!m||!b)return;const g=sTmG(m.t),l=STMX-m.t;b.className='srvtm g'+g;b.firstChild.textContent=STMN[g];
   b.querySelector('i').style.transform=`scaleX(${Math.max(0,m.rm?Math.ceil(l/1e3)*1e3:l)/STMX})`}
 function sTmGo(c){sTmOff();sv.sg=0;if(!sPref().tm||c.q.st===0)return;$('srvF').firstChild.insertAdjacentHTML('afterbegin','<div class="srvtm" id="srvTm" aria-hidden="true"><span></span><div><i></i></div></div>');
@@ -301,7 +301,7 @@ const sSay=(c,x)=>c.t==='k'?'':`<button type="button" class="dlsay srvsp" data-s
 // Translate sits on the other side of the source, or right beside the play button when there's no source. Like the play button it keeps its room on the
 // front without being shown. The English goes under the sentence and is gone on the next card. What's sent is the sentence as it's shown here.
 const sTr=x=>`<button type="button" class="lnk sntr" lang="en" data-tx="${esc(x.s)}" title="Translate the sentence">Translate</button>`;
-const sSentBox=(c,x)=>x?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src||'')}"><span class="srvst0">${sHl(x.s,x.f,c.w)}</span></div><div class="snline${x.src?'':' ns'}">${sTr(x)}${snSrc(x)}${sSay(c,x)}</div><div class="sntro" role="status"></div></div>`:'';
+const sSentBox=(c,x)=>x?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src||'')}"${x.p?` data-p="${esc(x.p)}"`:''}><span class="srvst0">${sHl(x.s,x.f,c.w)}</span></div><div class="snline${x.src?'':' ns'}">${sTr(x)}${snSrc(x)}${sSay(c,x)}</div><div class="sntro" role="status"></div></div>`:'';
 async function sTrGo(b,key){if(b.getAttribute('aria-disabled'))return;const o=b.closest('.snbox').querySelector('.sntro'),v=b.dataset.tx,put=r=>{o.innerHTML=trHtml(r);if(o.scrollIntoView)o.scrollIntoView({block:'nearest'})};
   // A click leaves the keyboard with the card, so Space still grades it. From the keyboard, a key held on the link doesn't grade the card once the link is gone.
   if(!key)b.blur();if(!trMem.has(v)&&!trStop()){b.setAttribute('aria-disabled','true');put({msg:'Translating…'})}
@@ -792,7 +792,7 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   const from=[],ovAt=on=>{const o=$('dictOv'),t=on?fsTop():document.body;if(on?o.hidden:o.parentNode!==t)t.append(o)};
   window.dictBack=()=>from;
   // Closing a reader or player closes what was opened over it: the dictionary, sheets and the popup.
-  window.dictAway=()=>{while(from.length||!$('dictOv').hidden)dShut();[...document.querySelectorAll('.lscrim')].reverse().forEach(s=>s._close&&s._close());if(dPop)dClose()};
+  window.dictAway=()=>{while(from.length||!$('dictOv').hidden)dShut();[...document.querySelectorAll('.lscrim:not([hidden])')].reverse().forEach(s=>s._close&&s._close());if(dPop)dClose()};
   window.dLookFor=(w,s)=>{const o=$('dictOv'),q=$('srsQ'),R=$('srsRes');if(s){from.push({s,was:!o.hidden,q:q.value,n:[...R.childNodes],w:wrow.innerHTML,wh:wrow.hidden,tr:$('srsTr').hidden?'':trText});R.replaceChildren();s.hidden=true}
     ovAt(true);o.hidden=false;q.value=w;q.dispatchEvent(new Event('input'))};
   const dOpen=()=>{jtFreq().catch(()=>{});mnFreq().catch(()=>{});ovAt(true);$('dictOv').hidden=false;const q=$('srsQ');q.focus();q.select()},dShut=()=>{const r=from.pop();if(!r){$('dictOv').hidden=true;ovAt(false);dClose();return}

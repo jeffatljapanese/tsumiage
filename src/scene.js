@@ -19,11 +19,11 @@ function scFile(f){if(!f)return;if(f.type&&!/^video\//.test(f.type)&&!/\.(mkv|mp
 // A video file of the student's own counts toward the title in Now that its file name contains (葬送のフリーレン 03.mkv
 // counts toward 葬送のフリーレン). One that's on hold or dropped goes back to Now. A file name is no title, so none is added.
 function scNowHit(o){if(o.kind!=='f'||!o.name)return null;const k=lnowKey(o.name),has=b=>{const q=lnowKey(b.t);return q.length>1&&k.includes(q)};
-  const b=st.bc.filter(b=>!b.st).find(has)||st.bc.find(b=>b.st&&has(b));if(b&&b.st){delete b.st;refresh()}return b||null}
-function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();
-  const k=o.kind==='y'?'y:'+o.v:'f:'+o.file.name+'|'+o.file.size,saved=scAll()[k]||{},lg=lgNew(o.name,o.link||(st.bc.find(b=>!b.st&&o.add&&b.t===o.add)||scNowHit(o)||{}).t);lg.vid=true;lg.src='Video player';
+  const b=st.bc.filter(b=>!b.st).find(has)||st.bc.find(b=>b.st&&has(b));if(b&&b.st&&o.sp)return null;if(b&&b.st){delete b.st;refresh()}return b||null}
+function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();if(o.sp)vsOn(o.sp);
+  const k=o.kind==='y'?'y:'+o.v:o.key||'f:'+o.file.name+'|'+o.file.size,saved=scAll()[k]||{},lg=lgNew(o.name,o.link||(st.bc.find(b=>!b.st&&o.add&&b.t===o.add)||scNowHit(o)||{}).t);lg.vid=true;lg.src='Video player';
   const w=document.createElement('div');w.id='scw';w.setAttribute('role','dialog');w.setAttribute('aria-label','Video player');
-  w.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="scRec"></button><button type="button" class="prim" id="scX" aria-label="Save your watching time and close the player">Save</button><select id="scLink" aria-label="Count watching time toward">${lgOpts(lg,o.add,'YouTube')}</select></span><b class="rttl">${esc(o.name)}</b></div>
+  w.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="scRec"></button><button type="button" class="prim" id="scX" aria-label="${o.sp?vsLab():'Save your watching time and close the player'}">${o.sp?vsLabH():'Save'}</button><select id="scLink" aria-label="Count watching time toward">${lgOpts(lg,o.add,'YouTube')}</select></span><b class="rttl">${esc(o.name)}</b></div>
     <div class="ytbox scbox"><div class="ytfr" id="scFr">${o.kind==='y'?'<div id="scP"></div>':'<video id="scV" playsinline controls preload="auto"></video>'}</div>
     <div id="scSub" class="ytsub tslook" lang="ja" hidden></div><div id="scC"></div></div>`;
   document.body.append(w);
@@ -44,7 +44,7 @@ function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();
 function scRecSay(){if(sc)recPill($('scRec'),{sec:sc.lg.sec,on:sc.lg.on,verb:'watching',to:'Listening'})}
 function scClose(){if(!sc)return;dictAway();clearInterval(sc.tick);clearInterval(sc.sec);document.removeEventListener('keydown',sc.kd);lgCommit(sc.lg,true);const lg=sc.lg,sm=Math.round(lg.done/60),sd=key(today());
   try{if(sc.kind==='y')sc.p&&sc.p.destroy();else{sc.p.pause();sc.p.removeAttribute('src');sc.p.load()}}catch(e){}if(sc.url)URL.revokeObjectURL(sc.url);
-  if(typeof dClose==='function')dClose();sc.w.remove();sc=null;savedNote({m:sm,cat:lg.cat||1,to:lg.link||'',from:lg.link?'':lg.name||'',undo:()=>ssBack(sd,lg.cat||1,sm,lg.link)})}
+  if(typeof dClose==='function')dClose();sc.w.remove();sc=null;const v=vs;vsOff();if(!v||sm)savedNote({m:sm,cat:lg.cat||1,to:lg.link||'',from:lg.link?'':lg.name||'',undo:()=>ssBack(sd,lg.cat||1,sm,lg.link)})}
 
 // The two players behind one set of calls.
 function scVideo(){const v=$('scV');sc.p=v;sc.url=URL.createObjectURL(sc.o.file);v.src=sc.url;
@@ -84,11 +84,11 @@ function scPoll(){if(!sc||!sc.ready)return;const t=scT(),on=scPlaying();
   if(on&&sc.stopAt!=null&&t>=sc.stopAt-.05){scPause();if(sc.mode==='scene')scSeek(sc.s);sc.stopAt=null;sc.mode=null;scBtn()}
   // Subtitles show when just playing the video, and in the Scene loop steps that use them: the scene with subtitles, and line by line.
   // Between lines the last one stays, dimmed, so it can still be tapped.
-  const el=$('scSub');if(!el)return;let txt='',old=false;const use=!!sc.cues&&(sc.step<0||sc.step===2||sc.step===3);el.hidden=!use;
-  if((sc.step===2||sc.step<0)&&sc.cues){const i=scCue(t);if(i>=0){txt=sc.cues[i].t;sc.last=i}else{old=true;txt=sc.last!=null&&sc.cues[sc.last]?sc.cues[sc.last].t:''}}
-  else if(sc.step===3){const L=scLines()[sc.li];txt=L?L.t:''}
+  const el=$('scSub');if(!el)return;let txt='',old=false,cu=null;const use=!!sc.cues&&(sc.step<0||sc.step===2||sc.step===3);el.hidden=!use;
+  if((sc.step===2||sc.step<0)&&sc.cues){const i=scCue(t);if(i>=0){txt=sc.cues[i].t;sc.last=i;cu=[sc.cues[i].s+sc.off,sc.cues[i].e+sc.off]}else{old=true;txt=sc.last!=null&&sc.cues[sc.last]?sc.cues[sc.last].t:''}}
+  else if(sc.step===3){const L=scLines()[sc.li];txt=L?L.t:'';if(L)cu=[L.s,L.e]}
   el.classList.toggle('old',old);
-  if(txt!==el.textContent){el.textContent=txt;if(txt&&typeof mnScan==='function'){MN.q=MN.q.then(()=>{mnClear()});mnScan(el,true,sc.title)}}
+  if(cu)sc.now=cu;if(txt!==el.textContent){el.textContent=txt;if(txt&&typeof mnScan==='function'){MN.q=MN.q.then(()=>{mnClear()});mnScan(el,true,sc.title)}}
   if(sc.step===0){const r=$('scNow');if(r)r.textContent=scClock(t)}}
 function scBtn(){if(!sc)return;scRecSay();const on=scPlaying();sc.w.querySelectorAll('[data-run]').forEach(b=>{const m=b.dataset.run,me=on&&(sc.mode===m||m==='free'&&!sc.mode);
   b.textContent=me&&m!=='line'?'Pause':b.dataset.l})}
@@ -146,4 +146,4 @@ function scDone(){scPause();const a=sc.done.concat([[Math.round(sc.s),Math.round
   scStore(sc.k,{done:a,cur:null});const all=scAll();scStore('_',{n:((all._||{}).n||0)+1});lgCommit(sc.lg,false);
   sc.step=0;sc.s=null;sc.e=null;sc.resume=0;sc.li=0;scCaps(false);$('scSub').textContent='';scSeek(next);scDraw();
   const m=$('scMsg');if(m)m.textContent=`Scene done. The next one starts at ${scClock(next)}. Tap Start here, or close the player to stop.`}
-if($('scF'))$('scF').onchange=e=>{const f=e.target.files[0];e.target.value='';scFile(f)};
+if($('scF')){$('scF').onchange=e=>{const f=e.target.files[0];e.target.value='';scFile(f)};$('scF').onclick=e=>{if(window.showOpenFilePicker){e.preventDefault();vidPick(scFile)}}}

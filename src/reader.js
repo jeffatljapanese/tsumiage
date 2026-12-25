@@ -6,11 +6,11 @@ async function rStore(s,mode,fn){const db=await rIdb();return new Promise((ok,no
 // Reading places sync through the sheet by a fingerprint of the file's contents, so the same file on two devices shares one place. The files themselves stay in each browser.
 function fpHash(s){let a=0x811c9dc5,b=0x9e3779b9;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822507)^(b>>>13)}return(a>>>0).toString(36)+(b>>>0).toString(36)}
 async function posFresh(){try{if(window.__syncReady&&everSigned()&&tokenOk()&&navigator.onLine&&!syncing)await Promise.race([sync(),new Promise(r=>setTimeout(r,2500))])}catch(e){}}
-function posPut(m,p,k){if(!m||!m.fp)return false;const o=(st.pos=st.pos||{})[m.fp];if(o&&o.p===p)return false;const t=Date.now();st.pos[m.fp]={p,t,n:String(m.title||m.name||'').slice(0,60),k};m.pt=t;save();return true}
-function posNewer(m,cur){const P=m&&m.fp&&(st.pos||{})[m.fp];return P&&(+P.t||0)>(m.pt||0)&&P.p!==cur?P:null}
+function posPut(m,p,k){if(!m||!m.fp||m.at0)return false;const o=(st.pos=st.pos||{})[m.fp];if(o&&o.p===p)return false;const t=Date.now();st.pos[m.fp]={p,t,n:String(m.title||m.name||'').slice(0,60),k};m.pt=t;save();return true}
+function posNewer(m,cur){const P=m&&m.fp&&!m.at0&&(st.pos||{})[m.fp];return P&&(+P.t||0)>(m.pt||0)&&P.p!==cur?P:null}
 function posPush(){try{if(window.__syncReady&&everSigned()&&tokenOk()&&!syncing){clearTimeout(syncTimer);sync()}}catch(e){}}
 function posTip(id,txt,go){const b=document.getElementById(id);if(!b)return;b.textContent=txt;b.hidden=false;b.onclick=go?()=>{b.hidden=true;go()}:()=>{b.hidden=true};clearTimeout(b._t);b._t=go?null:setTimeout(()=>{b.hidden=true;b._t=null},5000)}
-const rMetaAll=()=>rStore('meta','readonly',o=>o.getAll()),rMetaPut=m=>rStore('meta','readwrite',o=>o.put(m)),rFileGet=id=>rStore('file','readonly',o=>o.get(id)),
+const rMetaAll=()=>rStore('meta','readonly',o=>o.getAll()),rMetaPut=m=>rStore('meta','readwrite',o=>o.put(vsKeep(m))),rFileGet=id=>rStore('file','readonly',o=>o.get(id)),
   rFilePut=f=>rStore('file','readwrite',o=>o.put(f)),rDel=async id=>{await rStore('meta','readwrite',o=>o.delete(id));await rStore('file','readwrite',o=>o.delete(id))};
 // A small zip reader, so no library is needed. EPUB files are zip files; entries are stored or deflated.
 async function rUnzip(buf){const v=new DataView(buf),u8=new Uint8Array(buf),td=new TextDecoder();let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('This file is not an EPUB.');
@@ -119,16 +119,16 @@ function rKeep(){if(!rd||!rd.an||!rd.an.el.isConnected||!$('rScr'))return;const 
 // doesn't change when you stop. Only what's shown moves: characters, pages and your saved place wait until you stop (rPos), and so do screen readers.
 function rLive(){if(!rd)return;rd.fr=0;if(!rd.leaves.length||!$('rScr'))return;const o=rOff(),a=rd.an&&rd.an.el.isConnected&&Math.abs(o-rd.anS)<=2?rd.an:rPlace();if(a){if(rd.lv==null)$('rStx').setAttribute('aria-live','off');rd.lv=+a.el.dataset.c;rStatus();mPeekHold($('rdr'),rd)}}
 function rPos(){if(!rd)return;const sc=$('rScr');cancelAnimationFrame(rd.fr);rd.fr=0;rd.lv=null;$('rStx').removeAttribute('aria-live');rMark();const best=rd.an&&rd.an.el;
-  if(best){rd.pos=+best.dataset.c;if(rd.pos>rd.hi){const d=rd.pos-rd.hi;if(d<=RSKIP&&!rd.held&&!rd.idle)rd.chs+=d;rd.hi=rd.pos}rd.meta.pos=rd.pos;clearTimeout(rd.ps);rd.ps=setTimeout(()=>rMetaPut(rd&&rd.meta).catch(()=>{}),1500);clearTimeout(rd.pn);rd.pn=setTimeout(()=>rPosWrite(),6000)}
+  if(best){rd.pos=+best.dataset.c;if(rd.pos>rd.hi){const d=rd.pos-rd.hi;if(d<=RSKIP&&!rd.held&&!rd.idle)rd.chs+=d;rd.hi=rd.pos}rd.meta.pos=rd.pos;vsPast(rd,'pos');clearTimeout(rd.ps);rd.ps=setTimeout(()=>rMetaPut(rd&&rd.meta).catch(()=>{}),1500);clearTimeout(rd.pn);rd.pn=setTimeout(()=>rPosWrite(),6000)}
   // Pages are screens of text moved forward through while logging. A jump of more than a few screens is a skip, not reading.
   const off=rd.pref.v?Math.abs(sc.scrollLeft):sc.scrollTop,pgs=rd.pref.v?sc.clientWidth:sc.clientHeight;if(rd.dHi==null||rd.reb){rd.dHi=off;rd.reb=false}else if(off>rd.dHi){if(off-rd.dHi<=pgs*4&&!rd.held&&!rd.idle)rd.pgA+=(off-rd.dHi)/pgs;rd.dHi=off}
   rStatus();mnBook()}
 function rPosWrite(now){if(!rd)return;clearTimeout(rd.pn);if(posPut(rd.meta,rd.pos,'b')){rMetaPut(rd.meta).catch(()=>{});const j=$('rJump');if(j&&!j._t)j.hidden=true;if(now)posPush()}}
 function rPosCheck(){if(!rd||!rd.leaves.length)return;const P=posNewer(rd.meta,rd.pos);if(!P)return;
   posTip('rJump','Your other device is further along. Go there',()=>{rd.pos=rd.p0=rd.hi=rd.meta.pos=P.p;rd.reb=true;rd.meta.pt=P.t;const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=P.p);if(at)at.scrollIntoView({block:'start',inline:'start'});rMetaPut(rd.meta).catch(()=>{})})}
-async function rClose(){if(!rd)return;const w=fnBook();dictAway();clearInterval(rd.tick);rCommit(true);rPosWrite(true);const m=rd.meta,s=rd.sec,added=Math.round(rd.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';
+async function rClose(){if(!rd)return;const w=rd.meta.at0?null:fnBook();dictAway();clearInterval(rd.tick);rCommit(true);rPosWrite(true);const m=rd.meta,s=rd.sec,added=Math.round(rd.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';
   m.sec=(m.sec||0)+s;m.ch=(m.ch||0)+rd.chs;rsNote(rd);
-  await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);fnClose(m,w,{m:added,to:lk,d:key(today()),k:'b'});mnAfter()}
+  await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const v=vs;vsOff();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'b'});if(!v)mnAfter()}
 // Full screen (F): fills the screen (the whole page, so popups and sheets show over the reader) and hides the bars. They come back when the pointer reaches the top or bottom edge.
 function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.classList.contains('focus'):on;rMark();
   w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('rFs'),on);rd.reb=true;
@@ -137,28 +137,29 @@ function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.clas
 // Opening a saved book or manga puts its title in Now on the Titles tab if it isn't there (back from On hold or Dropped,
 // or added again), and the reader counts the time toward it. Not when the student picked "Reading only" for this file,
 // and not for a Wikipedia article.
-function rNowLink(m,y){if(m.link&&st.bc.some(b=>b.t===m.link&&!b.st))return false;if(m.nolink||!m.title||/^wp:/.test(m.id||''))return false;
+function rNowLink(m,y){if(m.at0)return false;if(m.link&&st.bc.some(b=>b.t===m.link&&!b.st))return false;if(m.nolink||!m.title||/^wp:/.test(m.id||''))return false;
   const t=tagless(m.title),k=lnowKey(t);if(!k)return false;
   let b=st.bc.find(b=>!b.st&&(b.t===m.title||b.t.includes(m.title)||m.title.includes(b.t)||lnowKey(b.t)===k))||st.bc.find(b=>b.st&&lnowKey(b.t)===k);
   // One manga volume counts pages (the reader fills them in), not volumes.
   if(!b){b={t,y,v:0,r:0};if(y==='Manga'&&isVolT(t)){b.u='pages';if(m.pages)b.v=m.pages}st.bc.unshift(b)}else if(b.st)delete b.st;m.link=b.t;refresh();return true}
 function rLinkOpts(m,none){const now=st.bc.filter(b=>!b.st);const has=now.some(b=>b.t===m.link);
   return `<option value="">${none||"Don't count toward a title"}</option>`+now.map(b=>`<option value="${esc(b.t)}"${b.t===m.link?' selected':''}>${esc(b.t)}</option>`).join('')+(m.title&&!now.some(b=>b.t===m.title)?`<option value="+add">Add “${esc(m.title)}” to Library</option>`:'')+(m.link&&!has?`<option value="${esc(m.link)}" selected>${esc(m.link)}</option>`:'')}
-async function rOpen(id){await posFresh();const m=(await rMetaAll()).find(x=>x.id===id),f=await rFileGet(id);if(!m||!f){banner('That book is no longer saved in this browser. Open the file again.');return}
+async function rOpen(id,sp){const w=vsTake(id);if(w)sp=w.sp;if(!sp)await posFresh();const m=(await rMetaAll()).find(x=>x.id===id),f=await rFileGet(id);if(!m||!f){banner('That book is no longer saved in this browser. Open the file again.');return}
+  if(sp){m.at0={pos:m.pos||0,pt:m.pt};vsOn(sp)}
   const pref=rPref(),wrap=document.createElement('div');wrap.id='rdr';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Book reader');
   // Top: the timer, Save and where the time counts (the same group in every reader and player), then the book and how the page looks. Bottom: progress.
-  wrap.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="rRec"></button><button type="button" class="prim" id="rX" aria-label="Save your reading time and close the book">Save</button></span><b class="rttl" lang="ja">${esc(tagless(m.title||m.name))}</b>
+  wrap.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="rRec"></button><button type="button" class="prim" id="rX" aria-label="${sp?vsLab():'Save your reading time and close the book'}">${sp?vsLabH():'Save'}</button></span><b class="rttl" lang="ja">${esc(tagless(m.title||m.name))}</b>
     <span class="rtools"><button type="button" id="rSm" aria-label="Smaller text" title="Smaller text">A−</button><button type="button" id="rLg" aria-label="Larger text" title="Larger text">A+</button>${rFsH('rFs','Full screen (F)')}<button type="button" class="rmore" aria-label="More reader options" title="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
     <div class="rmenu" hidden>${rSegH('rDir','Direction',[['v','縦書き','Vertical text'],['h','横書き','Horizontal text']],pref.v?'v':'h')}${rColH('rTh')}<label class="rmlink">Counts toward<select id="rLink" aria-label="Count reading time toward">${rLinkOpts(m,'Reading only')}</select></label></div></span></div>
     <div class="rscr${pref.v?' v':''}" id="rScr" tabindex="0"><div class="rtxt" id="rTxt" style="--rf:${pref.fs}px"><p class="mute">Opening…</p></div></div>
     <div class="rst" id="rSt"><i class="rpg" aria-hidden="true"><i id="rPg"></i></i><span id="rStx" role="status"></span></div><button type="button" class="posjump" id="rJump" hidden></button>`;
-  document.body.append(wrap);rd={meta:m,pref,urls:[],leaves:[],sec:0,done:0,pos:m.pos||0,p0:m.pos||0,idle:false,held:false,last:Date.now(),sid:'b'+Date.now(),d0:key(today()),chs:0,hi:m.pos||0,pgA:0,dHi:null};
+  document.body.append(wrap);rd={meta:m,pref,urls:[],leaves:[],sec:0,done:0,pos:m.pos||0,p0:m.pos||0,idle:false,held:!!sp,last:Date.now(),sid:'b'+Date.now(),d0:key(today()),chs:0,hi:m.pos||0,pgA:0,dHi:null};
   if(rNowLink(m,'Novel'))$('rLink').innerHTML=rLinkOpts(m,'Reading only');
   try{const bk=await rEpub(f.buf),tx=$('rTxt');tx.innerHTML='';for(const it of bk.spine){if(!/html|xml/.test(it.t))continue;const s=await rChapter(bk,it,rd.urls);if(s)tx.append(s)}
     let c=0;rd.leaves=[...tx.querySelectorAll(RBLK)].filter(el=>!el.querySelector(RBLK)&&(el.textContent.trim()||el.querySelector('img')));
     for(const el of rd.leaves){el.dataset.c=c;c+=rCount(el)}m.total=c;await rCovFill(m,bk);if(!m.fp)m.fp='b'+fpHash((bk.title||'')+'|'+c+'|'+rd.leaves.length);drvNote(m);
     const P=posNewer(m,rd.pos);if(P&&P.p<=c){rd.pos=rd.p0=rd.hi=m.pos=P.p;m.pt=P.t;posTip('rJump','Picked up where you stopped on your other device.')}await rMetaPut(m).catch(()=>{});
-    const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=rd.pos);if(at&&rd.pos>0)at.scrollIntoView({block:'start',inline:'start'});rMark();setTimeout(()=>{if(rd)mnBook()},800)}
+    const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=rd.pos);if(sp)vsBook(sp,sp.s);else if(at&&rd.pos>0)at.scrollIntoView({block:'start',inline:'start'});rMark();setTimeout(()=>{if(rd)mnBook()},800)}
   catch(e){$('rTxt').innerHTML=`<p>${esc(e.message||'This book could not be opened.')}</p>`}
   const sc=$('rScr');sc.focus();let st0;sc.addEventListener('scroll',()=>{if(rd){rd.sp=rOff();if(!rd.fr)rd.fr=requestAnimationFrame(rLive)}clearTimeout(st0);st0=setTimeout(rPos,250)});
   sc.addEventListener('wheel',e=>{if(rd&&rd.pref.v&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){sc.scrollLeft-=e.deltaY;e.preventDefault()}},{passive:false});

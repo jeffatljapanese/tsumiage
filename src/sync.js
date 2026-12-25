@@ -413,7 +413,7 @@ function setSync(state,txt){syncState=state;const b=$('sync');if(!b)return;
 // so they don't go into its sheet unseen.
 async function oldHere(id){const was=(ls.get(SK2.tab)||'').split('|')[0];if(!was||was===id)return;await SR.ready;await mnLoad();const n=sLive().length,m=MN.w.size;if(!n&&!m)return;
   if(!confirm(`This browser still has ${cnt(n,'card')} and ${cnt(m,'mined word')} from an account that signed out here before.\n\nOK: remove them from this browser. What that account saved stays in its own sheet.\n\nCancel: add them to the account you just signed in to.`))return;
-  await wipeDb('tsumiage-srs');await wipeDb('tsumiage-mine');await wipeDb('tsumiage-sent');const keep=new Set([STORE,WHO,...Object.values(K),...['-setup','-touroffer','-devid',...Object.values(UIK)].map(k=>STORE+k)]);
+  await wipeDb('tsumiage-srs');await wipeDb('tsumiage-mine');await wipeDb('tsumiage-sent');await wipeDb('tsumiage-vid');const keep=new Set([STORE,WHO,...Object.values(K),...['-setup','-touroffer','-devid',...Object.values(UIK)].map(k=>STORE+k)]);
   wipeLs(k=>keep.has(k));location.reload();return new Promise(()=>{})}
 const cnt=(n,w)=>n.toLocaleString()+' '+w+(n===1?'':'s');
 // ---------- Reset ----------

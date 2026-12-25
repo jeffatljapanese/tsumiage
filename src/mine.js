@@ -158,8 +158,8 @@ function mnText(el){const map=[];let t='';const w=document.createTreeWalker(el,N
 function mnSentences(t){const out=[];const re=/[^。！？!?\n]+[。！？!?」』）)]*/g;let m;while((m=re.exec(t)))if(dJa.test(m[0]))out.push([m.index,m[0]]);return out}
 // Read an element: count its sentences (when count is true and the sentence is new) and underline words ready to add.
 // When a word reaches its 3rd meeting, text already on screen is checked again so it gets its underline there too.
-function mnScan(el,count,src,was){if(!el||!(mnPref().on||wcOn()))return;MN.els.add(el);MN.q=MN.q.then(async()=>{await mnScan1(el,count,src,was);if(MN.redo){MN.redo=false;for(const x of [...MN.els]){if(!x.isConnected){MN.els.delete(x);continue}if(x!==el)await mnScan1(x,false,src)}}}).catch(()=>{})}
-async function mnScan1(el,count,src,was){if(!el.isConnected)return;await mnLoad();await SR.ready;const cut=mnCut();await mnRanks();
+function mnScan(el,count,src,was){if(!el||!(mnPref().on||wcOn()))return;MN.els.add(el);const sp=count?snSpot(el):null;MN.q=MN.q.then(async()=>{await mnScan1(el,count,src,was,sp);if(MN.redo){MN.redo=false;for(const x of [...MN.els]){if(!x.isConnected){MN.els.delete(x);continue}if(x!==el)await mnScan1(x,false,src)}}}).catch(()=>{})}
+async function mnScan1(el,count,src,was,sp){if(!el.isConnected)return;await mnLoad();await SR.ready;const cut=mnCut();await mnRanks();
   if(MN.hl)MN.marks=MN.marks.filter(([r,,sp,mb])=>{const n=r.startContainer;if(!n.isConnected||el.contains(n)){if(mb)mOvPut(mb);else if(sp)sp.classList.remove('mn');else MN.hl.delete(r);return false}return true});wcDrop(el);
   const span=WCSPAN&&!!el.closest('#rdr'),skip=x=>!mnKj(x);if(span)wcUnwrap(el);
   await snLoad();let {t,map}=mnText(el);const put=[],snt=[],sen=[],mine=!!mnPref().on,all=[];
@@ -178,7 +178,7 @@ async function mnScan1(el,count,src,was){if(!el.isConnected)return;await mnLoad(
         if(!ok&&mnGood(rec,cut)){MN.redo=true;MN.fresh.add(rec.id)}
         put.push(rec)}}
     // Kept with its source (sents.js). A sentence counted before that was so is picked up when it's read again.
-    if(mine&&count&&!SN.a.has(snId(h))){const x=snMeet(s,s0,toks,src);if(x)sen.push(x)}}
+    if(mine&&count&&!SN.a.has(snId(h))){const x=snMeet(s,s0,toks,src,sp&&sp(at));if(x)sen.push(x)}}
   const gram=(it,rec)=>(rec?rec.cl:mnClass(it.e,dView(it).w))==='g';
   if(span&&el.isConnected){const w=[];for(const [at,toks] of all)for(const [p,len,it] of toks)if(!gram(it,MN.w.get(it.e[0])))w.push([at+p,len]);wcWrap(map,w);map=mnText(el).map}
   for(const [at,toks,s0] of all)for(const [i,[p,len,it]] of toks.entries()){const rec=MN.w.get(it.e[0]);if(mine&&rec&&mnGood(rec,cut)&&!skip(t.substr(at+p,len))&&!mnPiece(s0,toks,i))mnMark(map,at+p,len,rec.id);
@@ -204,7 +204,7 @@ function mnBook(){if(!rd||!(mnPref().on||wcOn()))return;const mine=!!mnPref().on
   for(const el of rd.leaves){const b=el.getBoundingClientRect(),vis=rd.pref.v?(b.left<R.right&&b.right>R.left):(b.bottom>R.top&&b.top<R.bottom);if(!vis){if(any)break;continue}any=true;
     if(live&&mine&&el._mn!=='c'){el._mn='c';mnScan(el,true,src)}else if(!el._mn){el._mn='m';mnScan(el,false,src)}}}
 function mnManga(i,count){if(!mg||!(mnPref().on||wcOn()))return;document.querySelectorAll(`#mView .mpg[data-i="${i}"] .mblk`).forEach(el=>mnScan(el,count&&!mg.held&&!mg.idle,mg.meta.title||mg.meta.name,el._fx&&el._fx.f?mFxWas(el._fx):''))}
-function mnSub(){const el=$('ytSub');if(!el||!yt)return;MN.q=MN.q.then(()=>{mnClear()});mnScan(el,true,yt.title||'YouTube')}
+function mnSub(){const el=$('ytSub');if(!el||!yt)return;MN.q=MN.q.then(()=>{mnClear()});mnScan(el,true,ytName())}
 
 // The lookup popup: one line on what the guide says about this word. Its Acquire button is in the popup itself (words.js).
 const MNSAY={g:'Grammar word. Learn it with your grammar, not as a card.',o:'Old or rare word. Skip it.',l:'Loanword. Press Acquire if you know the English.',a:'Prefix or suffix. Press Acquire.',

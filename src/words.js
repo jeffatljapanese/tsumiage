@@ -101,7 +101,7 @@ function dPartV(p){const v=dView({e:p.e,form:p.form}),x=p.sn?p.e[3][p.sn]:null;i
 const dNeed=v=>!v.mk||v.mk.from?[]:v.mk.filter(p=>!/^[おご]$/.test(p.w)&&!cvSkip(p.e,p.w)).map(p=>({p,v:dPartV(p.b&&p.b!==p?p.b:p),own:dPartV(p)})).filter(x=>![x.v,x.own].some(y=>wcCard(y.seq,y.w)||srsFind(y.w,y.r)));
 // Adds them as cards with the same sentence and source as + Add, and marks the phrase itself acquired. Gives back what Undo needs.
 async function dAddParts(v,ctx){await SR.ready;const now=Date.now(),L=dNeed(v),cs=L.map(({p,v:x},i)=>({id:sId('c'),t:'',w:x.w,r:x.r,m:dMeaning(x),s:ctx&&ctx.sentence||'',f:p.w,src:ctx&&ctx.src||'',n:'',seq:x.seq||0,a:now+i,u:now,q:sQ0(),sus:0,x:0}));
-  if(!cs.length)return null;cs.forEach(c=>SR.cards.set(c.id,c));await sPutCards(cs);const had=new Set(SR.cards.keys());let ks=[];if(sPref().kf&&cs.some(c=>kjAny(c.w))){try{ks=await srsKanjiFor(cs)}catch(e){}}
+  if(!cs.length)return null;cs.forEach(c=>SR.cards.set(c.id,c));await sPutCards(cs);await snAdd(cs,ctx&&ctx.p);const had=new Set(SR.cards.keys());let ks=[];if(sPref().kf&&cs.some(c=>kjAny(c.w))){try{ks=await srsKanjiFor(cs)}catch(e){}}
   const kc=[...SR.cards.values()].filter(c=>!had.has(c.id)&&c.t==='k'&&ks.includes(c.w)),ph=await wcNew(v,ctx,2),w=cs.map(c=>c.w),j=w.length>1?w.slice(0,-1).join('、')+' and '+w[w.length-1]:w[0];
   return{t:`Added ${j}. ${v.w} is acquired.${ks.length?` New kanji come first: ${ks.join('、')}.`:''}`,cs:[...cs,...kc,ph]}}
 // Undo takes the whole press back. A card you've studied since stays.
@@ -163,7 +163,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     if(d==='unparts'){const u=undo;undo=null;busy=true;try{await dUndoParts(u)}finally{busy=false}note='Taken back.';draw();return dRoom(el,ctx)}
     if(d!=='more')undo=null;
     if(d==='more'){more=!more;return draw()}
-    if(d==='add'){await srsAdd({w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',seq:v.seq});return draw()}
+    if(d==='add'){await srsAdd({w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',seq:v.seq,p:ctx&&ctx.p});return draw()}
     if(d==='acq'){await wcSus(c,v,ctx,2);note=wcStat(card(v))==='acq'?'Acquired: it stays out of your reviews.':'Back in your reviews.';return draw()}
     if(d==='bl'){await wcSus(c,v,ctx,3);note=wcStat(card(v))==='bl'?'Blacklisted: it won\'t be colored or reviewed.':'Taken off the blacklist.';return draw()}
     if(!c)return;

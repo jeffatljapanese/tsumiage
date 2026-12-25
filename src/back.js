@@ -25,13 +25,15 @@ const BACK=[
   [()=>rd&&$('rdr').classList.contains('focus'),()=>rFocus(false)],
   [()=>rd,()=>rClose()]
 ];
+// A reader or player opened from a card's source (spot.js) lies over the review, so back closes it first.
+const BKR=BACK.findIndex(x=>String(x[0])==='()=>sv'),bkL=()=>vs?[...BACK.slice(0,BKR),...BACK.slice(BKR+1),BACK[BKR]]:BACK;
 const bkOn=f=>{try{return !!f()}catch(e){return false}};
 const bkTab=()=>{const p=document.querySelector('.panel:not([hidden])');return p?p.id.slice(2):'today'};
 // How many back steps there are now: one per open sheet and full screen, one per page up inside Grammar or Kana, and one for being on a tab other than Today.
 // A sheet or popup with a ‹ of its own (kanji to kanji, a word in Composed of) holds one more for each ‹, and what waits under a sheet or the dictionary still counts.
 const bkDeep=e=>1+(e&&e._deep?e._deep():0);
 function bkWant(){let n=0;for(const x of BACK)if(bkOn(x[0]))n+=x===BACK[0]?bkDeep(dPop):x===BACK[2]?[...document.querySelectorAll('.lscrim:not([hidden])')].reduce((a,s)=>a+bkDeep(s),0):1;
-  for(const p of dPk)n+=bkDeep(p.el);for(const r of window.dictBack?dictBack():[])n+=bkDeep(r.s)+(r.was?1:0);return n+gUps()+kUps()+(bkTab()!=='today'?1:0)}
+  for(const p of dPk)n+=bkDeep(p.el);if(vs)for(const s of vs.sheets)n+=bkDeep(s);for(const r of window.dictBack?dictBack():[])n+=bkDeep(r.s)+(r.was?1:0);return n+gUps()+kUps()+(bkTab()!=='today'?1:0)}
 let bkHave=(history.state&&history.state.tsd)||0,bkTapped=false;
 addEventListener('pointerdown',()=>{bkTapped=true},true);addEventListener('keydown',()=>{bkTapped=true},true);
 function bkSync(){const w=bkWant();
@@ -42,7 +44,9 @@ function bkSync(){const w=bkWant();
 setInterval(bkSync,300);
 addEventListener('popstate',e=>{const d=(e.state&&e.state.tsd)||0;bkHave=d;
   // Close from the top until the steps left match where history now stands (a skipped entry can mean two).
-  const used=new Set();for(let i=0;i<24&&bkWant()>d;i++){const L=BACK.find(x=>!used.has(x)&&bkOn(x[0]));
+  const used=new Set();for(let i=0;i<24&&bkWant()>d;i++){
+    // A reader opened from a card is still saving: what lies under it waits for its own back.
+    if(vs&&[...used].some(x=>bkOn(x[0])))break;const L=bkL().find(x=>!used.has(x)&&bkOn(x[0]));
     if(L){if(L!==BACK[0]&&L!==BACK[2]&&L!==BACK[3])used.add(L);try{L[1]()}catch(err){used.add(L)}}
     // Something that closes in the background (the reader saves first) still counts until it's gone; the page and the tab wait for it.
     else if([...used].some(x=>bkOn(x[0])))break;
