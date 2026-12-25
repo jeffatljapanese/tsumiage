@@ -139,16 +139,38 @@ async function tbFetch(q){const j=await tbJson(`/v1/sentences?lang=jpn&q=${encod
 async function tbStored(w){try{if(!self.caches)return null;const c=await caches.open(TBC),r=await c.match(TBK(w));if(!r)return null;const o=await r.json();return o&&Date.now()-o.t<TBDAY?o.l:null}catch(e){return null}}
 async function tbStore(w,l){try{if(!self.caches)return;const c=await caches.open(TBC);await c.put(TBK(w),new Response(JSON.stringify({t:Date.now(),l}),{headers:{'Content-Type':'application/json'}}))}catch(e){}}
 function tbGet(w){if(tbMem.has(w))return Promise.resolve(tbMem.get(w));if(tbWait.has(w))return tbWait.get(w);
-  const p=(async()=>{let list=await tbStored(w);if(!list){list=await tbFetch(w);
-      // Verbs and adjectives change their ending, so try the part that stays the same: 食べる → 食べ.
-      if(!list.length&&w.length>=2&&kjAny(w)&&/[ぁ-ん]$/.test(w))list=await tbFetch(w.replace(/[ぁ-ん]+$/,''));tbStore(w,list)}
+  const p=(async()=>{let list=await tbStored(w);if(!list){list=await tbFetch(w);tbStore(w,list)}
     tbMem.set(w,list);return list})();
   tbWait.set(w,p);p.then(()=>tbWait.delete(w),()=>tbWait.delete(w));return p}
+// Tatoeba finds a word's characters anywhere in a sentence (仕事が生き甲斐です for 甲斐甲斐しい, 日本 for 本), so each sentence is checked before it's shown: the card's
+// word has to be in it, in any form, as a word of its own. This also goes for lists kept on the device from before the check.
+// Where the word could be, going by its spelling alone: [start, length] of its longest form there (食べた for 食べる).
+function tbForm(w,e,t){let k=-1;for(let i=0;i<w.length;i++)if(kjAny(w[i])||/[々ヶァ-ヺー]/.test(w[i]))k=i;const h=w.slice(0,k+1)||w[0],out=[];
+  for(let p=t.indexOf(h);p>=0;p=t.indexOf(h,p+1))for(let l=Math.min(t.length-p,w.length+8);l>=h.length;l--){const x=t.substr(p,l);if(l===1&&w.length>1&&!kjAny(x))break;if(x===w||dDeinflect(x).some(c=>c.w===w&&c.r.length&&(!e||dFits(e,c.t)))){out.push([p,l]);break}}
+  return out}
+// Where it is, going by the split the word colors use. One kanji next to another kanji or a number is only that word when it's a suffix or a counter (健康的, 100円).
+// Otherwise the word has to start and end where the split has a cut (嫌い, which the split takes from 嫌う; 二人, cut as 二 + 人), or stand in a set phrase
+// (気になる) or after お (お土産). Null when it isn't there. When the dictionary can't be reached, or takes longer than ms, the spelling decides, as long as a word in kanji
+// alone has no other kanji touching it.
+async function tbAt(c,e,t,ms){const w=c.w,f=tbForm(w,e,t),miss=dMiss,kj=i=>kjAny(t[i]),num=i=>/[0-9０-９]/.test(t[i]||'');if(!f.length&&!e)return null;
+  const ok=f.filter(([p,l])=>!(kj(p-1)&&kj(p)&&(l===1||l<3&&!/[ぁ-ん]$/.test(w)))&&!(kj(p+l)&&kj(p+l-1)&&l<3)&&!(num(p)&&num(p-1)));
+  let ts=null;try{ts=await Promise.race([mnTok(t),new Promise(r=>setTimeout(()=>r(null),ms))])}catch(x){}if(!ts||dMiss!==miss)return ok[0]||null;
+  const x=ts.find(([p,l,it],i)=>{const id=!!e&&it.e[0]===e[0],n=num(p-1),near=l===1&&kj(p)&&(n||kj(p-1)||kj(p+1));if(!id&&it.form!==w||mnPiece(t,ts,i)||l===1&&w.length>1&&!kj(p))return false;
+    return !near||id&&it.form===w&&(n||[...dPos(it.e)].some(y=>/suf$|^ctr$/.test(y)))});if(x)return x.slice(0,2);
+  const cut=i=>!ts.some(([q,n])=>q<i&&q+n>i);return ok.find(([p,l])=>cut(p)&&cut(p+l)||ts.some(([q,n,it])=>q<=p&&q+n>=p+l&&(dPos(it.e).has('exp')||l>1&&q===p-1&&n===l+1&&/[おご御]/.test(t[q]))))||null}
+// The sentences of a list that have it, with s.at set. Recorded and short ones are looked at first, the ones where the word touches another kanji last.
+// It stops at 12, or at 6 once 24 have been looked at, since each one downloads pieces of the dictionary.
+async function tbWith(list,c,end){let e=null;const left=()=>Math.max(50,end-Date.now());try{e=await Promise.race([sEntry(c),new Promise(r=>setTimeout(()=>r(null),left()/2))])}catch(x){}const far=s=>{const i=s.text.indexOf(c.w);return i>=0&&(kjAny(s.text[i-1])||kjAny(s.text[i+c.w.length]))&&kjAny(c.w)?1:0};
+  const l=list.map(s=>[far(s),s]).sort((a,b)=>a[0]-b[0]||tbPre(a[1],b[1])).map(x=>x[1]),out=[];
+  for(let i=0;i<l.length&&out.length<(i<24?12:6);i+=12){const at=await Promise.all(l.slice(i,i+12).map(s=>tbAt(c,e,s.text,left())));at.forEach((a,k)=>{if(a)out.push(Object.assign({},l[i+k],{at:a}))})}
+  return out.slice(0,12)}
+// A word's sentences. Verbs and adjectives change their ending, so when none has it, the part that stays the same is searched too: 食べる → 食べ.
+async function tbFor(c,ms){const w=c.w,l0=await tbGet(w),end=Date.now()+ms,l=await tbWith(l0,c,end);if(l.length||w.length<2||!kjAny(w)||!/[ぁ-ん]$/.test(w))return l;return tbWith(await tbGet(w.replace(/[ぁ-ん]+$/,'')),c,Math.max(end,Date.now()+1500))}
 const tbPre=(a,b)=>(b.audio?1:0)-(a.audio?1:0)||a.text.length-b.text.length;
 // Sentences for a card, best first (see ipRank). The order is kept for the session, so a card shows its sentence at once the next time.
 const tbRkW=new Map();
 function tbReady(c,ms){const k=c.w+'|'+(c.r||'');if(tbRk.has(k))return Promise.resolve(tbRk.get(k));if(tbRkW.has(k))return tbRkW.get(k);
-  const p=(async()=>{const l=await tbGet(c.w);if(l.length)await ipRank(l,c,s=>s.text,{pre:tbPre,ms:ms||3500});const out=ipOrder(l,tbPre);tbRk.set(k,out);return out})();
+  const p=(async()=>{const l=await tbFor(c,Math.max(ms||0,4000));if(l.length)await ipRank(l,c,s=>s.text,{pre:tbPre,ms:ms||3500});const out=ipOrder(l,tbPre);tbRk.set(k,out);return out})();
   tbRkW.set(k,p);p.then(()=>tbRkW.delete(k),()=>tbRkW.delete(k));return p}
 // Fetch ahead for the next review cards, a couple at a time, so their sentences are ready when the answer shows.
 let tbQ=[],tbOn=0;function tbAhead(cs){if(!cs||!cs.length)return;tbQ=cs.filter(c=>c&&c.t!=='k'&&!(snGot(c)||(c.s?[1]:[])).length&&!tbRk.has(c.w+'|'+(c.r||''))).slice(0,6);while(tbOn<2&&tbQ.length)tbRun()}
@@ -159,15 +181,14 @@ function tbSay(host,s){const n=host.querySelector('.tbnote'),say=m=>{if(n){n.tex
   if(tbStop)tbStop();try{speechSynthesis.cancel()}catch(e){}if(!tbA)tbA=new Audio();
   tbStop=tbAuPlay(tbA,tbAuUrls(s.audio,s.id),{fail:()=>{const v='speechSynthesis' in window&&typeof shVoiceOk==='function'?shVoiceOk():'speechSynthesis' in window;
     if(v){dDevSay(s.text);say("Tatoeba's recording didn't play, so your device read it.")}else say("Tatoeba's recording didn't play. Try again later.")}})}
-function tbBox(host,c){const w=c.w,hi0=()=>{const s=list[i%list.length];return [c.w,c.w.replace(/[ぁ-ん]+$/,''),c.r].find(x=>x&&s&&s.text.includes(x))||''};host.innerHTML='<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Loading…</div></div>';let i=-1,list=[];
-  const one=()=>{const s=list[i%list.length],hi=[c.w,c.w.replace(/[ぁ-ん]+$/,''),c.r].find(x=>x&&s.text.includes(x));
-    const jp=hi?esc(s.text.slice(0,s.text.indexOf(hi)))+'<b>'+esc(hi)+'</b>'+esc(s.text.slice(s.text.indexOf(hi)+hi.length)):esc(s.text);
+function tbBox(host,c){const w=c.w;host.innerHTML='<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Loading…</div></div>';let i=-1,list=[];
+  const one=()=>{const s=list[i%list.length],[p,n]=s.at,jp=esc(s.text.slice(0,p))+'<b>'+esc(s.text.substr(p,n))+'</b>'+esc(s.text.slice(p+n));
     host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example${list.length>1?' <button type="button" class="lnk" data-tb="next">Another</button>':''}</div>
       <div class="tbj tslook" lang="ja">${jp}${s.audio?` <button type="button" class="dlsay" data-tb="play" aria-label="Play recording">▶</button><button type="button" class="dlsay shbtn" data-tb="sh" aria-pressed="${shHasS(s.id)}" aria-label="${shHasS(s.id)?'In shadowing. Tap to remove':'Add to shadowing'}" title="${shHasS(s.id)?'In shadowing (tap to remove)':'Add to shadowing'}">${SH_MIC}</button>`:''}</div>
       <div class="tbnote mute small" role="status" hidden></div>
       <div class="tbe" tabindex="0" title="Point at it or tap to show the English">${esc(s.en)}</div>
       <div class="tbm mute"><a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(s.id)}" target="_blank" rel="noopener">Tatoeba #${esc(String(s.id))}</a> · CC BY 2.0 FR${s.audio&&s.by?` · recording by ${esc(s.by)}${s.lic?' ('+esc(s.lic)+')':''}`:''}</div></div>`};
-  host.onclick=e=>{const b=e.target.closest('[data-tb]');if(b){e.stopPropagation();if(b.dataset.tb==='next'){i++;one()}else if(b.dataset.tb==='sh'){const s=list[i%list.length];shToggleS({id:s.id,j:s.text,en:s.en,au:s.audio,by:s.by,f:hi0()});one()}else{const s=list[i%list.length];tbSay(host,s)}return}
+  host.onclick=e=>{const b=e.target.closest('[data-tb]');if(b){e.stopPropagation();if(b.dataset.tb==='next'){i++;one()}else if(b.dataset.tb==='sh'){const s=list[i%list.length];shToggleS({id:s.id,j:s.text,en:s.en,au:s.audio,by:s.by,f:s.text.substr(...s.at)});one()}else{const s=list[i%list.length];tbSay(host,s)}return}
     const en=e.target.closest('.tbe');if(en)en.classList.toggle('on')};
   const go=()=>tbReady(c,1500).then(l=>{if(!host.isConnected)return;list=l;if(!list.length){host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Tatoeba has no sentence with ${esc(w)} and an English translation.</div></div>`;return}i=0;one()})
     .catch(()=>{if(host.isConnected)host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Tatoeba didn't answer in time. <button type="button" class="lnk" data-tbr>Try again</button> · <a href="https://tatoeba.org/en/sentences/search?from=jpn&to=eng&query=${encodeURIComponent(w)}" target="_blank" rel="noopener">Search Tatoeba</a></div></div>`;
