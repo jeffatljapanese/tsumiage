@@ -34,7 +34,7 @@ const sPref=()=>{sApplyW();return Object.assign({nw:10,ret:.9,kf:1,an:1,tb:1,kp:
 // Decks: each word card belongs to one deck, from where it came: a word list, Jiten, mined from reading or watching, or added by hand.
 // Decks only decide which new cards come up and in what order; every card you've started stays in your reviews.
 const sDeckOf=c=>c.wl||(c.src==='Jiten'?'jiten':/^Genki L\d/.test(c.src||'')?'genki':c.src?'mined':'own');
-const SDKN={genki1:'Genki I',genki2:'Genki II',genki:'Genki',jiten:'From Jiten',mined:'Mined from reading and watching',own:'Added by you'};
+const SDKN={genki1:'Genki I',genki2:'Genki II',genki:'Genki',quartet:'Quartet',jiten:'From Jiten',mined:'Mined from reading and watching',own:'Added by you'};
 // The name deck (key me): every account has it, at the top of the deck list until the student moves it, even with no cards,
 // so priority words have a place to go. It's named from the first name on the Google sign-in ("Jeff's deck"), saved as the
 // deck's name so it syncs and can be renamed; before a sign-in it's "My deck". Cards go in with c.wl='me', like a word list.
@@ -749,7 +749,7 @@ function sDkDraw(){const el=$('wlLists');if(!el)return;if(!GKW&&!gkErr&&(gkHas('
   const ds=sDecks(),lp=lpDecks(),f=v=>v.toLocaleString();
   // Every row is laid out the same: name (it opens the lessons in a book deck) with a ⋯ for its other actions, one line of counts (always the same four), then the
   // new-cards tick with the order arrows. An arrow that can't move is hidden, not greyed, so it doesn't read as a button.
-  el.innerHTML=ds.length?ds.map((d,i)=>{const nm=esc(sDeckName(d.k)),k=esc(d.k),g=gkHas(d.k)&&GKW?gkMore(d.k):{w:0,k:0},n=(d.n||0)+g.w,nw=(d.nw||0)+g.w,rm=(d.k==='genki'||d.k.startsWith('f:')||GKS[d.k])&&nw;
+  el.innerHTML=ds.length?ds.map((d,i)=>{const nm=esc(sDeckName(d.k)),k=esc(d.k),g=gkHas(d.k)&&GKW?gkMore(d.k):{w:0,k:0},n=(d.n||0)+g.w,nw=(d.nw||0)+g.w,rm=(d.k==='genki'||d.k==='quartet'||d.k.startsWith('f:')||GKS[d.k])&&nw;
     return `<div class="dkrow${d.off?' off':''}"><div class="dkt">${lp.has(d.k)?`<button type="button" class="dkles" data-lp="${k}" aria-expanded="${lpOpen.has(d.k)}"><b class="dkn">${nm}</b><span>Lessons</span></button>`:`<b class="dkn">${nm}</b>`}<button type="button" class="dkmore" data-dkx="${k}" aria-label="More for ${nm}" aria-expanded="false">⋯</button></div>
       <div class="dkst mute small">${gkHas(d.k)&&!GKW?gkErr?"Couldn't load the words. Check your connection.":'Loading…':`${f(n)} word${n===1?'':'s'} · ${f((d.kj||0)+g.k)} kanji · ${f(nw)} new · ${f((d.due||0)+(d.lrn||0))} due`}</div>
       <div class="dkctl"><label class="chkrow"><input type="checkbox" data-dko="${k}"${d.off?'':' checked'}><span>Study new cards</span></label>

@@ -40,3 +40,6 @@ jiten.json, and are shared under CC BY-SA 4.0. Run it again after b/ or jiten.js
 
 starter.json holds the starter decks: the words of genki.json in lesson order, each with its JMdict entry and meaning, and the kanji to
 learn before it. It is made with tools/starter.mjs and tools/starter.py, and is shared under CC BY-SA 4.0.
+
+quartet.json holds the words of Quartet I (lessons 1 to 6) and Quartet II (7 to 12) for Add a word list: word, reading and lesson, each matched to its JMdict
+entry, which gives the meaning. Names of people, places, companies and works are left out. It is shared under CC BY-SA 4.0.

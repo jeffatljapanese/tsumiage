@@ -1,8 +1,10 @@
 // ---------- word lists ----------
-// Add many words at once: the Genki word index by lesson (dict/genki.json: word, reading, lesson; meanings come from the dictionary), or a CSV the student uploads.
+// Add many words at once: the Genki word index by lesson (dict/genki.json: word, reading, lesson; meanings come from the dictionary), the Quartet words
+// (dict/quartet.json, already matched to the dictionary; lessons 1 to 6 are Quartet I, 7 to 12 Quartet II), or a CSV the student uploads.
 // Cards from a list carry its id in c.wl, so "Remove" can take out the cards from it that were never studied.
-let WLG=null;
+let WLG=null,WLQ=null;
 async function wlGenki(){if(!WLG){const r=await fetch('dict/genki.json');if(!r.ok)throw new Error('genki '+r.status);WLG=(await r.json()).w}return WLG}
+async function wlQuartet(){if(!WLQ){const r=await fetch('dict/quartet.json');if(!r.ok)throw new Error('quartet '+r.status);WLQ=(await r.json()).w}return WLQ}
 const WLJP=/[぀-ヿ㐀-䶿一-鿿々]/,WLKANA=/^[぀-ヿー・\s]+$/;
 // Strip what a dictionary lookup can't match: ～ marks, (な) and other bracket notes, and alternates after ／.
 // Brackets: (な) and (の) go, a kana reading after kanji goes, context like (～を) or (眼鏡を) goes, and an optional part like おかえり(なさい) stays in, without the brackets.
@@ -102,17 +104,19 @@ async function wlRemove(wl){await SR.ready;const live=sLive(),gone=new Set(live.
   const used=new Set();keep.forEach(c=>{for(const ch of c.w+(c.p||''))used.add(ch)});const now=Date.now(),put=[];
   for(const c of live)if(gone.has(c.id)&&!(c.t==='k'&&used.has(c.w))){c.x=1;c.u=now;put.push(c)}
   await sPutCards(put);srsChanged();return put.filter(c=>c.t!=='k').length}
-const wlName=(wl,cs)=>GKS[wl]||wl==='genki'?sDeckName(wl):((cs.find(c=>c.t!=='k')||cs[0]).src||'Word list');
+const wlName=(wl,cs)=>SDKN[wl]?sDeckName(wl):((cs.find(c=>c.t!=='k')||cs[0]).src||'Word list');
 function wlDraw(){if(typeof sDkDraw==='function'){sDkDraw();return}const el=$('wlLists');if(!el)return;const g=new Map();for(const c of sLive())if(c.wl&&c.t!=='k'){if(!g.has(c.wl))g.set(c.wl,[]);g.get(c.wl).push(c)}
   el.innerHTML=[...g].map(([wl,cs])=>{const n=cs.filter(c=>!c.sus&&c.q.st===0&&!c.q.reps).length;
     return`<div class="wlrow"><span><b>${esc(wlName(wl,cs))}</b> <span class="mute small">${cs.length.toLocaleString()} word${cs.length===1?'':'s'}${n?`, ${n.toLocaleString()} not started`:''}</span></span>${n?`<button type="button" class="lnk" data-wlrm="${esc(wl)}">Remove ${n===cs.length?'list':'unstarted'}</button>`:''}</div>`}).join('')}
-async function wlOpen(){await SR.ready;let tab='g',file=null,genki=null;
+async function wlOpen(){await SR.ready;let tab='g',file=null,genki=null,quartet=null,ge=false,qe=false;
   const opts=(a,b,v)=>{let h='';for(let i=a;i<=b;i++)h+=`<option value="${i}"${i===v?' selected':''}>${i}</option>`;return h};
   const sh=lsheet(`<h3>Add a word list<button class="x" data-close aria-label="Close">×</button></h3>
-    <div class="lseg" id="wlSeg" role="tablist"><button type="button" data-k="g" aria-selected="true">Genki</button><button type="button" data-k="f" aria-selected="false">Your file</button></div>
+    <div class="lseg" id="wlSeg" role="tablist"><button type="button" data-k="g" aria-selected="true">Genki</button><button type="button" data-k="q" aria-selected="false">Quartet</button><button type="button" data-k="f" aria-selected="false">Your file</button></div>
     <div id="wlG"><p class="mute small">Genki 3rd edition vocabulary by lesson, in lesson order. Meanings come from the built-in dictionary.${gkHas('genki1')&&gkHas('genki2')?' Your Genki I and Genki II decks already have these words. Lessons you add here come up first.':''}</p>
       <div class="lform2"><label>From lesson<select id="wlA">${opts(1,23,1)}</select></label><label>To lesson<select id="wlB">${opts(1,23,1)}</select></label></div>
       <label class="wlchk"><input type="checkbox" id="wlX"> Include extra words <span class="mute small">(end of lesson and reading sections)</span></label></div>
+    <div id="wlQ" hidden><p class="mute small">Quartet vocabulary by lesson, in lesson order. Quartet I is lessons 1 to 6, and Quartet II is 7 to 12. Meanings come from the built-in dictionary.</p>
+      <div class="lform2"><label>From lesson<select id="wlQa">${opts(1,12,1)}</select></label><label>To lesson<select id="wlQb">${opts(1,12,1)}</select></label></div></div>
     <div id="wlF" hidden><p class="mute small">A CSV or tab-separated file. A header row helps: Word, Reading, Meaning, Lesson. Only the word is needed. For an Excel file, save it as CSV first.</p>
       <label class="btnlink wlpick">Choose a file<input type="file" id="wlFile" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" hidden></label> <span class="mute small" id="wlFn"></span>
       <div id="wlFx"></div></div>
@@ -120,12 +124,14 @@ async function wlOpen(){await SR.ready;let tab='g',file=null,genki=null;
     <button type="button" class="prim" id="wlGo" style="width:100%" disabled>Add</button>`),E=s=>sh.el.querySelector(s);
   const pick=()=>{if(tab==='g'){if(!genki)return null;const a=+E('#wlA').value,b=+E('#wlB').value,lo=Math.min(a,b),hi=Math.max(a,b),x=E('#wlX').checked;
       return{items:genki.filter(e=>e[2]>=lo&&e[2]<=hi&&(x||!e[3])).map(e=>{const w=wlClean(e[0]),r=wlClean(e[1]),b=wlBare(e[0]);return{w,r:r===w?'':r,b:b!==w?b:'',m:'',s:'',o:e[0],x:e[4]||'',l:e[2],q:e[5]||0}}),wl:'genki',src:it=>'Genki L'+it.l,what:lo===hi?`Genki lesson ${lo}`:`Genki lessons ${lo} to ${hi}`}}
+    if(tab==='q'){if(!quartet)return null;const a=+E('#wlQa').value,b=+E('#wlQb').value,lo=Math.min(a,b),hi=Math.max(a,b);
+      return{items:quartet.filter(e=>e[3]>=lo&&e[3]<=hi).map(([w,r,m,l,q,n])=>({w,r,b:'',m,s:'',o:'',x:n,l,seq:q})),wl:'quartet',src:it=>`Quartet ${it.l>6?'II':'I'} L${it.l}`,what:lo===hi?`Quartet lesson ${lo}`:`Quartet lessons ${lo} to ${hi}`}}
     if(!file)return null;const {items}=wlItems(file.rows,file.c,file.hdr);let its=items;
     if(file.c.l!=null&&file.lo!=null){const a=+E('#wlLa').value,b=+E('#wlLb').value,lo=Math.min(a,b),hi=Math.max(a,b);its=items.filter(it=>it.l==null||(it.l>=lo&&it.l<=hi))}
     return{items:its,wl:'f:'+file.name,src:()=>file.name,what:file.name}};
-  const show=()=>{const p=pick(),go=E('#wlGo'),pv=E('#wlPv');if(!p){pv.innerHTML='';E('#wlSum').textContent=tab==='g'?(genki?'':'Loading the Genki list…'):'';go.disabled=true;go.textContent='Add';return}
-    const {had,add}=wlCount(p.items);
-    pv.innerHTML=p.items.length?`<table class="wltab"><tr><th>Word</th><th>Reading</th>${p.items.some(x=>x.m)?'<th>Meaning</th>':''}</tr>${p.items.slice(0,5).map(it=>`<tr><td lang="ja">${esc(it.w)}</td><td lang="ja">${esc(it.r)}</td>${p.items.some(x=>x.m)?`<td>${esc(it.m)}</td>`:''}</tr>`).join('')}</table>`:'';
+  const show=()=>{const p=pick(),go=E('#wlGo'),pv=E('#wlPv');if(!p){pv.innerHTML='';E('#wlSum').textContent=tab==='g'?(ge?"The Genki list couldn't load. Check your connection.":'Loading the Genki list…'):tab==='q'?(qe?"The Quartet list couldn't load. Check your connection.":'Loading the Quartet list…'):'';go.disabled=true;go.textContent='Add';return}
+    const {had,add}=wlCount(p.items),mn=tab==='f'&&p.items.some(x=>x.m);
+    pv.innerHTML=p.items.length?`<table class="wltab"><tr><th>Word</th><th>Reading</th>${mn?'<th>Meaning</th>':''}</tr>${p.items.slice(0,5).map(it=>`<tr><td lang="ja">${esc(it.w)}</td><td lang="ja">${esc(it.r)}</td>${mn?`<td>${esc(it.m)}</td>`:''}</tr>`).join('')}</table>`:'';
     E('#wlSum').textContent=p.items.length?`${add.toLocaleString()} new word${add===1?'':'s'}`+(had?`, ${had.toLocaleString()} already in your cards`:'')+(file&&tab==='f'&&file.skip?`. Skipped ${file.skip} row${file.skip===1?'':'s'} with no Japanese word.`:'.'):'No words found.';
     go.disabled=!add;go.textContent=add?`Add ${add.toLocaleString()} word${add===1?'':'s'}`:'Add'};
   const fx=()=>{const box=E('#wlFx');if(!file){box.innerHTML='';return}const n=Math.max(...file.rows.slice(0,50).map(r=>r.length)),names=file.rows[0].map((x,i)=>file.hdr&&x?x:'Column '+(i+1));
@@ -141,13 +147,14 @@ async function wlOpen(){await SR.ready;let tab='g',file=null,genki=null;
     if(t.id==='wlHd'&&file){file.hdr=t.checked;file.skip=wlItems(file.rows,file.c,file.hdr).skip;fx();show();return}
     if(t.dataset.col&&file){if(t.value==='')delete file.c[t.dataset.col];else file.c[t.dataset.col]=+t.value;file.skip=wlItems(file.rows,file.c,file.hdr).skip;fx();show();return}
     show()});
-  sh.el.addEventListener('click',async e=>{const b=e.target.closest('#wlSeg [data-k]');if(b){tab=b.dataset.k;E('#wlSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));E('#wlG').hidden=tab!=='g';E('#wlF').hidden=tab!=='f';show();return}
+  sh.el.addEventListener('click',async e=>{const b=e.target.closest('#wlSeg [data-k]');if(b){tab=b.dataset.k;E('#wlSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));E('#wlG').hidden=tab!=='g';E('#wlQ').hidden=tab!=='q';E('#wlF').hidden=tab!=='f';
+      if(tab==='q'&&!quartet){qe=false;show();try{quartet=await wlQuartet()}catch(x){qe=true}}show();return}
     if(e.target.id!=='wlGo')return;const p=pick();if(!p)return;const go=E('#wlGo'),sum=E('#wlSum');go.disabled=true;sh.el.querySelectorAll('select,input,#wlSeg button').forEach(x=>x.disabled=true);
     const say=m=>{sum.textContent=m};say('Adding words…');
     try{const r=await wlAdd(p.items,p.wl,p.src,say);sh.close();
       banner(`Added ${r.added.toLocaleString()} word${r.added===1?'':'s'} from ${p.what}.`+(r.had?` ${r.had.toLocaleString()} ${r.had===1?'was':'were'} already in your cards.`:'')+(r.kanji?` ${r.kanji} kanji card${r.kanji===1?'':'s'} come first.`:'')+(r.miss.length?` ${r.miss.length} had no dictionary match, so ${r.miss.length===1?'its card has':'their cards have'} no meaning yet.`:''))}
     catch(x){say('Something went wrong adding the words. Try again.');go.disabled=false;sh.el.querySelectorAll('select,input,#wlSeg button').forEach(x=>x.disabled=false)}});
-  show();try{genki=await wlGenki()}catch(x){E('#wlSum').textContent='The Genki list couldn\'t load. Check your connection.';return}show()}
+  show();try{genki=await wlGenki()}catch(x){ge=true}show()}
 (function wlBind(){const o=$('wlOpen');if(!o)return;o.onclick=wlOpen;
   $('wlLists').onclick=async e=>{const b=e.target.closest('[data-wlrm]');if(!b)return;const wl=b.dataset.wlrm,cs=sLive().filter(c=>c.wl===wl&&c.t!=='k'),n=cs.filter(c=>!c.sus&&c.q.st===0&&!c.q.reps).length+gkLeft(wl).length;
     if(!confirm(`Remove ${n.toLocaleString()} card${n===1?'':'s'} from ${wlName(wl,cs)} that you haven't started? Cards you've studied stay.`))return;
