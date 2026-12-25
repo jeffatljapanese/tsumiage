@@ -174,6 +174,7 @@ async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{
     const s=el.querySelector('.lstep');if(!s)return;s.insertAdjacentHTML('afterbegin',`<button type="button" class="laf" data-af="${i}" aria-label="Add the file for ${esc(x.t)}">Add file</button><span class="small mute">Not on this device</span>`)});try{qsDraw()}catch(e){}
   try{drvDlDraw()}catch(e){}
   if(redo){refresh();return}
+  if(!$('p-library').hidden)fwReach().catch(()=>{});
   if(!nowCovRun)setTimeout(nowCovers,2000)}
 // Titles in Now with no cover and no file on this device: look one up once per session. A title that names one volume only
 // takes that volume's cover (Google Books, shown through Amazon), never series art; if none is found it keeps its colored box
