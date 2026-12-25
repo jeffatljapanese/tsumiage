@@ -129,7 +129,7 @@ const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath'
 // Kept on each device on purpose: chime and animation (Grammar), the subtitle bar's spot (screen size), sign-in, keys for other
 // sites (WaniKani, Jiten), caches, and which tab was open.
 const DEV={done:{k:'-done'},tdk:{k:'-tdk'},eps:{k:'-eps'},scene:{k:'-scene'},rdr:{k:'-rdr'},mgr:{k:'-mgr'},rth:{k:'-rth'},shadow:{k:'-shadow'},
-  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'},vfin:{k:'-vfin'},ytp:{k:'-ytp'}};
+  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'},vfin:{k:'-vfin'},fan:{k:'-fan'},ytp:{k:'-ytp'}};
 const DEVN=Object.keys(DEV),PK=[...PROF,...DEVN.map(n=>'dev:'+n)],DEVK=new Map(DEVN.map(n=>[STORE+DEV[n].k,n]));
 const devIsObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function devGet(n){let raw=null;try{raw=localStorage.getItem(STORE+DEV[n].k)}catch(e){}if(raw==null)return null;let v=raw;

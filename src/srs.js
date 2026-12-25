@@ -260,14 +260,14 @@ let sv=null;
 function sHl(s,f,w){const e=esc(s);for(const x of [f,w])if(x&&s.includes(x)){const i=s.indexOf(x);return esc(s.slice(0,i))+'<b>'+esc(x)+'</b>'+esc(s.slice(i+x.length))}return e}
 function srsCommit(final){if(!sv)return;const left=sv.ms-sv.done*SMIN,m=Math.floor(left/SMIN)+(final&&left%SMIN>=30e3?1:0);if(m<1)return;sv.done+=m;
   ssLog(0,m,{src:'Word reviews'});refresh()}
-function srsClose(){if(!sv)return;dHush();srsCommit(true);clearInterval(sv.tick);sTmOff();const sm=sv.done,sd=sv.d0;
+function srsClose(){if(!sv)return;dHush();seHush();srsCommit(true);clearInterval(sv.tick);sTmOff();const sm=sv.done,sd=sv.d0;
   // Like the other timers: on close, say how much time went to SRS and Grammar this session. Undo only while it's still the same day.
   savedNote({m:sm,cat:0,undo:sd===key(today())?()=>ssBack(sd,0,sm,''):null});document.removeEventListener('keydown',sv.kd,true);sv.el.remove();sv=null;dClose();srsChanged();fwReach().catch(()=>{})}
 // lim: how many cards this set holds (sBackSet), or 0 for everything due.
 function srsReview(pq,lim){if(sv)return;const el=document.createElement('div');el.id='srv';el.className='srv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Review');
   el.innerHTML=`<div class="srvbar"><button type="button" class="srvx" aria-label="Close reviews">×</button><span class="srvn" id="srvN"></span><span class="srvix" id="srvI" aria-label="Card position"></span><span class="srvt" id="srvT"></span><button type="button" id="srvU" disabled>Undo</button></div>
     <div class="srvp" aria-hidden="true"><i id="srvP"></i></div><p class="srvmsg" id="srvM" role="status" hidden></p><div class="srvc" id="srvC"></div><div class="srvf" id="srvF"></div>`;document.body.append(el);
-  sv={el,card:null,show:false,ms:0,done:0,d0:key(today()),last:Date.now(),seen:Date.now(),undo:null,n:0,kn:0,pq:Array.isArray(pq)?pq.slice():null,lim:lim||0,ids:new Set()};
+  sv={el,card:null,show:false,ms:0,done:0,d0:key(today()),last:Date.now(),seen:Date.now(),undo:null,n:0,kn:0,rv:[],was:new Map(),fan:false,pq:Array.isArray(pq)?pq.slice():null,lim:lim||0,ids:new Set()};
   sv.tick=setInterval(()=>{if(!sv)return;const now=Date.now();if(document.visibilityState==='visible'&&now-sv.last<90e3&&!svOver()){sv.ms+=1000;if(sv.ms-sv.done*SMIN>=SMIN*2)srsCommit(false)}
     const s=Math.floor(sv.ms/1000);$('srvT').textContent=Math.floor(s/60)+':'+pad(s%60)},1000);
   const act=()=>{if(sv)sv.last=Date.now()};el.addEventListener('pointerdown',act);
@@ -294,7 +294,8 @@ function sNext(){if(!sv)return;dHush();dClose();sTmOff();const now=Date.now(),c=
     $('srvF').innerHTML=`<div class="srvset"><button type="button" id="srvEnd">Close</button><button type="button" class="prim" id="srvMore">${n>sv.lim?sv.lim+' more':'Keep going'}</button></div>`;
     $('srvEnd').onclick=srsClose;$('srvMore').onclick=()=>{if(n<=sv.lim)sv.lim=0;sv.ids.clear();sv.n0=sv.n+sv.kn;sNext()};return}
   if(!c){const later=sLive().filter(x=>!x.sus&&!(x.bur>now)&&(x.q.st===1||x.q.st===3)).sort((a,b)=>a.q.due-b.q.due)[0];
-    $('srvC').innerHTML=`<div class="srvdone"><b>${sv.n?'Done for now':'Nothing to review'}</b><p class="mute">${sv.n?`You reviewed ${sv.n} card${sv.n===1?'':'s'}.`:''}${later?` A card in learning comes back ${new Date(later.q.due).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`:k.revAll>k.rev?` You've reached today's review limit. ${k.revAll-k.rev} more wait until tomorrow.`:k.nwAll&&!k.nw?' You\'ve reached today\'s new cards. You can change the number in Review settings.':''}</p></div>`;
+    const msg=later?`A card in learning comes back ${new Date(later.q.due).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`:k.revAll>k.rev?`You've reached today's review limit. ${k.revAll-k.rev} more wait until tomorrow.`:k.nwAll&&!k.nw?"You've reached today's new cards. You can change the number in Review settings.":'';
+    if(sv.n)sEnd(msg,!!later);else $('srvC').innerHTML=`<div class="srvdone"><b>Nothing to review</b><p class="mute">${msg}</p></div>`;
     $('srvF').innerHTML=`<button type="button" class="prim" id="srvEnd">Close</button>`;$('srvEnd').onclick=srsClose;return}
   sFront(c)}
 // The timer on the front of a review card (sPref().tm, on unless turned off; never on new cards). The times are the same for everyone, about how long
@@ -396,7 +397,7 @@ function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;ret
 function sSetToGo(){const now=Date.now(),l=new Set(sSetLeft(now).map(c=>c.id));if(sv.card)l.add(sv.card.id);return sv.full?0:sv.lim-sv.ids.size+l.size}
 // Header counts and the thin progress bar. Learning cards that are due count as due. On a phone the counts go on two or three lines, each one whole.
 function sHead(k){const set=sv&&sv.lim&&!sv.pq?sSetToGo():0;$('srvN').innerHTML=sv&&sv.full?'':set?`<i><span class="g">${set}</span> left</i>`:sv&&sv.pq?`<i>Review ahead ·</i> <i><span class="g">${sv.pq.length+(sv.card?1:0)}</span> left</i>`:`<i><span class="b">${k.nw}</span> new ·</i> ${k.lrnDue?`<i><span class="g">${k.lrnDue}</span> learning ·</i> `:''}<i><span class="g">${k.rev}</span> review${k.rev===1?'':'s'}</i>`;
-  const done=sv.n+sv.kn-(sv.n0||0),left=set?set:sv.full?0:sv&&sv.pq?sv.pq.length+(sv.card?1:0):k.nw+k.lrnDue+k.rev,p=done+left?done/(done+left):0;$('srvP').style.width=Math.round(p*1000)/10+'%';
+  const done=sv.n+sv.kn-(sv.n0||0),left=sv.left=set?set:sv.full?0:sv&&sv.pq?sv.pq.length+(sv.card?1:0):k.nw+k.lrnDue+k.rev,p=done+left?done/(done+left):0;$('srvP').style.width=Math.round(p*1000)/10+'%';
   // Which card this is out of the session so far, like Jiten's 1 / 10. Cards you miss come back, so the total can grow.
   const ix=$('srvI');if(ix){ix.innerHTML=left&&sv.card?`<b>${done+1}</b> / ${done+left}`:'';ix.title=left&&sv.card?`Card ${done+1} of ${done+left} so far`:''}}
 // "Acquired": the student understands the word without study, so it leaves reviews (sus 2, like a Jiten Mastered word).
@@ -429,21 +430,21 @@ function sEatClick(){const t0=Date.now(),f=e=>{document.removeEventListener('cli
 // Review ahead (sv.pq) answers count like any review, as in Anki: the card's schedule moves (an early review grows its
 // interval a little less, since less time has passed) and the answer goes in the review log, so Stats and sync see it.
 // It's marked ah, so it doesn't use up Reviews a day, which is for cards that are due. A miss comes back at the end of the set.
-async function sGrade(g){if(!sv||!sv.card||!sv.show||Date.now()<sv.hold)return;const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));
+async function sGrade(g){if(!sv||!sv.card||!sv.show||Date.now()<sv.hold)return;const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));if(!sv.pq){seSeen(c);if(sv.left<3)seWake()}
   const r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:Math.min(120,Math.round((now-sv.seen)/1000)),sent:0};if(sv.pq)r.ah=1;
-  c.q=fNext(c.q,g,now,sv.fz);if(sv.sx&&c.t!=='k')c.sn=snKey(sv.sx);c.u=now;SR.revs.set(r.id,r);sv.n++;$('srvU').disabled=false;$('srvF').onclick=null;
+  c.q=fNext(c.q,g,now,sv.fz);if(sv.sx&&c.t!=='k')c.sn=snKey(sv.sx);c.u=now;SR.revs.set(r.id,r);sv.n++;sv.rv.push(r);$('srvU').disabled=false;$('srvF').onclick=null;
   // A note stays up at least 6 seconds, so answering the next card quickly doesn't take it away unread.
   const m=$('srvM'),note=t=>{m.textContent=t;m.hidden=false;sv.mt=now};if(!(now-sv.mt<6e3))m.hidden=true;
   if(sLeechNow(c,before.q)){c.sus=1;note(`You've forgotten ${c.w} ${c.q.lap} times, so it's suspended for now. It's under Leeches in Your cards, where you can edit it and bring it back.`)}
   else if(g===1){const n=sMissBury(c,now);if(n)note(sBurNote(c,n))}
   sv.undo={before,r,again:!!(sv.pq&&g===1&&ycOn(c,now))};if(sv.undo.again)sv.pq.push(c);
   await sPutCards([c]);await sPutRevs([r]);srsChanged();const nx=sv&&(sv.pq?sv.pq[0]:srsNextCard(Date.now(),true));if(nx&&!snGot(nx))await snOf(nx).catch(()=>{});sNext()}
-async function sUndo(){if(!sv||!sv.undo)return;dHush();sv.full=false;const {before,r,known,again}=sv.undo;sv.undo=null;$('srvU').disabled=true;$('srvM').hidden=true;before.u=Date.now();SR.cards.set(before.id,before);
+async function sUndo(){if(!sv||!sv.undo)return;dHush();seHush();sv.full=false;const {before,r,known,again}=sv.undo;sv.undo=null;$('srvU').disabled=true;$('srvM').hidden=true;before.u=Date.now();SR.cards.set(before.id,before);
   if(known){if(sv.pq&&sv.card)sv.pq.unshift(sv.card);await sPutCards([before]);sv.kn=Math.max(0,sv.kn-1);srsChanged();
     sv.card=before;sv.show=false;sv.seen=Date.now();sHead(srsCounts());sFront(before);return}
   // In Review ahead, the card already showing goes back to the front of the set, and a miss's repeat comes off the end.
   if(sv.pq){if(sv.card)sv.pq.unshift(sv.card);if(again){const i=sv.pq.map(x=>x.id).lastIndexOf(before.id);if(i>=0)sv.pq.splice(i,1)}}
-  SR.revs.delete(r.id);await sPutCards([before]);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}
+  sv.rv=sv.rv.filter(x=>x!==r);SR.revs.delete(r.id);await sPutCards([before]);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}
   // A review already on the sheet stays there; it's marked as undone so stats can skip it.
   if(r.sent){r.undone=1;r.sent=0;SR.revs.set(r.id,r);await sPutRevs([r])}sKPC.n=-1;
   sv.n=Math.max(0,sv.n-1);srsChanged();sv.card=before;sv.show=false;sv.seen=Date.now();

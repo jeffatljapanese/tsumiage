@@ -665,6 +665,16 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 @media (prefers-reduced-motion:reduce){.srvc,.srvp i,.srvtm i{transition:none}}
 .srvdone p{max-width:480px}
 .srvset{display:flex;gap:10px}.srvset button{flex:1;min-height:54px;font-size:17px}.srvf .srvset #srvEnd{width:auto}
+/* The results at the end of reviews (ending.js). --sun is the app icon's sun in each theme. Without the sun, the results sit in the middle of the screen. */
+.sebox{--sun:#c98d22;width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;margin:auto 0}
+html[data-theme=day] .sebox{--sun:linear-gradient(#ffd45c,#ff9a4d 50%,#ff5f92)}html[data-theme=night] .sebox{--sun:linear-gradient(#ffe066,#ff9a4d 50%,#ff4f8b)}
+html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun:#b04a35}html[data-theme=cday] .sebox{--sun:#fbbf24}
+.seup{width:min(480px,100%);border-top:1px solid var(--line);padding-top:10px}.seup h3{font-family:var(--serif);font-weight:800;font-size:18px;line-height:1.4;color:var(--acc2txt,var(--pur))}.seup p{margin:0;font-size:14px}
+.seup ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 20px}.seup li{font:600 22px/1.85 var(--serif)}.seup li.small{font:400 14px/1.85 inherit;font-family:inherit}.seup rt{font-size:.5em;font-weight:400;color:var(--mute)}
+.seend{margin:0;font-size:14px;max-width:480px}
+@media (prefers-reduced-motion:no-preference){.play .sesun{animation:serise 1.1s cubic-bezier(.2,.8,.3,1) 1.2s both}
+.play .seh{animation:sepop .4s ease-out 1.1s both}.play .seup{animation:sein .35s ease-out 1.4s both}.play .seup li{animation:sepop .35s ease-out both;animation-delay:calc(1.6s + var(--i)*.12s)}.play .seend{animation:sein .4s ease-out var(--e) both}}
+@keyframes serise{from{transform:translateY(100%)}}@keyframes sepop{from{opacity:0;transform:scale(.86)}}@keyframes sein{from{opacity:0}}
 @media(min-width:760px){.srvf{display:flex;justify-content:center}.srvf>*{width:min(640px,100%)}}
 .nav button{position:relative}.nbadge{position:absolute;top:6px;left:calc(50% + 12px);background:var(--red);color:#fff;border-radius:999px;font-size:11px;font-style:normal;font-weight:800;min-width:18px;height:18px;line-height:18px;padding:0 5px;text-align:center}.nbadge[hidden]{display:none}.nav button[aria-selected=true] .nbadge,.subnav button[aria-selected=true] .nbadge{display:none}
 @media(min-width:760px){.nbadge{position:static;margin-left:2px}}
