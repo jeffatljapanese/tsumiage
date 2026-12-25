@@ -46,7 +46,6 @@ function records(){const s=series();if(!s.length||!st.days.length){$('recs').inn
   let bd=null;s.forEach(x=>{if(!bd||tot(x)>tot(bd))bd=x});
   const wk=new Map(),mo=new Map();s.forEach(x=>{const w=monday(x.d),m=x.d.getFullYear()+'-'+x.d.getMonth();wk.set(w,(wk.get(w)||0)+tot(x));if(!mo.has(m))mo.set(m,{d:new Date(x.d.getFullYear(),x.d.getMonth(),1),v:0});mo.get(m).v+=tot(x)});
   const bw=[...wk.entries()].sort((a,b)=>b[1]-a[1])[0],bm=[...mo.values()].sort((a,b)=>b.v-a.v)[0];
-  let run=0,best=0,bEnd=null;s.forEach(x=>{run=imm(x)>0?run+1:0;if(run>best){best=run;bEnd=x.d}});
-  const bs=bEnd?new Date(bEnd.getTime()-(best-1)*864e5):null,f=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  const {best,from:bs,to:bEnd}=streaks(s),f=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
   const items=[['Best day',hm(tot(bd)),f(bd.d)],['Best week',hm(bw[1]),'Week of '+f(parse(bw[0]))],['Best month',Math.round(bm.v/60)+'h',bm.d.toLocaleDateString('en-US',{month:'long',year:'numeric'})],['Longest streak',best+(best===1?' day':' days'),bs?f(bs)+' to '+f(bEnd):'']];
   $('recs').innerHTML=items.map(([a,b,c])=>`<div class="fig1"><b>${b}</b><span>${a}</span><em>${esc(c)}</em></div>`).join('')}

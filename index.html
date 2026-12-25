@@ -1678,7 +1678,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 449</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 450</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1882,10 +1882,11 @@ function stats(){const s=series();
   $('k-all').textContent=Math.round(s.reduce((p,x)=>p+tot(x),0)/60+preOf(st));{const none=!s.some(x=>tot(x)>0)&&!preOf(st);$('avEmpty').hidden=!none;$('avFigs').hidden=none}const ph=$('preH');if(ph&&document.activeElement!==ph)ph.value=st.pre||''}
 
 const monday=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return key(x)};
-// Streak: days in a row with listening or reading. One day off per Mon-Sun week is a rest day and doesn't break it. Today doesn't count against you until it's over.
-function streaks(s){const walk=a=>{let best=0,run=0,wk='',used=false;a.forEach(x=>{const w=monday(x.d);if(w!==wk){wk=w;used=false}
-    if(imm(x)>0)run++;else if(run>0&&!used)used=true;else run=0;best=Math.max(best,run)});return{run,best}};
-  const last=s[s.length-1],a=last&&imm(last)>0?s:s.slice(0,-1),r=walk(a);return{cur:r.run,best:r.best}}
+// Streak: days in a row with any study logged (listening, reading, SRS or grammar). One day off per Mon-Sun week is a rest day and doesn't break it.
+// Today doesn't count against you until it's over. from and to are the first and last day of the longest one.
+function streaks(s){const walk=a=>{let best=0,run=0,wk='',used=false,f0=null,from=null,to=null;a.forEach(x=>{const w=monday(x.d);if(w!==wk){wk=w;used=false}
+    if(tot(x)>0){if(!run++)f0=x.d}else if(run>0&&!used)used=true;else run=0;if(run>best){best=run;from=f0;to=x.d}});return{run,best,from,to}};
+  const last=s[s.length-1],a=last&&tot(last)>0?s:s.slice(0,-1),r=walk(a);return{cur:r.run,best:r.best,from:r.from,to:r.to}}
 function week(){const s=series(),m0=monday(today());const wk=s.filter(x=>key(x.d)>=m0);return{list:wk,mins:wk.reduce((p,x)=>p+tot(x),0),days:wk.filter(x=>tot(x)>0).length,lis:wk.reduce((p,x)=>p+x.lis,0),read:wk.reduce((p,x)=>p+x.read,0),srs:wk.reduce((p,x)=>p+x.srs,0),start:m0}}
 // ---------- badges ----------
 const BADGES=[
@@ -11401,8 +11402,7 @@ function records(){const s=series();if(!s.length||!st.days.length){$('recs').inn
   let bd=null;s.forEach(x=>{if(!bd||tot(x)>tot(bd))bd=x});
   const wk=new Map(),mo=new Map();s.forEach(x=>{const w=monday(x.d),m=x.d.getFullYear()+'-'+x.d.getMonth();wk.set(w,(wk.get(w)||0)+tot(x));if(!mo.has(m))mo.set(m,{d:new Date(x.d.getFullYear(),x.d.getMonth(),1),v:0});mo.get(m).v+=tot(x)});
   const bw=[...wk.entries()].sort((a,b)=>b[1]-a[1])[0],bm=[...mo.values()].sort((a,b)=>b.v-a.v)[0];
-  let run=0,best=0,bEnd=null;s.forEach(x=>{run=imm(x)>0?run+1:0;if(run>best){best=run;bEnd=x.d}});
-  const bs=bEnd?new Date(bEnd.getTime()-(best-1)*864e5):null,f=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  const {best,from:bs,to:bEnd}=streaks(s),f=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
   const items=[['Best day',hm(tot(bd)),f(bd.d)],['Best week',hm(bw[1]),'Week of '+f(parse(bw[0]))],['Best month',Math.round(bm.v/60)+'h',bm.d.toLocaleDateString('en-US',{month:'long',year:'numeric'})],['Longest streak',best+(best===1?' day':' days'),bs?f(bs)+' to '+f(bEnd):'']];
   $('recs').innerHTML=items.map(([a,b,c])=>`<div class="fig1"><b>${b}</b><span>${a}</span><em>${esc(c)}</em></div>`).join('')}
 // ---------- reading speed: characters and pages from the book and manga readers ----------
