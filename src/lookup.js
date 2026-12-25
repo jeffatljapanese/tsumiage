@@ -53,7 +53,7 @@ function dRomaji(t){let s=String(t||'').trim().toLowerCase().normalize('NFC');if
 
 // Deinflection: turns a conjugated form back into dictionary forms, each with the word class it must have.
 // Written for Tsumiage from the rules of Japanese conjugation. T = what the form is, so rules can chain (食べなかった → 食べない → 食べる).
-const T={V1:1,V5:2,VK:4,VS:8,ADJ:16,TE:32,MASU:64,TERM:128,ALL:255};
+const T={V1:1,V5:2,VK:4,VS:8,ADJ:16,TE:32,MASU:64,TERM:128,ALL:255,COP:256};
 const DITA='have done (humble)';
 const DR=(()=>{const R=[],add=(i,o,a,b,why)=>R.push([i,o,a,b,why]);
   // Godan endings: a-row (negative), i-row (stem), e-row, o-row, te, ta.
@@ -105,10 +105,21 @@ const DR=(()=>{const R=[],add=(i,o,a,b,why)=>R.push([i,o,a,b,why]);
   for(const [e,k] of Object.entries({'け':'かこ','げ':'がご','せ':'さそ','て':'たと','で':'だど','ね':'の','べ':'ばぼ','め':'まも','れ':'らろ','え':'よわ'}))for(const v of k)for(const x of 'えェぇー')add(e+x,v+'い',T.ADJ,T.ADJ,'casual');
   for(const x of 'えェぇ')add(x,'い',T.ADJ,T.ADJ,'casual');
   for(const x of ['て','で'])add(x+'やがる',x,T.V5,T.TE,'rude');
+  // More rough and everyday speech: 出してった and 出してく for 〜ていった and 〜ていく, 知っとる for 〜ておる, 何してんの, 見んな, 見らんない, 行きゃ and すりゃ for 行けば and すれば,
+  // 行ったって, 着な, 言っちゃ, なさそう.
+  for(const [x,y,z] of [['て','と','ちゃ'],['で','ど','じゃ']]){add(x+'く',x,T.V5,T.TE,'going');add(x+'って',x,T.TE,T.TE,'going');add(x+'った',x,T.TERM,T.TE,'going');add(y+'る',x,T.V5,T.TE,'-ing');add(x+'ん',x,T.TERM,T.TE,'-ing');add(z,x,T.TERM,T.TE,'te wa')}
+  add('んな','る',T.TERM,T.V1|T.V5,"don't");add('すんな','する',T.TERM,T.VS,"don't");add('すん','する',T.TERM,T.VS,'casual');add('くんな','くる',T.TERM,T.VK,"don't");add('来んな','来る',T.TERM,T.VK,"don't");
+  for(const x of 'らしく')add(x+'んない',x+'れない',T.ADJ,T.ADJ,'casual');add('たろう','た',T.TERM,T.TERM,'probably');add('たって','た',T.TERM,T.TERM,'even if');add('だって','だ',T.TERM,T.TERM,'even if');
+  for(const [x,y] of ['けき','げぎ','せし','てち','べび','めみ','れり','ねに'])add(y+'ゃ',x+'ば',T.TERM,T.TERM,'if');add('や','えば',T.TERM,T.TERM,'if');
+  for(const [end,[,i]] of Object.entries(G))add(i+'な',end,T.TERM,T.V5,'command');add('な','る',T.TERM,T.V1,'command');add('しな','する',T.TERM,T.VS,'command');
+  add('でした','です',T.TERM,T.COP,'past');add('だった','だ',T.TERM,T.COP,'past');
+  add('くって','い',T.TE,T.ADJ,'te');add('くだすって','くださる',T.TE,T.V5,'te');add('くだすった','くださる',T.TERM,T.V5,'past');add('いらして','いらっしゃる',T.TE,T.V5,'te');add('いらした','いらっしゃる',T.TERM,T.V5,'past');
+  add('てらっしゃる','て',T.V5,T.TE,'-ing');add('でらっしゃる','で',T.V5,T.TE,'-ing');
+  for(const x of ['な','よ'])add(x+'さそう',x+'い',T.TERM,T.ADJ,'looks');
   return R})();
 // A drawn-out あ or え written small (ざまァみろ, てめェ) is looked up at full size too. Only after a character that ends in the same sound,
-// so ファ and チェ stay as they are.
-const dLongA=s=>s.replace(/([あかさたなはまやらわがざだばぱゃ])[ぁァ]/g,'$1あ').replace(/([えけせてねへめれげぜでべぺ])[ぇェ]/g,'$1え');
+// so ファ and チェ stay as they are. A ー drawn out after hiragana (かるーい, 飲んだー) is left out.
+const dLongA=s=>s.replace(/([あかさたなはまやらわがざだばぱゃ])[ぁァ]/g,'$1あ').replace(/([えけせてねへめれげぜでべぺ])[ぇェ]/g,'$1え').replace(/([ぁ-ゖ])ー+(?![ァ-ヺ])/g,'$1');
 // Rules grouped by the last character they match, in their original order, so each form checks only the rules that can apply.
 const DRG=(()=>{const g=new Map(),e=DR.filter(r=>!r[0]);for(const r of DR){if(!r[0])continue;const k=r[0].slice(-1);if(!g.has(k))g.set(k,DR.filter(x=>!x[0]||x[0].slice(-1)===k))}return{g,e}})();
 function dDeinflect(s){const out=[{w:s,t:T.ALL,r:[]}],seen=new Set([s+'|'+T.ALL]),la=dLongA(s);if(la!==s){out.push({w:la,t:T.ALL,r:[]});seen.add(la+'|'+T.ALL)}
@@ -117,9 +128,11 @@ function dDeinflect(s){const out=[{w:s,t:T.ALL,r:[]}],seen=new Set([s+'|'+T.ALL]
       if(!w||w===outS&&inS.length<2&&outS.length<2)continue;const k=w+'|'+b;if(seen.has(k))continue;seen.add(k);out.push({w,t:b,r:[why,...c.r]})}}
   return out}
 const dPosM=new WeakMap(),dPos=e=>{let p=dPosM.get(e);if(!p)dPosM.set(e,p=new Set(e[3].flatMap(s=>s[0].split(','))));return p};
+// です and だ, for でした, でしたら, だったり.
+const DESU=1628500,DADA=2089020;
 function dFits(e,t){const p=dPos(e),has=f=>[...p].some(f);
-  if(t&T.V1&&has(x=>x==='v1'||x==='v1-s'))return true;if(t&T.V5&&has(x=>/^v5/.test(x)))return true;if(t&T.VK&&p.has('vk'))return true;
-  if(t&T.VS&&has(x=>x==='vs-i'||x==='vs-s'))return true;if(t&T.ADJ&&has(x=>x==='adj-i'||x==='adj-ix'))return true;return false}
+  if(t&T.V1&&has(x=>x==='v1'||x==='v1-s'))return true;if(t&T.V5&&(has(x=>/^v5/.test(x))||e[0]===1270350))return true;if(t&T.VK&&p.has('vk'))return true;
+  if(t&T.VS&&has(x=>x==='vs-i'||x==='vs-s'))return true;if(t&T.ADJ&&has(x=>x==='adj-i'||x==='adj-ix'))return true;return !!(t&T.COP)&&(e[0]===DESU||e[0]===DADA)}
 const dJa=/[々-〇぀-ヿ㐀-鿿豈-﫿ｦ-ﾟー]/;
 // All entries for text starting at its first character, longest match first.
 // The forms to look up for text starting at its first character: for each length, longest first, the text and what its
@@ -135,24 +148,15 @@ function dPrep(text,max){const t=text.slice(0,(max||14)+3);text=dCutJa(text.slic
 // いつも and いらっしゃる, for よい, よく, よかった, よろしい and よこす (使ってよい isn't 使ってよ + い, and これでよかった has no 出よ), and for ありがとう (来てくれてありがとう isn't
 // 来てくれてあり + が + とう). 限ってもしも is 限って + もしも. 食べていただけだ is 食べていた + だけ, never 食べていただけ(る). s: the text matched, nx: what follows, r: how it was undone.
 function dTeEnd(s,nx,r){const e=r.slice(-2).join();
-  return e==='-ing,stem'?/^(い|つ[もかの]|ら[っッ]しゃ)/.test(nx):e==='-ing,command'&&/[てで]よ$/.test(s)||s==='でよ'?/^(い|か[っろ]|く|こ[さしすせそ]|さ|し|ろし|り)/.test(nx):e==='done,stem'?nx[0]==='が':e==='te,even if'?/^しも(?!べ)/.test(nx):r.includes(DITA)&&/いただけよ?$/.test(s)}
-// got(form) gives the entries for one form, and P.t is the text looked at. All matching entries, longest first.
-function dJoin(P,got){const out=[],have=new Set(),t=P.t||'';
-  for(const [L,cs] of P)for(const c of cs){if(c.r.length&&t&&dTeEnd(t.slice(0,L),t.slice(L),c.r))continue;for(const e of got(c.w)||[]){if(c.t===-1?!dPos(e).has('vs'):c.r.length&&!dFits(e,c.t))continue;if(have.has(e[0]))continue;have.add(e[0]);out.push({e,form:c.w,len:L,why:c.r,sv:c.sv})}}
+  return e==='-ing,stem'?/^(い|つ[もかの]|ら[っッ]しゃ)/.test(nx):e==='-ing,command'&&/[てで]よ$/.test(s)||s==='でよ'?/^(い|か[っろ]|く|こ[さしすせそ]|さ|し|ろし|り)/.test(nx):e==='done,stem'?nx[0]==='が':e==='te,even if'?/^しも(?!べ)/.test(nx):r.includes(DITA)&&/いただけ[よな]?$/.test(s)}
+// got(form) gives the entries for one form, and P.t is the text looked at. All matching entries, longest first, each at its longest. lat has every entry at
+// every length, for the splitter (split.js), which weighs 限って against 限っても by what comes after.
+function dJoin(P,got){const out=[],have=new Set(),lat=[],t=P.t||'';
+  for(const [L,cs] of P){const hv=new Set();for(const c of cs){const es=got(c.w);if(!es||!es.length)continue;if(c.r.length&&t&&dTeEnd(t.slice(0,L),t.slice(L),c.r))continue;
+    for(const e of es){if(c.t===-1?!dPos(e).has('vs'):c.r.length&&!dFits(e,c.t))continue;const it={e,form:c.w,len:L,why:c.r,sv:c.sv};if(!hv.has(e[0])){hv.add(e[0]);lat.push(it)}if(have.has(e[0]))continue;have.add(e[0]);out.push(it)}}}
   if(!out.length)return null;
   const com=e=>e[1].some(k=>k[1])||e[2].some(r=>r[1]);
-  out.sort((a,b)=>b.len-a.len||(com(b.e)-com(a.e))||a.why.length-b.why.length);return{len:out[0].len,items:out.slice(0,8),all:out}}
-// Set phrases with の whose words the plain split cuts in the wrong place: もしもの事 came out as もし + もの + 事, 当分の間 as 当 + 分の + 間. The phrase shows where
-// its first word ends (もしも). So when that's a word of its own and the cheapest split of the same text without the phrase (opt) runs across that spot, the phrase
-// counts as one ordinary word. 血の海 (血 + の + 海) is cut right and stays three. s: the text, p and len: where the phrase stands, all: every match at p,
-// opt(q): the choices at q, as [length, cost]. Used by the word split (mnTok) and the comprehension score (cvSplit).
-const dExp=e=>[...dPos(e)].every(x=>x==='exp'||x==='int');
-function dNoCut(s,p,len,all,opt){const i=s.slice(p,p+len).indexOf('の',2);if(i<0||i>len-2||!all.some(x=>x.len===i&&!x.why.length&&!dExp(x.e)))return false;
-  const b=new Array(len+1).fill(Infinity),f=[];b[0]=0;for(let q=0;q<len;q++)for(const [l,c] of [...opt(p+q),[1,2.6]])if(q+l<=len&&l<len&&b[q]+c<b[q+l]){b[q+l]=b[q]+c;f[q+l]=q}
-  for(let q=len;q>0;q=f[q])if(q===i)return false;return true}
-// もしも before の and after でも: もしもの場合 isn't もし + 者 (もしものすごい雨なら is もし + ものすごい), and それでもしも isn't それでも + 下. What a match there costs extra,
-// added after dNoCut has looked, so もしもの事 is still seen as cut wrong.
-const dMoshi=(s,p,len)=>len===2&&/^もしもの(?!す[ごさ]|わす)/.test(s.slice(p,p+6))||len<3&&s[p-1]==='も'&&s.substr(p,2)==='しも'?1.5:0;
+  out.sort((a,b)=>b.len-a.len||(com(b.e)-com(a.e))||a.why.length-b.why.length);return{len:out[0].len,items:out.slice(0,8),all:out,lat}}
 async function dLookup(text){const P=dPrep(text);if(!P)return null;const m=new Map();
   for(const [,cs] of P){const got=await Promise.all(cs.map(c=>dGet(c.w).catch(()=>[])));cs.forEach((c,i)=>m.set(c.w,got[i]))}
   return dJoin(P,w=>m.get(w))}
@@ -185,7 +189,7 @@ function dPoint(x,y){let n,o;if(document.caretPositionFromPoint){const p=documen
 const dCut=(P,i)=>Object.assign({},P,{i,txt:P.full.slice(i,i+80),map:P.all.slice(i,i+80),before:P.full.slice(0,i)});
 // 行った and 行って are written the same for 行く (いった) and 行う (おこなった). The character before decides: 行う right after を (調査を行った), 行く anywhere
 // else (学校に行った). it: the item picked so far, all: every match there, bef: the character before. Used by the word split (mnTok: mining, word
-// colors, the popup), card furigana (sFuri), the comprehension score (cvSplit) and word lists. 調査を行ってきた isn't 行ってくる either.
+// colors, the popup), card furigana (sFuri), the comprehension score and word lists. 調査を行ってきた isn't 行ってくる either.
 const DIKU=1578850,DOKONAU=1589060,dIkuOne=e=>e[0]===DIKU||e[0]===DOKONAU;
 function dIku(it,all,bef){if(!it||!(bef==='を'?/^行([うくる]|ってくる)$/:/^行[うくる]$/).test(it.form)||!all.some(x=>x.len===it.len&&x.e[0]===DIKU))return it;
   const id=bef==='を'?DOKONAU:DIKU;return all.find(x=>x.len===it.len&&x.e[0]===id)||it}

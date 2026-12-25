@@ -1,0 +1,20 @@
+// Text split by people, as [{c,s,m:[[start,len,base form or null,reading or null]]}]: tan (Tanaka corpus, JMdict units), gsd, kw (KWDLC), fkc, lines (own manga-like lines)
+import fs from 'node:fs';import {execSync} from 'node:child_process';const C='/home/claude/corp/';
+const h=s=>{let x=0x811c9dc5;for(const c of s){x^=c.codePointAt(0);x=Math.imul(x,16777619)>>>0}return x};
+const W=(n,a)=>{fs.writeFileSync('g_'+n+'.json',JSON.stringify(a));console.log(n,a.length)};
+{const L=fs.readFileSync(C+'crate/x/tanaka-0.1.0/examples.utf','utf8').split('\n'),out=[],seen=new Set();let bad=0;
+ for(let i=0;i+1<L.length;i++){if(!L[i].startsWith('A: ')||!L[i+1].startsWith('B: '))continue;const s=L[i].slice(3).split('\t')[0].replace(/\s+/g,'');if(seen.has(s)||s.length>80)continue;seen.add(s);
+  let p=0,m=[],ok=true;for(const t of L[i+1].slice(3).trim().split(/\s+/)){const r=/^([^([{~|]+)(?:\|\d+)?(?:\(([^)]*)\))?(?:\[\d+\])?(?:\{([^}]*)\})?~?$/.exec(t.replace(/\(#\d+\)/,''));if(!r){ok=false;break}const w=r[1],f=r[3]||w,q=s.indexOf(f,p);if(q<0||q-p>12){ok=false;break}const z=f.slice(-1);if(w===f.slice(0,-1)&&/[のになと]/.test(z)){m.push([q,w.length,w,r[2]||null],[q+w.length,1,z,null]);p=q+f.length;continue}const D=/^[\d０-９]+(?=.)/.exec(f);if(D){m.push([q,D[0].length,null,null],[q+D[0].length,f.length-D[0].length,f.slice(D[0].length),null])}else m.push([q,f.length,w==='NI'?null:w,r[2]||null]);p=q+f.length}
+  if(!ok||!m.length){bad++;continue}
+  // unlabelled gaps: names and the like
+  const g=[];let e=0;for(const x of m){if(x[0]>e)g.push([e,x[0]-e,null,null]);g.push(x);e=x[0]+x[1]}if(e<s.length)g.push([e,s.length-e,null,null]);out.push({c:'tan',s,m:g})}
+ console.log('tanaka unreadable',bad);const k=o=>h(o.s)%50;W('tan_test',out.filter(o=>k(o)===0));W('tan_dev',out.filter(o=>k(o)===1));W('tan_train',out.filter(o=>k(o)>1))}
+for(const f of ['dev','test','train']){const G=[];let s='',m=[];for(const l of (fs.readFileSync(C+`UD_Japanese-GSD/ja_gsd-ud-${f}.conllu`,'utf8')+'\n').split('\n')){if(!l){if(s)G.push({c:'gsd',s,m});s='';m=[];continue}if(l[0]==='#')continue;const a=l.split('\t');if(!/^\d+$/.test(a[0]))continue;m.push([s.length,a[1].length,a[3]==='PUNCT'||a[3]==='SYM'||a[3]==='PROPN'?null:a[2].replace(/(?<=[㐀-鿿])ずる$/,'じる'),null,a[3]]);s+=a[1]}W('gsd_'+f,G)}
+const ids={};for(const x of ['dev','test','train'])try{for(const l of fs.readFileSync(C+'KWDLC/id/split_for_pas/'+x+'.id','utf8').split('\n'))if(l)ids[l]=x}catch(e){}
+console.log(Object.keys(ids).length);
+for(const [c,n] of [['KWDLC','kw'],['AnnotatedFKCCorpus','fkc']]){const O={dev:[],test:[],train:[]};for(const f of execSync(`find ${C}${c}/knp -name '*.knp'`,{maxBuffer:1e9}).toString().trim().split('\n').sort()){const id=f.split('/').pop().slice(0,-4),sp=ids[id]||['test','dev'][h(id)%10]||'train';let s='',m=[];for(const l of fs.readFileSync(f,'utf8').split('\n')){if(l==='EOS'){if(s)O[sp].push({c:n,s,m});s='';m=[];continue}if(/^[#*+]/.test(l)||!l)continue;const a=l.split(' ');m.push([s.length,a[0].length,/^(特殊|未定義語)$/.test(a[3])||/^(固有名詞|人名|地名|組織名|数詞)$/.test(a[5])?null:a[2],a[2]===a[0]?a[1]:null,a[3]+'/'+a[5]]);s+=a[0]}}for(const x in O)W(n+'_'+x,O[x])}
+W('lines',fs.readFileSync('lines.txt','utf8').trim().split('\n').map(l=>{let s='';const m=[];for(const t of l.trim().split(/ +/)){const [f,b]=t.split('=');m.push([s.length,f.length,/^[、。！？…!?ー]+$/.test(f)||b==='*'?null:b||f,null]);s+=f}return{c:'lines',s,m}}));
+
+W('lines2',fs.readFileSync('lines2.txt','utf8').trim().split('\n').map(l=>{let s='';const m=[];for(const t of l.trim().split(/ +/)){const k=t.indexOf('=',1),f=k>0?t.slice(0,k):t,b=k>0?t.slice(k+1):'';m.push([s.length,f.length,/^[、。！？…!?ー「」『』〜・―]+$/.test(f)||b==='*'?null:b||f,null]);s+=f}return{c:'lines',s,m}}));
+
+{const L=fs.readFileSync('extra.txt','utf8').trim().split('\n').map(l=>{let s='';const m=[];for(const t of l.trim().split(/ +/)){const [f,b]=t.split('=');m.push([s.length,f.length,/^[、。！？…!?ー]+$/.test(f)?null:b||f,null]);s+=f}return{c:'tan',s,m}});const o=[];for(let i=0;i<8;i++)o.push(...L);W('extra',o);fs.writeFileSync('t_extra.json',JSON.stringify(o.map(()=>[[],[]])))}

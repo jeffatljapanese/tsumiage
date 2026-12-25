@@ -40,8 +40,8 @@ function shMark(it){if(!it)return;const d=shD(),now=Date.now(),x=it.k==='w'?d.w[
 // ----- i+1: how many words in a sentence you don't know yet, besides the target word. Shared with the Tatoeba example on cards. -----
 // Words are split the way the comprehension score splits them (JMdict, longest match, conjugations undone); particles and other
 // grammar words don't count. Known means a word card that has passed learning, or one marked Acquired.
-async function ipSplit(texts){const need=new Map();
-  for(const s of texts)for(let i=0;i<s.length;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+12),12);if(!P)continue;
+async function ipSplit(texts){await mnRanks();const need=new Map();
+  for(const s of texts)for(let i=0;i<s.length;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+17));if(!P)continue;
     for(const [,cs] of P)for(const c of cs){const f=dHira(c.w),b=dBucket(dKey(c.w));let x=need.get(b);if(!x)need.set(b,x=new Set());x.add(f)}}
   const have=new Map(),bs=[...need.keys()];
   const work=async()=>{while(bs.length){const b=bs.pop();let m=null;try{m=await dShard(b)}catch(e){}if(m)for(const f of need.get(b)){const v=m.get(f);if(v)have.set(f,v)}}};
@@ -275,8 +275,8 @@ function sttKanjiNum(d){const D='〇一二三四五六七八九',U=['','十','�
   let n=+d;if(!isFinite(n)||d.length>8)return d;if(!n)return D[0];const hi=Math.floor(n/1e4),lo=n%1e4;return(hi?g4(hi)+'万':'')+g4(lo)}
 const sttNums=t=>t.normalize('NFKC').replace(/\d+/g,sttKanjiNum);
 // Each text as pieces in order, covering all of it: [{s: as written, k: its kana}].
-async function sttSegs(texts){const need=new Map();
-  for(const s of texts)for(let i=0;i<s.length;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+12),12);if(!P)continue;
+async function sttSegs(texts){await mnRanks();const need=new Map();
+  for(const s of texts)for(let i=0;i<s.length;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+17));if(!P)continue;
     for(const [,cs] of P)for(const c of cs){const f=dHira(c.w),b=dBucket(dKey(c.w));let x=need.get(b);if(!x)need.set(b,x=new Set());x.add(f)}}
   const have=new Map(),bs=[...need.keys()];
   const work=async()=>{while(bs.length){const b=bs.pop();let m=null;try{m=await dShard(b)}catch(e){}if(m)for(const f of need.get(b)){const v=m.get(f);if(v)have.set(f,v)}}};

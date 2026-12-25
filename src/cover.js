@@ -5,37 +5,16 @@
 // goal needs that (fwGoal). Anything else goes by samples spread through its text, which is quicker. Known: a word card that has passed learning
 // (in review) or is marked known. Kanji cards don't count, and words you blacklisted are left out of the score. Each file's word list is kept on
 // this device, so the score updates as your cards change.
-const CVV=4,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
+const CVV=5,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
 const cvKana=s=>/^[ぁ-ゖァ-ヺー]+$/.test(s);
 // Pieces spread evenly through the text, starting at a sentence where one starts nearby.
 function cvSample(t){t=String(t||'').replace(/[\s　]+/g,' ');if(t.length<=CV_MAX)return[t];const n=18,L=Math.floor(CV_MAX/n),out=[];
   for(let i=0;i<n;i++){let a=Math.floor(i*(t.length-L)/(n-1));const b=t.slice(a,a+60).search(/[。！？」]/);if(b>=0)a+=b+1;out.push(t.slice(a,a+L))}return out}
-// The words in a piece of text. Every spot gets its dictionary matches (one per length, the likeliest entry for that length),
-// then the split with the lowest cost wins: each word costs 1, more for an uncommon word, a word normally written in kanji
-// that shows up in kana (だそう is だ + そう, not 出す), a set phrase (かもしれない counts as かも + しれない), and each
-// conjugation step. A character with no match costs 1.5. Kana spellings must match the entry's own script (はコ is not 箱).
-const cvCom=e=>e[1].some(k=>k[1])||e[2].some(r=>r[1]);
-function cvCost(it,surf){const e=it.e,p=dPos(e),uk=e[3].some(x=>String(x[1]).split(',').includes('uk')),kana=cvKana(surf),sk=cvSkip(e,surf);
-  let c=sk?.6:1;if(!cvCom(e))c+=.8;if(!kana&&/[一-鿿]/.test(surf)&&String(e[3][0][1]).split(',').includes('uk'))c+=.8;if(kana&&e[1].length&&!uk)c+=.6+.3*surf.length;else if(kana&&!cvCom(e))c+=.3*surf.length;
-  if(cvExp(e)&&!sk)c+=2.5;return c+it.why.length*.15}
-function cvSplit(s,got){const N=s.length,opt=new Array(N),ph=[];
-  // よい is usually written in kanji, but not after a verb (使ってよい, 食べてもよかった).
-  for(let i=0;i<N;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+15),12),r=P&&dJoin(P,got);if(!r)continue;const by=new Map();
-    for(const it of r.all){const surf=s.slice(i,i+it.len);
-      if(cvKana(surf)&&!(it.e[1].some(k=>k[0]===it.form)||it.e[2].some(x=>x[0]===it.form)))continue;
-      const c=cvCost(it,surf)-(it.form==='よい'&&/[てでも]/.test(s[i-1]||'')?1:0),o=by.get(it.len);if(!o||c<o.c)by.set(it.len,{it:Object.assign({s:surf},it),c})}
-    if(s[i]==='行')for(const o of by.values())o.it=Object.assign({s:o.it.s},dIku(o.it,r.all,s[i-1]));
-    opt[i]=[...by.values()];ph[i]=r.all}
-  opt.forEach((l,i)=>l.forEach(o=>{if(o.it.len>3&&o.c>1&&dExp(o.it.e)&&dNoCut(s,i,o.it.len,ph[i],q=>(opt[q]||[]).map(x=>[x.it.len,x.c])))o.c=.6}));opt.forEach((l,i)=>l.forEach(o=>{o.c+=dMoshi(s,i,o.it.len)}));
-  const best=new Array(N+1).fill(Infinity),back=new Array(N+1);best[0]=0;
-  for(let i=0;i<N;i++){if(best[i]===Infinity)continue;const b=best[i];
-    if(!dJa.test(s[i])){if(b<best[i+1]){best[i+1]=b;back[i+1]=null}continue}
-    if(b+1.5<best[i+1]){best[i+1]=b+1.5;back[i+1]=null}
-    for(const o of opt[i]||[]){const j=i+o.it.len;if(j<=N&&b+o.c<best[j]){best[j]=b+o.c;back[j]=o.it}}}
-  const out=[];for(let j=N;j>0;){const it=back[j];if(it){out.push(it);j-=it.len}else j--}return out.reverse()}
+// The words in a piece of text, split the same way as everywhere else (split.js). got(form) gives the dictionary entries for a form.
+function cvSplit(s,got){const at=p=>{const P=dPrep(s.slice(p,p+17)),r=P&&dJoin(P,got);return r&&r.lat};return spSplit(s,at).map(([p,l,it])=>Object.assign({s:s.substr(p,l)},it))}
 // One text split into words, for the dictionary box's word row: the entries it needs are fetched first.
-async function dSplitText(s){const need=new Map();
-  for(let i=0;i<s.length;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+12),12);if(!P)continue;
+async function dSplitText(s){await mnRanks();const need=new Map();
+  for(let i=0;i<s.length;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+17));if(!P)continue;
     for(const [,cs] of P)for(const c of cs){const f=dHira(c.w),b=dBucket(dKey(c.w));let x=need.get(b);if(!x)need.set(b,x=new Set());x.add(f)}}
   const have=new Map();await Promise.all([...need.keys()].map(async b=>{let m=null;try{m=await dShard(b)}catch(e){}if(m)for(const f of need.get(b)){const v=m.get(f);if(v)have.set(f,v)}}));
   return cvSplit(s,w=>have.get(dHira(w)))}

@@ -6,7 +6,7 @@
 // The readers count each word as its sentence comes on screen (a sentence counts once, even if you read it again), and
 // underline the words that are ready to add. Counts live in this browser. The cutoffs go by Jiten's ranks (dict/jiten.json), the # each word
 // shows. dict/freq.json (tools/freq.py) helps split sentences, and stands in until Jiten's ranks are here.
-const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=5;
+const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=6;
 const MN={fresh:new Set(),pc:new Map(),els:new Set(),redo:false,w:new Map(),snt:new Set(),ready:null,fq:null,fqP:null,wasei:new Set(),kw:null,hl:null,marks:[],memo:new Map(),q:Promise.resolve()};
 const mnPref=()=>Object.assign({on:1,cut:'auto'},st.mine||{});
 let mnDbP=null;
@@ -93,67 +93,11 @@ const mnIsKnown=rec=>{const kw=mnKw();if(rec.fs.some(f=>kw.has(f)))return true;c
 const mnMaybe=(rec,cut)=>!!rec&&!rec.sk&&rec.n>=3&&(rec.cl==='n'||rec.cl==='w')&&mnIn(rec.id,cut)&&!mnIsKnown(rec);
 const mnGood=(rec,cut=mnCut())=>mnMaybe(rec,cut)&&!mnWrong(rec);
 
-// Words in a piece of text, as [start, length, lookup item]. Every place a dictionary word can start is looked up, and the
-// split that reads best wins: fewer, more common words, with a cost for hiragana that only spells a word normally written in
-// kanji (さんが as 参賀, いるか as 海豚). Intl.Segmenter's boundaries only break ties, since it splits kana-heavy text badly.
-const MNSEG=(()=>{try{return new Intl.Segmenter('ja',{granularity:'word'})}catch(e){return null}})();
-// Whether an entry is one normally written in hiragana: a kana-only word, a grammar word, or one marked usually kana that has
-// this hiragana spelling (ガス is usually kana, but がす is not 瓦斯).
-const mnKanaFirst=(it,span)=>{const e=it.e;if(MNG.has(e[3][0]&&e[3][0][0].split(',')[0]))return 1;const hira=span&&e[2].some(r=>r[0]===span||r[0]===it.form);
-  return !e[1].length&&(hira||!span)||e[3].length&&e[3][0][1].split(',').includes('uk')&&(hira||!span)?1:0};
-const mnKanaToo=(it,span,r)=>{const e=it.e,p=e[3][0]?e[3][0][0].split(','):[];
-  return !!(r&&r<=500&&e[2][0]&&e[2][0][0]===span&&e[2][0][1]&&p.some(x=>/^(n|adv|adj-i|adj-na|v1|v5)/.test(x))&&!p.some(x=>/^(pref|suf|n-suf|pn)$/.test(x)))};
-function mnCost(it,span){let c=1+it.why.length*.05;const r=mnRank(it.e[0]);if(MN.fq)c+=r?Math.max(0,Math.log2(r/1000))*.25:1.5;
-  // A word normally written in kanji, matched in plain hiragana, costs more, and much more when it's rare.
-  // Not for the most common nouns, verbs and adjectives, which are often written in kana when that's their main reading
-  // (とき for 時 in 寝るとき, ほう for 方, かえる for 帰る). Prefixes and pronouns keep it (おお is rarely 大, なんだ is often なのだ).
-  if(/^[ぁ-ゖー]+$/.test(span)&&!mnKanaFirst(it,span)&&!mnKanaToo(it,span,r))c+=MN.fq&&(!r||r>20000)?2.3:.8;
-  // ...and more again when the match is one of its less usual readings (にい for 新, in 家にいた).
-  if(/^[ぁ-ゖー]+$/.test(span)&&it.e[1].length&&it.e[2][0]&&it.e[2][0][0]!==span&&it.e[2][0][0]!==it.form)c+=.8;
-  // A hiragana match that's not in the frequency list at all is a rare word, often one usually in kanji (はないか, a cuttlefish).
-  if(MN.fq&&!r&&/^[ぁ-ゖー]{2,}$/.test(span)&&[...dPos(it.e)].every(x=>!MNG.has(x)&&x!=='exp'&&x!=='int'))c+=1.2;
-  // A lone kana that isn't grammar is rarely a word of its own (き as 葱, or ガ + キ for ガキ).
-  if(/^[ぁ-ゖァ-ヺ]$/.test(span)&&!MNG.has(it.e[3][0]&&it.e[3][0][0].split(',')[0]))c+=.8;
-  // A lone kana that's only a set phrase (ざ, for ずば) is nearly always a piece of a longer word.
-  if(/^[ぁ-ゖァ-ヺ]$/.test(span)&&[...dPos(it.e)].every(x=>x==='exp'))c+=2;
-  // Katakana and hiragana mixed (スが, from グリフィスが) is a word only when the dictionary writes it that way (サボる), or its kanji has the same ending
-  // (コワい for 怖い). Small and drawn-out
-  // katakana after hiragana are just a way to write the sound (まァ).
-  if(/^[ぁ-ゖァ-ヺー]+$/.test(span)&&/[ぁ-ゖ]/.test(span)&&/[ァ-ヺ]/.test(span.replace(/[ァィゥェォッャュョ]/g,''))&&!it.e[1].concat(it.e[2]).some(x=>x[0]===it.form)&&
-    !it.e[1].some(x=>(/[ぁ-ゖ]+$/.exec(x[0])||[])[0]===(/[ぁ-ゖ]+$/.exec(it.form)||[])[0]))c+=2.5;
-  // A word written only in katakana, matched in hiragana (すか as スカ, in 何ですか), is almost never that word.
-  if(/^[ぁ-ゖー]+$/.test(span)&&!it.e[1].length&&it.e[2].length&&it.e[2].every(r=>/^[ァ-ヺー・]+$/.test(r[0])))c+=1.2;
-  // Set phrases cost more, except でしょう and だろう, which are grammar, and slang written only in kana (ざまぁ).
-  if(it.len>=3&&[...dPos(it.e)].every(x=>x==='exp'||x==='int')&&!/^(でしょう|でしょ|だろう)$/.test(span)&&!(!it.e[1].length&&it.e[3].every(s=>s[1].split(',').includes('sl'))))c+=1.5;
-  // A kanji match that isn't the entry's usual spelling (本 as 元, read もと) costs a little more than the entry spelled that way (本, ほん).
-  if(/\p{Script=Han}/u.test(span)&&it.e[1].length&&it.e[1][0][0]!==span&&it.e[1][0][0]!==it.form&&!it.e[1][0][0].startsWith(span))c+=.3;return c}
-// Dictionary words that share a spelling in kanji: when another one is at least 3 times higher on Jiten, it's that one (彼 is かれ, not あれ;
-// 市場 is しじょう, not いちば; 達した is 達する, not 達す). Not when that word is usually written another way (とき for 秋),
-// unless this one is a kana word that isn't on Jiten's list at all and the other is in its top 25,000 (彼等 is かれら, not あれら).
-const mnUk=e=>!!e[3].length&&e[3][0][1].split(',').includes('uk');
-function mnReading(it,span,all){if(!MN.jt||!mnKj(span))return it;const r=x=>jtRank(x.e[0])||1e9,odd=x=>!!x.e[1].length&&x.e[1][0][0]!==span&&x.e[1][0][0]!==x.form&&!x.e[1][0][0].startsWith(span),own=odd(it),un=!jtRank(it.e[0])&&mnUk(it.e);let b=it;
-  for(const x of all)if(x.len===it.len&&x.why.length===it.why.length&&(x.form===it.form||/す$/.test(it.form)&&x.form===it.form+'る')&&(own||!odd(x)||un&&r(x)<=25e3)&&r(x)*3<r(it)&&r(x)<r(b))b=x;return b}
-// A rare verb that's only a common word and what follows it: 同じよう is 同じ + よう, not 同じる, and 戦いで is 戦い + で, not 戦ぐ.
-const mnTail=(it,span,all)=>!!it.why.length&&!!MN.jt&&mnKj(span[0])&&all.some(x=>{if(x.why.length||x.len>=it.len||!/^(よう|で|に|と)$/.test(span.slice(x.len)))return false;const a=jtRank(x.e[0]);return !!a&&a*4<(jtRank(it.e[0])||1e9)});
+// Words in a piece of text, as [start, length, lookup item], split by split.js. Every place a dictionary word can start is looked up first.
 // lk: a ready-made lookup for a whole text (first.js), or none.
-async function mnTok(s,lk){if(MN.memo.has(s))return MN.memo.get(s);const miss=dMiss,n=s.length,ends=new Set([0,n]);try{await mnFreq()}catch(e){}if(!MN.jt)jtFreq().catch(()=>{});
-  if(MNSEG)for(const x of MNSEG.segment(s)){ends.add(x.index);ends.add(x.index+x.segment.length)}
-  // Choices at each start: the best entry for each length. Longer set phrases cost more, so plain words win unless the phrase saves a lot.
-  const ph=[],at=await Promise.all(s.split('').map(async(ch,p)=>{if(!dJa.test(s[p]))return [];let res=null;try{res=lk?lk(s,p):await dLookup(s.slice(p))}catch(e){return []}if(!res)return [];
-    // のでは is almost always の + では (のではないか), so ので before は costs a little more. A word ending in で right before
-    // す, しょう or した is almost always cut out of です, でしょう or でした (何ですか is 何 + です + か, not 何で + すか).
-    // 彼の is 彼 + の (かれの). The dictionary also has it as an old spelling of あの and かの, and 彼の人 of あの人. 彼の地 stays かのち.
-    // いいよ is いい + よ, not い + いよ (いる), いいか is いい + か, いいさ is いい + さ, and 安いのっていいよね has の + って, not 乗って.
-    // Rough speech (うめえ for うまい) gives way to a pronoun spelled just that way (おめえ, you).
-    const by=new Map(),all=res.all||res.items,ex=new Set(all.filter(x=>!x.why.length&&dPos(x.e).has('pn')).map(x=>x.len));
-    for(const it of all){const span=s.substr(p,it.len),c=mnCost(it,span)+(it.why[0]==='casual'&&it.why.length===1&&ex.has(it.len)?1.5:0)-(ends.has(p+it.len)?.1:0)+(span==='ので'&&s[p+2]==='は'?.5:0)+(span.length>1&&/で$/.test(span)&&/^(す|しょう|した)/.test(s.slice(p+it.len))?1.5:0)+(mnTail(it,span,all)?1.5:0)+(/^彼の(?!地)/.test(span)?1.5:0)+(/^い[よかさ]$/.test(span)&&s[p-1]==='い'||/^い.$/.test(span)&&/[てで]い$/.test(s.slice(0,p))?1:0)+(span==='のって'&&s[p-1]!=='に'&&/[いよ]/.test(s[p+3]||'')?1.2:0),o=by.get(it.len);if(!o||c<o[1])by.set(it.len,[it,c])}
-    ph[p]=all;return [...by.entries()].map(([len,[it,c]])=>[len,dIku(mnReading(it,s.substr(p,len),all),all,s[p-1]),c])}));
-  at.forEach((l,p)=>l.forEach(o=>{if(o[0]>3&&o[2]>1&&dExp(o[1].e)&&dNoCut(s,p,o[0],ph[p],q=>at[q].map(([n,it,c])=>[n,c])))o[2]=1}));at.forEach((l,p)=>l.forEach(o=>{o[2]+=dMoshi(s,p,o[0])}));
-  // Cheapest path through the text. A Japanese character left out of every word costs more than any one word.
-  const best=new Array(n+1).fill(Infinity),from=new Array(n+1);best[0]=0;
-  for(let p=0;p<n;p++){if(best[p]===Infinity)continue;const skip=best[p]+(dJa.test(s[p])?2.6:0);if(skip<best[p+1]){best[p+1]=skip;from[p+1]=null}
-    for(const [len,it,c] of at[p]){const q=p+len;if(q<=n&&best[p]+c<best[q]){best[q]=best[p]+c;from[q]=[p,len,it]}}}
-  const out=[];for(let q=n;q>0;){const f=from[q];if(f){out.push(f);q=f[0]}else q--}out.reverse();
+async function mnTok(s,lk){if(MN.memo.has(s))return MN.memo.get(s);const miss=dMiss;await mnRanks();
+  const at=await Promise.all(s.split('').map(async(ch,p)=>{if(!dJa.test(ch))return null;try{return lk?lk(s,p):await dLookup(s.slice(p))}catch(e){return null}}));
+  const out=spSplit(s,p=>at[p]&&at[p].lat);
   if(dMiss===miss)MN.memo.set(s,out);if(MN.memo.size>800)MN.memo.delete(MN.memo.keys().next().value);return out}
 // Text of an element without furigana, with each character's text node and offset so words can be underlined.
 function mnText(el){const map=[];let t='';const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('rt,rp')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});

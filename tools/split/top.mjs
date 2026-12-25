@@ -1,0 +1,3 @@
+import fs from 'node:fs';const N=new Map();for(const n of ['tan_train','chat','talk','novel','gsd_train']){const g=JSON.parse(fs.readFileSync('g_'+n+'.json')),t=JSON.parse(fs.readFileSync('t_'+n+'.json'));g.forEach((o,i)=>{if(n==='tan_train'&&i%4)return;for(const [p,l,w] of o.m||t[i][0]){const x=o.s.substr(p,l);if(l<=4&&w&&/^[ぁ-ゖー]+$/.test(x))N.set(x,(N.get(x)||0)+1)}})}
+const a=[...N].sort((a,b)=>b[1]-a[1]).slice(0,420).map(x=>x[0]);for(const x of 'もん ぜ ぞ わ さ じゃん っけ かな かしら なあ なぁ ねえ ねぇ よね よな だろ でしょ やつ こと もの って てか んだ じゃ なんて だけ ばか くれ やる みな'.split(' '))if(!a.includes(x))a.push(x);
+fs.writeFileSync('top.json',JSON.stringify(a));console.log(a.length,a.join(' '))
