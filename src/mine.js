@@ -221,7 +221,7 @@ async function mnHint(box,it,v,full,ctx){if(!mnPref().on||!box)return;await mnLo
 }
 async function mnMaster(rec,v,ctx){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:v?v.w:rec.w,r:v?v.r:rec.r,m:v?dMeaning(v):rec.m,s:ctx&&ctx.sentence||rec.s||'',f:ctx&&ctx.f||rec.f||'',src:ctx&&ctx.src||rec.src||'',n:'',seq:rec.id||0,a:now,u:now,q:sQ0(),sus:2,x:0};
   SR.cards.set(c.id,c);await sPutCards([c]);banner(`Marked ${c.w} as acquired.`);srsChanged()}
-function mnAddedToday(){const t0=sMid(Date.now());let n=0;for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&!c.sus&&c.a>=t0&&c.src!=='Jiten')n++;return n}
+function mnAddedToday(){const t0=sMid(Date.now());let n=0;for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&!c.sus&&c.a>=t0&&c.src!=='Jiten'&&!c.id.startsWith('cg-'))n++;return n}
 
 // Words page: the words ready to add, most met first; words that use kanji you know come before others met as often.
 // Each shows its Jiten number, and a tag when it has a kanji that's in none of your cards. No tag while mnFloor stands in for your word list,

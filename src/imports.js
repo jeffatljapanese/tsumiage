@@ -343,7 +343,7 @@ $('imJson').onchange=async()=>{const f=$('imJson').files[0];$('imJson').value=''
     if(st.steam)n.steam=st.steam;else delete n.steam;
     // Files in another account's Google Drive can't be opened from this one.
     if(j.who&&bkWho()&&j.who!==bkWho())n.drv=st.drv||[];
-    st=n;uiPull();refresh();srsChanged();try{mnKnownChanged();mnDraw()}catch(e){}say('exSt',`Restored ${listed([...bkSays(j).split(' and '),...more])}.`)}
+    st=n;if(!gkOn())await gkDrop();uiPull();refresh();srsChanged();try{mnKnownChanged();mnDraw()}catch(e){}say('exSt',`Restored ${listed([...bkSays(j).split(' and '),...more])}.`)}
   catch(e){console.warn('restore',e);say('exSt',"Couldn't restore everything. Your storage may be full. Restoring the same file again is safe.",true)}};
 // ----- Natively (learnnatively.com data download) -----
 function csvObjs(t){const r=parseCSV(t);if(r.length<1)return{h:[],rows:[]};const h=r[0].map(x=>x.trim());return{h,rows:r.slice(1).map(a=>{const o={};h.forEach((k,i)=>o[k]=(a[i]||'').trim());return o})}}

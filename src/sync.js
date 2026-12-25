@@ -386,8 +386,9 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!tokenOk()){setSync('warn',rkHas()&&!navigator.onLine?'Offline':'Tap to reconnect');return}}
   if(!navigator.onLine){setSync('warn','Offline');return}
   if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');const turnOver=await tabTurn();
-  try{const stmP=stmAsk();const had=ls.get(K.sid),rs=had?wasReset(had):Promise.resolve();rs.catch(()=>{});if(!sheetChecked)await rs;const id=await ensureSheet();if(!had)await oldHere(id);await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);await rs;
+  try{const stmP=stmAsk();const had=ls.get(K.sid),rs=had?wasReset(had):Promise.resolve();rs.catch(()=>{});if(!sheetChecked)await rs;const id=await ensureSheet();if(!had)await oldHere(id);await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);await rs;if(R&&!R.empty&&!ls.get(K.base))await gkMeet(R);
     if(R){const over=await pvBase(id,R);inSync=true;merge(R,over);quiet=true;refresh();quiet=false;inSync=false;if(window.posPulled)posPulled()}
+    if(!R||R.empty){inSync=true;try{await gkStart()}finally{inSync=false}}
     // Steam time goes in after the sheet's, so what another device already collected is known.
     if(stmP){const j=await stmP;inSync=quiet=true;try{if(stmIn(j))refresh()}catch(e){stmAck=[];console.warn('steam',e)}finally{inSync=quiet=false}}
     let L=proj(st),tv=svNote(R);
@@ -531,7 +532,7 @@ $('srsSetGo').onclick=()=>setGo('sfRev');$('setClose').onclick=closeSettings;
 $('settings').onclick=e=>{if(bgTap(e,$('settings')))closeSettings()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();closeSettings()}});
 $('wSign').onclick=()=>connect(true);
-$('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;maybeSetup()};
+$('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;gkStart();maybeSetup()};
 $('aSign').onclick=()=>connect(!everSigned());
 $('rebarGo').onclick=()=>connect(false);
 $('aSync').onclick=()=>{resetTold=false;if(!live())connect(false);else sync()};

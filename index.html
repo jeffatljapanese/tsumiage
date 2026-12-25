@@ -1344,7 +1344,7 @@ body.ycbulking #p-words{padding-bottom:140px}
     <section class="card">
       <details class="fold" id="srsDeckFold"><summary><span>Decks<small>New cards come from the top deck first</small></span></summary>
       <div id="wlLists" class="wllists"></div>
-      <p class="mute small" style="margin:10px 0 0">Cards you've started stay in your reviews when a deck's new cards are off.</p>
+      <p class="mute small" style="margin:10px 0 0">With Study new cards off, cards you've started still come up for review.</p>
       <button type="button" class="btnlink wlopen" id="wlOpen">Add a word list</button>
       </details>
     </section>
@@ -1668,7 +1668,7 @@ body.ycbulking #p-words{padding-bottom:140px}
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 428</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 429</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -5064,6 +5064,75 @@ function tbBox(host,c){const w=c.w,hi0=()=>{const s=list[i%list.length];return [
     .catch(()=>{if(host.isConnected)host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Tatoeba didn't answer in time. <button type="button" class="lnk" data-tbr>Try again</button> · <a href="https://tatoeba.org/en/sentences/search?from=jpn&to=eng&query=${encodeURIComponent(w)}" target="_blank" rel="noopener">Search Tatoeba</a></div></div>`;
       const b=host.querySelector('[data-tbr]');if(b)b.onclick=e=>{e.stopPropagation();host.querySelector('.tbx .mute').textContent='Loading…';go()}});
   go()}
+// ---------- Starter decks ----------
+// A new account starts with four decks: the name deck, Vocab mining, Genki I and Genki II (off until the student turns it on).
+// The Genki decks are lists (dict/starter.json: tools/starter.mjs, tools/starter.py), and their cards are made a few at a time as the student gets
+// to them. A card for every word up front would hide all of Genki from Ready to mine, count 1,600 words as known, and make the sheet's
+// Words tab long for every sync. st.srs.sd says the account has starter decks (when it started), genki1x and genki2x that one was removed;
+// the order and which decks are off are the usual dko and dkx. Accounts from before this have no sd, and nothing changes for them.
+// Every device makes the same card for a word: the id comes from the word, and its edit time is 1, so any edit, grade or delete wins in a sync.
+const GKS={genki1:[1,12],genki2:[13,23]},GKPF=['sd','dko','dkx','genki1x','genki2x','gw'],GKV=1;
+// 1: Genki I waits until the student can read kana (setup, or finishing the Kana page), the way the learning path goes: its tick is off until then (st.srs.gw),
+// and turning it on by hand starts it sooner. 0: it starts right away for everyone.
+const GKK=1;
+let GKW=null,gkP=null,gkErr=false,gkC={g:-1},gkBusy=null,gkT=0;
+const gkOn=()=>!!(st.srs&&st.srs.sd),gkHas=k=>!!GKS[k]&&gkOn()&&!st.srs[k+'x'],gkNew=c=>c.u===1&&/^[ck]g-/.test(c.id);
+function gkLoad(){return gkP||(gkP=(async()=>{let v=null;try{v=await dIdb('readonly',o=>o.get('starter'))}catch(e){}let d=v&&v.v===GKV&&v.d;
+    if(!d){const r=await fetch('dict/starter.json?'+GKV);if(!r.ok)throw new Error('starter '+r.status);d=(await r.json()).w;dIdb('readwrite',o=>o.put({v:GKV,d},'starter')).catch(()=>{})}
+    GKW=d.map(([w,r,m,l,q,n,k],i)=>({w,r,m,l,q,n,k,i,id:'cg-'+fpHash(w+'|'+r)}));gkErr=false;return GKW})().catch(e=>{gkP=null;gkErr=true;throw e}))}
+// The words of a starter deck with no card yet. A word the student already has a card for, from any deck, isn't made again, and neither is one
+// whose starter card was deleted.
+function gkMatch(){const m=new Map(),add=(k,c)=>{const l=m.get(k);l?l.push(c):m.set(k,[c])},K=s=>!kjAny(s);
+  for(const c of SR.cards.values())if(!c.x&&c.t!=='k'){add(c.w,c);if(c.seq)add(+c.seq,c)}
+  return(x,not)=>(m.get(x.w)||[]).some(c=>c!==not&&(!c.r||!x.r||c.r===x.w||dHira(c.r)===dHira(x.r)))||!!x.q&&(m.get(x.q)||[]).some(c=>c!==not&&dHira(c.r||c.w)===dHira(x.r||x.w)&&(K(c.w)||K(x.w)))}
+function gkLeft(k){if(!GKW||!gkHas(k))return[];if(gkC.g!==sGen||gkC.n!==SR.cards.size){const has=gkMatch(),l=GKW.filter(x=>!SR.cards.has(x.id)&&!has(x));gkC={g:sGen,n:SR.cards.size,l}}
+  const [a,b]=GKS[k];return gkC.l.filter(x=>x.l>=a&&x.l<=b)}
+// Words and kanji still to come in a deck, for its row under Decks.
+function gkMore(k){const l=gkLeft(k),km=sKMap(),ks=new Set();if(sPref().kf)for(const x of l)for(const ch of x.k)if(!km.has(ch))ks.add(ch);return{w:l.length,k:ks.size}}
+// On a new account, once: nothing logged, no titles and no cards. Called for an empty sheet (sync) and for "this device only" (welcome screen).
+async function gkStart(){await SR.ready;if(gkOn()||(st.srs||{}).dko||st.days.length||st.words||st.kana||st.finished.length||st.bc.length||SR.cards.size)return;
+  st.srs=Object.assign({},st.srs,{sd:Date.now(),dko:[SME,'mined','genki1','genki2'],dkx:GKK?['genki1','genki2']:['genki2']},GKK?{gw:1}:{});save();gkSoon()}
+const gkKana=()=>gkOn()&&!!st.srs.gw&&(st.srs.dkx||[]).includes('genki1');
+// Used on this device without signing in, then signed in to an account that has a log already: the account's own decks hold.
+async function gkMeet(R){if(!gkOn())return;try{await gkBusy}catch(e){}let r={};try{r=JSON.parse(R.prof.srs)||{}}catch(e){}
+  const s=Object.assign({},st.srs);GKPF.forEach(k=>delete s[k]);st.srs=s;if(!r.sd)await gkDrop(true)}
+// Takes out starter cards nobody has touched. fresh: they were never on a sheet, so they go without a trace.
+async function gkDrop(fresh){await SR.ready;const un=[...SR.cards.values()].filter(c=>!c.x&&gkNew(c)),out=gkSpare(un,()=>true);if(!out.length)return;
+  if(fresh){out.forEach(c=>SR.cards.delete(c.id));sGen++;await sIdb('cards','readwrite',o=>{out.forEach(c=>o.delete(c.id))});tabTell('y',out.map(c=>c.id))}
+  else{const now=Date.now();out.forEach(c=>{c.x=1;c.u=now});await sPutCards(out)}srsChanged()}
+// Of these untouched cards, the words to take out, and the kanji cards no other word uses.
+function gkSpare(un,f){const ws=new Set(un.filter(c=>c.t!=='k'&&f(c))),used=new Set();for(const c of SR.cards.values())if(!c.x&&!ws.has(c)&&!(c.t==='k'&&gkNew(c)))for(const ch of c.w+(c.p||''))used.add(ch);
+  // A part stays while a kanji card that stays is built from it.
+  const ks=un.filter(c=>c.t==='k');for(let n=0;n<4;n++)for(const c of ks)if(used.has(c.w))for(const p of c.p||'')used.add(p);
+  return[...ws,...ks.filter(c=>f(c)&&!used.has(c.w))]}
+// Signed in, cards wait until this device has read the account's cards, so none is made twice.
+const gkReady=()=>gkOn()&&(!everSigned()||ls.get(SK2.rows+ls.get(K.sid))!=null);
+// Still waiting for the first cards.
+const gkWait=()=>Object.keys(GKS).some(k=>gkHas(k)&&!(sPref().dkx||[]).includes(k)&&(!GKW||gkLeft(k).length));
+// Keeps new cards ready in each Genki deck that's on: twice the daily number, and at least 20, so there's enough for a day offline.
+// Kanji-first holds words back until their kanji are open, so it counts the cards that can come up now.
+function gkOpen(k){const now=Date.now();let n=0;for(const c of sNewList(sLive().filter(c=>!c.sus&&!(c.bur>now)),sKMap()))if(sDeckOfC(c)===k)n++;return n}
+function gkSoon(){if(!gkOn())return;clearTimeout(gkT);gkT=setTimeout(gkFill,200)}
+function gkFill(){return gkBusy||(gkBusy=gkFill1().catch(e=>{console.warn('starter decks',e);try{if(!sLive().length)srsDraw()}catch(x){}}).finally(()=>{gkBusy=null}))}
+async function gkFill1(){await SR.ready;if(!gkReady())return;
+  if(st.srs.gw&&(st.kana||!gkKana())){const s=Object.assign({},st.srs,{dkx:(st.srs.dkx||[]).filter(k=>k!=='genki1')});delete s.gw;st.srs=s;save();srsDraw()}
+  // A card another device made while it was offline, for a deck removed since or a word that has another card by now.
+  {const un=[...SR.cards.values()].filter(c=>!c.x&&gkNew(c));if(un.length){const has=gkMatch(),out=gkSpare(un,c=>!gkHas(c.wl)||c.t!=='k'&&has({w:c.w,r:c.r,q:c.seq},c));if(out.length){const now=Date.now();out.forEach(c=>{c.x=1;c.u=now});await sPutCards(out);srsChanged()}}}
+  // One deck at a time, the top one first: the next gets cards once this one has none left to make.
+  const need=Math.max(20,sPref().nw*2),on=sDeckBase().filter(d=>gkHas(d.k)&&!d.off).map(d=>d.k);
+  if(!on.some(k=>gkOpen(k)<need))return;await gkLoad();const kf=sPref().kf;if(kf)await kjLoad();if(!gkReady())return;const put=[];
+  for(const k of on){const l=gkLeft(k);while(l.length&&gkOpen(k)<need){for(const x of l.splice(0,10)){
+        const c={id:x.id,t:'',w:x.w,r:x.r,m:x.m,s:'',f:'',src:'Genki L'+x.l,n:x.n,seq:x.q,a:st.srs.sd-(GKW.length-x.i)*1000,u:1,q:sQ0(),sus:0,x:0,wl:k};SR.cards.set(c.id,c);put.push(c);
+        if(kf&&x.k){const acc=[];await srsAddKanji(kjOrder(c.w),c.a,acc,true);acc.forEach(y=>{y.wl=k});put.push(...acc)}}
+      sGen++}
+    if(l.length)break}
+  if(put.length){await sPutCards(put);srsChanged()}}
+// A starter deck in Your cards: under its cards, the words still to come, to look at. They aren't cards yet, so there's nothing to select or edit.
+const GKROW=c=>c.map(x=>`<div class="srsc"><span class="srscw" lang="ja"><b>${esc(x.w)}</b>${x.r&&x.r!==x.w?` <span class="mute">${esc(x.r)}</span>`:''}</span><span class="srscm">${esc(x.m)}</span></div>`).join('');
+let gkShown=100;$('srsList').addEventListener('click',e=>{if(e.target.closest('[data-gkmore]')){gkShown+=100;ycDraw(true)}});
+function gkRows(cs){if(!YC.dk||YC.st.size||YC.ty==='k'||YC.add||YC.tag||YC.x.size||YC.sel||cs.length>YC.n)return'';const s=YC.q.trim().toLowerCase(),h=dHira(YC.q.trim()),
+    l=gkLeft(YC.dk).filter(x=>!s||x.w.includes(YC.q.trim())||dHira(x.r).includes(h)||x.m.toLowerCase().includes(s));if(!l.length)return'';
+  return`<p class="mute small gkh">${l.length.toLocaleString()} more word${l.length===1?'':'s'} to come</p>`+GKROW(l.slice(0,gkShown))+(l.length>gkShown?`<div class="ycmore"><button type="button" class="linkbtn" data-gkmore>Show more (${(l.length-gkShown).toLocaleString()} left)</button></div>`:'')}
 // ---------- SRS: word cards and reviews ----------
 // Cards come from the word lookup (with the sentence they were found in) or from the Words page.
 // Scheduling is FSRS-7 (Free Spaced Repetition Scheduler, open algorithm by Jarrett Ye and the open-spaced-repetition project),
@@ -5100,16 +5169,21 @@ const sPref=()=>{sApplyW();return Object.assign({nw:10,ret:.9,kf:1,an:1,tb:1,kp:
 // Decks: each word card belongs to one deck, from where it came: a word list, Jiten, mined from reading or watching, or added by hand.
 // Decks only decide which new cards come up and in what order; every card you've started stays in your reviews.
 const sDeckOf=c=>c.wl||(c.src==='Jiten'?'jiten':/^Genki L\d/.test(c.src||'')?'genki':c.src?'mined':'own');
-const SDKN={genki:'Genki',jiten:'From Jiten',mined:'Mined from reading and watching',own:'Added by you'};
+const SDKN={genki1:'Genki I',genki2:'Genki II',genki:'Genki',jiten:'From Jiten',mined:'Mined from reading and watching',own:'Added by you'};
 // The name deck (key me): every account has it, at the top of the deck list until the student moves it, even with no cards,
 // so priority words have a place to go. It's named from the first name on the Google sign-in ("Jeff's deck"), saved as the
 // deck's name so it syncs and can be renamed; before a sign-in it's "My deck". Cards go in with c.wl='me', like a word list.
 const SME='me';
-function sDeckName(k){const n=(sPref().dkn||{})[k];if(n)return n;if(k===SME)return 'My deck';if(SDKN[k])return SDKN[k];if(k.startsWith('f:'))return k.slice(2)||'Word list';return k}
+function sDeckName(k){const n=(sPref().dkn||{})[k];if(n)return n;return sDkDef(k)}
+// A deck's name before it's renamed. With starter decks (starter.js), the mining deck is there from the start, and Genki lessons added by hand sit beside Genki I and II.
+const sDkDef=k=>k===SME?'My deck':gkOn()&&k==='mined'?'Vocab mining':gkOn()&&k==='genki'?'Genki lessons':SDKN[k]||(k.startsWith('f:')?k.slice(2)||'Word list':k);
 // Every deck that has word cards, in priority order: the student's order first, then the rest by when they were added.
-function sDeckBase(){const m=new Map([[SME,{k:SME,a:-Infinity,n:0,nw:0,lrn:0,due:0,lch:0}]]);for(const c of sLive()){if(c.t==='k')continue;const k=sDeckOf(c);let d=m.get(k);if(!d){d={k,a:c.a,n:0,nw:0,lrn:0,due:0,lch:0};m.set(k,d)}
+function sDeckBase(){const m=new Map([[SME,{k:SME,a:-Infinity,n:0,nw:0,lrn:0,due:0,lch:0}]]),g=gkOn();if(g)for(const k of ['mined','genki1','genki2'])if(!GKS[k]||gkHas(k))m.set(k,{k,a:0,n:0,nw:0,lrn:0,due:0,lch:0});
+  for(const c of sLive()){if(c.t==='k')continue;const k=sDeckOf(c);let d=m.get(k);if(!d){d={k,a:c.a,n:0,nw:0,lrn:0,due:0,lch:0};m.set(k,d)}
     d.n++;if(c.a<d.a)d.a=c.a;if(c.sus||c.bur>Date.now())continue;if(c.q.st===0)d.nw++;else if(c.q.st!==2)d.lrn++;else if(c.q.due<=Date.now())d.due++}
-  const pr=sPref(),o=pr.dko||[],off=new Set(pr.dkx||[]),ds=[...m.values()];ds.forEach(d=>{d.off=off.has(d.k);const i=o.indexOf(d.k);d.i=i<0?(d.k===SME?-1:1e9):i});
+  const pr=sPref(),o=pr.dko||[],off=new Set(pr.dkx||[]),ds=[...m.values()];
+  // Decks the student adds later go above the starter Genki decks, as long as those sit under Vocab mining. Under them, a word added by hand would wait months.
+  const gi=g?o.findIndex(k=>GKS[k]):-1,nx=gi>o.indexOf('mined')?gi-.5:1e9;ds.forEach(d=>{d.off=off.has(d.k);const i=o.indexOf(d.k);d.i=i<0?(d.k===SME?-1:nx):i});
   return ds.sort((a,b)=>a.i-b.i||a.a-b.a)}
 // A kanji card sits in the deck of the words that use it: the top deck among new words that need it (that's where it comes up),
 // else the deck of the first word added that uses it. A kanji's parts follow the kanji built from them. A kanji no word uses keeps
@@ -5180,7 +5254,7 @@ const tabTell=(k,a)=>{if(tabCh)try{tabCh.postMessage({k,a})}catch(e){}};
 if(tabCh)tabCh.onmessage=async e=>{const {k,a}=e.data||{};if(!Array.isArray(a))return;
   if(k==='na'||k==='nr'){await snTab(k,a);try{mnDraw()}catch(e){}return}
   if(k==='w'||k==='s'){if(!MN.ready)return;await mnLoad();if(k==='s')a.forEach(h=>MN.snt.add(h));else a.forEach(r=>{const l=MN.w.get(r.id);if(!l)MN.w.set(r.id,r);else{Object.keys(l).forEach(x=>{if(!(x in r))delete l[x]});Object.assign(l,r)}})}
-  else{await SR.ready;if(k==='c')a.forEach(c=>{const l=SR.cards.get(c.id);if(!l||!(l.u>c.u))SR.cards.set(c.id,c)});else if(k==='r')a.forEach(r=>SR.revs.set(r.id,r));else if(k==='x')a.forEach(i=>SR.revs.delete(i));sGen++}
+  else{await SR.ready;if(k==='c')a.forEach(c=>{const l=SR.cards.get(c.id);if(!l||!(l.u>c.u))SR.cards.set(c.id,c)});else if(k==='r')a.forEach(r=>SR.revs.set(r.id,r));else if(k==='x')a.forEach(i=>SR.revs.delete(i));else if(k==='y')a.forEach(i=>SR.cards.delete(i));sGen++}
   clearTimeout(tabHT);tabHT=setTimeout(()=>{sPaceC=null;sKPC.n=-1;srsChanged(true);try{MN.kw=null;mnDraw()}catch(e){}},300)};
 SR.ready=(async()=>{try{(await sIdb('cards','readonly',o=>o.getAll())||[]).forEach(c=>SR.cards.set(c.id,c));(await sIdb('revs','readonly',o=>o.getAll())||[]).forEach(r=>SR.revs.set(r.id,r));
     // Saved only over the same copy, so a card another tab has just graded isn't put back.
@@ -5222,9 +5296,9 @@ async function srsAdd(o){await SR.ready;const now=Date.now(),c={id:sId('c'),t:''
   SR.cards.set(c.id,c);await sPutCards([c]);let ks=[];if(sPref().kf&&kjAny(c.w)){try{ks=await srsKanjiFor([c])}catch(e){}}
   banner(`Added ${c.w} to ${o.wl?sDeckName(o.wl):'your cards'}.`+(ks.length?` Its kanji come first: ${ks.join('、')}.`:''));srsChanged();return c}
 // Kanji cards, made in learning order and dated just before the first card that needs them, so they come up first.
-async function srsAddKanji(list,before,acc){await SR.ready;try{await kjLoad()}catch(e){return[]}const km=sKMap(),out=[],now=Date.now();let i=list.length;
-  for(const k of list){i--;if(km.has(k)||!KJD[k])continue;const x=KJD[k],an=x[9]||'';
-    const c={id:sId('k'),t:'k',w:k,r:kjRead(k),m:x[7]||'',s:'',f:'',src:'',n:'',seq:0,p:kjParts(k).join(''),an:an?an.join('|'):'',a:before-1-i,u:now,q:sQ0(),sus:0,x:0};
+async function srsAddKanji(list,before,acc,gk){await SR.ready;try{await kjLoad()}catch(e){return[]}const km=sKMap(),out=[],now=Date.now();let i=list.length;
+  for(const k of list){i--;if(km.has(k)||!KJD[k]||gk&&SR.cards.has('kg-'+k))continue;const x=KJD[k],an=x[9]||'';
+    const c={id:gk?'kg-'+k:sId('k'),t:'k',w:k,r:kjRead(k),m:x[7]||'',s:'',f:'',src:'',n:'',seq:0,p:kjParts(k).join(''),an:an?an.join('|'):'',a:before-1-i,u:gk?1:now,q:sQ0(),sus:0,x:0};
     SR.cards.set(c.id,c);km.set(k,c);out.push(c)}
   if(acc)acc.push(...out);else if(out.length){await sPutCards(out);srsChanged()}return out.map(c=>c.w)}
 // Saves once at the end, so a long word list doesn't redraw the page for every kanji. New kanji cards share the word's list (c.wl).
@@ -5305,6 +5379,7 @@ function srsNextCard(now=Date.now(),ahead=false){const cs=sLive().filter(c=>!c.s
 function sGoLabel(k){const n=k.rev+k.lrnDue+k.nw;return{n,t:(k.rev?`Review ${k.rev} card${k.rev===1?'':'s'}`:`Study ${n} card${n===1?'':'s'}`)+` · about ${sMinutes(n)}`,
   s:[k.lrnDue?`${k.lrnDue} learning`:'',k.nw?`${k.nw} new`:''].filter(Boolean).join(' · ')}}
 function srsBadge(){const k=srsCounts(),n=k.lrnDue+k.rev+k.nw;document.querySelectorAll('.srsb').forEach(b=>{b.textContent=n>99?'99+':n;b.hidden=!n;b.setAttribute('aria-label',n+' card'+(n===1?'':'s')+' due');b.title=n+' card'+(n===1?'':'s')+' due'})
+  gkSoon();
   // Today's Review button shows the same counts, so it redraws with the badge (a changed limit shows at once there too).
   try{const t=$('p-today');if(t&&!t.hidden)qsDraw()}catch(e){}}
 
@@ -5775,15 +5850,16 @@ function srsJitenWire(){if(!sJfill){sJfill=1;SR.ready.then(()=>sIdle(()=>{const 
 
 // Words page.
 // Deck rows: name, counts, new cards on or off, move up or down, show its cards, and for word lists, remove the unstarted cards.
-function sDkDraw(){const el=$('wlLists');if(!el)return;const ds=sDecks(),f=v=>v.toLocaleString();
+function sDkDraw(){const el=$('wlLists');if(!el)return;if(!GKW&&!gkErr&&(gkHas('genki1')||gkHas('genki2')))gkLoad().catch(()=>{}).then(sDkDraw);
+  const ds=sDecks(),f=v=>v.toLocaleString();
   // Every row is laid out the same: name with a ⋯ for its other actions, one line of counts (always the same four), then the
   // new-cards tick with the order arrows. An arrow that can't move is hidden, not greyed, so it doesn't read as a button.
-  el.innerHTML=ds.length?ds.map((d,i)=>{const nm=esc(sDeckName(d.k)),k=esc(d.k),rm=(d.k==='genki'||d.k.startsWith('f:'))&&d.nw;
+  el.innerHTML=ds.length?ds.map((d,i)=>{const nm=esc(sDeckName(d.k)),k=esc(d.k),g=gkHas(d.k)&&GKW?gkMore(d.k):{w:0,k:0},n=(d.n||0)+g.w,nw=(d.nw||0)+g.w,rm=(d.k==='genki'||d.k.startsWith('f:')||GKS[d.k])&&nw;
     return `<div class="dkrow${d.off?' off':''}"><div class="dkt"><b class="dkn">${nm}</b><button type="button" class="dkmore" data-dkx="${k}" aria-label="More for ${nm}" aria-expanded="false">⋯</button></div>
-      <div class="dkst mute small">${f(d.n||0)} word${d.n===1?'':'s'} · ${f(d.kj||0)} kanji · ${f(d.nw||0)} new · ${f((d.due||0)+(d.lrn||0))} due</div>
-      <div class="dkctl"><label class="chkrow"><input type="checkbox" data-dko="${k}"${d.off?'':' checked'}><span>Show new cards</span></label>
+      <div class="dkst mute small">${gkHas(d.k)&&!GKW?gkErr?"Couldn't load the words. Check your connection.":'Loading…':`${f(n)} word${n===1?'':'s'} · ${f((d.kj||0)+g.k)} kanji · ${f(nw)} new · ${f((d.due||0)+(d.lrn||0))} due`}</div>
+      <div class="dkctl"><label class="chkrow"><input type="checkbox" data-dko="${k}"${d.off?'':' checked'}><span>Study new cards</span></label>
         <span class="dkmvs"><button type="button" class="dkmv" data-dkm="-1" data-dk="${k}" aria-label="Move ${nm} up"${i?'':' disabled'}>↑</button><button type="button" class="dkmv" data-dkm="1" data-dk="${k}" aria-label="Move ${nm} down"${i<ds.length-1?'':' disabled'}>↓</button></span></div>
-      <div class="dkacts" hidden><button type="button" data-dks="${k}">Show cards</button><button type="button" data-dkr="${k}">Rename</button>${rm?`<button type="button" data-wlrm="${k}">Remove ${d.nw===d.n?'list':'unstarted'}</button>`:''}</div></div>`}).join('')
+      <div class="dkacts" hidden><button type="button" data-dks="${k}">Show cards</button><button type="button" data-dkr="${k}">Rename</button>${rm?`<button type="button" data-wlrm="${k}">Remove ${nw===n?'list':'unstarted'}</button>`:''}</div></div>`}).join('')
     :'<p class="mute small">No decks yet. Your decks show up here as you add cards: each word list is a deck, and so are words you mine, words from Jiten and words you add yourself.</p>';
   if(YC.dk&&!ds.some(d=>d.k===YC.dk))YC.dk=''}
 async function srsMeName(){try{if(!tokenOk()||(sPref().dkn||{})[SME])return;
@@ -5798,20 +5874,20 @@ function srsDraw(){const p=$('p-words');if(!p||p.hidden)return;const k=srsCounts
   // steps are counted on the line under it, and the minutes cover all of them.
   {const n=k.rev+k.lrnDue+k.nw,g=$('srsGo'),gl=sGoLabel(k);g.innerHTML=n?`<b>${esc(gl.t)}</b>${gl.s?`<small>${esc(gl.s)}</small>`:''}`:'No reviews due right now.';g.classList.toggle('prim',!!n);g.classList.toggle('off',!n);g.disabled=!n;$('srsHelp').hidden=k.total>0;
   // No cards at all: the one thing to do is add some, so that takes the place of the review buttons until there's a card.
-  const z=!sLive().length;$('srsZero').hidden=!z;g.hidden=z;$('srsMore').hidden=z}srsSetFill();
+  const w=!sLive().length&&(gkWait()||gkKana()&&gkHas('genki1')),z=!sLive().length&&!w;if(w)g.innerHTML=gkKana()?'Genki I starts once you can read kana.':gkErr?"Couldn't load your first words. Check your connection.":'Getting your first words…';$('srsZero').hidden=!z;g.hidden=z;$('srsMore').hidden=z}srsSetFill();
   $('srsToday').textContent=((k.nw?'':k.nwAll?(k.nwOpen.length?'No new cards left today.':'No new cards can come up right now. Their decks may be off.'):'')+((()=>{const cu=sCatchUp(k);return cu?' '+cu:k.revAll>k.rev?` ${k.revAll-k.rev} due review${k.revAll-k.rev===1?' is':'s are'} over today's limit and will wait until tomorrow.`:''})())).trim();
   ycDraw(true);try{wlDraw()}catch(e){}}
 function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Word','Reading','Meaning','Sentence','Source','Notes'],...sLive().map(c=>[c.w,c.r,c.m,c.s,c.src,c.n])];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='tsumiage-cards.csv';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 (function srsBind(){const p=$('p-words');if(!p)return;
-  $('srsGo').onclick=async()=>{await SR.ready;await srsKanjiAll();srsReview()};
+  $('srsGo').onclick=async()=>{await SR.ready;await gkFill();await srsKanjiAll();srsReview()};
   $('wlLists').addEventListener('click',e=>{const x=e.target.closest('[data-dkx]');if(!x)return;const a=x.closest('.dkrow').querySelector('.dkacts'),open=a.hidden;a.hidden=!open;x.setAttribute('aria-expanded',String(open))});
   $('wlLists').addEventListener('click',e=>{const s=e.target.closest('[data-dks]');if(s){YC.dk=s.dataset.dks;YC.st.clear();YC.ty='';YC.x.clear();YC.add=0;YC.tag='';YC.q='';$('srsFind').value='';const f=$('srsCardsFold');f.open=true;srsDraw();if(f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'start'});return}
     const m=e.target.closest('[data-dkm]');if(m){const ks=sDecks().map(d=>d.k),i=ks.indexOf(m.dataset.dk),j=i+ +m.dataset.dkm;if(i<0||j<0||j>=ks.length)return;[ks[i],ks[j]]=[ks[j],ks[i]];sDkSet({dko:ks});
       const b=[...$('wlLists').querySelectorAll('[data-dkm]')].find(x=>x.dataset.dk===m.dataset.dk&&x.dataset.dkm===m.dataset.dkm);if(b&&!b.disabled)b.focus()}});
   $('wlLists').addEventListener('click',e=>{const r=e.target.closest('[data-dkr]');if(!r)return;const k=r.dataset.dkr,row=r.closest('.dkrow'),hd=row.querySelector('.dkt');row.querySelector('.dkacts').hidden=true;
     hd.innerHTML=`<input class="dkin" aria-label="Deck name" maxlength="60" value="${esc(sDeckName(k))}"><button type="button" class="prim" data-dkok>Save</button>`;
-    const inp=hd.querySelector('input'),ok=()=>{const v=inp.value.trim(),n=Object.assign({},sPref().dkn||{});if(v&&v!==(SDKN[k]||(k.startsWith('f:')?k.slice(2):k)))n[k]=v;else delete n[k];sDkSet({dkn:n})};
+    const inp=hd.querySelector('input'),ok=()=>{const v=inp.value.trim(),n=Object.assign({},sPref().dkn||{});if(v&&v!==sDkDef(k))n[k]=v;else delete n[k];sDkSet({dkn:n})};
     inp.focus();inp.select();inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();srsDraw()}};hd.querySelector('[data-dkok]').onclick=ok});
   $('wlLists').addEventListener('change',e=>{const c=e.target.closest('[data-dko]');if(!c)return;const off=new Set(sPref().dkx||[]);c.checked?off.delete(c.dataset.dko):off.add(c.dataset.dko);sDkSet({dkx:[...off]})});
   // Opened from a sheet (a word on a kanji's page), the sheet waits, hidden, with what the dictionary was showing before. Closing the
@@ -5911,7 +5987,7 @@ async function srsSync(id){await SR.ready;const t0=Date.now();
   // Reviews: read the rows added since last time, then add this device's new ones at the end.
   const newR=[];rv.forEach(x=>{if(!x[0])return;const k=String(x[0]),l=SR.revs.get(k);if(l){if(+x[7]){if(!l.undone||!l.sent){l.undone=1;l.sent=1;newR.push(l)}}else if(!l.sent&&!l.undone){l.sent=1;newR.push(l)}return}
     const o={id:k,c:String(x[1]||''),w:String(x[2]||''),t:sMs(x[3]),g:+x[4]||0,st:SSTN.indexOf(String(x[5])),d:+x[6]||0,undone:+x[7]?1:0,sent:1};if(x[8]==='Jiten')o.jt=1;else if(x[8]==='Review ahead')o.ah=1;if(o.st<0&&!(o.jt&&(x[5]===''||x[5]==null)))o.st=0;SR.revs.set(k,o);newR.push(o)});
-  ls.set(SK2.rows+id,String(from+rv.length));
+  ls.set(SK2.rows+id,String(from+rv.length));gkSoon();
   const out=[...SR.revs.values()].filter(x=>!x.sent).sort((a,b)=>a.t-b.t);
   // Sent 5,000 at a time, so a big Jiten history goes in pieces and a piece that went stays marked as sent.
   for(let i=0;i<out.length;i+=5000){const part=out.slice(i,i+5000);
@@ -5986,8 +6062,8 @@ function ycDraw(keep){const box=$('srsList');if(!box)return;const now=Date.now()
   $('ycCount').textContent=`${f(cs.length)} card${cs.length===1?'':'s'}`;
   const so=$('ycSort');if(so)so.value=YC.sort;const dr=$('ycDir');if(dr){dr.textContent=YC.dir>0?'↑':'↓';dr.setAttribute('aria-label',YC.dir>0?'Sorted low to high. Tap to reverse.':'Sorted high to low. Tap to reverse.')}
   const total=sLive().length;
-  box.innerHTML=cs.length?cs.slice(0,YC.n).map(c=>ycRow(c,km,now)).join('')+(cs.length>YC.n?`<div class="ycmore" id="ycMore"><button type="button" class="linkbtn" data-ycmore>Show more (${f(cs.length-YC.n)} left)</button></div>`:'')
-    :`<p class="mute">${total?(YC.q?'No cards match this search.':'No cards match these filters.'):'No cards yet. Tap a word in a book, manga or subtitle line, or look one up above, and press + Add. Or add a word list under Decks.'}</p>`;
+  box.innerHTML=cs.length?cs.slice(0,YC.n).map(c=>ycRow(c,km,now)).join('')+(cs.length>YC.n?`<div class="ycmore" id="ycMore"><button type="button" class="linkbtn" data-ycmore>Show more (${f(cs.length-YC.n)} left)</button></div>`:'')+gkRows(cs)
+    :gkRows(cs)||`<p class="mute">${total?(YC.q?'No cards match this search.':'No cards match these filters.'):'No cards yet. Tap a word in a book, manga or subtitle line, or look one up above, and press + Add. Or add a word list under Decks.'}</p>`;
   const m=$('ycMore');if(m&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();YC.n+=100;ycDraw(true)}},{rootMargin:'400px'});io.observe(m)}
   ycBulkBar()}
 // ----- select cards and act on them together -----
@@ -6300,7 +6376,7 @@ async function wlRemove(wl){await SR.ready;const live=sLive(),gone=new Set(live.
   const used=new Set();keep.forEach(c=>{for(const ch of c.w+(c.p||''))used.add(ch)});const now=Date.now(),put=[];
   for(const c of live)if(gone.has(c.id)&&!(c.t==='k'&&used.has(c.w))){c.x=1;c.u=now;put.push(c)}
   await sPutCards(put);srsChanged();return put.filter(c=>c.t!=='k').length}
-const wlName=(wl,cs)=>wl==='genki'?'Genki':((cs.find(c=>c.t!=='k')||cs[0]).src||'Word list');
+const wlName=(wl,cs)=>GKS[wl]||wl==='genki'?sDeckName(wl):((cs.find(c=>c.t!=='k')||cs[0]).src||'Word list');
 function wlDraw(){if(typeof sDkDraw==='function'){sDkDraw();return}const el=$('wlLists');if(!el)return;const g=new Map();for(const c of sLive())if(c.wl&&c.t!=='k'){if(!g.has(c.wl))g.set(c.wl,[]);g.get(c.wl).push(c)}
   el.innerHTML=[...g].map(([wl,cs])=>{const n=cs.filter(c=>!c.sus&&c.q.st===0&&!c.q.reps).length;
     return`<div class="wlrow"><span><b>${esc(wlName(wl,cs))}</b> <span class="mute small">${cs.length.toLocaleString()} word${cs.length===1?'':'s'}${n?`, ${n.toLocaleString()} not started`:''}</span></span>${n?`<button type="button" class="lnk" data-wlrm="${esc(wl)}">Remove ${n===cs.length?'list':'unstarted'}</button>`:''}</div>`}).join('')}
@@ -6308,7 +6384,7 @@ async function wlOpen(){await SR.ready;let tab='g',file=null,genki=null;
   const opts=(a,b,v)=>{let h='';for(let i=a;i<=b;i++)h+=`<option value="${i}"${i===v?' selected':''}>${i}</option>`;return h};
   const sh=lsheet(`<h3>Add a word list<button class="x" data-close aria-label="Close">×</button></h3>
     <div class="lseg" id="wlSeg" role="tablist"><button type="button" data-k="g" aria-selected="true">Genki</button><button type="button" data-k="f" aria-selected="false">Your file</button></div>
-    <div id="wlG"><p class="mute small">Genki 3rd edition vocabulary by lesson, in lesson order. Meanings come from the built-in dictionary.</p>
+    <div id="wlG"><p class="mute small">Genki 3rd edition vocabulary by lesson, in lesson order. Meanings come from the built-in dictionary.${gkHas('genki1')&&gkHas('genki2')?' Your Genki I and Genki II decks already have these words. Lessons you add here come up first.':''}</p>
       <div class="lform2"><label>From lesson<select id="wlA">${opts(1,23,1)}</select></label><label>To lesson<select id="wlB">${opts(1,23,1)}</select></label></div>
       <label class="wlchk"><input type="checkbox" id="wlX"> Include extra words <span class="mute small">(end of lesson and reading sections)</span></label></div>
     <div id="wlF" hidden><p class="mute small">A CSV or tab-separated file. A header row helps: Word, Reading, Meaning, Lesson. Only the word is needed. For an Excel file, save it as CSV first.</p>
@@ -6347,8 +6423,10 @@ async function wlOpen(){await SR.ready;let tab='g',file=null,genki=null;
     catch(x){say('Something went wrong adding the words. Try again.');go.disabled=false;sh.el.querySelectorAll('select,input,#wlSeg button').forEach(x=>x.disabled=false)}});
   show();try{genki=await wlGenki()}catch(x){E('#wlSum').textContent='The Genki list couldn\'t load. Check your connection.';return}show()}
 (function wlBind(){const o=$('wlOpen');if(!o)return;o.onclick=wlOpen;
-  $('wlLists').onclick=async e=>{const b=e.target.closest('[data-wlrm]');if(!b)return;const wl=b.dataset.wlrm,cs=sLive().filter(c=>c.wl===wl&&c.t!=='k'),n=cs.filter(c=>!c.sus&&c.q.st===0&&!c.q.reps).length;
-    if(!confirm(`Remove ${n.toLocaleString()} card${n===1?'':'s'} from ${wlName(wl,cs)} that you haven't started? Cards you've studied stay.`))return;const k=await wlRemove(wl);banner(`Removed ${k.toLocaleString()} card${k===1?'':'s'}.`)}})();
+  $('wlLists').onclick=async e=>{const b=e.target.closest('[data-wlrm]');if(!b)return;const wl=b.dataset.wlrm,cs=sLive().filter(c=>c.wl===wl&&c.t!=='k'),n=cs.filter(c=>!c.sus&&c.q.st===0&&!c.q.reps).length+gkLeft(wl).length;
+    if(!confirm(`Remove ${n.toLocaleString()} card${n===1?'':'s'} from ${wlName(wl,cs)} that you haven't started? Cards you've studied stay.`))return;
+    // A starter deck stays removed, on every device.
+    const lf=gkLeft(wl).length;if(gkHas(wl)){sDkSet({[wl+'x']:1});try{await gkBusy}catch(x){}}const k=await wlRemove(wl)+lf;banner(`Removed ${k.toLocaleString()} card${k===1?'':'s'}.`)}})();
 
 // ---------- Tsumiage extension (in extension/) ----------
 // The extension keeps words saved on Netflix and time watched on Netflix, YouTube, Crunchyroll, Twitch and sites the
@@ -6605,7 +6683,7 @@ async function mnHint(box,it,v,full,ctx){if(!mnPref().on||!box)return;await mnLo
 }
 async function mnMaster(rec,v,ctx){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:v?v.w:rec.w,r:v?v.r:rec.r,m:v?dMeaning(v):rec.m,s:ctx&&ctx.sentence||rec.s||'',f:ctx&&ctx.f||rec.f||'',src:ctx&&ctx.src||rec.src||'',n:'',seq:rec.id||0,a:now,u:now,q:sQ0(),sus:2,x:0};
   SR.cards.set(c.id,c);await sPutCards([c]);banner(`Marked ${c.w} as acquired.`);srsChanged()}
-function mnAddedToday(){const t0=sMid(Date.now());let n=0;for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&!c.sus&&c.a>=t0&&c.src!=='Jiten')n++;return n}
+function mnAddedToday(){const t0=sMid(Date.now());let n=0;for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&!c.sus&&c.a>=t0&&c.src!=='Jiten'&&!c.id.startsWith('cg-'))n++;return n}
 
 // Words page: the words ready to add, most met first; words that use kanji you know come before others met as often.
 // Each shows its Jiten number, and a tag when it has a kanji that's in none of your cards. No tag while mnFloor stands in for your word list,
@@ -10018,7 +10096,7 @@ function qsItems(){const out=[];
     out.push({id:'title',t:el||miss?`${QS_VERB(x.y)} ${x.t}`:on?`${pz?'Timer paused':'Timer running'}: ${x.t}`:`Start timer: ${x.t}`,s:el?'Opens the reader':miss?'The file isn\'t on this device':on?'':rd?'Counts as Reading':'Counts as Listening',i,rd:el?el.dataset.rd:'',miss})}
   else if(st.kana)out.push({id:'find',t:'Find something to read',s:'Books and videos by level'});
   return out.slice(0,3)}
-function qsDraw(){const box=$('qs');if(!box)return;const it=qsItems();box._it=it;
+function qsDraw(){gkSoon();const box=$('qs');if(!box)return;const it=qsItems();box._it=it;
   const h=it.map((x,n)=>`<button type="button" class="qsb${n?'':' prim qsmain'}" data-q="${n}">${n?`<span class="qst">${esc(x.t)}</span>`:`<b class="qst">${esc(x.t)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}`}</button>`).join('');
   if(box._h!==h){box._h=h;box.innerHTML=h}box.hidden=!it.length}
 $('qs').onclick=async e=>{const b=e.target.closest('[data-q]');if(!b)return;const x=($('qs')._it||[])[+b.dataset.q];if(!x)return;
@@ -11343,7 +11421,7 @@ $('imJson').onchange=async()=>{const f=$('imJson').files[0];$('imJson').value=''
     if(st.steam)n.steam=st.steam;else delete n.steam;
     // Files in another account's Google Drive can't be opened from this one.
     if(j.who&&bkWho()&&j.who!==bkWho())n.drv=st.drv||[];
-    st=n;uiPull();refresh();srsChanged();try{mnKnownChanged();mnDraw()}catch(e){}say('exSt',`Restored ${listed([...bkSays(j).split(' and '),...more])}.`)}
+    st=n;if(!gkOn())await gkDrop();uiPull();refresh();srsChanged();try{mnKnownChanged();mnDraw()}catch(e){}say('exSt',`Restored ${listed([...bkSays(j).split(' and '),...more])}.`)}
   catch(e){console.warn('restore',e);say('exSt',"Couldn't restore everything. Your storage may be full. Restoring the same file again is safe.",true)}};
 // ----- Natively (learnnatively.com data download) -----
 function csvObjs(t){const r=parseCSV(t);if(r.length<1)return{h:[],rows:[]};const h=r[0].map(x=>x.trim());return{h,rows:r.slice(1).map(a=>{const o={};h.forEach((k,i)=>o[k]=(a[i]||'').trim());return o})}}
@@ -12074,8 +12152,9 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!tokenOk()){setSync('warn',rkHas()&&!navigator.onLine?'Offline':'Tap to reconnect');return}}
   if(!navigator.onLine){setSync('warn','Offline');return}
   if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');const turnOver=await tabTurn();
-  try{const stmP=stmAsk();const had=ls.get(K.sid),rs=had?wasReset(had):Promise.resolve();rs.catch(()=>{});if(!sheetChecked)await rs;const id=await ensureSheet();if(!had)await oldHere(id);await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);await rs;
+  try{const stmP=stmAsk();const had=ls.get(K.sid),rs=had?wasReset(had):Promise.resolve();rs.catch(()=>{});if(!sheetChecked)await rs;const id=await ensureSheet();if(!had)await oldHere(id);await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);await rs;if(R&&!R.empty&&!ls.get(K.base))await gkMeet(R);
     if(R){const over=await pvBase(id,R);inSync=true;merge(R,over);quiet=true;refresh();quiet=false;inSync=false;if(window.posPulled)posPulled()}
+    if(!R||R.empty){inSync=true;try{await gkStart()}finally{inSync=false}}
     // Steam time goes in after the sheet's, so what another device already collected is known.
     if(stmP){const j=await stmP;inSync=quiet=true;try{if(stmIn(j))refresh()}catch(e){stmAck=[];console.warn('steam',e)}finally{inSync=quiet=false}}
     let L=proj(st),tv=svNote(R);
@@ -12219,7 +12298,7 @@ $('srsSetGo').onclick=()=>setGo('sfRev');$('setClose').onclick=closeSettings;
 $('settings').onclick=e=>{if(bgTap(e,$('settings')))closeSettings()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();closeSettings()}});
 $('wSign').onclick=()=>connect(true);
-$('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;maybeSetup()};
+$('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;gkStart();maybeSetup()};
 $('aSign').onclick=()=>connect(!everSigned());
 $('rebarGo').onclick=()=>connect(false);
 $('aSync').onclick=()=>{resetTold=false;if(!live())connect(false);else sync()};

@@ -27,7 +27,7 @@ function qsItems(){const out=[];
     out.push({id:'title',t:el||miss?`${QS_VERB(x.y)} ${x.t}`:on?`${pz?'Timer paused':'Timer running'}: ${x.t}`:`Start timer: ${x.t}`,s:el?'Opens the reader':miss?'The file isn\'t on this device':on?'':rd?'Counts as Reading':'Counts as Listening',i,rd:el?el.dataset.rd:'',miss})}
   else if(st.kana)out.push({id:'find',t:'Find something to read',s:'Books and videos by level'});
   return out.slice(0,3)}
-function qsDraw(){const box=$('qs');if(!box)return;const it=qsItems();box._it=it;
+function qsDraw(){gkSoon();const box=$('qs');if(!box)return;const it=qsItems();box._it=it;
   const h=it.map((x,n)=>`<button type="button" class="qsb${n?'':' prim qsmain'}" data-q="${n}">${n?`<span class="qst">${esc(x.t)}</span>`:`<b class="qst">${esc(x.t)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}`}</button>`).join('');
   if(box._h!==h){box._h=h;box.innerHTML=h}box.hidden=!it.length}
 $('qs').onclick=async e=>{const b=e.target.closest('[data-q]');if(!b)return;const x=($('qs')._it||[])[+b.dataset.q];if(!x)return;

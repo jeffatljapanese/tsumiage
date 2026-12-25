@@ -37,3 +37,6 @@ as b/, so sense numbers line up. It is shared under CC BY-SA 4.0 too.
 e/, o/ and forms.txt are for the search in the Dictionary box: an index of the English words in the meanings (256 pieces), the words that start
 with one character (32 pieces), and every form (for * and ?). They are built with tools/search.py from the files in b/ and the order in
 jiten.json, and are shared under CC BY-SA 4.0. Run it again after b/ or jiten.json changes.
+
+starter.json holds the starter decks: the words of genki.json in lesson order, each with its JMdict entry and meaning, and the kanji to
+learn before it. It is made with tools/starter.mjs and tools/starter.py, and is shared under CC BY-SA 4.0.

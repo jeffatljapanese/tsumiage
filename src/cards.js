@@ -66,8 +66,8 @@ function ycDraw(keep){const box=$('srsList');if(!box)return;const now=Date.now()
   $('ycCount').textContent=`${f(cs.length)} card${cs.length===1?'':'s'}`;
   const so=$('ycSort');if(so)so.value=YC.sort;const dr=$('ycDir');if(dr){dr.textContent=YC.dir>0?'↑':'↓';dr.setAttribute('aria-label',YC.dir>0?'Sorted low to high. Tap to reverse.':'Sorted high to low. Tap to reverse.')}
   const total=sLive().length;
-  box.innerHTML=cs.length?cs.slice(0,YC.n).map(c=>ycRow(c,km,now)).join('')+(cs.length>YC.n?`<div class="ycmore" id="ycMore"><button type="button" class="linkbtn" data-ycmore>Show more (${f(cs.length-YC.n)} left)</button></div>`:'')
-    :`<p class="mute">${total?(YC.q?'No cards match this search.':'No cards match these filters.'):'No cards yet. Tap a word in a book, manga or subtitle line, or look one up above, and press + Add. Or add a word list under Decks.'}</p>`;
+  box.innerHTML=cs.length?cs.slice(0,YC.n).map(c=>ycRow(c,km,now)).join('')+(cs.length>YC.n?`<div class="ycmore" id="ycMore"><button type="button" class="linkbtn" data-ycmore>Show more (${f(cs.length-YC.n)} left)</button></div>`:'')+gkRows(cs)
+    :gkRows(cs)||`<p class="mute">${total?(YC.q?'No cards match this search.':'No cards match these filters.'):'No cards yet. Tap a word in a book, manga or subtitle line, or look one up above, and press + Add. Or add a word list under Decks.'}</p>`;
   const m=$('ycMore');if(m&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();YC.n+=100;ycDraw(true)}},{rootMargin:'400px'});io.observe(m)}
   ycBulkBar()}
 // ----- select cards and act on them together -----

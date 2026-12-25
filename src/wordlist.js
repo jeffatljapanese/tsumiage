@@ -102,7 +102,7 @@ async function wlRemove(wl){await SR.ready;const live=sLive(),gone=new Set(live.
   const used=new Set();keep.forEach(c=>{for(const ch of c.w+(c.p||''))used.add(ch)});const now=Date.now(),put=[];
   for(const c of live)if(gone.has(c.id)&&!(c.t==='k'&&used.has(c.w))){c.x=1;c.u=now;put.push(c)}
   await sPutCards(put);srsChanged();return put.filter(c=>c.t!=='k').length}
-const wlName=(wl,cs)=>wl==='genki'?'Genki':((cs.find(c=>c.t!=='k')||cs[0]).src||'Word list');
+const wlName=(wl,cs)=>GKS[wl]||wl==='genki'?sDeckName(wl):((cs.find(c=>c.t!=='k')||cs[0]).src||'Word list');
 function wlDraw(){if(typeof sDkDraw==='function'){sDkDraw();return}const el=$('wlLists');if(!el)return;const g=new Map();for(const c of sLive())if(c.wl&&c.t!=='k'){if(!g.has(c.wl))g.set(c.wl,[]);g.get(c.wl).push(c)}
   el.innerHTML=[...g].map(([wl,cs])=>{const n=cs.filter(c=>!c.sus&&c.q.st===0&&!c.q.reps).length;
     return`<div class="wlrow"><span><b>${esc(wlName(wl,cs))}</b> <span class="mute small">${cs.length.toLocaleString()} word${cs.length===1?'':'s'}${n?`, ${n.toLocaleString()} not started`:''}</span></span>${n?`<button type="button" class="lnk" data-wlrm="${esc(wl)}">Remove ${n===cs.length?'list':'unstarted'}</button>`:''}</div>`}).join('')}
@@ -110,7 +110,7 @@ async function wlOpen(){await SR.ready;let tab='g',file=null,genki=null;
   const opts=(a,b,v)=>{let h='';for(let i=a;i<=b;i++)h+=`<option value="${i}"${i===v?' selected':''}>${i}</option>`;return h};
   const sh=lsheet(`<h3>Add a word list<button class="x" data-close aria-label="Close">×</button></h3>
     <div class="lseg" id="wlSeg" role="tablist"><button type="button" data-k="g" aria-selected="true">Genki</button><button type="button" data-k="f" aria-selected="false">Your file</button></div>
-    <div id="wlG"><p class="mute small">Genki 3rd edition vocabulary by lesson, in lesson order. Meanings come from the built-in dictionary.</p>
+    <div id="wlG"><p class="mute small">Genki 3rd edition vocabulary by lesson, in lesson order. Meanings come from the built-in dictionary.${gkHas('genki1')&&gkHas('genki2')?' Your Genki I and Genki II decks already have these words. Lessons you add here come up first.':''}</p>
       <div class="lform2"><label>From lesson<select id="wlA">${opts(1,23,1)}</select></label><label>To lesson<select id="wlB">${opts(1,23,1)}</select></label></div>
       <label class="wlchk"><input type="checkbox" id="wlX"> Include extra words <span class="mute small">(end of lesson and reading sections)</span></label></div>
     <div id="wlF" hidden><p class="mute small">A CSV or tab-separated file. A header row helps: Word, Reading, Meaning, Lesson. Only the word is needed. For an Excel file, save it as CSV first.</p>
@@ -149,5 +149,7 @@ async function wlOpen(){await SR.ready;let tab='g',file=null,genki=null;
     catch(x){say('Something went wrong adding the words. Try again.');go.disabled=false;sh.el.querySelectorAll('select,input,#wlSeg button').forEach(x=>x.disabled=false)}});
   show();try{genki=await wlGenki()}catch(x){E('#wlSum').textContent='The Genki list couldn\'t load. Check your connection.';return}show()}
 (function wlBind(){const o=$('wlOpen');if(!o)return;o.onclick=wlOpen;
-  $('wlLists').onclick=async e=>{const b=e.target.closest('[data-wlrm]');if(!b)return;const wl=b.dataset.wlrm,cs=sLive().filter(c=>c.wl===wl&&c.t!=='k'),n=cs.filter(c=>!c.sus&&c.q.st===0&&!c.q.reps).length;
-    if(!confirm(`Remove ${n.toLocaleString()} card${n===1?'':'s'} from ${wlName(wl,cs)} that you haven't started? Cards you've studied stay.`))return;const k=await wlRemove(wl);banner(`Removed ${k.toLocaleString()} card${k===1?'':'s'}.`)}})();
+  $('wlLists').onclick=async e=>{const b=e.target.closest('[data-wlrm]');if(!b)return;const wl=b.dataset.wlrm,cs=sLive().filter(c=>c.wl===wl&&c.t!=='k'),n=cs.filter(c=>!c.sus&&c.q.st===0&&!c.q.reps).length+gkLeft(wl).length;
+    if(!confirm(`Remove ${n.toLocaleString()} card${n===1?'':'s'} from ${wlName(wl,cs)} that you haven't started? Cards you've studied stay.`))return;
+    // A starter deck stays removed, on every device.
+    const lf=gkLeft(wl).length;if(gkHas(wl)){sDkSet({[wl+'x']:1});try{await gkBusy}catch(x){}}const k=await wlRemove(wl)+lf;banner(`Removed ${k.toLocaleString()} card${k===1?'':'s'}.`)}})();
