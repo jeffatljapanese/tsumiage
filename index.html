@@ -685,6 +685,10 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .srsfl{display:flex;gap:10px}.srsfl .srsl{flex:1;min-width:0}.srsfl select{width:100%}
 .dkrow{padding:12px 0;border-bottom:1px solid var(--line)}.dkrow:last-child{border-bottom:0}.dkrow.off .dkn{color:var(--mute)}
 .dkt{display:flex;align-items:center;gap:10px;min-height:40px}.dkt .dkn{flex:1;min-width:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.dkles{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:40px;padding:0;border:0;background:none;color:var(--ink);text-align:left}
+.dkles>span{flex:none;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:400;color:var(--mute)}.dkles>span::after{content:"›";font-size:20px;line-height:1;transition:transform .15s}.dkles[aria-expanded=true]>span::after{transform:rotate(90deg)}
+.dklp{margin-top:10px}.dklp p{margin:0 0 4px}.lpl{list-style:none;margin:0;padding:0;font-size:14px}.lpl li{display:grid;grid-template-columns:5.2em 1fr 2.8em;gap:10px;align-items:center;min-height:30px;break-inside:avoid}
+.lpl .trk{margin:0;height:8px}.dklp .lpl li .trk{background:var(--line)!important}.lpl .fill{display:block}.lpl b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}@media(min-width:620px){.lpl{columns:2;column-gap:32px}}
 .dkmore{flex:none;width:40px;min-height:40px;padding:0;border:0;background:none;color:var(--mute);font-size:20px;line-height:1}
 .dkst{margin:0 0 6px}.dkmvs{display:flex;gap:6px;flex:none;margin-left:auto}.dkmv:disabled{visibility:hidden}
 .dkacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.dkacts button{min-height:40px;padding:0 14px;font-size:14px;font-weight:500}
@@ -1670,7 +1674,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 430</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 431</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -5084,9 +5088,10 @@ function gkLoad(){return gkP||(gkP=(async()=>{let v=null;try{v=await dIdb('reado
     GKW=d.map(([w,r,m,l,q,n,k],i)=>({w,r,m,l,q,n,k,i,id:'cg-'+fpHash(w+'|'+r)}));gkErr=false;return GKW})().catch(e=>{gkP=null;gkErr=true;throw e}))}
 // The words of a starter deck with no card yet. A word the student already has a card for, from any deck, isn't made again, and neither is one
 // whose starter card was deleted.
+// Gives the card that matches a word of the list, or a false value. ok: only among cards that pass it.
 function gkMatch(){const m=new Map(),add=(k,c)=>{const l=m.get(k);l?l.push(c):m.set(k,[c])},K=s=>!kjAny(s);
   for(const c of SR.cards.values())if(!c.x&&c.t!=='k'){add(c.w,c);if(c.seq)add(+c.seq,c)}
-  return(x,not)=>(m.get(x.w)||[]).some(c=>c!==not&&(!c.r||!x.r||c.r===x.w||dHira(c.r)===dHira(x.r)))||!!x.q&&(m.get(x.q)||[]).some(c=>c!==not&&dHira(c.r||c.w)===dHira(x.r||x.w)&&(K(c.w)||K(x.w)))}
+  return(x,not,ok)=>(m.get(x.w)||[]).find(c=>c!==not&&(!ok||ok(c))&&(!c.r||!x.r||c.r===x.w||dHira(c.r)===dHira(x.r)))||!!x.q&&(m.get(x.q)||[]).find(c=>c!==not&&(!ok||ok(c))&&dHira(c.r||c.w)===dHira(x.r||x.w)&&(K(c.w)||K(x.w)))}
 function gkLeft(k){if(!GKW||!gkHas(k))return[];if(gkC.g!==sGen||gkC.n!==SR.cards.size){const has=gkMatch(),l=GKW.filter(x=>!SR.cards.has(x.id)&&!has(x));gkC={g:sGen,n:SR.cards.size,l}}
   const [a,b]=GKS[k];return gkC.l.filter(x=>x.l>=a&&x.l<=b)}
 // Words and kanji still to come in a deck, for its row under Decks.
@@ -5852,16 +5857,36 @@ function srsJitenWire(){if(!sJfill){sJfill=1;SR.ready.then(()=>sIdle(()=>{const 
 
 // Words page.
 // Deck rows: name, counts, new cards on or off, move up or down, show its cards, and for word lists, remove the unstarted cards.
+// Lessons inside a book deck: each with a bar and a percentage, opened by a tap on the deck's name. No decks of their own, so nothing more to set.
+// A word counts once it has been started, or is known already (acquired). It's out of the lesson's whole word list, and a card from any deck
+// counts for it, because a word the student has elsewhere gets no second card. Blacklisted and deleted words are left out; kanji cards aren't counted.
+const LPS=/^(?:Genki|Quartet I{1,2}) L(\d+)$/,lpL=c=>{const m=c.t==='k'||c.src==='Jiten'?null:LPS.exec(c.src||'');return m?+m[1]:0},lpOn=c=>c.sus===2||c.q.st!==0||c.q.reps>0,lpOpen=new Set(),
+  lpBook=k=>gkHas(k)||k==='genki'; // decks whose words are in dict/starter.json
+// Only book decks: a lesson word moved to the name deck, or in a file of the student's own, doesn't give that deck lessons.
+function lpDecks(){const s=new Set(Object.keys(GKS).filter(gkHas));for(const c of sLive())if(lpL(c)){const k=sDeckOf(c);if(k!==SME&&k!=='own'&&k!=='mined'&&k!=='jiten'&&!k.startsWith('f:'))s.add(k)}return s}
+// [lesson, words started, words] for each lesson of a deck. A starter deck goes by its word list. In a list added by hand, a lesson is the words
+// that were added, with the ones that already had a card in another deck.
+function lpRows(k){const m=new Map(),put=(l,on)=>{const v=m.get(l)||[0,0];v[1]++;if(on)v[0]++;m.set(l,v)},g=GKW&&lpBook(k)?gkMatch():null;
+  if(gkHas(k)){if(g)for(const x of GKW){if(x.l<GKS[k][0]||x.l>GKS[k][1])continue;const c=g(x);if(c?c.sus===3&&!g(x,null,c=>c.sus!==3):SR.cards.has(x.id))continue;put(x.l,!!g(x,null,lpOn))}}
+  else{for(const c of sLive()){const l=sDeckOf(c)===k&&lpL(c);if(l&&c.sus!==3)put(l,lpOn(c))}
+    if(g)for(const x of GKW){if(!m.has(x.l))continue;const c=g(x,null,c=>c.sus!==3);if(c&&!g(x,null,c=>sDeckOf(c)===k))put(x.l,!!g(x,null,lpOn))}}
+  return[...m].sort((a,b)=>a[0]-b[0]).map(([l,v])=>[l,...v])}
+// Rounded down, so 100% means every word; one started word is at least 1%.
+const lpPct=(a,n)=>a?Math.max(1,Math.floor(a/n*100)):0;
+function lpHtml(k){if(!GKW&&!gkErr&&lpBook(k)){gkLoad().catch(()=>{}).then(sDkDraw);return'<p class="mute small">Loading…</p>'}
+  const r=lpRows(k);if(!r.length)return`<p class="mute small">${gkErr?"Couldn't load the words. Check your connection.":'No words here yet.'}</p>`;
+  return`<p class="mute small">Words you've started or already know</p><ul class="lpl">${r.map(([l,a,n])=>{const p=lpPct(a,n),t=`${a} of ${n} word${n===1?'':'s'}`;
+    return`<li title="${t}"><span>Lesson ${l}</span><span class="trk" role="img" aria-label="${t}"><i class="fill" style="width:${p}%"></i></span><b>${p}%</b></li>`}).join('')}</ul>`}
 function sDkDraw(){const el=$('wlLists');if(!el)return;if(!GKW&&!gkErr&&(gkHas('genki1')||gkHas('genki2')))gkLoad().catch(()=>{}).then(sDkDraw);
-  const ds=sDecks(),f=v=>v.toLocaleString();
-  // Every row is laid out the same: name with a ⋯ for its other actions, one line of counts (always the same four), then the
+  const ds=sDecks(),lp=lpDecks(),f=v=>v.toLocaleString();
+  // Every row is laid out the same: name (it opens the lessons in a book deck) with a ⋯ for its other actions, one line of counts (always the same four), then the
   // new-cards tick with the order arrows. An arrow that can't move is hidden, not greyed, so it doesn't read as a button.
   el.innerHTML=ds.length?ds.map((d,i)=>{const nm=esc(sDeckName(d.k)),k=esc(d.k),g=gkHas(d.k)&&GKW?gkMore(d.k):{w:0,k:0},n=(d.n||0)+g.w,nw=(d.nw||0)+g.w,rm=(d.k==='genki'||d.k.startsWith('f:')||GKS[d.k])&&nw;
-    return `<div class="dkrow${d.off?' off':''}"><div class="dkt"><b class="dkn">${nm}</b><button type="button" class="dkmore" data-dkx="${k}" aria-label="More for ${nm}" aria-expanded="false">⋯</button></div>
+    return `<div class="dkrow${d.off?' off':''}"><div class="dkt">${lp.has(d.k)?`<button type="button" class="dkles" data-lp="${k}" aria-expanded="${lpOpen.has(d.k)}"><b class="dkn">${nm}</b><span>Lessons</span></button>`:`<b class="dkn">${nm}</b>`}<button type="button" class="dkmore" data-dkx="${k}" aria-label="More for ${nm}" aria-expanded="false">⋯</button></div>
       <div class="dkst mute small">${gkHas(d.k)&&!GKW?gkErr?"Couldn't load the words. Check your connection.":'Loading…':`${f(n)} word${n===1?'':'s'} · ${f((d.kj||0)+g.k)} kanji · ${f(nw)} new · ${f((d.due||0)+(d.lrn||0))} due`}</div>
       <div class="dkctl"><label class="chkrow"><input type="checkbox" data-dko="${k}"${d.off?'':' checked'}><span>Study new cards</span></label>
         <span class="dkmvs"><button type="button" class="dkmv" data-dkm="-1" data-dk="${k}" aria-label="Move ${nm} up"${i?'':' disabled'}>↑</button><button type="button" class="dkmv" data-dkm="1" data-dk="${k}" aria-label="Move ${nm} down"${i<ds.length-1?'':' disabled'}>↓</button></span></div>
-      <div class="dkacts" hidden><button type="button" data-dks="${k}">Show cards</button><button type="button" data-dkr="${k}">Rename</button>${rm?`<button type="button" data-wlrm="${k}">Remove ${nw===n?'list':'unstarted'}</button>`:''}</div></div>`}).join('')
+      <div class="dkacts" hidden><button type="button" data-dks="${k}">Show cards</button><button type="button" data-dkr="${k}">Rename</button>${rm?`<button type="button" data-wlrm="${k}">Remove ${nw===n?'list':'unstarted'}</button>`:''}</div>${lp.has(d.k)&&lpOpen.has(d.k)?`<div class="dklp">${lpHtml(d.k)}</div>`:''}</div>`}).join('')
     :'<p class="mute small">No decks yet. Your decks show up here as you add cards: each word list is a deck, and so are words you mine, words from Jiten and words you add yourself.</p>';
   if(YC.dk&&!ds.some(d=>d.k===YC.dk))YC.dk=''}
 async function srsMeName(){try{if(!tokenOk()||(sPref().dkn||{})[SME])return;
@@ -5883,6 +5908,8 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='tsumiage-cards.csv';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 (function srsBind(){const p=$('p-words');if(!p)return;
   $('srsGo').onclick=async()=>{await SR.ready;await gkFill();await srsKanjiAll();srsReview()};
+  $('wlLists').addEventListener('click',e=>{const b=e.target.closest('[data-lp]');if(!b)return;const k=b.dataset.lp;lpOpen.has(k)?lpOpen.delete(k):lpOpen.add(k);sDkDraw();
+    const n=[...$('wlLists').querySelectorAll('[data-lp]')].find(x=>x.dataset.lp===k);if(n)n.focus({preventScroll:true})});
   $('wlLists').addEventListener('click',e=>{const x=e.target.closest('[data-dkx]');if(!x)return;const a=x.closest('.dkrow').querySelector('.dkacts'),open=a.hidden;a.hidden=!open;x.setAttribute('aria-expanded',String(open))});
   $('wlLists').addEventListener('click',e=>{const s=e.target.closest('[data-dks]');if(s){ycDeck(s.dataset.dks);const f=$('srsCardsFold');f.open=true;srsDraw();if(f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'start'});return}
     const m=e.target.closest('[data-dkm]');if(m){const ks=sDecks().map(d=>d.k),i=ks.indexOf(m.dataset.dk),j=i+ +m.dataset.dkm;if(i<0||j<0||j>=ks.length)return;[ks[i],ks[j]]=[ks[j],ks[i]];sDkSet({dko:ks});

@@ -16,9 +16,10 @@ function gkLoad(){return gkP||(gkP=(async()=>{let v=null;try{v=await dIdb('reado
     GKW=d.map(([w,r,m,l,q,n,k],i)=>({w,r,m,l,q,n,k,i,id:'cg-'+fpHash(w+'|'+r)}));gkErr=false;return GKW})().catch(e=>{gkP=null;gkErr=true;throw e}))}
 // The words of a starter deck with no card yet. A word the student already has a card for, from any deck, isn't made again, and neither is one
 // whose starter card was deleted.
+// Gives the card that matches a word of the list, or a false value. ok: only among cards that pass it.
 function gkMatch(){const m=new Map(),add=(k,c)=>{const l=m.get(k);l?l.push(c):m.set(k,[c])},K=s=>!kjAny(s);
   for(const c of SR.cards.values())if(!c.x&&c.t!=='k'){add(c.w,c);if(c.seq)add(+c.seq,c)}
-  return(x,not)=>(m.get(x.w)||[]).some(c=>c!==not&&(!c.r||!x.r||c.r===x.w||dHira(c.r)===dHira(x.r)))||!!x.q&&(m.get(x.q)||[]).some(c=>c!==not&&dHira(c.r||c.w)===dHira(x.r||x.w)&&(K(c.w)||K(x.w)))}
+  return(x,not,ok)=>(m.get(x.w)||[]).find(c=>c!==not&&(!ok||ok(c))&&(!c.r||!x.r||c.r===x.w||dHira(c.r)===dHira(x.r)))||!!x.q&&(m.get(x.q)||[]).find(c=>c!==not&&(!ok||ok(c))&&dHira(c.r||c.w)===dHira(x.r||x.w)&&(K(c.w)||K(x.w)))}
 function gkLeft(k){if(!GKW||!gkHas(k))return[];if(gkC.g!==sGen||gkC.n!==SR.cards.size){const has=gkMatch(),l=GKW.filter(x=>!SR.cards.has(x.id)&&!has(x));gkC={g:sGen,n:SR.cards.size,l}}
   const [a,b]=GKS[k];return gkC.l.filter(x=>x.l>=a&&x.l<=b)}
 // Words and kanji still to come in a deck, for its row under Decks.
