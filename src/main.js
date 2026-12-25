@@ -46,7 +46,7 @@ const STAGES=[
  {n:'Stage VI',name:'Academic',lvl:'C2+',w:25000,k:0,imm:null,tip:["Classics like Mishima and Soseki", "Academic journals, historical and legal texts", "Publish articles and give presentations in Japanese"]}];
 
 function load(){try{const raw=localStorage.getItem(STORE),s=JSON.parse(raw);if(s&&s.days){tabSaw(raw,s);delete s.tv;return Object.assign(blank(),s)}}catch(e){}return blank()}
-const blank=()=>({days:[],goal:30,wgoal:2.5,words:0,kanji:0,kana:false,finished:[],bc:[],wH:[],kH:[],pace:false});
+const blank=()=>({days:[],goal:30,wgoal:null,words:0,kanji:0,kana:false,finished:[],bc:[],wH:[],kH:[],pace:false});
 // Theme, Japanese labels, the dictionary popup and the word audio voice are kept on the device for a fast start, and copied into st.ui so they
 // follow the Google sign-in like the other settings. Only a change made here writes st.ui, so a new device takes the sheet's.
 const UIK={th:'-theme',ja:'-ja',lk:'-look',wv:'-wvoice'};
@@ -179,12 +179,15 @@ function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl()
   if(mins<1){ssNext=null;save();$('status').textContent='Less than a minute, so nothing was added.';if(after)after(mins,cat,tt);return}
   setDate(today());$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();addTime(cat,mins);if(after)after(mins,cat,tt)}
 // A blank or 0 daily or weekly goal turns it off (stored as 0). Missing (older saves, older sheets) still means the default.
-const dGoal=()=>{const g=st.goal;return g==null?30:+g||0},wGoalH=()=>{const g=st.wgoal;return g==null?2.5:+g||0};
+const dGoal=()=>{const g=st.goal;return g==null?30:+g||0},
+  // The weekly goal follows the daily one, at five days of it, until the student types their own (st.wgoal, in hours; 0 is off).
+  wGoalD=()=>dGoal()*5/60,wGoalH=()=>{const g=st.wgoal;return g==null?wGoalD():+g||0};
 // The card on Today shows today, or a past day of this week picked in the week row. wkPick is [that day, the day it was picked on]:
 // a new day, another tab, or time added to today brings today back.
 let wkPick=null;
+const wGoalV=()=>{const h=wGoalH();return h?String(Math.round(h*100)/100):''};
 function goal(){const g=dGoal();$('gMin').value=g||'';goalDay();
-  const W=week(),wh=wGoalH(),wg=wh*60;$('wGoal').value=wh||'';
+  const W=week(),wh=wGoalH(),wg=wh*60;$('wGoal').value=wGoalV();{const n=$('wGoalN');n.hidden=st.wgoal!=null||!wh;n.textContent=n.hidden?'':'The weekly goal is five days of your daily goal, so two days off are fine. You can type your own.'}
   $('wkBar').hidden=!wg;$('wkBar').innerHTML=wg?`<div class="lab"><span>This week</span><span>${hm(W.mins)} of ${hm(wg)}</span></div><div class="trk"><div class="fill" data-w="${Math.min(100,W.mins/wg*100)}" style="background:#4ade80"></div></div>`:'';
 }
 const wkDay=()=>{const tk=key(today());if(wkPick&&(wkPick[1]!==tk||wkPick[0]>=tk||wkPick[0]<monday(today())))wkPick=null;return wkPick?wkPick[0]:tk};
@@ -234,7 +237,9 @@ const center=()=>({left:innerWidth/2-1,top:innerHeight*.45,width:2,height:2});
 const defU=y=>y==='Anime'||y==='Drama'||y==='Podcast'?'eps':y==='YouTube'?'vids':y==='Novel'||y==='Graded reader'?'pages':y==='Movie'||y==='Game'?'none':'vols',uOf=b=>b.u||defU(b.y),unit=b=>uOf(b);
 const UW={vols:'volumes',pages:'pages',eps:'episodes',vids:'videos'};
 /*LIBRARY*/
-$('wGoal').onchange=()=>{const raw=$('wGoal').value.trim(),v=parseFloat(raw);if(!raw||v===0){st.wgoal=0;refresh()}else if(v>0&&v<=100){st.wgoal=Math.round(v*4)/4;refresh()}else $('wGoal').value=wGoalH()||''};
+// Typing the five-day number goes back to following the daily goal.
+$('wGoal').onchange=()=>{const raw=$('wGoal').value.trim(),v=parseFloat(raw);
+  if(!raw||v===0){st.wgoal=0;refresh()}else if(v>0&&v<=100){st.wgoal=Math.abs(v-wGoalD())<.01?null:Math.round(v*4)/4;refresh()}else $('wGoal').value=wGoalV()};
 // Goals: month and year bars and the goal boxes stay folded until this is pressed.
 $('gEdit').onclick=()=>{const b=$('gBox'),o=b.hidden;b.hidden=!o;$('gEdit').setAttribute('aria-expanded',o);$('gEdit').textContent=o?'Done':'Goals';$('gEdit').closest('.hero').classList.toggle('gopen',o)};
 $('avGo').onclick=()=>show('today');
