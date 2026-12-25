@@ -88,9 +88,9 @@ function recPill(el,p){if(!el)return;const off=!p.on,w=off?p.off||'Paused':'Logg
   el.title=off?w:`${w}. It goes to ${p.to} on your Today page`;el.setAttribute('aria-label',off?w+'. Resume':w+'. Pause')}
 function rRecPill(o,el){recPill(el,{sec:o.sec,on:!(o.held||o.idle),verb:'reading',to:'Reading',off:o.held?'Paused':'Paused, you seemed away'})}
 // After Save in any reader or player: what was saved, for a few seconds, with Undo. o: {m minutes, cat (1 Listening, 2 Reading),
-// to (the title it counted for), from, more (a second sentence), undo}. Under a minute, nothing was added, so there is nothing to undo.
+// to (the title it counted for), from, more (a second sentence), only (just that sentence), undo}. Under a minute, nothing was added, so there is nothing to undo.
 function savedNote(o){document.querySelectorAll('.svnote').forEach(e=>e.remove());const m=Math.round(o.m||0),cat=['SRS and Grammar','Listening','Reading'][o.cat]||'Listening';
-  const t=(m>0?`Saved ${m>=60?hm(m)+' hr':m+' min'} of ${cat}${o.to?' to '+o.to:o.from?' from '+o.from:''}.`:'Less than a minute, so no time was added.')+(o.more?' '+o.more:'');
+  const t=o.only?o.more:(m>0?`Saved ${m>=60?hm(m)+' hr':m+' min'} of ${cat}${o.to?' to '+o.to:o.from?' from '+o.from:''}.`:'Less than a minute, so no time was added.')+(o.more?' '+o.more:'');
   const el=document.createElement('div');el.className='svnote';el.setAttribute('role','status');const sp=document.createElement('span');sp.textContent=t;el.append(sp);
   const fade=ms=>{clearTimeout(el._a);clearTimeout(el._b);el._a=setTimeout(()=>el.classList.add('out'),ms);el._b=setTimeout(()=>el.remove(),ms+700)};
   if(m>0&&o.undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';

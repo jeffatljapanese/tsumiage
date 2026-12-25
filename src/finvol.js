@@ -1,5 +1,5 @@
 // ---------- Finishing a volume or a book in the readers ----------
-// Save on the last page: a small celebration, and it's logged. One volume or one book moves to Finished with today's date. A volume of a
+// Save on the last page: the results on a full screen, with confetti and a chime, and it's logged. One volume or one book moves to Finished with today's date. A volume of a
 // series adds one to the series, which stays in Reading until its last volume, and gets its own card on the Finished shelf. Save in the last few pages asks first, since many
 // volumes end with ads or credits. The reading time is saved the same as always, and each has its own Undo.
 // What has been finished is kept as {key: date}, so nothing counts twice. It syncs entry by entry (DEV in sync.js), so two devices agree.
@@ -113,16 +113,41 @@ function fnGo(m,w,o,x,kind,had){const name=tagless(m.title||m.name||'').replace(
     if((mv||old)&&!st.bc.some(b=>b.t===x.t))st.bc.splice(Math.min(at,st.bc.length),0,x);fnNo(m,w,o);if(x)refresh()};
   // The time just saved, taken back off. When the title has left Reading, it comes off the title there too.
   const back=()=>{const f=(mv||old)&&!st.bc.some(b=>b.t===x.t)&&now(mv||old);if(f&&f[3]&&f[3].min){f[3].min=Math.max(0,f[3].min-o.m);x.min=Math.max(0,(x.min||0)-o.m)}ssBack(o.d,2,o.m,o.to)};
-  fnNote(name,line,o,undo,back,!!x)}
-// The note: what was finished on top, the reading time under it, each with its own Undo. It stays 10 seconds, or until it's closed.
-function fnNote(name,line,o,undo,back,can){document.querySelectorAll('.svnote').forEach(e=>e.remove());const t=o.m>=60?hm(o.m)+' hr':o.m+' min',el=document.createElement('div');el.className='svnote fnnote';el.setAttribute('role','status');
-  el.innerHTML=`<div class="fnr"><span><b>Finished <span lang="ja">${esc(name)}</span></b>${line?`<small>${esc(line)}</small>`:''}</span>${can?'<button type="button" aria-label="Undo finishing it">Undo</button>':''}</div>
-    <div class="fnr fn2"><span>${o.m>0?`Saved ${t} of Reading${o.to?' to '+esc(o.to):''}.`:'Less than a minute, so no time was added.'}</span>${o.m>0?'<button type="button" aria-label="Undo the reading time">Undo</button>':''}</div>`;
-  let a,b;const stop=()=>{clearTimeout(a);clearTimeout(b)},fade=ms=>{stop();a=setTimeout(()=>el.classList.add('out'),ms);b=setTimeout(()=>el.remove(),ms+700)};
-  el.querySelectorAll('.fnr').forEach((r,i)=>{const u=r.querySelector('button');if(u)u.onclick=()=>{u.remove();i?back():undo();r.querySelector('span').textContent=i?`Took the ${t} back off.`:`${name} isn't marked finished.`;fade(el.querySelector('.fnr button')?10000:2000)}});
-  noteX(el,()=>{stop();el.remove()});document.body.append(el);document.body.style.setProperty('--fnh',el.offsetHeight+'px');fade(10000);
-  if(gWinOn('fsnd'))gChime(FN_NOTES);
-  if(gWinOn('fanim')&&!calm){el.classList.add('fnin');setTimeout(()=>confetti(center(),140,1.6),30)}}
+  // One file is the whole title: the shelf entry (or the title, after an Undo) has all its time.
+  if(kind==='one')o.own=()=>{const f=(mv||old)&&now(mv||old);return f&&f[3]&&f[3].min||0};
+  fnShow(m,name,line,o,undo,back,!!x)}
+// ----- The results: a full screen with the time spent on this file and how much of it you knew at the start and know now -----
+// Time comes from the sessions kept for this file (their title is the file's name), so each volume of a series has its own.
+// A title that's one file also counts time added to it another way (own: the title's own minutes).
+const fnSess=m=>{const t=String(m.title||m.name||'').slice(0,160);return t?(st.ss||[]).filter(s=>s[3]===2&&s[5]===t):[]};
+const fnMin=(m,own)=>Math.max(fnSess(m).reduce((n,s)=>n+s[4],0),own||0);
+const fnStart=m=>{const l=fnSess(m).map(s=>s[2]||new Date(s[1]+'T00:00').getTime()).filter(x=>x>0);return l.length?Math.min(...l):0};
+// How much of its words you know now, and knew when you started: {now, was}. Null when there's no text to count (a manga needs it on half its pages)
+// or no cards yet. was is null when the number didn't go up. Counts the words first if this file has no list yet.
+async function fnKnow(m,k){await cvReady();if(!cvHas())return null;const j=cvOf(k,m);if(!j||k==='m'&&j.pg<(m.pages||0)/2)return null;
+  let v=cvMem.get(j.key);if(!v||v.v!==CVV||v.sig!==j.sig){const t=await j.get();if(!t||t.replace(/\s/g,'').length<100)return null;v=Object.assign(await cvWords(t),{sig:j.sig,t:j.t,k,pg:j.pg});cvSave(j.key,v)}
+  const now=cvScore(v),t0=fnStart(m),was=t0?cvScore(v,cvKnownAt(t0)):null;return now?{now:Math.floor(now.p),was:was&&Math.floor(was.p)<Math.floor(now.p)?Math.floor(was.p):null}:null}
+// Resolves once the results are closed. The note about words ready to mine (mine.js) waits for it.
+let fnEnd=null;
+// o.own(): the title's own minutes, for a title that's one file.
+function fnShow(m,name,line,o,undo,back,can){document.querySelectorAll('.svnote').forEach(e=>e.remove());const t=x=>x>=60?hm(x)+' hr':x+' min',move=gWinOn('fanim')&&!calm;let left=o.m>0,done;
+  fnEnd=new Promise(z=>done=z);const r=lsheet(`<div class="rbody"><div class="sepic"><div class="sesun"></div>${coverHTML(name,m.cov)}</div>
+    <h2 class="seh">Finished <span lang="ja">${esc(name)}</span></h2>
+    <div class="sen"><div id="fnT" hidden><b></b><span></span></div><div id="fnK" hidden><b></b><span>of its words known</span></div></div>
+    <div class="rgain" id="fnG" hidden><i></i><i></i><small></small></div>
+    <p class="rsay">${line?esc(line)+' ':''}<span id="fnS">${left?`${t(o.m)} saved just now.`:'Less than a minute, so no time was added.'}</span></p>
+    <p class="rsay">${can?'<button type="button" class="lnk" data-fn="fin">Undo finishing</button>':''}${left?`<button type="button" class="lnk" data-fn="min">Undo the ${t(o.m)}</button>`:''}</p></div>
+    <div class="rfoot"><button type="button" class="prim" data-close>Close</button></div>`,
+    (e,close)=>{const b=e.target.closest('[data-fn]');if(!b)return;
+      if(b.dataset.fn==='fin'){undo();close();savedNote({m:left?o.m:0,cat:2,to:o.to,only:!left,more:`${name} isn't marked finished.`,undo:back})}
+      else{left=false;back();b.remove();time();S('#fnS').textContent=`Took the ${t(o.m)} back off.`}},()=>{done();fnEnd=null});
+  const el=r.el.firstChild,S=q=>el.querySelector(q);el.classList.add('fnres');el.setAttribute('aria-label',`Finished ${name}`);if(move)el.classList.add('fnmv');el.tabIndex=-1;el.focus({preventScroll:true});
+  // Numbers count up once, unless motion is off.
+  const up=(b,to,fmt)=>{const again=b._to!==undefined;b._to=to;b.textContent=fmt(to);if(!move||again)return;const t0=performance.now();(function f(n){if(!b.isConnected||b._to!==to)return;const p=Math.min(1,Math.max(0,(n-t0)/1200));b.textContent=fmt(Math.round(to*(1-(1-p)**3)));if(p<1)requestAnimationFrame(f)})(t0)};
+  function time(){const n=Math.round(fnMin(m,o.own&&o.own())),x=S('#fnT'),b=x.querySelector('b');x.hidden=!n;up(b,n,n>=60?hm:String);x.querySelector('span').textContent=n>=60?'hours':n===1?'minute':'minutes'}
+  time();fnKnow(m,o.k).then(k=>{if(!k||!el.isConnected)return;S('#fnK').hidden=false;up(S('#fnK b'),k.now,n=>n+'%');const g=S('#fnG');if(k.was==null)return;
+    g.hidden=false;g.children[0].style.width=k.was+'%';g.children[1].style.width=k.now-k.was+'%';g.children[2].textContent=`${k.was}% at the start`;g.children[2].style.left=Math.min(82,Math.max(18,k.was))+'%'}).catch(()=>{});
+  if(gWinOn('fsnd'))gChime(FN_NOTES);if(move)setTimeout(()=>confetti(center(),140,1.6),30)}
 // Two devices can finish different volumes of one series before either syncs, or one can log time to the series while the other finishes
 // a volume. The title merge keeps one device's copy of it, so its count is worked out again here: the volumes added by hand
 // (merged the same way) plus the volumes on record from both.

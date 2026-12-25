@@ -193,13 +193,13 @@ function mnMark(map,i,len,id){try{if(!window.CSS||!CSS.highlights||!window.Highl
   const r=document.createRange(),a=map[i],b=map[i+len-1];r.setStart(a[0],a[1]);r.setEnd(b[0],b[1]+1);const mb=mMb(a[0]),sp=wcSpanOf(map,i,len);if(mb)mOvPut(mb);else if(sp)sp.classList.add('mn');else MN.hl.add(r);MN.marks.push([r,id,sp,mb])}catch(e){}}
 function mnUnmark(id){if(!MN.hl)return;MN.marks=MN.marks.filter(([r,x,sp,mb])=>{if(id==null||x===id||!r.startContainer.isConnected){if(mb)mOvPut(mb);else if(sp)sp.classList.remove('mn');else MN.hl.delete(r);return false}return true})}
 const mnClear=()=>{mnUnmark(null);MN.els.clear();wcDrop(null)};
-// After a book, manga or video closes: if words reached their 3rd meeting there, say how many are ready to mine, with a way to the list.
-function mnAfter(){if(!mnPref().on)return;MN.q=MN.q.then(async()=>{await mnCheck([...MN.fresh].map(id=>MN.w.get(id)).filter(Boolean));const n=[...MN.fresh].filter(id=>mnGood(MN.w.get(id))).length;MN.fresh.clear();if(!n)return;
-  document.querySelectorAll('.mnnote').forEach(x=>x.remove());const el=document.createElement('div');el.className='svnote mnnote';el.setAttribute('role','status');
+// After a book, manga or video closes: if words reached their 3rd meeting there, say how many are ready to mine, with a way to the list. Results for a finished volume come first.
+function mnAfter(){if(!mnPref().on)return;MN.q=MN.q.then(async()=>{await mnCheck([...MN.fresh].map(id=>MN.w.get(id)).filter(Boolean));const n=[...MN.fresh].filter(id=>mnGood(MN.w.get(id))).length;MN.fresh.clear();if(!n)return;if(fnEnd)fnEnd.then(()=>mnSay(n));else mnSay(n)}).catch(()=>{})}
+function mnSay(n){document.querySelectorAll('.mnnote').forEach(x=>x.remove());const el=document.createElement('div');el.className='svnote mnnote';el.setAttribute('role','status');
   el.innerHTML=`<span>${n} new word${n===1?'':'s'} ready to mine</span><button type="button" class="prim">See them</button><button type="button" class="x" aria-label="Close">×</button>`;
   const go=()=>{clearTimeout(t);el.remove()},t=setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),700)},12000);
   el.querySelector('.prim').onclick=()=>{go();show('words');const f=$('mnFold');if(f)f.open=true;setTimeout(()=>{const c=$('mnCard');if(c)c.scrollIntoView({block:'start',behavior:'smooth'})},50)};el.querySelector('.x').onclick=go;noteSwipe(el,go);
-  document.body.append(el)}).catch(()=>{})}
+  document.body.append(el)}
 // After cards change: the known-word list is rebuilt and words now known lose their underline.
 function mnKnownChanged(){MN.kw=null;if(!MN.marks.length)return;const gone=new Set();for(const [,id] of MN.marks){const rec=MN.w.get(id);if(rec&&!mnGood(rec))gone.add(id)}gone.forEach(mnUnmark);try{if(!$('p-words').hidden)mnDraw()}catch(e){}}
 // Book reader: the paragraphs on screen. Manga: the text boxes on a page. Subtitles: the line showing.
