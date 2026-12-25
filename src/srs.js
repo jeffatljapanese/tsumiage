@@ -808,6 +808,9 @@ function srsDraw(){const p=$('p-words');if(!p||p.hidden)return;const k=srsCounts
 function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Word','Reading','Meaning','Sentence','Source','Notes'],...sLive().map(c=>[c.w,c.r,c.m,c.s,c.src,c.n])];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='tsumiage-cards.csv';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 (function srsBind(){const p=$('p-words');if(!p)return;
+  // Wide screens show the three boxes side by side and open one under the row, so opening one closes the others there. Narrower screens can have all three open.
+  {const W=matchMedia('(min-width:1100px)'),F=[...p.querySelectorAll('.wide3>details.fold')],one=k=>{if(W.matches&&k&&k.open)F.forEach(f=>{if(f!==k)f.open=false})};
+    F.forEach(f=>f.addEventListener('toggle',()=>one(f)));const fit=()=>one(F.find(f=>f.open));if(W.addEventListener)W.addEventListener('change',fit)}
   $('srsGo').onclick=async()=>{await SR.ready;await gkFill();await srsKanjiAll();srsReview(null,sBackSet(srsCounts()))};
   $('wlLists').addEventListener('click',e=>{const b=e.target.closest('[data-lp]');if(!b)return;const k=b.dataset.lp;lpOpen.has(k)?lpOpen.delete(k):lpOpen.add(k);sDkDraw();
     const n=[...$('wlLists').querySelectorAll('[data-lp]')].find(x=>x.dataset.lp===k);if(n)n.focus({preventScroll:true})});
