@@ -6,7 +6,7 @@
 // The readers count each word as its sentence comes on screen (a sentence counts once, even if you read it again), and
 // underline the words that are ready to add. Counts live in this browser. The cutoffs go by Jiten's ranks (dict/jiten.json), the # each word
 // shows. dict/freq.json (tools/freq.py) helps split sentences, and stands in until Jiten's ranks are here.
-const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=1;
+const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=2;
 const MN={fresh:new Set(),pc:new Map(),els:new Set(),redo:false,w:new Map(),snt:new Set(),ready:null,fq:null,fqP:null,wasei:new Set(),kw:null,hl:null,marks:[],memo:new Map(),q:Promise.resolve()};
 const mnPref=()=>Object.assign({on:1,cut:'auto'},st.mine||{});
 let mnDbP=null;
@@ -128,20 +128,23 @@ function mnCost(it,span){let c=1+it.why.length*.05;const r=mnRank(it.e[0]);if(MN
   // A kanji match that isn't the entry's usual spelling (本 as 元, read もと) costs a little more than the entry spelled that way (本, ほん).
   if(/\p{Script=Han}/u.test(span)&&it.e[1].length&&it.e[1][0][0]!==span&&it.e[1][0][0]!==it.form&&!it.e[1][0][0].startsWith(span))c+=.3;return c}
 // Dictionary words that share a spelling in kanji: when another one is at least 3 times higher on Jiten, it's that one (彼 is かれ, not あれ;
-// 市場 is しじょう, not いちば; 達した is 達する, not 達す). Not when that word is usually written another way (とき for 秋).
-function mnReading(it,span,all){if(!MN.jt||!mnKj(span))return it;const r=x=>jtRank(x.e[0])||1e9,odd=x=>!!x.e[1].length&&x.e[1][0][0]!==span&&x.e[1][0][0]!==x.form&&!x.e[1][0][0].startsWith(span),own=odd(it);let b=it;
-  for(const x of all)if(x.len===it.len&&x.why.length===it.why.length&&(x.form===it.form||/す$/.test(it.form)&&x.form===it.form+'る')&&(own||!odd(x))&&r(x)*3<r(it)&&r(x)<r(b))b=x;return b}
+// 市場 is しじょう, not いちば; 達した is 達する, not 達す). Not when that word is usually written another way (とき for 秋),
+// unless this one is a kana word that isn't on Jiten's list at all and the other is in its top 25,000 (彼等 is かれら, not あれら).
+const mnUk=e=>!!e[3].length&&e[3][0][1].split(',').includes('uk');
+function mnReading(it,span,all){if(!MN.jt||!mnKj(span))return it;const r=x=>jtRank(x.e[0])||1e9,odd=x=>!!x.e[1].length&&x.e[1][0][0]!==span&&x.e[1][0][0]!==x.form&&!x.e[1][0][0].startsWith(span),own=odd(it),un=!jtRank(it.e[0])&&mnUk(it.e);let b=it;
+  for(const x of all)if(x.len===it.len&&x.why.length===it.why.length&&(x.form===it.form||/す$/.test(it.form)&&x.form===it.form+'る')&&(own||!odd(x)||un&&r(x)<=25e3)&&r(x)*3<r(it)&&r(x)<r(b))b=x;return b}
 // A rare verb that's only a common word and what follows it: 同じよう is 同じ + よう, not 同じる, and 戦いで is 戦い + で, not 戦ぐ.
 const mnTail=(it,span,all)=>!!it.why.length&&!!MN.jt&&mnKj(span[0])&&all.some(x=>{if(x.why.length||x.len>=it.len||!/^(よう|で|に|と)$/.test(span.slice(x.len)))return false;const a=jtRank(x.e[0]);return !!a&&a*4<(jtRank(it.e[0])||1e9)});
 async function mnTok(s){if(MN.memo.has(s))return MN.memo.get(s);const miss=dMiss,n=s.length,ends=new Set([0,n]);try{await mnFreq()}catch(e){}if(!MN.jt)jtFreq().catch(()=>{});
   if(MNSEG)for(const x of MNSEG.segment(s)){ends.add(x.index);ends.add(x.index+x.segment.length)}
   // Choices at each start: the best entry for each length. Longer set phrases cost more, so plain words win unless the phrase saves a lot.
-  const at=await Promise.all([...s].map(async(ch,p)=>{if(!dJa.test(s[p]))return [];let res=null;try{res=await dLookup(s.slice(p))}catch(e){return []}if(!res)return [];
+  const at=await Promise.all(s.split('').map(async(ch,p)=>{if(!dJa.test(s[p]))return [];let res=null;try{res=await dLookup(s.slice(p))}catch(e){return []}if(!res)return [];
     // のでは is almost always の + では (のではないか), so ので before は costs a little more. A word ending in で right before
     // す, しょう or した is almost always cut out of です, でしょう or でした (何ですか is 何 + です + か, not 何で + すか).
+    // 彼の is 彼 + の (かれの). The dictionary also has it as an old spelling of あの and かの, and 彼の人 of あの人. 彼の地 stays かのち.
     // Rough speech (うめえ for うまい) gives way to a pronoun spelled just that way (おめえ, you).
     const by=new Map(),all=res.all||res.items,ex=new Set(all.filter(x=>!x.why.length&&dPos(x.e).has('pn')).map(x=>x.len));
-    for(const it of all){const span=s.substr(p,it.len),c=mnCost(it,span)+(it.why[0]==='casual'&&it.why.length===1&&ex.has(it.len)?1.5:0)-(ends.has(p+it.len)?.1:0)+(span==='ので'&&s[p+2]==='は'?.5:0)+(span.length>1&&/で$/.test(span)&&/^(す|しょう|した)/.test(s.slice(p+it.len))?1.5:0)+(mnTail(it,span,all)?1.5:0),o=by.get(it.len);if(!o||c<o[1])by.set(it.len,[it,c])}
+    for(const it of all){const span=s.substr(p,it.len),c=mnCost(it,span)+(it.why[0]==='casual'&&it.why.length===1&&ex.has(it.len)?1.5:0)-(ends.has(p+it.len)?.1:0)+(span==='ので'&&s[p+2]==='は'?.5:0)+(span.length>1&&/で$/.test(span)&&/^(す|しょう|した)/.test(s.slice(p+it.len))?1.5:0)+(mnTail(it,span,all)?1.5:0)+(/^彼の(?!地)/.test(span)?1.5:0),o=by.get(it.len);if(!o||c<o[1])by.set(it.len,[it,c])}
     return [...by.entries()].map(([len,[it,c]])=>[len,mnReading(it,s.substr(p,len),all),c])}));
   // Cheapest path through the text. A Japanese character left out of every word costs more than any one word.
   const best=new Array(n+1).fill(Infinity),from=new Array(n+1);best[0]=0;
