@@ -101,7 +101,9 @@ function snEdit(box,c){let L=[],n=0,ready=false;const N=[];
     // The card's own row keeps the first one, for the search box, the CSV file and older versions of the app.
     if(c.s&&off.length||!c.s&&put.length&&!L.length){c.s=first?first.s:'';c.f=first?first.f:''}}}}
 // How the card's word is written in a sentence you typed (走った for 走る).
-async function snForm(c,s){if(s.includes(c.w))return c.w;try{for(const [p,l,it] of await mnTok(s))if(it.e[0]===c.seq||mnForms(it.e).includes(c.w))return s.substr(p,l)}catch(e){}return ''}
+async function snForm(c,s){if(s.includes(c.w))return c.w;try{for(const [p,l,it] of await mnTok(s))if(it.e[0]===c.seq||mnForms(it.e).includes(c.w))return s.substr(p,l);
+    // A card for 行う finds its 行った after も or は too (検査も行った).
+    if(/^行[うく]$/.test(c.w))for(const [p,l,it] of await mnTok(s))if(dIkuOne(it.e))return s.substr(p,l)}catch(e){}return ''}
 
 // ----- sync -----
 // The sheet's Sentences tab is a log that only grows, like Reviews: a row for each sentence, and a row for each mark. Each device reads the rows added since

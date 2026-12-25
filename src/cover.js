@@ -4,7 +4,7 @@
 // spread through the whole text. Known: a word card that has passed learning (in review) or is marked known. Kanji cards
 // don't count. Particles, auxiliaries, the copula and numbers aren't counted, and neither is text the dictionary has no
 // entry for (mostly names). Each file's word list is kept on this device, so the score updates as your cards change.
-const CVV=1,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
+const CVV=2,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
 const cvKana=s=>/^[ぁ-ゖァ-ヺー]+$/.test(s);
 // Pieces spread evenly through the text, starting at a sentence where one starts nearby.
 function cvSample(t){t=String(t||'').replace(/[\s　]+/g,' ');if(t.length<=CV_MAX)return[t];const n=18,L=Math.floor(CV_MAX/n),out=[];
@@ -22,6 +22,7 @@ function cvSplit(s,got){const N=s.length,opt=new Array(N);
     for(const it of r.all){const surf=s.slice(i,i+it.len);
       if(cvKana(surf)&&!(it.e[1].some(k=>k[0]===it.form)||it.e[2].some(x=>x[0]===it.form)))continue;
       const c=cvCost(it,surf),o=by.get(it.len);if(!o||c<o.c)by.set(it.len,{it:Object.assign({s:surf},it),c})}
+    if(s[i]==='行')for(const o of by.values())o.it=Object.assign({s:o.it.s},dIku(o.it,r.all,s[i-1]));
     opt[i]=[...by.values()]}
   const best=new Array(N+1).fill(Infinity),back=new Array(N+1);best[0]=0;
   for(let i=0;i<N;i++){if(best[i]===Infinity)continue;const b=best[i];

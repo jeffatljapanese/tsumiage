@@ -1676,7 +1676,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 439</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 440</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4668,6 +4668,12 @@ function dPoint(x,y){let n,o;if(document.caretPositionFromPoint){const p=documen
   return i0<0?null:dCut({full,all:map,blk},i0)}
 // The same spot, starting from character i of its block instead.
 const dCut=(P,i)=>Object.assign({},P,{i,txt:P.full.slice(i,i+80),map:P.all.slice(i,i+80),before:P.full.slice(0,i)});
+// 行った and 行って are written the same for 行く (いった) and 行う (おこなった). The character before decides: 行う right after を (調査を行った), 行く anywhere
+// else (学校に行った). it: the item picked so far, all: every match there, bef: the character before. Used by the word split (mnTok: mining, word
+// colors, the popup), card furigana (sFuri), the comprehension score (cvSplit) and word lists. 調査を行ってきた isn't 行ってくる either.
+const DIKU=1578850,DOKONAU=1589060,dIkuOne=e=>e[0]===DIKU||e[0]===DOKONAU;
+function dIku(it,all,bef){if(!it||!(bef==='を'?/^行([うくる]|ってくる)$/:/^行[うくる]$/).test(it.form)||!all.some(x=>x.len===it.len&&x.e[0]===DIKU))return it;
+  const id=bef==='を'?DOKONAU:DIKU;return all.find(x=>x.len===it.len&&x.e[0]===id)||it}
 // The word around the tapped character, from the same split the word colors use, so a tap anywhere in a word finds the whole word.
 async function dWord(p){try{for(const [at,s] of mnSentences(p.full)){if(p.i<at||p.i>=at+s.length)continue;
   for(const [q,len,it] of await mnTok(s))if(p.i>=at+q&&p.i<at+q+len)return{i:at+q,len,it};return null}}catch(e){}return null}
@@ -5496,9 +5502,10 @@ async function sFuri(c,show){const s=c.s,t=c.f&&s.includes(c.f)?c.f:s.includes(c
     // (五時に is cut as 五 + 時に, so the kana after the kanji is left off first.)
     const k1=/[0-9０-９一二三四五六七八九十百千何]$/.test(s.slice(0,p))&&/^.[にはもの]$/.test(span)?span[0]:span,fx=sFuFix(s,p,k1);if(fx!=null){if(fx)units.push({a:p,b:p+k1.length,r:fx});continue}
     // For a conjugated word, the entry that keeps more of the word's spelling wins (開けて is 開ける, not 開く). Between words
-    // spelled the same (人 as ひと or じん, 行った from 行く or 行う), the one Jiten counts most often wins.
+    // spelled the same (人 as ひと or じん), the one Jiten counts most often wins. 行った goes by the character before it (dIku),
+    // or by the card's own word when that's 行く or 行う.
     try{const res=await dLookup(span),all=((res&&(res.all||res.items))||[]).filter(x=>x.len===l),rk=x=>jtRank(x.e[0])||1e9;
-      for(const x of all){const a=pf(span,dView(x).w),b=pf(span,dView(it).w);if(a>b||a===b&&rk(x)<rk(it))it=x}}catch(e){}
+      for(const x of all){const a=pf(span,dView(x).w),b=pf(span,dView(it).w);if(a>b||a===b&&rk(x)<rk(it))it=x}it=dIku(it,all,ti>=0&&p>=ti&&p<te&&/^行[うく]$/.test(c.w)?c.w==='行う'?'を':'':s[p-1])}catch(e){}
     const v=dView(it),f=v.w,segs=f==='来る'?[{at:0,t:'来',r:sKuru(span)}]:sAlign(f,v.r);if(!segs)continue;const pre=pf(span,f);
     for(const g of segs)if(g.r&&g.at+g.t.length<=pre&&dHira(g.r)!==g.t)units.push({a:p+g.at,b:p+g.at+g.t.length,r:g.r})}
   // Text from a to b, with the furigana units inside it (a unit that crosses the bold word's edge gets none).
@@ -6418,7 +6425,7 @@ async function wlEntry(form,rd,pick,aux){if(!form||!WLJP.test(form))return null;
   // A grammar ending like そう (looks like) goes after a full word; for a grammar pattern or a ～ item (aux), the grammar entry comes first.
   const ax=i=>{const g=String(es[i][3][0][0]).split(',').some(p=>/^(aux|suf|prt|cop|conj)/.test(p));return aux?(g?0:1):(g?1:0)};
   return vs[c.sort((a,b)=>ax(a)-ax(b)||pri(a)-pri(b)||uk(a)-uk(b)||rank(a)-rank(b)||a-b)[0]]}
-async function wlWhole(form){if(!form||!WLJP.test(form))return null;const res=await dLookup(form).catch(()=>null);return res&&res.len===form.length?dView(res.items[0]):null}
+async function wlWhole(form,bef){if(!form||!WLJP.test(form))return null;const res=await dLookup(form).catch(()=>null);return res&&res.len===form.length?dView(dIku(res.items[0],res.all,bef)):null}
 async function wlMatch(it){const w=it.w,E=(f,r,p)=>wlEntry(f,r,p,it.loose||/^[～〜~]/.test(it.o||''));
   // The Genki list names the entry for words that share a spelling (なす: eggplant, not 成す).
   if(it.q)for(const f of [w,it.b])if(f){const e=(await dGet(f).catch(()=>[])).find(e=>e[0]===it.q);if(e)return{v:dView({e,form:f}),same:f===w}}
@@ -6437,7 +6444,7 @@ async function wlMatch(it){const w=it.w,E=(f,r,p)=>wlEntry(f,r,p,it.loose||/^[�
   const head=w.split(/[をにがではへ、。,]/)[0];if(head!==w)cuts.push(head);
   // A kana verb after a particle counts too (雨がやむ → やむ), but not a light verb like する or ある, and the head can be a kana word (やけどをする → やけど).
   const isK=f=>/[㐀-䶿一-鿿々]/.test(f),vb=e=>[...dPos(e)].some(p=>/^v/.test(p));
-  for(const f of cuts){if(isK(f)&&(f.length>1||f===head)){if(v=await E(f)||await wlWhole(f)||await wlWhole(f.replace(/[でにをがはともへ]$/,'')))return{v}}
+  for(const f of cuts){if(isK(f)&&(f.length>1||f===head)){if(v=await E(f)||await wlWhole(f,w[w.length-f.length-1])||await wlWhole(f.replace(/[でにをがはともへ]$/,'')))return{v}}
     else if(f!==head&&f.length>1&&!/^(する|ある|いる|なる|くる|おる|できる)$/.test(f)){const uk=e=>e[3].some(x=>String(x[1]||'').split(',').includes('uk')),cm=e=>e[1].some(k=>k[1])||e[2].some(r=>r[1]),pr=w[w.length-f.length-1],tr=e=>pr==='を'&&dPos(e).has('vt')||pr==='が'&&dPos(e).has('vi')?1:0,e=(await dGet(f).catch(()=>[])).filter(vb).sort((a,b)=>tr(b)-tr(a)||uk(b)-uk(a)||cm(b)-cm(a))[0];if(e)return{v:dView({e,form:f})}}
     else if(f===head&&f.length>1&&(v=await E(f)))return{v}}
   // A number and a counter (三十分 → 分, 二週間前 → 週間): the entry whose reading shows up in the word's reading, allowing for sound changes like ふん → ぷん.
@@ -6583,7 +6590,7 @@ if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoi
 // The readers count each word as its sentence comes on screen (a sentence counts once, even if you read it again), and
 // underline the words that are ready to add. Counts live in this browser. The cutoffs go by Jiten's ranks (dict/jiten.json), the # each word
 // shows. dict/freq.json (tools/freq.py) helps split sentences, and stands in until Jiten's ranks are here.
-const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=2;
+const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=3;
 const MN={fresh:new Set(),pc:new Map(),els:new Set(),redo:false,w:new Map(),snt:new Set(),ready:null,fq:null,fqP:null,wasei:new Set(),kw:null,hl:null,marks:[],memo:new Map(),q:Promise.resolve()};
 const mnPref=()=>Object.assign({on:1,cut:'auto'},st.mine||{});
 let mnDbP=null;
@@ -6723,7 +6730,7 @@ async function mnTok(s,lk){if(MN.memo.has(s))return MN.memo.get(s);const miss=dM
     // Rough speech (うめえ for うまい) gives way to a pronoun spelled just that way (おめえ, you).
     const by=new Map(),all=res.all||res.items,ex=new Set(all.filter(x=>!x.why.length&&dPos(x.e).has('pn')).map(x=>x.len));
     for(const it of all){const span=s.substr(p,it.len),c=mnCost(it,span)+(it.why[0]==='casual'&&it.why.length===1&&ex.has(it.len)?1.5:0)-(ends.has(p+it.len)?.1:0)+(span==='ので'&&s[p+2]==='は'?.5:0)+(span.length>1&&/で$/.test(span)&&/^(す|しょう|した)/.test(s.slice(p+it.len))?1.5:0)+(mnTail(it,span,all)?1.5:0)+(/^彼の(?!地)/.test(span)?1.5:0),o=by.get(it.len);if(!o||c<o[1])by.set(it.len,[it,c])}
-    return [...by.entries()].map(([len,[it,c]])=>[len,mnReading(it,s.substr(p,len),all),c])}));
+    return [...by.entries()].map(([len,[it,c]])=>[len,dIku(mnReading(it,s.substr(p,len),all),all,s[p-1]),c])}));
   // Cheapest path through the text. A Japanese character left out of every word costs more than any one word.
   const best=new Array(n+1).fill(Infinity),from=new Array(n+1);best[0]=0;
   for(let p=0;p<n;p++){if(best[p]===Infinity)continue;const skip=best[p]+(dJa.test(s[p])?2.6:0);if(skip<best[p+1]){best[p+1]=skip;from[p+1]=null}
@@ -7021,7 +7028,9 @@ function snEdit(box,c){let L=[],n=0,ready=false;const N=[];
     // The card's own row keeps the first one, for the search box, the CSV file and older versions of the app.
     if(c.s&&off.length||!c.s&&put.length&&!L.length){c.s=first?first.s:'';c.f=first?first.f:''}}}}
 // How the card's word is written in a sentence you typed (走った for 走る).
-async function snForm(c,s){if(s.includes(c.w))return c.w;try{for(const [p,l,it] of await mnTok(s))if(it.e[0]===c.seq||mnForms(it.e).includes(c.w))return s.substr(p,l)}catch(e){}return ''}
+async function snForm(c,s){if(s.includes(c.w))return c.w;try{for(const [p,l,it] of await mnTok(s))if(it.e[0]===c.seq||mnForms(it.e).includes(c.w))return s.substr(p,l);
+    // A card for 行う finds its 行った after も or は too (検査も行った).
+    if(/^行[うく]$/.test(c.w))for(const [p,l,it] of await mnTok(s))if(dIkuOne(it.e))return s.substr(p,l)}catch(e){}return ''}
 
 // ----- sync -----
 // The sheet's Sentences tab is a log that only grows, like Reviews: a row for each sentence, and a row for each mark. Each device reads the rows added since
@@ -7358,7 +7367,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
 // spread through the whole text. Known: a word card that has passed learning (in review) or is marked known. Kanji cards
 // don't count. Particles, auxiliaries, the copula and numbers aren't counted, and neither is text the dictionary has no
 // entry for (mostly names). Each file's word list is kept on this device, so the score updates as your cards change.
-const CVV=1,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
+const CVV=2,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
 const cvKana=s=>/^[ぁ-ゖァ-ヺー]+$/.test(s);
 // Pieces spread evenly through the text, starting at a sentence where one starts nearby.
 function cvSample(t){t=String(t||'').replace(/[\s　]+/g,' ');if(t.length<=CV_MAX)return[t];const n=18,L=Math.floor(CV_MAX/n),out=[];
@@ -7376,6 +7385,7 @@ function cvSplit(s,got){const N=s.length,opt=new Array(N);
     for(const it of r.all){const surf=s.slice(i,i+it.len);
       if(cvKana(surf)&&!(it.e[1].some(k=>k[0]===it.form)||it.e[2].some(x=>x[0]===it.form)))continue;
       const c=cvCost(it,surf),o=by.get(it.len);if(!o||c<o.c)by.set(it.len,{it:Object.assign({s:surf},it),c})}
+    if(s[i]==='行')for(const o of by.values())o.it=Object.assign({s:o.it.s},dIku(o.it,r.all,s[i-1]));
     opt[i]=[...by.values()]}
   const best=new Array(N+1).fill(Infinity),back=new Array(N+1);best[0]=0;
   for(let i=0;i<N;i++){if(best[i]===Infinity)continue;const b=best[i];
@@ -7525,13 +7535,13 @@ async function fwScan(text,rb,prog){await Promise.all([mnFreq(),jtFreq()]);const
       if(B){const w=s.substr(B[0],B[1]),q=String(B[2].e[3][0]&&B[2].e[3][0][0]);if(/^(の|な|この|その|あの|どの|こんな|そんな|あんな)$/.test(w)||/^(v|adj-i|adj-pn)/.test(q))x.d++;if(!/(^|,)(prt|cop|conj|aux|aux-v|aux-adj|adv|pn|int|exp|v[^,]*|adj-[^,]*)(,|$)/.test(q))x.e++}else if(dJa.test(a)||D&&mnKj(b)&&dPos(it.e).has('pref'))x.e++;
       if(x.s.length<3&&(!x.s.length||s.length<x.s[0][0].length||x.s[0][0].length<8)){const t=s.replace(/\s+/g,' ').trim();if(!x.s.length||x.s[0][0].length>80||x.s[0][0].length<8)x.s.unshift([t,f])}
       const y=RB.get(at+p);if(y&&y[1]===(/^[\p{Script=Han}々]+/u.exec(f)||[''])[0].length)add(x.rb,dHira(y[2]));
-      if(!hits.has(f)){const all=(lk(s,p)||{}).all||[];
+      if(!hits.has(f+id)){const all=(lk(s,p)||{}).all||[];
         // お笑いになる is 笑う said politely, not comedy (お笑い).
-        hits.set(f,[it,all.filter(y=>y.len===l&&y.e[0]!==id).concat(/^[お御]/.test(f)?((lk(s,p+1)||{}).all||[]).filter(y=>y.len===l-1&&y.why.length<2).map(y=>Object.assign({},y,{why:['o']})):[])])}}
+        hits.set(f+id,[it,all.filter(y=>y.len===l&&y.e[0]!==id).concat(/^[お御]/.test(f)?((lk(s,p+1)||{}).all||[]).filter(y=>y.len===l-1&&y.why.length<2).map(y=>Object.assign({},y,{why:['o']})):[])])}}
     k++;if(prog&&k%40===0)prog(.55+.45*k/S.length);last=await fwRest(last)}
   if(dMiss!==miss)throw new Error('dict');
   const top=m=>Math.max(0,...m.values()),out=[];
-  for(const x of W.values()){if(!x||x.n<3)continue;const f=[...x.f].sort((a,b)=>b[1]-a[1])[0][0],[it0,alt]=hits.get(f),it=fwPick(x,f,it0,alt,NM.n.has(f)||NM.a.has(f)),v=dView(it||it0),why=it?fwOut(x,f,it,alt,v,NM,N,top):'read another way';if(fwScan.log)fwScan.log(x,f,v,why);if(why)continue;
+  for(const x of W.values()){if(!x||x.n<3)continue;const f=[...x.f].sort((a,b)=>b[1]-a[1])[0][0],[it0,alt]=hits.get(f+x.id),it=fwPick(x,f,it0,alt,NM.n.has(f)||NM.a.has(f)),v=dView(it||it0),why=it?fwOut(x,f,it,alt,v,NM,N,top):'read another way';if(fwScan.log)fwScan.log(x,f,v,why);if(why)continue;
     const g=x.s[0];out.push({id:it.e[0],n:x.n,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),fs:fwFs(it.e,v.w),s:g[0].length>120?'':g[0],f:g[1]})}
   return{v:FWV,n:S.length,w:out.sort((a,b)=>b.n-a.n),at:Date.now()}}
 // Which dictionary word it is, when several are written this way: the one the furigana reads, else the one usually written just so (常 is つね, not
@@ -7550,8 +7560,8 @@ function fwOut(x,f,it,alt,v,NM,N,top){const one=[...f].length===1,n=x.n,nm=NM.n.
   if(top(x.L)>=n*.6||top(x.R)>=n*.6)return 'piece';if(one&&x.k>=n*.4)return 'piece';
   if(x.h>=n*.5||nm&&x.h>1&&x.h>=n*.06||nm&&x.o>=n*.5)return 'called';
   if(nm&&n>=12&&x.d<n*.1&&n>N*.08/x.r*(one?60:200))return 'too often';
-  // A piece of a much more common word (見 for 見る, 行った for 行く read as 行う).
-  if(!x.rb.size&&alt.some(y=>{const r=jtRank(y.e[0]);return r&&r*2<r0}))return 'another word';
+  // A piece of a much more common word (見 for 見る). Not 行った, where the split already told 行う from 行く (dIku).
+  if(!x.rb.size&&!dIkuOne(it.e)&&alt.some(y=>{const r=jtRank(y.e[0]);return r&&r*2<r0}))return 'another word';
   // Endings, counters and prefixes on another word (たんば老, 大事件).
   if(one&&(x.e>=n*.5||x.d<n*.05&&x.g>=n*.8&&dPos(it.e).has('n-suf')))return 'ending';return ''}
 // ----- the list -----

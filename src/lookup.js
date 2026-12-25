@@ -166,6 +166,12 @@ function dPoint(x,y){let n,o;if(document.caretPositionFromPoint){const p=documen
   return i0<0?null:dCut({full,all:map,blk},i0)}
 // The same spot, starting from character i of its block instead.
 const dCut=(P,i)=>Object.assign({},P,{i,txt:P.full.slice(i,i+80),map:P.all.slice(i,i+80),before:P.full.slice(0,i)});
+// 行った and 行って are written the same for 行く (いった) and 行う (おこなった). The character before decides: 行う right after を (調査を行った), 行く anywhere
+// else (学校に行った). it: the item picked so far, all: every match there, bef: the character before. Used by the word split (mnTok: mining, word
+// colors, the popup), card furigana (sFuri), the comprehension score (cvSplit) and word lists. 調査を行ってきた isn't 行ってくる either.
+const DIKU=1578850,DOKONAU=1589060,dIkuOne=e=>e[0]===DIKU||e[0]===DOKONAU;
+function dIku(it,all,bef){if(!it||!(bef==='を'?/^行([うくる]|ってくる)$/:/^行[うくる]$/).test(it.form)||!all.some(x=>x.len===it.len&&x.e[0]===DIKU))return it;
+  const id=bef==='を'?DOKONAU:DIKU;return all.find(x=>x.len===it.len&&x.e[0]===id)||it}
 // The word around the tapped character, from the same split the word colors use, so a tap anywhere in a word finds the whole word.
 async function dWord(p){try{for(const [at,s] of mnSentences(p.full)){if(p.i<at||p.i>=at+s.length)continue;
   for(const [q,len,it] of await mnTok(s))if(p.i>=at+q&&p.i<at+q+len)return{i:at+q,len,it};return null}}catch(e){}return null}

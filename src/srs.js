@@ -348,9 +348,10 @@ async function sFuri(c,show){const s=c.s,t=c.f&&s.includes(c.f)?c.f:s.includes(c
     // (五時に is cut as 五 + 時に, so the kana after the kanji is left off first.)
     const k1=/[0-9０-９一二三四五六七八九十百千何]$/.test(s.slice(0,p))&&/^.[にはもの]$/.test(span)?span[0]:span,fx=sFuFix(s,p,k1);if(fx!=null){if(fx)units.push({a:p,b:p+k1.length,r:fx});continue}
     // For a conjugated word, the entry that keeps more of the word's spelling wins (開けて is 開ける, not 開く). Between words
-    // spelled the same (人 as ひと or じん, 行った from 行く or 行う), the one Jiten counts most often wins.
+    // spelled the same (人 as ひと or じん), the one Jiten counts most often wins. 行った goes by the character before it (dIku),
+    // or by the card's own word when that's 行く or 行う.
     try{const res=await dLookup(span),all=((res&&(res.all||res.items))||[]).filter(x=>x.len===l),rk=x=>jtRank(x.e[0])||1e9;
-      for(const x of all){const a=pf(span,dView(x).w),b=pf(span,dView(it).w);if(a>b||a===b&&rk(x)<rk(it))it=x}}catch(e){}
+      for(const x of all){const a=pf(span,dView(x).w),b=pf(span,dView(it).w);if(a>b||a===b&&rk(x)<rk(it))it=x}it=dIku(it,all,ti>=0&&p>=ti&&p<te&&/^行[うく]$/.test(c.w)?c.w==='行う'?'を':'':s[p-1])}catch(e){}
     const v=dView(it),f=v.w,segs=f==='来る'?[{at:0,t:'来',r:sKuru(span)}]:sAlign(f,v.r);if(!segs)continue;const pre=pf(span,f);
     for(const g of segs)if(g.r&&g.at+g.t.length<=pre&&dHira(g.r)!==g.t)units.push({a:p+g.at,b:p+g.at+g.t.length,r:g.r})}
   // Text from a to b, with the furigana units inside it (a unit that crosses the bold word's edge gets none).

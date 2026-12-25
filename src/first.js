@@ -58,13 +58,13 @@ async function fwScan(text,rb,prog){await Promise.all([mnFreq(),jtFreq()]);const
       if(B){const w=s.substr(B[0],B[1]),q=String(B[2].e[3][0]&&B[2].e[3][0][0]);if(/^(の|な|この|その|あの|どの|こんな|そんな|あんな)$/.test(w)||/^(v|adj-i|adj-pn)/.test(q))x.d++;if(!/(^|,)(prt|cop|conj|aux|aux-v|aux-adj|adv|pn|int|exp|v[^,]*|adj-[^,]*)(,|$)/.test(q))x.e++}else if(dJa.test(a)||D&&mnKj(b)&&dPos(it.e).has('pref'))x.e++;
       if(x.s.length<3&&(!x.s.length||s.length<x.s[0][0].length||x.s[0][0].length<8)){const t=s.replace(/\s+/g,' ').trim();if(!x.s.length||x.s[0][0].length>80||x.s[0][0].length<8)x.s.unshift([t,f])}
       const y=RB.get(at+p);if(y&&y[1]===(/^[\p{Script=Han}々]+/u.exec(f)||[''])[0].length)add(x.rb,dHira(y[2]));
-      if(!hits.has(f)){const all=(lk(s,p)||{}).all||[];
+      if(!hits.has(f+id)){const all=(lk(s,p)||{}).all||[];
         // お笑いになる is 笑う said politely, not comedy (お笑い).
-        hits.set(f,[it,all.filter(y=>y.len===l&&y.e[0]!==id).concat(/^[お御]/.test(f)?((lk(s,p+1)||{}).all||[]).filter(y=>y.len===l-1&&y.why.length<2).map(y=>Object.assign({},y,{why:['o']})):[])])}}
+        hits.set(f+id,[it,all.filter(y=>y.len===l&&y.e[0]!==id).concat(/^[お御]/.test(f)?((lk(s,p+1)||{}).all||[]).filter(y=>y.len===l-1&&y.why.length<2).map(y=>Object.assign({},y,{why:['o']})):[])])}}
     k++;if(prog&&k%40===0)prog(.55+.45*k/S.length);last=await fwRest(last)}
   if(dMiss!==miss)throw new Error('dict');
   const top=m=>Math.max(0,...m.values()),out=[];
-  for(const x of W.values()){if(!x||x.n<3)continue;const f=[...x.f].sort((a,b)=>b[1]-a[1])[0][0],[it0,alt]=hits.get(f),it=fwPick(x,f,it0,alt,NM.n.has(f)||NM.a.has(f)),v=dView(it||it0),why=it?fwOut(x,f,it,alt,v,NM,N,top):'read another way';if(fwScan.log)fwScan.log(x,f,v,why);if(why)continue;
+  for(const x of W.values()){if(!x||x.n<3)continue;const f=[...x.f].sort((a,b)=>b[1]-a[1])[0][0],[it0,alt]=hits.get(f+x.id),it=fwPick(x,f,it0,alt,NM.n.has(f)||NM.a.has(f)),v=dView(it||it0),why=it?fwOut(x,f,it,alt,v,NM,N,top):'read another way';if(fwScan.log)fwScan.log(x,f,v,why);if(why)continue;
     const g=x.s[0];out.push({id:it.e[0],n:x.n,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),fs:fwFs(it.e,v.w),s:g[0].length>120?'':g[0],f:g[1]})}
   return{v:FWV,n:S.length,w:out.sort((a,b)=>b.n-a.n),at:Date.now()}}
 // Which dictionary word it is, when several are written this way: the one the furigana reads, else the one usually written just so (常 is つね, not
@@ -83,8 +83,8 @@ function fwOut(x,f,it,alt,v,NM,N,top){const one=[...f].length===1,n=x.n,nm=NM.n.
   if(top(x.L)>=n*.6||top(x.R)>=n*.6)return 'piece';if(one&&x.k>=n*.4)return 'piece';
   if(x.h>=n*.5||nm&&x.h>1&&x.h>=n*.06||nm&&x.o>=n*.5)return 'called';
   if(nm&&n>=12&&x.d<n*.1&&n>N*.08/x.r*(one?60:200))return 'too often';
-  // A piece of a much more common word (見 for 見る, 行った for 行く read as 行う).
-  if(!x.rb.size&&alt.some(y=>{const r=jtRank(y.e[0]);return r&&r*2<r0}))return 'another word';
+  // A piece of a much more common word (見 for 見る). Not 行った, where the split already told 行う from 行く (dIku).
+  if(!x.rb.size&&!dIkuOne(it.e)&&alt.some(y=>{const r=jtRank(y.e[0]);return r&&r*2<r0}))return 'another word';
   // Endings, counters and prefixes on another word (たんば老, 大事件).
   if(one&&(x.e>=n*.5||x.d<n*.05&&x.g>=n*.8&&dPos(it.e).has('n-suf')))return 'ending';return ''}
 // ----- the list -----

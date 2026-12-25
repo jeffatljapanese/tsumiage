@@ -50,7 +50,7 @@ async function wlEntry(form,rd,pick,aux){if(!form||!WLJP.test(form))return null;
   // A grammar ending like そう (looks like) goes after a full word; for a grammar pattern or a ～ item (aux), the grammar entry comes first.
   const ax=i=>{const g=String(es[i][3][0][0]).split(',').some(p=>/^(aux|suf|prt|cop|conj)/.test(p));return aux?(g?0:1):(g?1:0)};
   return vs[c.sort((a,b)=>ax(a)-ax(b)||pri(a)-pri(b)||uk(a)-uk(b)||rank(a)-rank(b)||a-b)[0]]}
-async function wlWhole(form){if(!form||!WLJP.test(form))return null;const res=await dLookup(form).catch(()=>null);return res&&res.len===form.length?dView(res.items[0]):null}
+async function wlWhole(form,bef){if(!form||!WLJP.test(form))return null;const res=await dLookup(form).catch(()=>null);return res&&res.len===form.length?dView(dIku(res.items[0],res.all,bef)):null}
 async function wlMatch(it){const w=it.w,E=(f,r,p)=>wlEntry(f,r,p,it.loose||/^[～〜~]/.test(it.o||''));
   // The Genki list names the entry for words that share a spelling (なす: eggplant, not 成す).
   if(it.q)for(const f of [w,it.b])if(f){const e=(await dGet(f).catch(()=>[])).find(e=>e[0]===it.q);if(e)return{v:dView({e,form:f}),same:f===w}}
@@ -69,7 +69,7 @@ async function wlMatch(it){const w=it.w,E=(f,r,p)=>wlEntry(f,r,p,it.loose||/^[�
   const head=w.split(/[をにがではへ、。,]/)[0];if(head!==w)cuts.push(head);
   // A kana verb after a particle counts too (雨がやむ → やむ), but not a light verb like する or ある, and the head can be a kana word (やけどをする → やけど).
   const isK=f=>/[㐀-䶿一-鿿々]/.test(f),vb=e=>[...dPos(e)].some(p=>/^v/.test(p));
-  for(const f of cuts){if(isK(f)&&(f.length>1||f===head)){if(v=await E(f)||await wlWhole(f)||await wlWhole(f.replace(/[でにをがはともへ]$/,'')))return{v}}
+  for(const f of cuts){if(isK(f)&&(f.length>1||f===head)){if(v=await E(f)||await wlWhole(f,w[w.length-f.length-1])||await wlWhole(f.replace(/[でにをがはともへ]$/,'')))return{v}}
     else if(f!==head&&f.length>1&&!/^(する|ある|いる|なる|くる|おる|できる)$/.test(f)){const uk=e=>e[3].some(x=>String(x[1]||'').split(',').includes('uk')),cm=e=>e[1].some(k=>k[1])||e[2].some(r=>r[1]),pr=w[w.length-f.length-1],tr=e=>pr==='を'&&dPos(e).has('vt')||pr==='が'&&dPos(e).has('vi')?1:0,e=(await dGet(f).catch(()=>[])).filter(vb).sort((a,b)=>tr(b)-tr(a)||uk(b)-uk(a)||cm(b)-cm(a))[0];if(e)return{v:dView({e,form:f})}}
     else if(f===head&&f.length>1&&(v=await E(f)))return{v}}
   // A number and a counter (三十分 → 分, 二週間前 → 週間): the entry whose reading shows up in the word's reading, allowing for sound changes like ふん → ぷん.
