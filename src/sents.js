@@ -17,10 +17,14 @@ SR.ready.then(()=>sIdle(()=>snLoad()));
 const snFresh=()=>{SN.c.clear();SN.g++};
 // Saves sentences. One that's here already gains the words it didn't have. far: they came from the sheet or another tab's save.
 async function snPut(list,far){if(!list.length)return;await snLoad();
+  // The same sentence can come twice in one go (for two of its words), so those come together first.
+  const by=new Map();for(const n of list){const l=by.get(n.id);if(l)snJoin(l,n);else by.set(n.id,Object.assign({},n,{k:[...n.k],at:[...n.at]}))}list=[...by.values()];
   await snTx('a','readwrite',o=>{for(const n of list)o.get(n.id).onsuccess=e=>{const l=e.target.result;if(!l){o.put(far?n:Object.assign({},n,{z:1}));return}
-    let ch=false;n.k.forEach((k,i)=>{if(!l.k.includes(k)){l.k.push(k);l.at.push(n.at[i]);ch=true}});if(snFrom(l,n))ch=true;if(n.t<l.t){l.t=n.t;ch=true}
+    const ch=snJoin(l,n);
     if(far&&l.z&&l.k.length===n.k.length&&(l.src||'')===(n.src||'')&&(l.p||'')===(n.p||''))delete l.z;else if(!ch)return;else if(!far)l.z=1;o.put(l)}});
   const ks=list.map(n=>[n.id,...n.k]);snKeys(ks);tabTell('na',ks)}
+// Two copies of a sentence, put together in l: every word of both, and the earlier date. True when l changed.
+function snJoin(l,n){let ch=snFrom(l,n);n.k.forEach((k,i)=>{if(!l.k.includes(k)){l.k.push(k);l.at.push(n.at[i]);ch=true}});if(n.t<l.t){l.t=n.t;ch=true}return ch}
 // The source, and the spot that goes with it: a sentence met in two places keeps the first one's.
 function snFrom(l,n){let ch=false;if(!l.src&&n.src){l.src=n.src;delete l.p;ch=true}if(n.p&&!l.p&&(l.src||'')===(n.src||'')){l.p=n.p;ch=true}return ch}
 // A card added from a tapped word: its sentence is saved with the spot, since the readers may not have saved it (a word in kana, a page just opened).
@@ -111,7 +115,7 @@ async function snSync(id){await snLoad();
   let from=+ls.get(SNK.rows+id)||0,rows=0;if(!from){const r=await api(`${SHEETS}/${id}?fields=sheets.properties(title,gridProperties.rowCount)`);rows=(((r&&r.sheets)||[]).map(s=>s.properties||{}).find(p=>p.title==='Sentences')||{gridProperties:{}}).gridProperties.rowCount||0}
   for(;;){const to=rows>from+5001?from+5001:'',r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Sentences!A${from+2}:G${to}&valueRenderOption=UNFORMATTED_VALUE`),v=r.valueRanges[0].values||[];
     const add=new Map(),off=[];for(const x of v){if(!x[0])continue;if(x[5]==='removed'){off.push(String(x[0]));continue}const n=snUncell(x);if(!n.s||!n.k.length)continue;const l=add.get(n.id);
-      if(l){n.k.forEach((k,i)=>{if(!l.k.includes(k)){l.k.push(k);l.at.push(n.at[i])}});snFrom(l,n);l.t=Math.min(l.t,n.t)}else add.set(n.id,n)}
+      if(l)snJoin(l,n);else add.set(n.id,n)}
     if(add.size)await snPut([...add.values()],true);if(off.length)await snOff(off,true);from+=v.length;ls.set(SNK.rows+id,String(from));if(!to||v.length<5000)break}
   const send=async(s,row)=>{const l=await snTx(s,'readonly',o=>o.index('z').getAll(1))||[];for(let i=0;i<l.length;i+=2000){const part=l.slice(i,i+2000);
     await api(`${SHEETS}/${id}/values/Sentences!A1:G:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(row)})});
