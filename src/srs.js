@@ -610,12 +610,12 @@ function srsEdit(id,inReview,after){const c=SR.cards.get(id);if(!c){after&&after
     <p class="mute small">${c.sus===3?'Blacklisted: it stays out of your reviews and your stats.':c.sus===2?'Acquired: it stays out of your reviews.':c.q.st===0?'New, not studied yet.':`Reviewed ${c.q.reps} time${c.q.reps===1?'':'s'}, forgotten ${c.q.lap}. ${c.q.st===2?'Next review '+new Date(c.q.due).toLocaleDateString()+'.':'In learning.'}`}${sMined(c)?' Mined from '+esc(c.src)+'.':''}${' Deck: '+esc(sDeckName(sDeckOfC(c)))+'.'}${sLeech(c)?' This card is a leech.':''}</p>
     ${sHist(c)}
     <div class="srsrow"><button type="button" class="prim" id="seOk">Save</button><button type="button" id="seSus">${c.sus===3?'Take off blacklist':c.sus===2?'Unacquire':c.sus?'Unsuspend':'Suspend'}</button>${c.sus?'':'<button type="button" id="seKn" title="You understand it without studying it, so it leaves your reviews.">Acquire</button>'}${c.sus||c.t==='k'?'':'<button type="button" id="seBl" title="You never want to study this word. It leaves your reviews and your stats.">Blacklist</button>'}<button type="button" id="seRe">Start over</button><button type="button" class="danger" id="seDel">Delete</button></div>`,null,after);
-  const E=s=>sh.el.querySelector(s),sn=E('#seSn')&&snEdit(E('#seSn'),c),done=async()=>{await srsSave(c);sh.close();if(inReview&&sv&&sv.card&&sv.card.id===c.id){if(c.x||c.sus)sNext();else{await sSentAgain(c);sv.show=false;sShow(1)}}else if(c.t==='k')sMnRe()};
+  const E=s=>sh.el.querySelector(s),sn=E('#seSn')&&snEdit(E('#seSn'),c),was=JSON.parse(JSON.stringify(c)),done=async msg=>{await srsSave(c);sh.close();if(msg&&!inReview&&!after&&!$('p-words').hidden)ycUndoShow(msg,[was]);if(inReview&&sv&&sv.card&&sv.card.id===c.id){if(c.x||c.sus)sNext();else{await sSentAgain(c);sv.show=false;sShow(1)}}else if(c.t==='k')sMnRe()};
   E('#seOk').onclick=async()=>{E('#seOk').disabled=true;c.w=E('#seW').value.trim()||c.w;c.r=E('#seR').value.trim();c.m=E('#seM').value.trim();if(E('#seS'))c.s=E('#seS').value.trim();c.n=E('#seN').value.trim();if(sn)await sn.save();done()};
-  E('#seSus').onclick=()=>{c.sus=c.sus?0:1;done()};
-  const kn=E('#seKn');if(kn)kn.onclick=()=>{c.sus=2;done()};const bl=E('#seBl');if(bl)bl.onclick=()=>{c.sus=3;done()};
-  E('#seRe').onclick=()=>{if(confirm('Start this card over as a new card?')){c.q=sQ0();done()}};
-  E('#seDel').onclick=()=>{if(confirm(`Delete the card for ${c.w}?`)){c.x=1;done()}}}
+  E('#seSus').onclick=()=>{c.sus=c.sus?0:1;done(c.sus?`Suspended ${c.w}.`:`${c.w} can come up in reviews again.`)};
+  const kn=E('#seKn');if(kn)kn.onclick=()=>{c.sus=2;done(`Acquired ${c.w}.`)};const bl=E('#seBl');if(bl)bl.onclick=()=>{c.sus=3;done(`Blacklisted ${c.w}.`)};
+  E('#seRe').onclick=()=>{if(confirm('Start this card over as a new card?')){c.q=sQ0();done(`${c.w} is new again.`)}};
+  E('#seDel').onclick=()=>{if(confirm(`Delete the card for ${c.w}?`)){c.x=1;done(`Deleted ${c.w}.`)}}}
 
 // Jiten import: words and kanji from a Jiten Complete Backup, keeping each card's schedule (state, stability, difficulty,
 // due date, last review). Jiten's backup names words by JMdict id and form number; the word itself is written too when the backup
@@ -747,7 +747,7 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
 (function srsBind(){const p=$('p-words');if(!p)return;
   $('srsGo').onclick=async()=>{await SR.ready;await gkFill();await srsKanjiAll();srsReview()};
   $('wlLists').addEventListener('click',e=>{const x=e.target.closest('[data-dkx]');if(!x)return;const a=x.closest('.dkrow').querySelector('.dkacts'),open=a.hidden;a.hidden=!open;x.setAttribute('aria-expanded',String(open))});
-  $('wlLists').addEventListener('click',e=>{const s=e.target.closest('[data-dks]');if(s){YC.dk=s.dataset.dks;YC.st.clear();YC.ty='';YC.x.clear();YC.add=0;YC.tag='';YC.q='';$('srsFind').value='';const f=$('srsCardsFold');f.open=true;srsDraw();if(f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'start'});return}
+  $('wlLists').addEventListener('click',e=>{const s=e.target.closest('[data-dks]');if(s){ycDeck(s.dataset.dks);const f=$('srsCardsFold');f.open=true;srsDraw();if(f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'start'});return}
     const m=e.target.closest('[data-dkm]');if(m){const ks=sDecks().map(d=>d.k),i=ks.indexOf(m.dataset.dk),j=i+ +m.dataset.dkm;if(i<0||j<0||j>=ks.length)return;[ks[i],ks[j]]=[ks[j],ks[i]];sDkSet({dko:ks});
       const b=[...$('wlLists').querySelectorAll('[data-dkm]')].find(x=>x.dataset.dk===m.dataset.dk&&x.dataset.dkm===m.dataset.dkm);if(b&&!b.disabled)b.focus()}});
   $('wlLists').addEventListener('click',e=>{const r=e.target.closest('[data-dkr]');if(!r)return;const k=r.dataset.dkr,row=r.closest('.dkrow'),hd=row.querySelector('.dkt');row.querySelector('.dkacts').hidden=true;

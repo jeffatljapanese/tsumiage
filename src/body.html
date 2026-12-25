@@ -195,7 +195,7 @@
     </section>
   </div>
 </section>
-<div class="ycbulk" id="ycBulk" hidden><div class="ycbt"><b id="ycBn">0 selected</b><button type="button" class="linkbtn" id="ycAll">Select all</button><button type="button" class="x" id="ycBX" aria-label="Stop selecting">×</button></div>
+<div class="ycbulk" id="ycBulk" hidden><div class="ycbt"><b id="ycBn">0 selected</b><button type="button" class="linkbtn" id="ycAll">Select all</button><button type="button" class="linkbtn" id="ycBX">Done</button></div>
   <div class="ycbb"><button type="button" data-yb="sus" id="ycBSus">Suspend</button><button type="button" data-yb="acq" id="ycBAcq">Acquire</button><button type="button" data-yb="move">Move</button><button type="button" data-yb="more" aria-label="More actions">More</button></div></div>
 <div class="ycundo" id="ycUndo" role="status" hidden><span></span><button type="button">Undo</button></div>
 <section class="panel" id="p-words" hidden>
@@ -232,11 +232,11 @@
     </section>
     <section class="card">
       <details class="fold" id="srsCardsFold"><summary><span>Your cards<small>Search, filter and change your cards</small></span></summary>
-      <div class="ycbar"><input id="srsFind" type="search" placeholder="Search your cards" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search your cards"><button type="button" id="ycFilt">Filters<span id="ycFn"></span></button></div>
-      <div class="ycchips" id="ycChips"></div>
-      <div class="ychead"><b id="ycCount" class="small"></b><span class="ycsort"><label class="sr-only" for="ycSort">Sort by</label><select id="ycSort"><option value="due">Due date</option><option value="add">Date added</option><option value="ivl">Interval</option><option value="lap">Times forgotten</option><option value="dif">Difficulty</option><option value="reps">Reviews</option><option value="az">A to Z</option></select><button type="button" id="ycDir" class="ycdir">↑</button></span><button type="button" id="ycSel" class="linkbtn">Select</button></div>
+      <div class="ycbar"><input id="srsFind" type="search" placeholder="Search all your cards" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search all your cards"><button type="button" id="ycFilt">Filters<span id="ycFn"></span></button></div>
+      <div class="lseg yctabs" id="ycTabs" role="tablist" aria-label="Which cards"><button type="button" role="tab" data-t="" aria-selected="true">All</button><button type="button" role="tab" data-t="due" aria-selected="false">Due</button><button type="button" role="tab" data-t="new" aria-selected="false">New</button><button type="button" role="tab" data-t="lrn" aria-selected="false">Learning</button><button type="button" role="tab" data-t="acq" aria-selected="false">Acquired</button></div>
+      <div class="ycchips" id="ycChips" hidden></div>
+      <div class="ychead"><b id="ycCount" class="small" role="status"></b><button type="button" id="ycMenu" class="dkmore" aria-label="More for your cards" aria-haspopup="dialog">⋯</button></div>
       <div id="srsList" class="srslist"></div>
-      <p class="mute small ycfoot"><button type="button" class="linkbtn" id="ycHelp">Search terms</button> · <button type="button" class="linkbtn" id="ycDel">Recently deleted</button></p>
       </details>
     </section>
   </div>
