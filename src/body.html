@@ -99,7 +99,7 @@
       <div class="acctbtns" style="margin-top:12px"><button type="button" id="swRe">Refresh</button><button type="button" id="swExp" hidden>Export to a sheet</button><span id="swSt" class="mute small" role="status" style="align-self:center"></span></div>
     </section>
     <section class="card wide" id="lbCard" hidden>
-      <h2>Leaderboard <span class="jp">番付</span></h2>
+      <h2 id="lbH">Leaderboard <span class="jp">番付</span></h2>
       <p id="lbSub" class="mute small" style="margin:-6px 0 10px">Past 7 days</p>
       <div id="lbBody"></div>
       <p id="lbNote" class="mute small" style="margin:0" hidden></p>
@@ -435,7 +435,7 @@
         <label class="obh" for="pshName">Your name, as Jeff will see it</label>
         <input id="pshName" autocomplete="name" maxlength="40" placeholder="First name">
         <label class="chkrow"><input type="checkbox" id="pshJeff"><span>Share with Jeff, your teacher</span></label>
-        <p class="mute small" style="margin:0 0 8px">Jeff sees your progress summary and can open your whole log, every day and every title, without changing it.</p>
+        <p class="mute small" style="margin:0 0 8px">Jeff sees your progress summary and can open your whole log, every day and every title, without changing it. Your hours count toward the class goal, when there is one. Other students see only the total.</p>
         <div id="lbTick" hidden>
           <label class="chkrow"><input type="checkbox" id="lbOn"><span>Show me on the class leaderboard</span></label>
           <p class="mute small" style="margin:0 0 8px">Ranks days studied, then minutes, over the past 7 days. Other students see only your leaderboard name, days and minutes.</p>
@@ -464,7 +464,7 @@
       <h4 class="ssub">Class leaderboard</h4>
       <p id="lbSetNote" class="mute small" style="margin:0 0 8px"></p>
       <div class="acctbtns"><button type="button" id="lbOnB" class="prim" hidden>Turn on</button><button type="button" id="lbOffB" hidden>Turn off</button><span id="lbSt2" class="mute small" role="status" style="align-self:center"></span></div>
-      <label class="srsl" style="margin-top:12px">Class goal, hours a week for everyone on the leaderboard together (blank turns the bar off)<input id="lbGoal" type="number" min="0" max="10000" step="1" inputmode="numeric"></label>
+      <label class="srsl" style="margin-top:12px">Class goal, hours a week for everyone who shares with you, together (blank turns the bar off)<input id="lbGoal" type="number" min="0" max="10000" step="1" inputmode="numeric"></label>
       <h4 class="ssub">Class library</h4>
       <p id="clSetNote" class="mute small" style="margin:0 0 8px"></p>
       <div class="acctbtns"><button type="button" id="clPick">Choose a folder</button><button type="button" id="clClear" hidden>Remove</button><span id="clSt" class="mute small" role="status" style="align-self:center"></span></div>

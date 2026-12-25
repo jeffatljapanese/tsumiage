@@ -48,7 +48,7 @@ $('pshName').onchange=async()=>{const n=$('pshName').value.trim().slice(0,40),c=
   if(c.on&&tokenOk()){try{await cardWrite(true);pshSay('Name updated.')}catch(e){pshSay(pshErr(e))}}pshDraw()};
 $('pshJeff').onchange=()=>{const on=$('pshJeff').checked;$('pshJeff').checked=!on;
   // One switch for Jeff: the summary and the whole log go together. Off also takes you off the leaderboard.
-  pshDo(async()=>{if(on)await pshTo();else await pshStop();lbMine=null;try{lbDraw(true)}catch(e){}},
+  pshDo(async()=>{if(on){await pshTo();lbAt=0;lbLoad(true)}else await pshStop();lbMine=null;try{lbDraw(true)}catch(e){}},
     on?'Sharing with Jeff…':'Stopping…',on?'Shared with Jeff.':'Stopped sharing with Jeff. Your summary was deleted.')};
 
 // ----- Progress tab: Jeff's class list -----
