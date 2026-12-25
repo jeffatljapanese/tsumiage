@@ -377,8 +377,8 @@ function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;ret
   $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}${sv.sg===i+1?' sug':''}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${sv.sg===i+1?'<span class="sr-only">suggested</span>':''}${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
   $('srvF').onclick=e=>{if(e.target.closest('#srvK')){sKnown();return}if(e.target.closest('#srvBl')){sBlack();return}const x=e.target.closest('[data-g]');if(x)sGrade(+x.dataset.g)};
   if(!quiet&&sPref().au&&c.t!=='k')dSay(c.r||c.w)}
-// Header counts and the thin progress bar. Learning cards that are due count as due.
-function sHead(k){$('srvN').innerHTML=sv&&sv.pq?`Review ahead · <span class="g">${sv.pq.length+(sv.card?1:0)}</span> left`:`<span class="b">${k.nw}</span> new · ${k.lrnDue?`<span class="g">${k.lrnDue}</span> learning · `:''}<span class="g">${k.rev}</span> review${k.rev===1?'':'s'}`;
+// Header counts and the thin progress bar. Learning cards that are due count as due. On a phone the counts go on two or three lines, each one whole.
+function sHead(k){$('srvN').innerHTML=sv&&sv.pq?`<i>Review ahead ·</i> <i><span class="g">${sv.pq.length+(sv.card?1:0)}</span> left</i>`:`<i><span class="b">${k.nw}</span> new ·</i> ${k.lrnDue?`<i><span class="g">${k.lrnDue}</span> learning ·</i> `:''}<i><span class="g">${k.rev}</span> review${k.rev===1?'':'s'}</i>`;
   const done=sv.n+sv.kn,left=sv&&sv.pq?sv.pq.length+(sv.card?1:0):k.nw+k.lrnDue+k.rev,p=done+left?done/(done+left):0;$('srvP').style.width=Math.round(p*1000)/10+'%';
   // Which card this is out of the session so far, like Jiten's 1 / 10. Cards you miss come back, so the total can grow.
   const ix=$('srvI');if(ix){ix.innerHTML=left&&sv.card?`<b>${done+1}</b> / ${done+left}`:'';ix.title=left&&sv.card?`Card ${done+1} of ${done+left} so far`:''}}
