@@ -80,7 +80,7 @@ const rPref=()=>{let p={};try{p=JSON.parse(localStorage.getItem(STORE+'-rdr')||'
 const rClock=s=>{s=Math.floor(s);return Math.floor(s/3600)?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60):Math.floor(s/60)+':'+pad(s%60)};
 // Reading time goes to today's Reading total and, if linked, to the title. Whole minutes are added as they build up; leftovers of 30 seconds or more round up when you close.
 function rCommit(final){if(!rd)return;rsNote(rd);const left=rd.sec-rd.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;rd.done+=m*60;
-  ssLog(2,m,{t:rd.meta.title||rd.meta.name||'',src:'Book reader',link:rd.meta.link});refresh()}
+  ssLog(2,m,{t:rd.meta.title||rd.meta.name||'',src:'Book reader',link:rd.meta.link});refresh();opSave()}
 // One timer pill for every reader and player: a dot, what is being logged, the time, and Pause or Resume. Save sits right after it.
 // On a phone the words hide, so the pill is the dot, the time and Pause.
 function recPill(el,p){if(!el)return;const off=!p.on,w=off?p.off||'Paused':'Logging '+p.verb+' time';el.classList.toggle('off',off);
@@ -128,7 +128,7 @@ function rPosCheck(){if(!rd||!rd.leaves.length)return;const P=posNewer(rd.meta,r
   posTip('rJump','Your other device is further along. Go there',()=>{rd.pos=rd.p0=rd.hi=rd.meta.pos=P.p;rd.reb=true;rd.meta.pt=P.t;const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=P.p);if(at)at.scrollIntoView({block:'start',inline:'start'});rMetaPut(rd.meta).catch(()=>{})})}
 async function rClose(){if(!rd)return;const w=rd.meta.at0?null:fnBook();dictAway();clearInterval(rd.tick);rCommit(true);rPosWrite(true);const m=rd.meta,s=rd.sec,added=Math.round(rd.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';
   m.sec=(m.sec||0)+s;m.ch=(m.ch||0)+rd.chs;rsNote(rd);
-  await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const v=vs;vsOff();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'b'});if(!v)mnAfter()}
+  await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'b'});if(!v)mnAfter()}
 // Full screen (F): fills the screen (the whole page, so popups and sheets show over the reader) and hides the bars. They come back when the pointer reaches the top or bottom edge.
 function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.classList.contains('focus'):on;rMark();
   w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('rFs'),on);rd.reb=true;
@@ -144,7 +144,9 @@ function rNowLink(m,y){if(m.at0)return false;if(m.link&&st.bc.some(b=>b.t===m.li
   if(!b){b={t,y,v:0,r:0};if(y==='Manga'&&isVolT(t)){b.u='pages';if(m.pages)b.v=m.pages}st.bc.unshift(b)}else if(b.st)delete b.st;m.link=b.t;refresh();return true}
 function rLinkOpts(m,none){const now=st.bc.filter(b=>!b.st);const has=now.some(b=>b.t===m.link);
   return `<option value="">${none||"Don't count toward a title"}</option>`+now.map(b=>`<option value="${esc(b.t)}"${b.t===m.link?' selected':''}>${esc(b.t)}</option>`).join('')+(m.title&&!now.some(b=>b.t===m.title)?`<option value="+add">Add “${esc(m.title)}” to Library</option>`:'')+(m.link&&!has?`<option value="${esc(m.link)}" selected>${esc(m.link)}</option>`:'')}
-async function rOpen(id,sp){const w=vsTake(id);if(w)sp=w.sp;if(!sp)await posFresh();const m=(await rMetaAll()).find(x=>x.id===id),f=await rFileGet(id);if(!m||!f){banner('That book is no longer saved in this browser. Open the file again.');return}
+// op: the record of a book that was open when the app was closed in the background (reopen.js). It opens at its own line, with its timer going on.
+async function rOpen(id,sp,op){opN++;try{await rOpen1(id,sp,op)}finally{opN--}}
+async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(!sp&&!op)await posFresh();const m=(await rMetaAll()).find(x=>x.id===id),f=await rFileGet(id);if(op&&(op.x||!m||!f))return;if(op){m.pos=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}if(!m||!f){banner('That book is no longer saved in this browser. Open the file again.');return}
   if(sp){m.at0={pos:m.pos||0,pt:m.pt};vsOn(sp)}
   const pref=rPref(),wrap=document.createElement('div');wrap.id='rdr';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Book reader');
   // Top: the timer, Save and where the time counts (the same group in every reader and player), then the book and how the page looks. Bottom: progress.
@@ -154,13 +156,17 @@ async function rOpen(id,sp){const w=vsTake(id);if(w)sp=w.sp;if(!sp)await posFres
     <div class="rscr${pref.v?' v':''}" id="rScr" tabindex="0"><div class="rtxt" id="rTxt" style="--rf:${pref.fs}px"><p class="mute">Opening…</p></div></div>
     <div class="rst" id="rSt"><i class="rpg" aria-hidden="true"><i id="rPg"></i></i><span id="rStx" role="status"></span></div><button type="button" class="posjump" id="rJump" hidden></button>`;
   document.body.append(wrap);rd={meta:m,pref,urls:[],leaves:[],sec:0,done:0,pos:m.pos||0,p0:m.pos||0,idle:false,held:!!sp,last:Date.now(),sid:'b'+Date.now(),d0:key(today()),chs:0,hi:m.pos||0,pgA:0,dHi:null};
+  if(op)op.on=1,Object.assign(rd,{sec:op.sec,done:op.done,held:!!op.held,chs:op.ch||0,hi:Math.max(op.hi||0,rd.pos),pgA:op.pg||0,p0:op.p0||0,sid:op.sid,d0:op.d0});
   if(rNowLink(m,'Novel'))$('rLink').innerHTML=rLinkOpts(m,'Reading only');
   try{const bk=await rEpub(f.buf),tx=$('rTxt');tx.innerHTML='';for(const it of bk.spine){if(!/html|xml/.test(it.t))continue;const s=await rChapter(bk,it,rd.urls);if(s)tx.append(s)}
     let c=0;rd.leaves=[...tx.querySelectorAll(RBLK)].filter(el=>!el.querySelector(RBLK)&&(el.textContent.trim()||el.querySelector('img')));
     for(const el of rd.leaves){el.dataset.c=c;c+=rCount(el)}m.total=c;await rCovFill(m,bk);if(!m.fp)m.fp='b'+fpHash((bk.title||'')+'|'+c+'|'+rd.leaves.length);drvNote(m);
     const P=posNewer(m,rd.pos);if(P&&P.p<=c){rd.pos=rd.p0=rd.hi=m.pos=P.p;m.pt=P.t;posTip('rJump','Picked up where you stopped on your other device.')}await rMetaPut(m).catch(()=>{});
-    const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=rd.pos);if(sp)vsBook(sp,sp.s);else if(at&&rd.pos>0)at.scrollIntoView({block:'start',inline:'start'});rMark();setTimeout(()=>{if(rd)mnBook()},800)}
-  catch(e){$('rTxt').innerHTML=`<p>${esc(e.message||'This book could not be opened.')}</p>`}
+    const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=rd.pos);if(sp)vsBook(sp,sp.s);else if(at&&rd.pos>0)at.scrollIntoView({block:'start',inline:'start'});
+    if(op&&op.an&&rd.pos===op.p&&rd.leaves[op.an.l]){const a={el:rd.leaves[op.an.l],i:op.an.i,d:op.an.d},t0=rd.last,put=()=>{if(rd&&a.el.isConnected&&rd.last===t0){rd.an=a;rKeep()}};rStatus();put();
+      // Pictures before your line take up their room once they load, and the bars settle at their height, which would push the line along.
+      const im=[...tx.querySelectorAll('img')].filter(i=>!i.complete&&a.el.compareDocumentPosition(i)&2);Promise.all(im.map(i=>new Promise(k=>{i.onload=i.onerror=k}))).then(put);setTimeout(put,400)}rMark();setTimeout(()=>{if(rd)mnBook()},800)}
+  catch(e){if(op){rd.urls.forEach(u=>URL.revokeObjectURL(u));wrap.remove();rd=null;op.on=0;return}$('rTxt').innerHTML=`<p>${esc(e.message||'This book could not be opened.')}</p>`}
   const sc=$('rScr');sc.focus();let st0;sc.addEventListener('scroll',()=>{if(rd){rd.sp=rOff();if(!rd.fr)rd.fr=requestAnimationFrame(rLive)}clearTimeout(st0);st0=setTimeout(rPos,250)});
   sc.addEventListener('wheel',e=>{if(rd&&rd.pref.v&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){sc.scrollLeft-=e.deltaY;e.preventDefault()}},{passive:false});
   // Keys work while the page has focus, not while typing in a box or with a card editor open.

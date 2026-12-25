@@ -227,7 +227,7 @@ async function wpOpen(title){const bid='wp:'+title,have=await imHave(bid);if(hav
 // Time counts only while something is playing. Whole minutes go to Listening as they build up; on close, 30 seconds or more rounds up.
 function lgNew(name,link){return{name,link:link||null,sec:0,done:0,on:false}}
 function lgCommit(lg,final){if(!lg)return;const left=lg.sec-lg.done,m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;lg.done+=m*60;
-  ssLog(lg.cat||1,m,{t:lg.name,src:lg.src||'',link:lg.link});refresh()}
+  ssLog(lg.cat||1,m,{t:lg.name,src:lg.src||'',link:lg.link});refresh();opSave()}
 // Audio that plays while the book or manga reader is counting counts as Reading there, so it isn't counted twice.
 // Once the reader pauses (you seem away, you paused it, or you're on another tab or the phone is locked), the audio counts as Listening.
 const rdLive=o=>!!o&&!o.held&&!o.idle&&document.visibilityState==='visible';
@@ -302,7 +302,7 @@ function ytRec(){const c=yt&&yt.cur;if(!c||!yt.lg.save)return;const f=ytShelf(c)
   st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);{const a=ypAll();if(a[c.v]){delete a[c.v];ypPut(a)}}yt.saved=(yt.saved||0)+1;yt.savedT=c.t}
 function ytClose(toScene){if(!yt)return;dictAway();clearInterval(yt.t);clearInterval(yt.sub);clearTimeout(yt.ot);if(yt.ro)yt.ro.disconnect();document.removeEventListener('keydown',yt.kd);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   lgCommit(yt.lg,true);ytRec();const n=yt.saved,ch=n||yt.dirty,yp0=yt.yp0,nt=yt.savedT,lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(ch)refresh();else save();
-  const v=vs;vsOff();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
+  const v=vs;vsOff();opSave();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
 // Player keys follow mpv's, with JitenMPV's line keys. YouTube's frame keeps the keyboard after a click on the video, so these work once the page has it back.
 function ytPaused(){try{return yt.p.getPlayerState()!==1}catch(e){return true}}
 function ytKey(e){if(!yt||!yt.p||!yt.p.getCurrentTime||e.metaKey||e.altKey||document.querySelector('.lscrim'))return;const tg=(e.target&&e.target.tagName)||'';

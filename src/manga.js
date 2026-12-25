@@ -376,12 +376,12 @@ function mStatus(){if(!mg)return;if(mg.ocrMode)$('mScanT').textContent=mg.ocrMsg
   rRecPill(mg,$('mRec'));$('mSt').textContent=(mg.idle?'Logging paused after 5 minutes with no activity, and those last 3 minutes were taken off. Press Resume to go on. · ':'')+(mg.ocrMsg?mg.ocrMsg+' · ':(!mg.pref.auto&&!mg.meta.mk&&!mg.hinted?(mg.hinted=1,'This manga has no text yet. To read it, use Scan all pages or Scan a box in the ⋯ menu. · '):''))+
     `Page ${last+1} of ${mg.names.length}`+(pv?` · ${pv} page${pv===1?'':'s'} and ${mg.ch.toLocaleString()} characters this session`:'')+(sp?` · ${sp.toLocaleString()} per minute`:'')}
 function mCommit(final){if(!mg)return;rsNote(mg);const left=mg.sec-mg.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;mg.done+=m*60;
-  ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh()}
+  ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh();opSave()}
 async function mClose(){if(!mg)return;const w=mg.meta.at0?null:fnManga();dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
   // A title counted in pages takes the page you stopped on, so its bar moves and other devices see it. Reaching the last page shows Mark finished.
   {const b=lk&&!m.at0&&st.bc.find(b=>b.t===lk&&!b.st);if(b&&uOf(b)==='pages'){if(!b.v&&m.pages)b.v=m.pages;const p=(m.page||0)+1;if(p>(b.r||0)){b.r=b.v?Math.min(b.v,p):p;refresh()}}}m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
   if(m.tdk&&!m.at0&&(m.page||0)>=(m.pages||1)-1&&typeof imDoneSet==='function')imDoneSet(m.tdk,true);
-  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();const v=vs;vsOff();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'m'});if(!v)mnAfter()}
+  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'m'});if(!v)mnAfter()}
 // Reading a bubble: crop the box from the full-size page and run manga-ocr (the model mokuro uses) in the browser.
 // All model work runs in a background worker, so the page never freezes (Chrome closes tabs that stop responding).
 const MWORK=`importScripts('ORTBASEort.webgpu.min.js');ort.env.wasm.wasmPaths='ORTBASE';ort.env.wasm.numThreads=1;let det,enc,dec,runs=0;const o={executionProviders:['wasm']};
@@ -450,19 +450,24 @@ async function mOcr(w,r){const i=+w.dataset.i,im=w.querySelector('img'),nm=mg.na
     if(!mg)return;mg.ocrMsg=t?'':'No text found in that box.';if(t){const b={x:r.x/im.clientWidth,y:r.y/im.clientHeight,w:r.w/im.clientWidth,h:r.h/im.clientHeight,v:r.w<=r.h*1.6,t};
       (mg.meta.ocr=mg.meta.ocr||{})[nm]=((mg.meta.ocr[nm])||[]).concat(b);mMetaPut(mg.meta).catch(()=>{});mRedraw(i);mCount(i)}}
   catch(e){if(mg)mg.ocrMsg="Couldn't load the text reader. It needs an internet connection the first time.";}mStatus()}
-async function mOpen(id,sp){if(!sp)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.');return}
+// op: the record of a manga that was open when the app was closed in the background (reopen.js). It opens at its own page, with its timer going on.
+async function mOpen(id,sp,op){opN++;try{await mOpen1(id,sp,op)}finally{opN--}}
+async function mOpen1(id,sp,op){if(!sp&&!op)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(op&&(op.x||!m||!f))return;if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.');return}
   if(sp){m.at0={page:m.page||0,pt:m.pt};m.page=sp.i;vsOn(sp)}
+  if(op){m.page=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}
   const pref=mPref(),wrap=document.createElement('div');wrap.id='mgr';wrap.className='rdrlike';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Manga reader');
   wrap.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="mRec"></button><button type="button" class="prim" id="mX" aria-label="${sp?vsLab():'Save your reading time and close the manga'}">${sp?vsLabH():'Save'}</button></span><b class="rttl">${esc(tagless(m.title||m.name))}</b>
     <span class="rtools">${rFsH('mFull','Fill the screen and hide the bars. Move the mouse to the top or bottom edge to see them again (F)')}<button type="button" class="rmore" aria-label="More reader options" title="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
     <div class="rmenu" hidden>${rSegH('mScr','Pages',[['s','Scroll'],['f','Flip']],pref.scroll?'s':'f')}${rSegH('mTwo','At a time',[['1','One page'],['2','Two pages']],pref.two?'2':'1',pref.scroll)}${rSegH('mDir','Direction',[['r','Right to left'],['l','Left to right']],pref.rtl?'r':'l')}${rColH('mTh')}<button type="button" class="rsw" id="mAuto" role="switch" aria-checked="${!!pref.auto}" title="Find and read every speech bubble on each page"><span>Scan all pages</span><i aria-hidden="true"></i></button><button type="button" id="mOcrB" title="Drag a box around a speech bubble to read its text">Scan a box</button><label class="rmlink">Counts toward<select id="mLink" aria-label="Count reading time toward">${rLinkOpts(m)}</select></label></div></span></div>
     <div class="mview" id="mView" tabindex="0"></div><div class="rst" id="mSt" role="status"></div><div class="mscan" id="mScan" hidden><span id="mScanT" role="status"></span><button type="button" id="mScanX" title="Stop scanning (Esc)">Done</button></div><button type="button" class="posjump" id="mJump" hidden></button>`;
-  document.body.append(wrap);const z=await rUnzip(f.buf);mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:!!sp,last:Date.now(),seq:0,ocrMode:false,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};
+  document.body.append(wrap);const z=await rUnzip(f.buf);if(op&&op.x){wrap.remove();return}mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:!!sp,last:Date.now(),seq:0,ocrMode:false,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};
+  if(op)op.on=1,Object.assign(mg,{sec:op.sec,done:op.done,held:!!op.held,ch:op.ch||0,tp:op.tp||0,sid:op.sid,d0:op.d0,viewed:new Set(op.vw),counted:new Map(op.ct)});
   if(rNowLink(m,'Manga'))$('mLink').innerHTML=rLinkOpts(m);
   if(!m.fp){try{const n=mg.names,a=await z.get(n[0]),b=await z.get(n[n.length-1]),L=x=>x?(x.byteLength||x.length||0):0;m.fp='m'+fpHash(n.length+'|'+n.map(x=>x.split('/').pop()).join('/')+'|'+L(a)+'|'+L(b));mMetaPut(m).catch(()=>{})}catch(e){}}
   drvNote(m,mg.names.length);if(!m.cov)rdCover(z,mg.names[0]).then(c=>{if(c){m.cov=c;mMetaPut(m).catch(()=>{})}});
   {const P=posNewer(m,m.page||0);if(P&&P.p<mg.names.length){m.page=P.p;m.pt=P.t;posTip('mJump','Picked up on page '+(P.p+1)+', where you stopped on your other device.')}}
-  if((m.page||0)>=mg.names.length)m.page=0;mg.p0=m.page||0;mShow();const v=$('mView');v.focus();
+  if((m.page||0)>=mg.names.length)m.page=0;mg.p0=op?op.p0||0:m.page||0;mShow();const v=$('mView');v.focus();
+  if(op){wrap.classList.toggle('hb',!!op.hb);if(pref.scroll&&op.an&&m.page===op.p){mg.anc={i:op.an.i,o:op.an.o};mKeep()}}
   let drag=null,box=null,pan=null,mouse=false,flip=0;
   // With the mouse, a drag that starts on the picture moves the pages: sideways in the scrolling view, any way when zoomed in. One that starts
   // on a bubble selects its text. Under 5 pixels it's still a click.

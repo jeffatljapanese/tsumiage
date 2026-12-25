@@ -433,6 +433,7 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 .mtag{font-size:12px;padding:1px 6px;border:1px solid var(--line2);border-radius:3px;color:var(--mute)}.mtag.ok{border-color:var(--acc2,#4ade80);color:var(--ink)}
 #dcBtn[hidden],#dcHint[hidden]{display:none!important}.share2{flex-wrap:wrap}
 #rdr,#mgr{position:fixed;inset:0;z-index:90;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+#opcv{position:fixed;inset:0;z-index:89;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}#opcv .x{position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;min-width:44px;min-height:44px}
 #mgr .rbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--card)}
 #mgr .rbar button{min-height:36px;padding:0 10px}#mgr .rttl{flex:1;min-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mgr select{max-width:16em;min-height:36px}#mgr .rtools{display:flex;gap:6px;flex-wrap:wrap}
 #mgr .rst{padding:6px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);background:var(--card)}
@@ -1678,7 +1679,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 452</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 453</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2753,7 +2754,7 @@ const rPref=()=>{let p={};try{p=JSON.parse(localStorage.getItem(STORE+'-rdr')||'
 const rClock=s=>{s=Math.floor(s);return Math.floor(s/3600)?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60):Math.floor(s/60)+':'+pad(s%60)};
 // Reading time goes to today's Reading total and, if linked, to the title. Whole minutes are added as they build up; leftovers of 30 seconds or more round up when you close.
 function rCommit(final){if(!rd)return;rsNote(rd);const left=rd.sec-rd.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;rd.done+=m*60;
-  ssLog(2,m,{t:rd.meta.title||rd.meta.name||'',src:'Book reader',link:rd.meta.link});refresh()}
+  ssLog(2,m,{t:rd.meta.title||rd.meta.name||'',src:'Book reader',link:rd.meta.link});refresh();opSave()}
 // One timer pill for every reader and player: a dot, what is being logged, the time, and Pause or Resume. Save sits right after it.
 // On a phone the words hide, so the pill is the dot, the time and Pause.
 function recPill(el,p){if(!el)return;const off=!p.on,w=off?p.off||'Paused':'Logging '+p.verb+' time';el.classList.toggle('off',off);
@@ -2801,7 +2802,7 @@ function rPosCheck(){if(!rd||!rd.leaves.length)return;const P=posNewer(rd.meta,r
   posTip('rJump','Your other device is further along. Go there',()=>{rd.pos=rd.p0=rd.hi=rd.meta.pos=P.p;rd.reb=true;rd.meta.pt=P.t;const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=P.p);if(at)at.scrollIntoView({block:'start',inline:'start'});rMetaPut(rd.meta).catch(()=>{})})}
 async function rClose(){if(!rd)return;const w=rd.meta.at0?null:fnBook();dictAway();clearInterval(rd.tick);rCommit(true);rPosWrite(true);const m=rd.meta,s=rd.sec,added=Math.round(rd.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';
   m.sec=(m.sec||0)+s;m.ch=(m.ch||0)+rd.chs;rsNote(rd);
-  await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const v=vs;vsOff();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'b'});if(!v)mnAfter()}
+  await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'b'});if(!v)mnAfter()}
 // Full screen (F): fills the screen (the whole page, so popups and sheets show over the reader) and hides the bars. They come back when the pointer reaches the top or bottom edge.
 function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.classList.contains('focus'):on;rMark();
   w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('rFs'),on);rd.reb=true;
@@ -2817,7 +2818,9 @@ function rNowLink(m,y){if(m.at0)return false;if(m.link&&st.bc.some(b=>b.t===m.li
   if(!b){b={t,y,v:0,r:0};if(y==='Manga'&&isVolT(t)){b.u='pages';if(m.pages)b.v=m.pages}st.bc.unshift(b)}else if(b.st)delete b.st;m.link=b.t;refresh();return true}
 function rLinkOpts(m,none){const now=st.bc.filter(b=>!b.st);const has=now.some(b=>b.t===m.link);
   return `<option value="">${none||"Don't count toward a title"}</option>`+now.map(b=>`<option value="${esc(b.t)}"${b.t===m.link?' selected':''}>${esc(b.t)}</option>`).join('')+(m.title&&!now.some(b=>b.t===m.title)?`<option value="+add">Add “${esc(m.title)}” to Library</option>`:'')+(m.link&&!has?`<option value="${esc(m.link)}" selected>${esc(m.link)}</option>`:'')}
-async function rOpen(id,sp){const w=vsTake(id);if(w)sp=w.sp;if(!sp)await posFresh();const m=(await rMetaAll()).find(x=>x.id===id),f=await rFileGet(id);if(!m||!f){banner('That book is no longer saved in this browser. Open the file again.');return}
+// op: the record of a book that was open when the app was closed in the background (reopen.js). It opens at its own line, with its timer going on.
+async function rOpen(id,sp,op){opN++;try{await rOpen1(id,sp,op)}finally{opN--}}
+async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(!sp&&!op)await posFresh();const m=(await rMetaAll()).find(x=>x.id===id),f=await rFileGet(id);if(op&&(op.x||!m||!f))return;if(op){m.pos=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}if(!m||!f){banner('That book is no longer saved in this browser. Open the file again.');return}
   if(sp){m.at0={pos:m.pos||0,pt:m.pt};vsOn(sp)}
   const pref=rPref(),wrap=document.createElement('div');wrap.id='rdr';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Book reader');
   // Top: the timer, Save and where the time counts (the same group in every reader and player), then the book and how the page looks. Bottom: progress.
@@ -2827,13 +2830,17 @@ async function rOpen(id,sp){const w=vsTake(id);if(w)sp=w.sp;if(!sp)await posFres
     <div class="rscr${pref.v?' v':''}" id="rScr" tabindex="0"><div class="rtxt" id="rTxt" style="--rf:${pref.fs}px"><p class="mute">Opening…</p></div></div>
     <div class="rst" id="rSt"><i class="rpg" aria-hidden="true"><i id="rPg"></i></i><span id="rStx" role="status"></span></div><button type="button" class="posjump" id="rJump" hidden></button>`;
   document.body.append(wrap);rd={meta:m,pref,urls:[],leaves:[],sec:0,done:0,pos:m.pos||0,p0:m.pos||0,idle:false,held:!!sp,last:Date.now(),sid:'b'+Date.now(),d0:key(today()),chs:0,hi:m.pos||0,pgA:0,dHi:null};
+  if(op)op.on=1,Object.assign(rd,{sec:op.sec,done:op.done,held:!!op.held,chs:op.ch||0,hi:Math.max(op.hi||0,rd.pos),pgA:op.pg||0,p0:op.p0||0,sid:op.sid,d0:op.d0});
   if(rNowLink(m,'Novel'))$('rLink').innerHTML=rLinkOpts(m,'Reading only');
   try{const bk=await rEpub(f.buf),tx=$('rTxt');tx.innerHTML='';for(const it of bk.spine){if(!/html|xml/.test(it.t))continue;const s=await rChapter(bk,it,rd.urls);if(s)tx.append(s)}
     let c=0;rd.leaves=[...tx.querySelectorAll(RBLK)].filter(el=>!el.querySelector(RBLK)&&(el.textContent.trim()||el.querySelector('img')));
     for(const el of rd.leaves){el.dataset.c=c;c+=rCount(el)}m.total=c;await rCovFill(m,bk);if(!m.fp)m.fp='b'+fpHash((bk.title||'')+'|'+c+'|'+rd.leaves.length);drvNote(m);
     const P=posNewer(m,rd.pos);if(P&&P.p<=c){rd.pos=rd.p0=rd.hi=m.pos=P.p;m.pt=P.t;posTip('rJump','Picked up where you stopped on your other device.')}await rMetaPut(m).catch(()=>{});
-    const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=rd.pos);if(sp)vsBook(sp,sp.s);else if(at&&rd.pos>0)at.scrollIntoView({block:'start',inline:'start'});rMark();setTimeout(()=>{if(rd)mnBook()},800)}
-  catch(e){$('rTxt').innerHTML=`<p>${esc(e.message||'This book could not be opened.')}</p>`}
+    const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=rd.pos);if(sp)vsBook(sp,sp.s);else if(at&&rd.pos>0)at.scrollIntoView({block:'start',inline:'start'});
+    if(op&&op.an&&rd.pos===op.p&&rd.leaves[op.an.l]){const a={el:rd.leaves[op.an.l],i:op.an.i,d:op.an.d},t0=rd.last,put=()=>{if(rd&&a.el.isConnected&&rd.last===t0){rd.an=a;rKeep()}};rStatus();put();
+      // Pictures before your line take up their room once they load, and the bars settle at their height, which would push the line along.
+      const im=[...tx.querySelectorAll('img')].filter(i=>!i.complete&&a.el.compareDocumentPosition(i)&2);Promise.all(im.map(i=>new Promise(k=>{i.onload=i.onerror=k}))).then(put);setTimeout(put,400)}rMark();setTimeout(()=>{if(rd)mnBook()},800)}
+  catch(e){if(op){rd.urls.forEach(u=>URL.revokeObjectURL(u));wrap.remove();rd=null;op.on=0;return}$('rTxt').innerHTML=`<p>${esc(e.message||'This book could not be opened.')}</p>`}
   const sc=$('rScr');sc.focus();let st0;sc.addEventListener('scroll',()=>{if(rd){rd.sp=rOff();if(!rd.fr)rd.fr=requestAnimationFrame(rLive)}clearTimeout(st0);st0=setTimeout(rPos,250)});
   sc.addEventListener('wheel',e=>{if(rd&&rd.pref.v&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){sc.scrollLeft-=e.deltaY;e.preventDefault()}},{passive:false});
   // Keys work while the page has focus, not while typing in a box or with a card editor open.
@@ -3263,12 +3270,12 @@ function mStatus(){if(!mg)return;if(mg.ocrMode)$('mScanT').textContent=mg.ocrMsg
   rRecPill(mg,$('mRec'));$('mSt').textContent=(mg.idle?'Logging paused after 5 minutes with no activity, and those last 3 minutes were taken off. Press Resume to go on. · ':'')+(mg.ocrMsg?mg.ocrMsg+' · ':(!mg.pref.auto&&!mg.meta.mk&&!mg.hinted?(mg.hinted=1,'This manga has no text yet. To read it, use Scan all pages or Scan a box in the ⋯ menu. · '):''))+
     `Page ${last+1} of ${mg.names.length}`+(pv?` · ${pv} page${pv===1?'':'s'} and ${mg.ch.toLocaleString()} characters this session`:'')+(sp?` · ${sp.toLocaleString()} per minute`:'')}
 function mCommit(final){if(!mg)return;rsNote(mg);const left=mg.sec-mg.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;mg.done+=m*60;
-  ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh()}
+  ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh();opSave()}
 async function mClose(){if(!mg)return;const w=mg.meta.at0?null:fnManga();dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
   // A title counted in pages takes the page you stopped on, so its bar moves and other devices see it. Reaching the last page shows Mark finished.
   {const b=lk&&!m.at0&&st.bc.find(b=>b.t===lk&&!b.st);if(b&&uOf(b)==='pages'){if(!b.v&&m.pages)b.v=m.pages;const p=(m.page||0)+1;if(p>(b.r||0)){b.r=b.v?Math.min(b.v,p):p;refresh()}}}m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
   if(m.tdk&&!m.at0&&(m.page||0)>=(m.pages||1)-1&&typeof imDoneSet==='function')imDoneSet(m.tdk,true);
-  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();const v=vs;vsOff();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'m'});if(!v)mnAfter()}
+  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'m'});if(!v)mnAfter()}
 // Reading a bubble: crop the box from the full-size page and run manga-ocr (the model mokuro uses) in the browser.
 // All model work runs in a background worker, so the page never freezes (Chrome closes tabs that stop responding).
 const MWORK=`importScripts('ORTBASEort.webgpu.min.js');ort.env.wasm.wasmPaths='ORTBASE';ort.env.wasm.numThreads=1;let det,enc,dec,runs=0;const o={executionProviders:['wasm']};
@@ -3337,19 +3344,24 @@ async function mOcr(w,r){const i=+w.dataset.i,im=w.querySelector('img'),nm=mg.na
     if(!mg)return;mg.ocrMsg=t?'':'No text found in that box.';if(t){const b={x:r.x/im.clientWidth,y:r.y/im.clientHeight,w:r.w/im.clientWidth,h:r.h/im.clientHeight,v:r.w<=r.h*1.6,t};
       (mg.meta.ocr=mg.meta.ocr||{})[nm]=((mg.meta.ocr[nm])||[]).concat(b);mMetaPut(mg.meta).catch(()=>{});mRedraw(i);mCount(i)}}
   catch(e){if(mg)mg.ocrMsg="Couldn't load the text reader. It needs an internet connection the first time.";}mStatus()}
-async function mOpen(id,sp){if(!sp)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.');return}
+// op: the record of a manga that was open when the app was closed in the background (reopen.js). It opens at its own page, with its timer going on.
+async function mOpen(id,sp,op){opN++;try{await mOpen1(id,sp,op)}finally{opN--}}
+async function mOpen1(id,sp,op){if(!sp&&!op)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(op&&(op.x||!m||!f))return;if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.');return}
   if(sp){m.at0={page:m.page||0,pt:m.pt};m.page=sp.i;vsOn(sp)}
+  if(op){m.page=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}
   const pref=mPref(),wrap=document.createElement('div');wrap.id='mgr';wrap.className='rdrlike';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Manga reader');
   wrap.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="mRec"></button><button type="button" class="prim" id="mX" aria-label="${sp?vsLab():'Save your reading time and close the manga'}">${sp?vsLabH():'Save'}</button></span><b class="rttl">${esc(tagless(m.title||m.name))}</b>
     <span class="rtools">${rFsH('mFull','Fill the screen and hide the bars. Move the mouse to the top or bottom edge to see them again (F)')}<button type="button" class="rmore" aria-label="More reader options" title="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
     <div class="rmenu" hidden>${rSegH('mScr','Pages',[['s','Scroll'],['f','Flip']],pref.scroll?'s':'f')}${rSegH('mTwo','At a time',[['1','One page'],['2','Two pages']],pref.two?'2':'1',pref.scroll)}${rSegH('mDir','Direction',[['r','Right to left'],['l','Left to right']],pref.rtl?'r':'l')}${rColH('mTh')}<button type="button" class="rsw" id="mAuto" role="switch" aria-checked="${!!pref.auto}" title="Find and read every speech bubble on each page"><span>Scan all pages</span><i aria-hidden="true"></i></button><button type="button" id="mOcrB" title="Drag a box around a speech bubble to read its text">Scan a box</button><label class="rmlink">Counts toward<select id="mLink" aria-label="Count reading time toward">${rLinkOpts(m)}</select></label></div></span></div>
     <div class="mview" id="mView" tabindex="0"></div><div class="rst" id="mSt" role="status"></div><div class="mscan" id="mScan" hidden><span id="mScanT" role="status"></span><button type="button" id="mScanX" title="Stop scanning (Esc)">Done</button></div><button type="button" class="posjump" id="mJump" hidden></button>`;
-  document.body.append(wrap);const z=await rUnzip(f.buf);mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:!!sp,last:Date.now(),seq:0,ocrMode:false,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};
+  document.body.append(wrap);const z=await rUnzip(f.buf);if(op&&op.x){wrap.remove();return}mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:!!sp,last:Date.now(),seq:0,ocrMode:false,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};
+  if(op)op.on=1,Object.assign(mg,{sec:op.sec,done:op.done,held:!!op.held,ch:op.ch||0,tp:op.tp||0,sid:op.sid,d0:op.d0,viewed:new Set(op.vw),counted:new Map(op.ct)});
   if(rNowLink(m,'Manga'))$('mLink').innerHTML=rLinkOpts(m);
   if(!m.fp){try{const n=mg.names,a=await z.get(n[0]),b=await z.get(n[n.length-1]),L=x=>x?(x.byteLength||x.length||0):0;m.fp='m'+fpHash(n.length+'|'+n.map(x=>x.split('/').pop()).join('/')+'|'+L(a)+'|'+L(b));mMetaPut(m).catch(()=>{})}catch(e){}}
   drvNote(m,mg.names.length);if(!m.cov)rdCover(z,mg.names[0]).then(c=>{if(c){m.cov=c;mMetaPut(m).catch(()=>{})}});
   {const P=posNewer(m,m.page||0);if(P&&P.p<mg.names.length){m.page=P.p;m.pt=P.t;posTip('mJump','Picked up on page '+(P.p+1)+', where you stopped on your other device.')}}
-  if((m.page||0)>=mg.names.length)m.page=0;mg.p0=m.page||0;mShow();const v=$('mView');v.focus();
+  if((m.page||0)>=mg.names.length)m.page=0;mg.p0=op?op.p0||0:m.page||0;mShow();const v=$('mView');v.focus();
+  if(op){wrap.classList.toggle('hb',!!op.hb);if(pref.scroll&&op.an&&m.page===op.p){mg.anc={i:op.an.i,o:op.an.o};mKeep()}}
   let drag=null,box=null,pan=null,mouse=false,flip=0;
   // With the mouse, a drag that starts on the picture moves the pages: sideways in the scrolling view, any way when zoomed in. One that starts
   // on a bubble selects its text. Under 5 pixels it's still a click.
@@ -4145,7 +4157,7 @@ async function wpOpen(title){const bid='wp:'+title,have=await imHave(bid);if(hav
 // Time counts only while something is playing. Whole minutes go to Listening as they build up; on close, 30 seconds or more rounds up.
 function lgNew(name,link){return{name,link:link||null,sec:0,done:0,on:false}}
 function lgCommit(lg,final){if(!lg)return;const left=lg.sec-lg.done,m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;lg.done+=m*60;
-  ssLog(lg.cat||1,m,{t:lg.name,src:lg.src||'',link:lg.link});refresh()}
+  ssLog(lg.cat||1,m,{t:lg.name,src:lg.src||'',link:lg.link});refresh();opSave()}
 // Audio that plays while the book or manga reader is counting counts as Reading there, so it isn't counted twice.
 // Once the reader pauses (you seem away, you paused it, or you're on another tab or the phone is locked), the audio counts as Listening.
 const rdLive=o=>!!o&&!o.held&&!o.idle&&document.visibilityState==='visible';
@@ -4220,7 +4232,7 @@ function ytRec(){const c=yt&&yt.cur;if(!c||!yt.lg.save)return;const f=ytShelf(c)
   st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);{const a=ypAll();if(a[c.v]){delete a[c.v];ypPut(a)}}yt.saved=(yt.saved||0)+1;yt.savedT=c.t}
 function ytClose(toScene){if(!yt)return;dictAway();clearInterval(yt.t);clearInterval(yt.sub);clearTimeout(yt.ot);if(yt.ro)yt.ro.disconnect();document.removeEventListener('keydown',yt.kd);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   lgCommit(yt.lg,true);ytRec();const n=yt.saved,ch=n||yt.dirty,yp0=yt.yp0,nt=yt.savedT,lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(ch)refresh();else save();
-  const v=vs;vsOff();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
+  const v=vs;vsOff();opSave();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
 // Player keys follow mpv's, with JitenMPV's line keys. YouTube's frame keeps the keyboard after a click on the video, so these work once the page has it back.
 function ytPaused(){try{return yt.p.getPlayerState()!==1}catch(e){return true}}
 function ytKey(e){if(!yt||!yt.p||!yt.p.getCurrentTime||e.metaKey||e.altKey||document.querySelector('.lscrim'))return;const tg=(e.target&&e.target.tagName)||'';
@@ -10379,7 +10391,7 @@ function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();if(o
 function scRecSay(){if(sc)recPill($('scRec'),{sec:sc.lg.sec,on:sc.lg.on,verb:'watching',to:'Listening'})}
 function scClose(){if(!sc)return;dictAway();clearInterval(sc.tick);clearInterval(sc.sec);document.removeEventListener('keydown',sc.kd);lgCommit(sc.lg,true);const lg=sc.lg,sm=Math.round(lg.done/60),sd=key(today());
   try{if(sc.kind==='y')sc.p&&sc.p.destroy();else{sc.p.pause();sc.p.removeAttribute('src');sc.p.load()}}catch(e){}if(sc.url)URL.revokeObjectURL(sc.url);
-  if(typeof dClose==='function')dClose();sc.w.remove();sc=null;const v=vs;vsOff();if(!v||sm)savedNote({m:sm,cat:lg.cat||1,to:lg.link||'',from:lg.link?'':lg.name||'',undo:()=>ssBack(sd,lg.cat||1,sm,lg.link)})}
+  if(typeof dClose==='function')dClose();sc.w.remove();sc=null;const v=vs;vsOff();opSave();if(!v||sm)savedNote({m:sm,cat:lg.cat||1,to:lg.link||'',from:lg.link?'':lg.name||'',undo:()=>ssBack(sd,lg.cat||1,sm,lg.link)})}
 
 // The two players behind one set of calls.
 function scVideo(){const v=$('scV');sc.p=v;sc.url=URL.createObjectURL(sc.o.file);v.src=sc.url;
@@ -11258,7 +11270,8 @@ const BACK=[
   [()=>mg&&$('mgr').classList.contains('focus'),()=>mFocus(false)],
   [()=>mg,()=>mClose()],
   [()=>rd&&$('rdr').classList.contains('focus'),()=>rFocus(false)],
-  [()=>rd,()=>rClose()]
+  [()=>rd,()=>rClose()],
+  [()=>opWait&&!mg&&!rd&&!sc&&!yt,()=>opStop()]
 ];
 // A reader or player opened from a card's source (spot.js) lies over the review, so back closes it first.
 const BKR=BACK.findIndex(x=>String(x[0])==='()=>sv'),bkL=()=>vs?[...BACK.slice(0,BKR),...BACK.slice(BKR+1),BACK[BKR]]:BACK;
@@ -11288,6 +11301,74 @@ addEventListener('popstate',e=>{const d=(e.state&&e.state.tsd)||0;bkHave=d;
     else if(gUps())gUp();
     else if(kUps())kUp();
     else{if(bkTab()!=='today')show('today');break}}});
+// ---------- Back where you left off ----------
+// A phone closes an app in the background when it needs the memory, and then the app starts over when you come back to it. So while a manga, a book
+// or a video is open, a short record of it is kept in this browser (never synced): which file, your place, and the timer so far. When the app starts
+// and finds one, it opens the same thing at the same place, with the timer carrying on from where it was. The time away isn't counted, since the
+// record holds seconds, not a start time. Closing the reader or player yourself takes the record off.
+// Not reopened: after OPMAX (by then you're likely back for something else, like the day's reviews), a file that's gone or can't be read, and one that
+// brought the page down right after it was reopened (c), so a bad file can't keep the app from starting. Then the app starts as usual, and any time
+// read that wasn't in the day's total yet is added to the day it was read.
+const OPK=STORE+'-open',OPMAX=4*36e5,OPSET=3000;
+// One record per browser. A tab takes back its own (the id lasts through a reload or a tab the browser put away). The installed app starts as a new
+// tab after Android closed it, so it takes the app's record too, unless another window of the app still has the reader open.
+const opT=(()=>{let t=null;try{t=sessionStorage.getItem(STORE+'-tabid');if(!t)sessionStorage.setItem(STORE+'-tabid',t=Math.random().toString(36).slice(2))}catch(e){}return t||String(Math.random())})();
+const opApp=['standalone','fullscreen','minimal-ui'].some(m=>matchMedia(`(display-mode: ${m})`).matches)||navigator.standalone===true;
+const opGet=()=>{try{const r=JSON.parse(localStorage.getItem(OPK));return r&&r.k?r:null}catch(e){return null}},opPut=r=>{try{localStorage.setItem(OPK,JSON.stringify(r))}catch(e){}},
+  opClear=()=>{const r=opGet();if(r&&r.tab===opT)try{localStorage.removeItem(OPK)}catch(e){}};
+// opN: a book or manga is being opened right now. opWait: the record being reopened. Both hold back a new version of the app (upBusy in sync.js).
+let opN=0,opWait=null,opLast=null,opAt=0,opC=0,opLeft=0;
+// What's open, as a record. A visit from a card's source (spot.js) isn't kept: the review under it is gone too.
+function opNow(){const o=mg||rd||sc||yt;if(!o||vs)return null;const g=o.lg||o,r={sec:g.sec,done:g.done};
+  if(mg||rd){Object.assign(r,{id:o.meta.id,n:tagless(o.meta.title||o.meta.name||''),link:o.meta.link||'',held:o.held,sid:o.sid,d0:o.d0,p0:o.p0,hb:$(mg?'mgr':'rdr').classList.contains('hb')});
+    if(mg)return Object.assign(r,{k:'m',p:mg.meta.page||0,an:mg.pref.scroll&&mg.anc?{i:mg.anc.i,o:mg.anc.o}:null,ch:mg.ch,tp:mg.tp,vw:[...mg.viewed],ct:[...mg.counted]});
+    rMark();const a=rd.an;return Object.assign(r,{k:'b',p:rd.pos,an:a?{l:rd.leaves.indexOf(a.el),i:a.i,d:a.d}:null,ch:rd.chs,hi:rd.hi,pg:rd.pgA})}
+  Object.assign(r,{n:o.title||o.name||'',ln:g.name,link:g.link||''});
+  if(sc)return Object.assign(r,sc.kind==='y'?{k:'s',v:sc.o.v,add:sc.o.add}:{k:'f',f:sc.o.file.name,z:sc.o.file.size,key:sc.k},{t:sc.ready?scT():sc.at||0});
+  // Before the first play YouTube gives 0, so the place it was opened at still holds.
+  let s=-1;try{s=yt.p.getPlayerState()}catch(e){}let t=yt.o.t||0;if(s!==-1&&s!==5)try{t=yt.p.getCurrentTime()||t}catch(e){}const v=yt.cur&&yt.cur.v||ytVid()||yt.o.v||'',l=[yt.o.v,...(yt.o.ids||[])],i=l.indexOf(v);
+  return Object.assign(r,{k:'y',v,list:yt.o.list||'',ids:i<0?[]:l.slice(i+1),add:yt.add,save:g.save,t})}
+// Keeps the record in step with what's open. Runs every few seconds, when time is added to the log, when the app goes to the background, and on closing.
+function opSave(){if(opWait)return;try{const o=vs?null:mg||rd||sc||yt,now=Date.now(),away=document.visibilityState!=='visible';
+    if(!o){if(opLast){opLast=null;opClear()}return}
+    if(o!==opLast){opLast=o;opAt=now;opC=0}
+    if(away||now-opAt>60e3)opC=0;
+    // A file that brings the page down as it opens leaves no record, so it isn't reopened.
+    if(!away&&!opC&&now-opAt<OPSET)return;const r=opNow();if(!r)return;
+    if(!away)opLeft=now;opPut(Object.assign(r,{tab:opT,app:opApp?1:0,c:opC,at:opLeft||now,d:key(today())}))}catch(e){}}
+setInterval(()=>{if(document.visibilityState==='visible')opSave()},5000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')return;opLeft=Date.now();if(opWait&&opWait.c){opWait.c=0;opPut(opWait)}opSave()});
+addEventListener('pagehide',opSave);
+let opCh=null;try{opCh=new BroadcastChannel(OPK);opCh.onmessage=e=>{const d=e.data||{};if(d.ask&&d.ask===opT&&(mg||rd||sc||yt))opCh.postMessage({yes:opT});if(d.yes&&opCh._w)opCh._w(d.yes)}}catch(e){}
+const opElse=t=>new Promise(ok=>{if(!opCh)return ok(false);const f=setTimeout(()=>{opCh._w=null;ok(false)},250);opCh._w=y=>{if(y===t){clearTimeout(f);opCh._w=null;ok(true)}};opCh.postMessage({ask:t})});
+// Not reopened. The time read since the last whole minutes went to the log is added, on its own day, and to the file's own total.
+async function opDrop(r){try{localStorage.removeItem(OPK)}catch(e){}const left=r.sec-r.done,m=Math.floor(left/60)+(left%60>=30?1:0),bk=r.k==='m'||r.k==='b';
+  if(m>0){ssLog(bk?2:1,m,{t:bk?r.n:r.ln||r.n,src:r.k==='m'?'Manga reader':r.k==='b'?'Book reader':r.k==='y'?'YouTube':'Video player',link:r.link,d:r.d});refresh()}
+  if(bk&&r.sec>0)try{const x=(await(r.k==='m'?mMetaAll():rMetaAll())).find(x=>x.id===r.id);if(x){x.sec=(x.sec||0)+r.sec;x.ch=(x.ch||0)+(r.ch||0);await(r.k==='m'?mMetaPut(x):rMetaPut(x))}}catch(e){}}
+// While a big file loads: its name, and × or back to stop.
+function opCover(r){const w=document.createElement('div');w.id='opcv';w.setAttribute('role','status');w.innerHTML=`<p>Opening <b lang="ja">${esc(r.n)}</b>…</p><button type="button" class="x" aria-label="Stop opening">×</button>`;w.querySelector('button').onclick=opStop;document.body.append(w)}
+function opStop(){const r=opWait;if(!r)return;r.x=1;opDone();opDrop(r)}
+function opDone(){opWait=null;const w=$('opcv');if(w)w.remove()}
+const opLg=(lg,r)=>{lg.sec=r.sec||0;lg.done=r.done||0;lg.link=st.bc.some(b=>b.t===r.link&&!b.st)?r.link:null;if(r.ln)lg.name=r.ln};
+// on: the reader took the timer over, so closing it has logged the time.
+async function opStart(){const r=opGet();if(!r||r.tab!==opT&&!(r.app&&opApp))return;const old=Date.now()-(r.at||0)>OPMAX||r.c;
+  if(!old){opWait=r;opCover(r)}if(r.tab!==opT&&await opElse(r.tab)){if(!old&&!r.x)opDone();return}
+  if(old){await opDrop(r);return}if(r.x)return;const slow=setTimeout(()=>{if(!mg&&!rd)opStop()},30e3);
+  try{
+    // Counted before it opens: if the page goes down with it, the next start leaves it closed.
+    r.tab=opT;r.app=opApp?1:0;r.c=document.visibilityState==='visible'?1:0;opPut(r);
+    if(r.k==='m')await mOpen(r.id,null,r);else if(r.k==='b')await rOpen(r.id,null,r);
+    else if(r.k==='f'){if(await opVid(r))return}
+    else if(navigator.onLine){if(r.k==='s'){scOpen({kind:'y',v:r.v,t:r.t,name:r.n,add:r.add,link:r.link});opLg(sc.lg,r);$('scLink').innerHTML=lgOpts(sc.lg,r.add,'YouTube')}
+      else if(r.v||r.list){ytOpen({v:r.v,list:r.list,ids:r.ids,t:r.t},r.n,r.add);opLg(yt.lg,r);yt.lg.save=!!r.save;$('ytLink').innerHTML=ytLinkOpts(yt.lg)}}}
+  catch(e){console.warn('reopen',e);if(!mg&&$('mgr'))$('mgr').remove()}finally{clearTimeout(slow)}
+  if(r.x)return;const o=mg||rd||sc||yt;opDone();if(!o){r.on?opClear():await opDrop(r);return}opLast=o;opAt=opLeft=Date.now();opC=r.c;opSave()}
+// A video file isn't kept by the app. Where the browser still lets it open the file, it opens. Otherwise that takes a tap, so a sheet asks, once.
+async function opVid(r){const id=vidKey(r.f,r.z);let h=null,f=null;try{h=((await vidTx('readonly',o=>o.get(id)))||{}).h;if(h&&(!h.queryPermission||await h.queryPermission({mode:'read'})==='granted'))f=await h.getFile()}catch(e){if(e&&e.name==='NotFoundError')return false}
+  if(r.x)return true;const go=(f,keep)=>{scOpen({kind:'f',file:f,name:f.name.replace(/\.[^.]+$/,''),key:f.size===r.z?r.key:'',t:f.size===r.z?r.t:0});if(keep)opLg(sc.lg,r);else sc.lg.link=r.link&&st.bc.some(b=>b.t===r.link&&!b.st)?r.link:sc.lg.link;$('scLink').innerHTML=lgOpts(sc.lg)};
+  if(f){go(f,true);return false}opDone();await opDrop(r);
+  lsheet(`<h3>Keep watching?<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 4px"><span lang="ja">${esc(r.n)}</span> was at ${scClock(r.t)}.</p><p class="mute small" style="margin:0">${h?'Your browser may ask before it opens the file again.':"Tsumiage doesn't keep video files, so choose it again."}</p><div class="afbtns"><button type="button" class="prim" data-op>${h?'Open video':'Choose video'}</button></div>`,
+    async(e,close)=>{if(!e.target.closest('[data-op]'))return;const f=h&&await vidGet(id);if(f){close();go(f)}else vidPick(f=>{close();go(f)})});return true}
 
 // Typing the five-day number goes back to following the daily goal.
 $('wGoal').onchange=()=>{const raw=$('wGoal').value.trim(),v=parseFloat(raw);
@@ -12829,11 +12910,11 @@ $('ffTip').hidden=!(/Android/.test(navigator.userAgent)&&/Firefox\//.test(naviga
 if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;
 // ---------- updates ----------
 // A new version loads on its own when the app is opened or brought back (within 20 seconds of that), unless something is open
-// that a reload would cut into: a review, drill or Conjugation, the book or manga reader, a video or scene, shadowing, a kana lesson or test,
+// that a reload would cut into: a review, drill or Conjugation, the book or manga reader (also while it's still opening), a video or scene, shadowing, a kana lesson or test,
 // Settings or a sheet, a note with Undo, a sync, or a download from Google Drive. Then the New version toast stays, and it loads the next time the app comes back.
 // A new version that another tab loads takes over every open tab. A tab with something open doesn't reload then either (upNow): it waits the same way.
 let upWait=null,upNow=false,upMine=false,upBack=Date.now(),upT=0;
-function upBusy(){try{return !!(sv||rd||mg||sc||sh||yt||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.svnote:not(.mnnote)'))}catch(e){return true}}
+function upBusy(){try{return !!(sv||rd||mg||sc||sh||yt||opN||opWait||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.svnote:not(.mnnote)'))}catch(e){return true}}
 const upDo=()=>{if(upNow)location.reload();else if(upWait)upWait.postMessage('skip')};
 function upToast(){$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{upMine=true;upDo()};if(!$('toast').querySelector('.notex'))noteX($('toast'),()=>{$('toast').hidden=true})}
 function upTook(first){if(upMine||!upBusy()){location.reload();return true}if(!first){upNow=true;upToast();upTry()}return false}
@@ -12859,6 +12940,7 @@ signReady();rkSoon();
 wipeP.then(()=>{if(wipeSay){$('wNote').textContent=wipeSay;$('wNote').hidden=false}});
 if(everSigned())sync();
 window.__syncReady=true;
+opStart();
 // ---------- Sharing progress with Jeff, and Jeff's class list ----------
 // A student can share a short summary of their progress, and their whole log, with Jeff. Nothing is shared until they turn it on.
 // The summary goes to Tsumiage's Cloudflare Worker (cloudflare/tsumiage.js) after each sync, signed with their Google sign-in.

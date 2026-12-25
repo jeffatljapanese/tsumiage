@@ -23,7 +23,8 @@ const BACK=[
   [()=>mg&&$('mgr').classList.contains('focus'),()=>mFocus(false)],
   [()=>mg,()=>mClose()],
   [()=>rd&&$('rdr').classList.contains('focus'),()=>rFocus(false)],
-  [()=>rd,()=>rClose()]
+  [()=>rd,()=>rClose()],
+  [()=>opWait&&!mg&&!rd&&!sc&&!yt,()=>opStop()]
 ];
 // A reader or player opened from a card's source (spot.js) lies over the review, so back closes it first.
 const BKR=BACK.findIndex(x=>String(x[0])==='()=>sv'),bkL=()=>vs?[...BACK.slice(0,BKR),...BACK.slice(BKR+1),BACK[BKR]]:BACK;
