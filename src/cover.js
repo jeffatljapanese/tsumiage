@@ -17,14 +17,15 @@ const cvCom=e=>e[1].some(k=>k[1])||e[2].some(r=>r[1]);
 function cvCost(it,surf){const e=it.e,p=dPos(e),uk=e[3].some(x=>String(x[1]).split(',').includes('uk')),kana=cvKana(surf),sk=cvSkip(e,surf);
   let c=sk?.6:1;if(!cvCom(e))c+=.8;if(!kana&&/[一-鿿]/.test(surf)&&String(e[3][0][1]).split(',').includes('uk'))c+=.8;if(kana&&e[1].length&&!uk)c+=.6+.3*surf.length;else if(kana&&!cvCom(e))c+=.3*surf.length;
   if(cvExp(e)&&!sk)c+=2.5;return c+it.why.length*.15}
-function cvSplit(s,got){const N=s.length,opt=new Array(N);
+function cvSplit(s,got){const N=s.length,opt=new Array(N),ph=[];
   // よい is usually written in kanji, but not after a verb (使ってよい, 食べてもよかった).
   for(let i=0;i<N;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+15),12),r=P&&dJoin(P,got);if(!r)continue;const by=new Map();
     for(const it of r.all){const surf=s.slice(i,i+it.len);
       if(cvKana(surf)&&!(it.e[1].some(k=>k[0]===it.form)||it.e[2].some(x=>x[0]===it.form)))continue;
       const c=cvCost(it,surf)-(it.form==='よい'&&/[てでも]/.test(s[i-1]||'')?1:0),o=by.get(it.len);if(!o||c<o.c)by.set(it.len,{it:Object.assign({s:surf},it),c})}
     if(s[i]==='行')for(const o of by.values())o.it=Object.assign({s:o.it.s},dIku(o.it,r.all,s[i-1]));
-    opt[i]=[...by.values()]}
+    opt[i]=[...by.values()];ph[i]=r.all}
+  opt.forEach((l,i)=>l.forEach(o=>{if(o.it.len>3&&o.c>1&&dExp(o.it.e)&&dNoCut(s,i,o.it.len,ph[i],q=>(opt[q]||[]).map(x=>[x.it.len,x.c])))o.c=.6}));opt.forEach((l,i)=>l.forEach(o=>{o.c+=dMoshi(s,i,o.it.len)}));
   const best=new Array(N+1).fill(Infinity),back=new Array(N+1);best[0]=0;
   for(let i=0;i<N;i++){if(best[i]===Infinity)continue;const b=best[i];
     if(!dJa.test(s[i])){if(b<best[i+1]){best[i+1]=b;back[i+1]=null}continue}

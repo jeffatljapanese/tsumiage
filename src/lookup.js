@@ -133,15 +133,26 @@ function dPrep(text,max){const t=text.slice(0,(max||14)+3);text=dCutJa(text.slic
   return P}
 // A て form keeps to itself when the word after it only looks like its ending. 帰っていいよ is 帰って + いい, not 帰ってい(る) + いよ. The same goes for
 // いつも and いらっしゃる, for よい, よく, よかった, よろしい and よこす (使ってよい isn't 使ってよ + い, and これでよかった has no 出よ), and for ありがとう (来てくれてありがとう isn't
-// 来てくれてあり + が + とう). 食べていただけだ is 食べていた + だけ, never 食べていただけ(る). s: the text matched, nx: what follows, r: how it was undone.
+// 来てくれてあり + が + とう). 限ってもしも is 限って + もしも. 食べていただけだ is 食べていた + だけ, never 食べていただけ(る). s: the text matched, nx: what follows, r: how it was undone.
 function dTeEnd(s,nx,r){const e=r.slice(-2).join();
-  return e==='-ing,stem'?/^(い|つ[もかの]|ら[っッ]しゃ)/.test(nx):e==='-ing,command'&&/[てで]よ$/.test(s)||s==='でよ'?/^(い|か[っろ]|く|こ[さしすせそ]|さ|し|ろし|り)/.test(nx):e==='done,stem'?nx[0]==='が':r.includes(DITA)&&/いただけよ?$/.test(s)}
+  return e==='-ing,stem'?/^(い|つ[もかの]|ら[っッ]しゃ)/.test(nx):e==='-ing,command'&&/[てで]よ$/.test(s)||s==='でよ'?/^(い|か[っろ]|く|こ[さしすせそ]|さ|し|ろし|り)/.test(nx):e==='done,stem'?nx[0]==='が':e==='te,even if'?/^しも(?!べ)/.test(nx):r.includes(DITA)&&/いただけよ?$/.test(s)}
 // got(form) gives the entries for one form, and P.t is the text looked at. All matching entries, longest first.
 function dJoin(P,got){const out=[],have=new Set(),t=P.t||'';
   for(const [L,cs] of P)for(const c of cs){if(c.r.length&&t&&dTeEnd(t.slice(0,L),t.slice(L),c.r))continue;for(const e of got(c.w)||[]){if(c.t===-1?!dPos(e).has('vs'):c.r.length&&!dFits(e,c.t))continue;if(have.has(e[0]))continue;have.add(e[0]);out.push({e,form:c.w,len:L,why:c.r,sv:c.sv})}}
   if(!out.length)return null;
   const com=e=>e[1].some(k=>k[1])||e[2].some(r=>r[1]);
   out.sort((a,b)=>b.len-a.len||(com(b.e)-com(a.e))||a.why.length-b.why.length);return{len:out[0].len,items:out.slice(0,8),all:out}}
+// Set phrases with の whose words the plain split cuts in the wrong place: もしもの事 came out as もし + もの + 事, 当分の間 as 当 + 分の + 間. The phrase shows where
+// its first word ends (もしも). So when that's a word of its own and the cheapest split of the same text without the phrase (opt) runs across that spot, the phrase
+// counts as one ordinary word. 血の海 (血 + の + 海) is cut right and stays three. s: the text, p and len: where the phrase stands, all: every match at p,
+// opt(q): the choices at q, as [length, cost]. Used by the word split (mnTok) and the comprehension score (cvSplit).
+const dExp=e=>[...dPos(e)].every(x=>x==='exp'||x==='int');
+function dNoCut(s,p,len,all,opt){const i=s.slice(p,p+len).indexOf('の',2);if(i<0||i>len-2||!all.some(x=>x.len===i&&!x.why.length&&!dExp(x.e)))return false;
+  const b=new Array(len+1).fill(Infinity),f=[];b[0]=0;for(let q=0;q<len;q++)for(const [l,c] of [...opt(p+q),[1,2.6]])if(q+l<=len&&l<len&&b[q]+c<b[q+l]){b[q+l]=b[q]+c;f[q+l]=q}
+  for(let q=len;q>0;q=f[q])if(q===i)return false;return true}
+// もしも before の and after でも: もしもの場合 isn't もし + 者 (もしものすごい雨なら is もし + ものすごい), and それでもしも isn't それでも + 下. What a match there costs extra,
+// added after dNoCut has looked, so もしもの事 is still seen as cut wrong.
+const dMoshi=(s,p,len)=>len===2&&/^もしもの(?!す[ごさ]|わす)/.test(s.slice(p,p+6))||len<3&&s[p-1]==='も'&&s.substr(p,2)==='しも'?1.5:0;
 async function dLookup(text){const P=dPrep(text);if(!P)return null;const m=new Map();
   for(const [,cs] of P){const got=await Promise.all(cs.map(c=>dGet(c.w).catch(()=>[])));cs.forEach((c,i)=>m.set(c.w,got[i]))}
   return dJoin(P,w=>m.get(w))}

@@ -6,7 +6,7 @@
 // The readers count each word as its sentence comes on screen (a sentence counts once, even if you read it again), and
 // underline the words that are ready to add. Counts live in this browser. The cutoffs go by Jiten's ranks (dict/jiten.json), the # each word
 // shows. dict/freq.json (tools/freq.py) helps split sentences, and stands in until Jiten's ranks are here.
-const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=4;
+const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=5;
 const MN={fresh:new Set(),pc:new Map(),els:new Set(),redo:false,w:new Map(),snt:new Set(),ready:null,fq:null,fqP:null,wasei:new Set(),kw:null,hl:null,marks:[],memo:new Map(),q:Promise.resolve()};
 const mnPref=()=>Object.assign({on:1,cut:'auto'},st.mine||{});
 let mnDbP=null;
@@ -139,7 +139,7 @@ const mnTail=(it,span,all)=>!!it.why.length&&!!MN.jt&&mnKj(span[0])&&all.some(x=
 async function mnTok(s,lk){if(MN.memo.has(s))return MN.memo.get(s);const miss=dMiss,n=s.length,ends=new Set([0,n]);try{await mnFreq()}catch(e){}if(!MN.jt)jtFreq().catch(()=>{});
   if(MNSEG)for(const x of MNSEG.segment(s)){ends.add(x.index);ends.add(x.index+x.segment.length)}
   // Choices at each start: the best entry for each length. Longer set phrases cost more, so plain words win unless the phrase saves a lot.
-  const at=await Promise.all(s.split('').map(async(ch,p)=>{if(!dJa.test(s[p]))return [];let res=null;try{res=lk?lk(s,p):await dLookup(s.slice(p))}catch(e){return []}if(!res)return [];
+  const ph=[],at=await Promise.all(s.split('').map(async(ch,p)=>{if(!dJa.test(s[p]))return [];let res=null;try{res=lk?lk(s,p):await dLookup(s.slice(p))}catch(e){return []}if(!res)return [];
     // のでは is almost always の + では (のではないか), so ので before は costs a little more. A word ending in で right before
     // す, しょう or した is almost always cut out of です, でしょう or でした (何ですか is 何 + です + か, not 何で + すか).
     // 彼の is 彼 + の (かれの). The dictionary also has it as an old spelling of あの and かの, and 彼の人 of あの人. 彼の地 stays かのち.
@@ -147,7 +147,8 @@ async function mnTok(s,lk){if(MN.memo.has(s))return MN.memo.get(s);const miss=dM
     // Rough speech (うめえ for うまい) gives way to a pronoun spelled just that way (おめえ, you).
     const by=new Map(),all=res.all||res.items,ex=new Set(all.filter(x=>!x.why.length&&dPos(x.e).has('pn')).map(x=>x.len));
     for(const it of all){const span=s.substr(p,it.len),c=mnCost(it,span)+(it.why[0]==='casual'&&it.why.length===1&&ex.has(it.len)?1.5:0)-(ends.has(p+it.len)?.1:0)+(span==='ので'&&s[p+2]==='は'?.5:0)+(span.length>1&&/で$/.test(span)&&/^(す|しょう|した)/.test(s.slice(p+it.len))?1.5:0)+(mnTail(it,span,all)?1.5:0)+(/^彼の(?!地)/.test(span)?1.5:0)+(/^い[よかさ]$/.test(span)&&s[p-1]==='い'||/^い.$/.test(span)&&/[てで]い$/.test(s.slice(0,p))?1:0)+(span==='のって'&&s[p-1]!=='に'&&/[いよ]/.test(s[p+3]||'')?1.2:0),o=by.get(it.len);if(!o||c<o[1])by.set(it.len,[it,c])}
-    return [...by.entries()].map(([len,[it,c]])=>[len,dIku(mnReading(it,s.substr(p,len),all),all,s[p-1]),c])}));
+    ph[p]=all;return [...by.entries()].map(([len,[it,c]])=>[len,dIku(mnReading(it,s.substr(p,len),all),all,s[p-1]),c])}));
+  at.forEach((l,p)=>l.forEach(o=>{if(o[0]>3&&o[2]>1&&dExp(o[1].e)&&dNoCut(s,p,o[0],ph[p],q=>at[q].map(([n,it,c])=>[n,c])))o[2]=1}));at.forEach((l,p)=>l.forEach(o=>{o[2]+=dMoshi(s,p,o[0])}));
   // Cheapest path through the text. A Japanese character left out of every word costs more than any one word.
   const best=new Array(n+1).fill(Infinity),from=new Array(n+1);best[0]=0;
   for(let p=0;p<n;p++){if(best[p]===Infinity)continue;const skip=best[p]+(dJa.test(s[p])?2.6:0);if(skip<best[p+1]){best[p+1]=skip;from[p+1]=null}

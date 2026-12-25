@@ -1678,7 +1678,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 451</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 452</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4641,15 +4641,26 @@ function dPrep(text,max){const t=text.slice(0,(max||14)+3);text=dCutJa(text.slic
   return P}
 // A て form keeps to itself when the word after it only looks like its ending. 帰っていいよ is 帰って + いい, not 帰ってい(る) + いよ. The same goes for
 // いつも and いらっしゃる, for よい, よく, よかった, よろしい and よこす (使ってよい isn't 使ってよ + い, and これでよかった has no 出よ), and for ありがとう (来てくれてありがとう isn't
-// 来てくれてあり + が + とう). 食べていただけだ is 食べていた + だけ, never 食べていただけ(る). s: the text matched, nx: what follows, r: how it was undone.
+// 来てくれてあり + が + とう). 限ってもしも is 限って + もしも. 食べていただけだ is 食べていた + だけ, never 食べていただけ(る). s: the text matched, nx: what follows, r: how it was undone.
 function dTeEnd(s,nx,r){const e=r.slice(-2).join();
-  return e==='-ing,stem'?/^(い|つ[もかの]|ら[っッ]しゃ)/.test(nx):e==='-ing,command'&&/[てで]よ$/.test(s)||s==='でよ'?/^(い|か[っろ]|く|こ[さしすせそ]|さ|し|ろし|り)/.test(nx):e==='done,stem'?nx[0]==='が':r.includes(DITA)&&/いただけよ?$/.test(s)}
+  return e==='-ing,stem'?/^(い|つ[もかの]|ら[っッ]しゃ)/.test(nx):e==='-ing,command'&&/[てで]よ$/.test(s)||s==='でよ'?/^(い|か[っろ]|く|こ[さしすせそ]|さ|し|ろし|り)/.test(nx):e==='done,stem'?nx[0]==='が':e==='te,even if'?/^しも(?!べ)/.test(nx):r.includes(DITA)&&/いただけよ?$/.test(s)}
 // got(form) gives the entries for one form, and P.t is the text looked at. All matching entries, longest first.
 function dJoin(P,got){const out=[],have=new Set(),t=P.t||'';
   for(const [L,cs] of P)for(const c of cs){if(c.r.length&&t&&dTeEnd(t.slice(0,L),t.slice(L),c.r))continue;for(const e of got(c.w)||[]){if(c.t===-1?!dPos(e).has('vs'):c.r.length&&!dFits(e,c.t))continue;if(have.has(e[0]))continue;have.add(e[0]);out.push({e,form:c.w,len:L,why:c.r,sv:c.sv})}}
   if(!out.length)return null;
   const com=e=>e[1].some(k=>k[1])||e[2].some(r=>r[1]);
   out.sort((a,b)=>b.len-a.len||(com(b.e)-com(a.e))||a.why.length-b.why.length);return{len:out[0].len,items:out.slice(0,8),all:out}}
+// Set phrases with の whose words the plain split cuts in the wrong place: もしもの事 came out as もし + もの + 事, 当分の間 as 当 + 分の + 間. The phrase shows where
+// its first word ends (もしも). So when that's a word of its own and the cheapest split of the same text without the phrase (opt) runs across that spot, the phrase
+// counts as one ordinary word. 血の海 (血 + の + 海) is cut right and stays three. s: the text, p and len: where the phrase stands, all: every match at p,
+// opt(q): the choices at q, as [length, cost]. Used by the word split (mnTok) and the comprehension score (cvSplit).
+const dExp=e=>[...dPos(e)].every(x=>x==='exp'||x==='int');
+function dNoCut(s,p,len,all,opt){const i=s.slice(p,p+len).indexOf('の',2);if(i<0||i>len-2||!all.some(x=>x.len===i&&!x.why.length&&!dExp(x.e)))return false;
+  const b=new Array(len+1).fill(Infinity),f=[];b[0]=0;for(let q=0;q<len;q++)for(const [l,c] of [...opt(p+q),[1,2.6]])if(q+l<=len&&l<len&&b[q]+c<b[q+l]){b[q+l]=b[q]+c;f[q+l]=q}
+  for(let q=len;q>0;q=f[q])if(q===i)return false;return true}
+// もしも before の and after でも: もしもの場合 isn't もし + 者 (もしものすごい雨なら is もし + ものすごい), and それでもしも isn't それでも + 下. What a match there costs extra,
+// added after dNoCut has looked, so もしもの事 is still seen as cut wrong.
+const dMoshi=(s,p,len)=>len===2&&/^もしもの(?!す[ごさ]|わす)/.test(s.slice(p,p+6))||len<3&&s[p-1]==='も'&&s.substr(p,2)==='しも'?1.5:0;
 async function dLookup(text){const P=dPrep(text);if(!P)return null;const m=new Map();
   for(const [,cs] of P){const got=await Promise.all(cs.map(c=>dGet(c.w).catch(()=>[])));cs.forEach((c,i)=>m.set(c.w,got[i]))}
   return dJoin(P,w=>m.get(w))}
@@ -6657,7 +6668,7 @@ if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoi
 // The readers count each word as its sentence comes on screen (a sentence counts once, even if you read it again), and
 // underline the words that are ready to add. Counts live in this browser. The cutoffs go by Jiten's ranks (dict/jiten.json), the # each word
 // shows. dict/freq.json (tools/freq.py) helps split sentences, and stands in until Jiten's ranks are here.
-const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=4;
+const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=5;
 const MN={fresh:new Set(),pc:new Map(),els:new Set(),redo:false,w:new Map(),snt:new Set(),ready:null,fq:null,fqP:null,wasei:new Set(),kw:null,hl:null,marks:[],memo:new Map(),q:Promise.resolve()};
 const mnPref=()=>Object.assign({on:1,cut:'auto'},st.mine||{});
 let mnDbP=null;
@@ -6790,7 +6801,7 @@ const mnTail=(it,span,all)=>!!it.why.length&&!!MN.jt&&mnKj(span[0])&&all.some(x=
 async function mnTok(s,lk){if(MN.memo.has(s))return MN.memo.get(s);const miss=dMiss,n=s.length,ends=new Set([0,n]);try{await mnFreq()}catch(e){}if(!MN.jt)jtFreq().catch(()=>{});
   if(MNSEG)for(const x of MNSEG.segment(s)){ends.add(x.index);ends.add(x.index+x.segment.length)}
   // Choices at each start: the best entry for each length. Longer set phrases cost more, so plain words win unless the phrase saves a lot.
-  const at=await Promise.all(s.split('').map(async(ch,p)=>{if(!dJa.test(s[p]))return [];let res=null;try{res=lk?lk(s,p):await dLookup(s.slice(p))}catch(e){return []}if(!res)return [];
+  const ph=[],at=await Promise.all(s.split('').map(async(ch,p)=>{if(!dJa.test(s[p]))return [];let res=null;try{res=lk?lk(s,p):await dLookup(s.slice(p))}catch(e){return []}if(!res)return [];
     // のでは is almost always の + では (のではないか), so ので before は costs a little more. A word ending in で right before
     // す, しょう or した is almost always cut out of です, でしょう or でした (何ですか is 何 + です + か, not 何で + すか).
     // 彼の is 彼 + の (かれの). The dictionary also has it as an old spelling of あの and かの, and 彼の人 of あの人. 彼の地 stays かのち.
@@ -6798,7 +6809,8 @@ async function mnTok(s,lk){if(MN.memo.has(s))return MN.memo.get(s);const miss=dM
     // Rough speech (うめえ for うまい) gives way to a pronoun spelled just that way (おめえ, you).
     const by=new Map(),all=res.all||res.items,ex=new Set(all.filter(x=>!x.why.length&&dPos(x.e).has('pn')).map(x=>x.len));
     for(const it of all){const span=s.substr(p,it.len),c=mnCost(it,span)+(it.why[0]==='casual'&&it.why.length===1&&ex.has(it.len)?1.5:0)-(ends.has(p+it.len)?.1:0)+(span==='ので'&&s[p+2]==='は'?.5:0)+(span.length>1&&/で$/.test(span)&&/^(す|しょう|した)/.test(s.slice(p+it.len))?1.5:0)+(mnTail(it,span,all)?1.5:0)+(/^彼の(?!地)/.test(span)?1.5:0)+(/^い[よかさ]$/.test(span)&&s[p-1]==='い'||/^い.$/.test(span)&&/[てで]い$/.test(s.slice(0,p))?1:0)+(span==='のって'&&s[p-1]!=='に'&&/[いよ]/.test(s[p+3]||'')?1.2:0),o=by.get(it.len);if(!o||c<o[1])by.set(it.len,[it,c])}
-    return [...by.entries()].map(([len,[it,c]])=>[len,dIku(mnReading(it,s.substr(p,len),all),all,s[p-1]),c])}));
+    ph[p]=all;return [...by.entries()].map(([len,[it,c]])=>[len,dIku(mnReading(it,s.substr(p,len),all),all,s[p-1]),c])}));
+  at.forEach((l,p)=>l.forEach(o=>{if(o[0]>3&&o[2]>1&&dExp(o[1].e)&&dNoCut(s,p,o[0],ph[p],q=>at[q].map(([n,it,c])=>[n,c])))o[2]=1}));at.forEach((l,p)=>l.forEach(o=>{o[2]+=dMoshi(s,p,o[0])}));
   // Cheapest path through the text. A Japanese character left out of every word costs more than any one word.
   const best=new Array(n+1).fill(Infinity),from=new Array(n+1);best[0]=0;
   for(let p=0;p<n;p++){if(best[p]===Infinity)continue;const skip=best[p]+(dJa.test(s[p])?2.6:0);if(skip<best[p+1]){best[p+1]=skip;from[p+1]=null}
@@ -7450,14 +7462,15 @@ const cvCom=e=>e[1].some(k=>k[1])||e[2].some(r=>r[1]);
 function cvCost(it,surf){const e=it.e,p=dPos(e),uk=e[3].some(x=>String(x[1]).split(',').includes('uk')),kana=cvKana(surf),sk=cvSkip(e,surf);
   let c=sk?.6:1;if(!cvCom(e))c+=.8;if(!kana&&/[一-鿿]/.test(surf)&&String(e[3][0][1]).split(',').includes('uk'))c+=.8;if(kana&&e[1].length&&!uk)c+=.6+.3*surf.length;else if(kana&&!cvCom(e))c+=.3*surf.length;
   if(cvExp(e)&&!sk)c+=2.5;return c+it.why.length*.15}
-function cvSplit(s,got){const N=s.length,opt=new Array(N);
+function cvSplit(s,got){const N=s.length,opt=new Array(N),ph=[];
   // よい is usually written in kanji, but not after a verb (使ってよい, 食べてもよかった).
   for(let i=0;i<N;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+15),12),r=P&&dJoin(P,got);if(!r)continue;const by=new Map();
     for(const it of r.all){const surf=s.slice(i,i+it.len);
       if(cvKana(surf)&&!(it.e[1].some(k=>k[0]===it.form)||it.e[2].some(x=>x[0]===it.form)))continue;
       const c=cvCost(it,surf)-(it.form==='よい'&&/[てでも]/.test(s[i-1]||'')?1:0),o=by.get(it.len);if(!o||c<o.c)by.set(it.len,{it:Object.assign({s:surf},it),c})}
     if(s[i]==='行')for(const o of by.values())o.it=Object.assign({s:o.it.s},dIku(o.it,r.all,s[i-1]));
-    opt[i]=[...by.values()]}
+    opt[i]=[...by.values()];ph[i]=r.all}
+  opt.forEach((l,i)=>l.forEach(o=>{if(o.it.len>3&&o.c>1&&dExp(o.it.e)&&dNoCut(s,i,o.it.len,ph[i],q=>(opt[q]||[]).map(x=>[x.it.len,x.c])))o.c=.6}));opt.forEach((l,i)=>l.forEach(o=>{o.c+=dMoshi(s,i,o.it.len)}));
   const best=new Array(N+1).fill(Infinity),back=new Array(N+1);best[0]=0;
   for(let i=0;i<N;i++){if(best[i]===Infinity)continue;const b=best[i];
     if(!dJa.test(s[i])){if(b<best[i+1]){best[i+1]=b;back[i+1]=null}continue}
