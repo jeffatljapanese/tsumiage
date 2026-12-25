@@ -262,7 +262,10 @@ function vvPlay(t,fall){if(!vvHas(t)){fall&&fall();return null}try{if(vvA)vvA.pa
   const a=vvA=new Audio(vvUrl(vvKey(t)));const p=a.play();if(p&&p.catch)p.catch(()=>{if(vvA===a)fall&&fall()});return a}catch(e){fall&&fall();return null}}
 function dDevSay(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(dSpeak(t));u.lang='ja-JP';u.rate=.9;const v=typeof kBestVoice==='function'&&kBestVoice();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 // Waits for the list of recordings when it hasn't loaded yet, so an early tap still gets the VOICEVOX recording.
-const dSay=t=>{clHush();const go=()=>vvPlay(t,()=>dDevSay(t));if(vvSet)go();else{const p=vvLoad();p?p.then(go):dDevSay(t)}};
+let vvN=0;const dSay=t=>{clHush();const n=++vvN,go=()=>{if(n===vvN)vvPlay(t,()=>dDevSay(t))};if(vvSet)go();else{const p=vvLoad();p?p.then(go):dDevSay(t)}};
+// Stops whatever a card is playing or still loading: the word, its sentence as you heard it, a Tatoeba recording, the device's voice. Called as reviews
+// move to another card or close. vvA is let go of, since pausing a recording that is still loading would otherwise bring in the device's voice.
+function dHush(){vvN++;CL.n=(CL.n||0)+1;clHush();const a=vvA;vvA=null;try{if(a)a.pause();if(tbStop)tbStop();speechSynthesis.cancel()}catch(e){}}
 // Settings > Reviews > Word audio. The row shows once a second voice has recordings; until then every word plays in 四国めたん.
 function wvFill(){const s=$('wvSet'),row=$('wvRow');if(!s||!row)return;row.hidden=!wvX.length;if(!wvX.length)return;const p=wvPref();
   s.innerHTML=[['mix','Mix'],['metan','Woman 1'],...wvX.map(v=>[v.id,v.name])].map(([v,n])=>`<option value="${esc(v)}"${v===p?' selected':''}>${esc(n)}</option>`).join('')}
