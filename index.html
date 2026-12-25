@@ -1676,7 +1676,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 442</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 443</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -5653,20 +5653,30 @@ async function sEntry(c){const k=c.seq+'|'+c.w+'|'+c.r;if(sEC.has(k))return sEC.
 // Composed of: a word with kanji, split into the fewest dictionary words that spell it exactly (お祝い: お + 祝い), each with its
 // first meaning. The parts' readings must also join up to the word's own reading (手紙, てがみ: て + かみ), so 公平 (こうへい) isn't
 // shown as 公 (きみ) + 平 (ひら). One kanji with its Chinese-style reading (公, こう) is a piece of a word, not a word, unless it's a
-// prefix or suffix, or a common word like 本 or 駅 beside a part that isn't such a piece. A part in plain hiragana must be a prefix or suffix too (お, ご, さん), so 見つける doesn't split into 見 + つける.
+// prefix or suffix, or a common word like 本 or 駅 beside a part that isn't such a piece. A part in plain hiragana must be a prefix or suffix too (お, ご, さん), so 見つける doesn't split into 見 + つける,
+// and one that is written in hiragana (sKaf): the い of 高い isn't 医, and the に of 本当に isn't 似. A part that comes twice (甲斐甲斐しい) is listed once.
 // Words that don't split this way show nothing.
 const SRNK={'か':'が','き':'ぎ','く':'ぐ','け':'げ','こ':'ご','さ':'ざ','し':'じ','す':'ず','せ':'ぜ','そ':'ぞ','た':'だ','ち':'ぢじ','つ':'づず','て':'で','と':'ど','は':'ばぱ','ひ':'びぴ','ふ':'ぶぷ','へ':'べぺ','ほ':'ぼぽ'};
 // How much of reading r, from place at, this part's reading x covers: x itself, or x with its first sound voiced after another part.
 const sRd=(r,at,x,first)=>r.startsWith(x,at)||!first&&(SRNK[x[0]]||'').includes(r[at]||'-')&&r.startsWith(x.slice(1),at+1);
+// Whether entry e can be the hiragana piece x at the end (or start) of a word. Either that prefix or suffix is normally written in hiragana (しい, さん, お), and
+// isn't one of the few that are nearly always a coincidence (SKNO), or the word is also written with the piece's kanji (own: 思いだす, 思い出す).
+const SKNO=/^(?![おごどげら]$).$|^(なる|なす|なう|づく|だて|っぱ|りん|たん|ちん|うん|どう)$/,sAfs=(s,end)=>(end?/(^|,)(n-)?suf(,|$)/:/(^|,)(n-)?pref(,|$)/).test(s[0]);
+const sKaf=(e,x,end,own)=>e[3].some(s=>sAfs(s,end)&&(!e[1].length||s[1].split(',').includes('uk')))&&!SKNO.test(x)||!/^(み|め|あい|つ|だて)$/.test(x)&&e[1].some(k=>own.some(f=>end?f.endsWith(k[0]):f.startsWith(k[0])));
+// Its meaning as a prefix or suffix (しい: -ish, not shh!; すぎる: too much, not to pass by), or -1 when its first meaning is the one that fits.
+const SKM1=/^(する|もの|もん|こと|やる|やすい|とも|かける|あて|どん)$/,SKM2=/^(かき|とり|さし|あら|のべ|うぶ|にせ|ふる|さら|たち|のら|ほそ|くせ|す|たたき|とおる|つかい|つづき)$/;
+// がた is "about" after a time of day (夕がた), and makes a plural after people (貴方がた).
+const sKsn=(ss,e,x,end,w)=>{if(x==='がた'&&/^[夕朝明暮今]/.test(w))return ss.findIndex(s=>/^around/.test(s[2]));const i=ss.findIndex(s=>sAfs(s,end));return i>0&&(/^(どん|まる)$/.test(x)?!end:SKM2.test(x)||!SKM1.test(x)&&(!e[1].length||e[3].some(s=>sAfs(s,end)&&s[1].split(',').includes('uk'))))?i:-1};
 const SKON=x=>String(x[5]||'').split(' ').filter(Boolean).map(dHira);
-async function sParts(w,r){r=dHira(r||'');if(!r||!sKj.test(w)||[...w].length<2||[...w].length>10)return null;const n=w.length,pick=new Map();
+async function sParts(w,r,pop){r=dHira(r||'');if(!r||!sKj.test(w)||[...w].length<2||[...w].length>10)return null;const n=w.length,pick=new Map();let own=[];
+  try{own=(await dGet(w)).filter(e=>e[1].some(x=>x[0]===w)&&e[2].some(x=>dHira(x[0])===r)).flatMap(e=>e[1].map(x=>x[0])).filter(x=>x!==w)}catch(e){}
   let KJ={};try{KJ=await kjLoad()||{}}catch(e){}
   // Every way to read w from a to b as one dictionary word: [entry, reading], best entry first.
   const ways=async(a,b)=>{const k=a+'|'+b;if(pick.has(k))return pick.get(k);const sub=w.slice(a,b),kana=/^[ぁ-ゖー]+$/.test(sub);let out=[];
     try{const af=e=>[...dPos(e)].some(x=>a===0&&/pref/.test(x)||b===n&&/suf/.test(x)),gr=e=>[...dPos(e)].every(x=>MNG.has(x)),
         afOn=e=>b===n&&af(e)||a===0&&e[3][0][0].split(',').every(x=>/pref/.test(x)),on=new Set([...sub].length===1&&KJ[sub]?SKON(KJ[sub]):[]);
       const sc=e=>(e[1].some(x=>x[1])||e[2].some(x=>x[1])?0:2)+(e[1].some(x=>x[0]===sub)?0:1);
-      for(const e of (await dGet(sub)).filter(e=>!gr(e)&&(e[1].some(x=>x[0]===sub)||e[2].some(x=>x[0]===sub))&&([...dPos(e)].some(x=>!MNAF.has(x))&&!kana||af(e))).sort((x,y)=>sc(x)-sc(y)))
+      for(const e of (await dGet(sub)).filter(e=>!gr(e)&&(e[1].some(x=>x[0]===sub)||e[2].some(x=>x[0]===sub))&&(kana?af(e)&&(pop||sKaf(e,sub,b===n,own)):[...dPos(e)].some(x=>!MNAF.has(x))||af(e))).sort((x,y)=>sc(x)-sc(y)))
         for(const x of e[1].some(k=>k[0]===sub)?e[2]:[[sub]]){const h=dHira(x[0]);if(x[2]&&!x[2].includes(sub)||on.has(h)&&!afOn(e)&&!(x[1]&&e[1].some(k=>k[0]===sub&&k[1])&&![...dPos(e)].some(p=>/pref/.test(p))))continue;out.push([e,h,on.has(h)&&!af(e)])}}catch(e){}
     pick.set(k,out);return out};
   // best[a]: for each place in the reading reached with w up to a, the fewest parts that got there.
@@ -5674,7 +5684,11 @@ async function sParts(w,r){r=dHira(r||'');if(!r||!sKj.test(w)||[...w].length<2||
   for(let a=0;a<n;a++)for(const [at,ps] of best[a])for(let b=a+1;b<=n;b++){if(a===0&&b===n)continue;
     for(const [e,h,sj] of await ways(a,b)){if(!sRd(r,at,h,a===0)||sj&&ps.some(p=>p[4]))continue;const q=at+h.length,o=best[b].get(q);if(!o||o.length>ps.length+1)best[b].set(q,[...ps,[a,b,e,h,sj]])}}
   const P=best[n].get(r.length);if(!P||P.length<2||P.length>4)return null;
-  return P.map(([a,b,e,h])=>{const sub=w.slice(a,b),v=dView({e,form:sub}),segs=sKj.test(sub)?sAlign(sub,h):null,g=String((v.senses[0]||e[3][0])[2]).split('; ').slice(0,2).join('; ');
+  // After a verb's stem, 込む, 合う and 過ぎる have a meaning of their own (飛び込む: to go into), as in the popup (sSuf). 通り過ぎる is just 通る and 過ぎる.
+  const [la,,le]=P[P.length-1],pw=w.slice(P[P.length-2][0],la);let sn=-1;if(/^(込む|合う|過ぎる)$/.test(w.slice(la))&&pw!=='通り')for(const c of dDeinflect(pw))if(c.r.join()==='stem'&&(await dGet(c.w)).some(x=>dFits(x,c.t)&&x[1].some(k=>k[0]===c.w))){sn=sSuf({form:w.slice(la),e:le});break}
+  // 人人 is just 人, which the Kanji row shows already.
+  const U=P.filter(([a,b,e],i)=>P.findIndex(q=>q[2]===e||w.slice(q[0],q[1])===w.slice(a,b))===i);if(U.length<2&&U[0][1]-U[0][0]<2)return null;
+  return U.map(([a,b,e,h])=>{const sub=w.slice(a,b),v=dView({e,form:sub}),segs=sKj.test(sub)?sAlign(sub,h):null,k=!/^[ぁ-ゖー]+$/.test(sub)||sub==='すぎる'&&pw==='通り'?-1:sKsn(v.senses,e,sub,b===n,w),g=String((e===le&&sn>0?e[3][sn]:v.senses[k<0?0:k]||e[3][0])[2]).split('; ').slice(0,2).join('; ');
     return{w:sub,g,e,h,ruby:segs?segs.map(x=>x.r&&dHira(x.r)!==x.t?`<ruby>${esc(x.t)}<rt>${esc(x.r)}</rt></ruby>`:esc(x.t)).join(''):esc(sub)}})}
 // The everyday words that are nearly always written in kana but sound like several others.
 const MKK={'する':'為る','なる':'成る','ない':'無い','ある':'有る','いる':'居る','くる':'来る','いく':'行く','みる':'見る','いう':'言う','できる':'出来る','やる':'遣る','もの':'物','こと':'事','うち':'内','ところ':'所','わけ':'訳'};
@@ -5686,7 +5700,7 @@ const MKP=new Set(['に','を','が','は','の','も','と','で','へ','や','
 async function sMade(v,e){const w=v.w,r=dHira(v.r||''),n=w.length;if(!e||!sKj.test(w)||n<2||n>16||!r)return null;const G=(e,form)=>{const x=dView({e,form});return String((x.senses[0]||e[3][0])[2]).split('; ').slice(0,2).join('; ')},exp=dPos(e).has('exp'),
     // A reading that isn't one of the entry's usual ones (来る as きる in 出来る) is a coincidence, not that word.
     usual=async(e,h,f)=>{const c=e=>e[2].filter(x=>x[1]).map(x=>dHira(x[0])),m=c(e);if(m.length)return m.includes(h);return !(await dGet(f)).some(x=>x[0]!==e[0]&&x[1].some(k=>k[0]===f&&k[1])&&c(x).length&&![...dPos(x)].every(p=>MNAF.has(p)))},
-    comp=async()=>{const ps=await sParts(w,v.r);if(!ps)return null;const q=ps.filter(p=>sKj.test(p.w)||/[ァ-ヺ]/.test(p.w)||/^[おご]$/.test(p.w));
+    comp=async()=>{const ps=await sParts(w,v.r,true);if(!ps)return null;const q=ps.filter(p=>sKj.test(p.w)||/[ァ-ヺ]/.test(p.w)||/^[おご]$/.test(p.w));
       const one=p=>[...p.w].length===1&&sKj.test(p.w);if(q.length<2||q.some(p=>one(p)&&[...dPos(p.e)].every(x=>MNAF.has(x)||x==='int'))&&!exp&&n===2)return null;
       // Two kanji with Chinese-style readings (加減, 計上) are one word; the Kanji row shows what they mean.
       let KJ={};try{KJ=await kjLoad()||{}}catch(x){}const on=p=>one(p)&&KJ[p.w]&&SKON(KJ[p.w]).some(o=>o===p.h);if(q.some((p,i)=>i&&on(p)&&on(q[i-1])))return null;
