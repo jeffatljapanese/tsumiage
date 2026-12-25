@@ -1674,7 +1674,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 434</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 435</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -6396,7 +6396,7 @@ function wlItems(rows,c,hdr){const out=[];let skip=0;for(const r of hdr?rows.sli
 // Cards already there: same word with the same reading, or either has no reading.
 function wlHave(){const m=new Map();for(const c of sLive())if(c.t!=='k'){if(!m.has(c.w))m.set(c.w,[]);m.get(c.w).push(c)}return m}
 const wlFind=(have,it)=>(have.get(it.w)||[]).find(c=>!c.r||!it.r||dHira(c.r)===dHira(it.r)||c.r===it.w);
-function wlCount(items){const have=wlHave(),seen=new Set();let had=0,add=0;for(const it of items){const k=it.w+'|'+dHira(it.r);if(seen.has(k))continue;seen.add(k);if(wlFind(have,it))had++;else add++}return{had,add}}
+function wlCount(items,have=wlHave()){const seen=new Set();let had=0,add=0;for(const it of items){const k=it.w+'|'+dHira(it.r);if(seen.has(k))continue;seen.add(k);if(wlFind(have,it))had++;else add++}return{had,add}}
 // Each word is matched to its JMdict entry, which gives the card its meaning. When the word as written isn't in JMdict, the card becomes the entry it matched
 // (知っています → 知る, 三十分 → 分, 体に気をつける → 気を付ける), and the word as the list wrote it goes in the card's notes.
 const WLSV='がかぎきぐくげけごこざさじしずすぜせぞそだたぢちづつでてどとばはびひぶふべへぼほぱはぴひぷふぺへぽほ',wlSei=t=>dHira(String(t||'')).replace(/[がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ]/g,c=>WLSV[WLSV.indexOf(c)+1]).replace(/っ/g,''),
@@ -6469,24 +6469,38 @@ const wlName=(wl,cs)=>SDKN[wl]?sDeckName(wl):((cs.find(c=>c.t!=='k')||cs[0]).src
 function wlDraw(){if(typeof sDkDraw==='function'){sDkDraw();return}const el=$('wlLists');if(!el)return;const g=new Map();for(const c of sLive())if(c.wl&&c.t!=='k'){if(!g.has(c.wl))g.set(c.wl,[]);g.get(c.wl).push(c)}
   el.innerHTML=[...g].map(([wl,cs])=>{const n=cs.filter(c=>!c.sus&&c.q.st===0&&!c.q.reps).length;
     return`<div class="wlrow"><span><b>${esc(wlName(wl,cs))}</b> <span class="mute small">${cs.length.toLocaleString()} word${cs.length===1?'':'s'}${n?`, ${n.toLocaleString()} not started`:''}</span></span>${n?`<button type="button" class="lnk" data-wlrm="${esc(wl)}">Remove ${n===cs.length?'list':'unstarted'}</button>`:''}</div>`}).join('')}
+// The Genki and Quartet lists as list items, and the books in the Lesson menu.
+const wlGk=e=>{const w=wlClean(e[0]),r=wlClean(e[1]),b=wlBare(e[0]);return{w,r:r===w?'':r,b:b!==w?b:'',m:'',s:'',o:e[0],x:e[4]||'',l:e[2],q:e[5]||0}},
+  wlQt=([w,r,m,l,q,n])=>({w,r,b:'',m,s:'',o:'',x:n,l,seq:q}),
+  WLB={g:{n:'Genki',b:[['I',1,12],['II',13,23]],src:/^Genki L(\d+)$/},q:{n:'Quartet',b:[['I',1,6],['II',7,12]],src:/^Quartet I{1,2} L(\d+)$/}};
+// The lesson the menu opens on: the next one not added yet, after the lesson added last. A lesson counts as added when three quarters of its main words
+// have a card, from anywhere (this list, the starter decks, Jiten, mining): a lesson that was added can miss some, because a card can have another form than the
+// list (アジア研究 → 研究) or be deleted since. Starter cards come by themselves, so they don't say which lesson was added last. With every lesson added, it stays on the last one.
+function wlNext(k,items){const B=WLB[k],max=B.b[1][2],by=new Map();for(const it of items){if(!by.has(it.l))by.set(it.l,[]);by.get(it.l).push(it)}
+  let last=0,at=-1;const have=wlHave();for(const c of sLive()){if(c.t==='k'||c.id.startsWith('cg-')||(c.wl||'').startsWith('f:')||!(c.a>at))continue;const m=B.src.exec(c.src||'');if(m){at=c.a;last=+m[1]}}
+  for(let i=0;i<max;i++){const l=(Math.max(last,1)-1+i)%max+1,{had,add}=wlCount(by.get(l)||[],have);if(add&&had<(had+add)*.75)return l}
+  return last||max}
 async function wlOpen(){await SR.ready;let tab='g',file=null,genki=null,quartet=null,ge=false,qe=false;
-  const opts=(a,b,v)=>{let h='';for(let i=a;i<=b;i++)h+=`<option value="${i}"${i===v?' selected':''}>${i}</option>`;return h};
+  const opts=(a,b,v,t='')=>{let h='';for(let i=a;i<=b;i++)h+=`<option value="${i}"${i===v?' selected':''}>${t}${i}</option>`;return h};
   const sh=lsheet(`<h3>Add a word list<button class="x" data-close aria-label="Close">×</button></h3>
     <div class="lseg" id="wlSeg" role="tablist"><button type="button" data-k="g" aria-selected="true">Genki</button><button type="button" data-k="q" aria-selected="false">Quartet</button><button type="button" data-k="f" aria-selected="false">Your file</button></div>
     <div id="wlG"><p class="mute small">Genki 3rd edition vocabulary by lesson, in lesson order. Meanings come from the built-in dictionary.${gkHas('genki1')&&gkHas('genki2')?' Your Genki I and Genki II decks already have these words. Lessons you add here come up first.':''}</p>
-      <div class="lform2"><label>From lesson<select id="wlA">${opts(1,23,1)}</select></label><label>To lesson<select id="wlB">${opts(1,23,1)}</select></label></div>
+      <div class="lform2" style="grid-template-columns:1fr"><label>Lesson<select id="wlL-g" disabled></select></label></div>
       <label class="wlchk"><input type="checkbox" id="wlX"> Include extra words <span class="mute small">(end of lesson and reading sections)</span></label></div>
     <div id="wlQ" hidden><p class="mute small">Quartet vocabulary by lesson, in lesson order. Quartet I is lessons 1 to 6, and Quartet II is 7 to 12. Meanings come from the built-in dictionary.</p>
-      <div class="lform2"><label>From lesson<select id="wlQa">${opts(1,12,1)}</select></label><label>To lesson<select id="wlQb">${opts(1,12,1)}</select></label></div></div>
+      <div class="lform2" style="grid-template-columns:1fr"><label>Lesson<select id="wlL-q" disabled></select></label></div></div>
     <div id="wlF" hidden><p class="mute small">A CSV or tab-separated file. A header row helps: Word, Reading, Meaning, Lesson. Only the word is needed. For an Excel file, save it as CSV first.</p>
       <label class="btnlink wlpick">Choose a file<input type="file" id="wlFile" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" hidden></label> <span class="mute small" id="wlFn"></span>
       <div id="wlFx"></div></div>
     <div id="wlPv"></div><p class="mute small" id="wlSum" aria-live="polite"></p>
     <button type="button" class="prim" id="wlGo" style="width:100%" disabled>Add</button>`),E=s=>sh.el.querySelector(s);
-  const pick=()=>{if(tab==='g'){if(!genki)return null;const a=+E('#wlA').value,b=+E('#wlB').value,lo=Math.min(a,b),hi=Math.max(a,b),x=E('#wlX').checked;
-      return{items:genki.filter(e=>e[2]>=lo&&e[2]<=hi&&(x||!e[3])).map(e=>{const w=wlClean(e[0]),r=wlClean(e[1]),b=wlBare(e[0]);return{w,r:r===w?'':r,b:b!==w?b:'',m:'',s:'',o:e[0],x:e[4]||'',l:e[2],q:e[5]||0}}),wl:'genki',src:it=>'Genki L'+it.l,what:lo===hi?`Genki lesson ${lo}`:`Genki lessons ${lo} to ${hi}`}}
-    if(tab==='q'){if(!quartet)return null;const a=+E('#wlQa').value,b=+E('#wlQb').value,lo=Math.min(a,b),hi=Math.max(a,b);
-      return{items:quartet.filter(e=>e[3]>=lo&&e[3]<=hi).map(([w,r,m,l,q,n])=>({w,r,b:'',m,s:'',o:'',x:n,l,seq:q})),wl:'quartet',src:it=>`Quartet ${it.l>6?'II':'I'} L${it.l}`,what:lo===hi?`Quartet lesson ${lo}`:`Quartet lessons ${lo} to ${hi}`}}
+  // One lesson, or a whole book at the bottom of the menu ("1-12"). It's filled when the list is in, so it opens on the right lesson.
+  const fillL=(k,items)=>{const B=WLB[k],s=E('#wlL-'+k),v=wlNext(k,items);s.innerHTML=opts(1,B.b[1][2],v,'Lesson ')+B.b.map(([n,a,b])=>`<option value="${a}-${b}">All of ${B.n} ${n}</option>`).join('');s.disabled=false},
+    less=k=>{const v=E('#wlL-'+k).value,[lo,hi=lo]=v.split('-').map(Number),b=hi>lo&&WLB[k].b.find(b=>b[1]===lo);return{lo,hi,what:WLB[k].n+(b?' '+b[0]:' lesson '+lo)}};
+  const pick=()=>{if(tab==='g'){if(!genki)return null;const {lo,hi,what}=less('g'),x=E('#wlX').checked;
+      return{items:genki.filter(e=>e[2]>=lo&&e[2]<=hi&&(x||!e[3])).map(wlGk),wl:'genki',src:it=>'Genki L'+it.l,what}}
+    if(tab==='q'){if(!quartet)return null;const {lo,hi,what}=less('q');
+      return{items:quartet.filter(e=>e[3]>=lo&&e[3]<=hi).map(wlQt),wl:'quartet',src:it=>`Quartet ${it.l>6?'II':'I'} L${it.l}`,what}}
     if(!file)return null;const {items}=wlItems(file.rows,file.c,file.hdr);let its=items;
     if(file.c.l!=null&&file.lo!=null){const a=+E('#wlLa').value,b=+E('#wlLb').value,lo=Math.min(a,b),hi=Math.max(a,b);its=items.filter(it=>it.l==null||(it.l>=lo&&it.l<=hi))}
     return{items:its,wl:'f:'+file.name,src:()=>file.name,what:file.name}};
@@ -6509,13 +6523,13 @@ async function wlOpen(){await SR.ready;let tab='g',file=null,genki=null,quartet=
     if(t.dataset.col&&file){if(t.value==='')delete file.c[t.dataset.col];else file.c[t.dataset.col]=+t.value;file.skip=wlItems(file.rows,file.c,file.hdr).skip;fx();show();return}
     show()});
   sh.el.addEventListener('click',async e=>{const b=e.target.closest('#wlSeg [data-k]');if(b){tab=b.dataset.k;E('#wlSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));E('#wlG').hidden=tab!=='g';E('#wlQ').hidden=tab!=='q';E('#wlF').hidden=tab!=='f';
-      if(tab==='q'&&!quartet){qe=false;show();try{quartet=await wlQuartet()}catch(x){qe=true}}show();return}
+      if(tab==='q'&&!quartet){qe=false;show();try{const q=await wlQuartet();fillL('q',q.map(wlQt));quartet=q}catch(x){qe=true}}show();return}
     if(e.target.id!=='wlGo')return;const p=pick();if(!p)return;const go=E('#wlGo'),sum=E('#wlSum');go.disabled=true;sh.el.querySelectorAll('select,input,#wlSeg button').forEach(x=>x.disabled=true);
     const say=m=>{sum.textContent=m};say('Adding words…');
     try{const r=await wlAdd(p.items,p.wl,p.src,say);sh.close();
       banner(`Added ${r.added.toLocaleString()} word${r.added===1?'':'s'} from ${p.what}.`+(r.had?` ${r.had.toLocaleString()} ${r.had===1?'was':'were'} already in your cards.`:'')+(r.kanji?` ${r.kanji} kanji card${r.kanji===1?'':'s'} come first.`:'')+(r.miss.length?` ${r.miss.length} had no dictionary match, so ${r.miss.length===1?'its card has':'their cards have'} no meaning yet.`:''))}
     catch(x){say('Something went wrong adding the words. Try again.');go.disabled=false;sh.el.querySelectorAll('select,input,#wlSeg button').forEach(x=>x.disabled=false)}});
-  show();try{genki=await wlGenki()}catch(x){ge=true}show()}
+  show();try{const g=await wlGenki();fillL('g',g.filter(e=>!e[3]).map(wlGk));genki=g}catch(x){ge=true}show()}
 (function wlBind(){const o=$('wlOpen');if(!o)return;o.onclick=wlOpen;
   $('wlLists').onclick=async e=>{const b=e.target.closest('[data-wlrm]');if(!b)return;const wl=b.dataset.wlrm,cs=sLive().filter(c=>c.wl===wl&&c.t!=='k'),n=cs.filter(c=>!c.sus&&c.q.st===0&&!c.q.reps).length+gkLeft(wl).length;
     if(!confirm(`Remove ${n.toLocaleString()} card${n===1?'':'s'} from ${wlName(wl,cs)} that you haven't started? Cards you've studied stay.`))return;
