@@ -31,8 +31,8 @@ const bdOk=id=>!!BADGES[id[0]]&&BADGES[id[0]].lv.includes(+id.slice(1)),bdName=i
 const bdMark=id=>id[0]==='j'?'_h3':id[0]==='c'||BADGES[id[0]].y?'_h2':'_h';
 // A colored disc with a picture and the level under it. The colors go up the same way in every kind: teal, blue, purple, pink, gold.
 const BDC=['#22807a','#2b6cb0','#7a4fb0','#c93a68','#f3b82f'],BDCR='#f4ead2',BDIN='#1b1838';
-const bdPin=(d,box,c,t)=>{const z=.56*100/box,o=22,W=t?Math.max(38,t.length*10.2+16):0;return `<svg class="bdpin" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="46" r="45" fill="${BDIN}" opacity=".22"/><circle cx="50" cy="46" r="44" fill="${c===4?'#fff3c4':BDCR}"/><circle cx="50" cy="46" r="40.5" fill="${BDC[c]}"/>
-  <path transform="translate(${o} ${t?o-6:o-4}) scale(${+z.toFixed(4)})" fill="${c===4?'#3a2352':'#fff6e0'}" d="${d}"/>${t?`<rect x="${50-W/2}" y="77" width="${W}" height="22" rx="11" fill="${BDCR}" stroke="${BDIN}" stroke-opacity=".22"/><text x="50" y="94" text-anchor="middle" font-size="17" font-weight="800" fill="#1c2f4d">${t}</text>`:''}</svg>`};
+const bdPin=(d,box,c,t)=>{const z=.56*100/box,o=22,W=t?Math.max(38,t.length*10.2+16):0;return `<svg class="bdpin" viewBox="0 0 100 100" aria-hidden="true"><g><circle cx="50" cy="46" r="45" fill="${BDIN}" opacity=".22"/><circle cx="50" cy="46" r="44" fill="${c===4?'#fff3c4':BDCR}"/><circle cx="50" cy="46" r="40.5" fill="${BDC[c]}"/>
+  <path transform="translate(${o} ${t?o-6:o-4}) scale(${+z.toFixed(4)})" fill="${c===4?'#3a2352':'#fff6e0'}" d="${d}"/></g>${t?`<rect x="${50-W/2}" y="77" width="${W}" height="22" rx="11" fill="${BDCR}" stroke="${BDIN}" stroke-opacity=".22"/><text x="50" y="94" text-anchor="middle" font-size="17" font-weight="800" fill="#1c2f4d">${t}</text>`:''}</svg>`};
 const bdArt=id=>{const k=id[0],n=+id.slice(1),t=BADGES[k].s(n);if(k==='k'){const [,d,c]=BDKJ.find(a=>a[0]===n);return bdPin(d,100,c,t)}const [,p,c]=BDL[k].filter(a=>a[0]<=n).pop();return bdPin(BDA[p],512,c,t)};
 // Hours with no day: the rough total typed in under Import, and past Steam hours (st.stp, steam.js). They count in all-time hours and Hours badges only.
 const preOf=s=>(+s.pre||0)+Object.values(s.stp||{}).reduce((n,p)=>n+(+(p&&p.m)||0),0)/60;
@@ -69,9 +69,10 @@ function badges(){const v=badgeVals(),bd=st.bd=st.bd||{},on=new Set(bdEarned(v))
   bdDraw(v)}
 const bdGot=k=>BADGES[k].lv.filter(n=>(st.bd||{})[k+n]);
 // The next badge of a kind, and how far along it is. For JLPT, the one that's closest: someone reading at N3 may have no N5 cards at all.
+// When that's in another level than the badge shown, it says Next, so the count isn't read as the shown badge's.
 function bdUpto(k,v,g){const K=BADGES[k];if(k!=='j'){const nx=K.lv.find(n=>!g.includes(n)&&n>(g[g.length-1]||0)),now=Math.floor(v[k]);return{nx,w:nx?Math.min(100,v[k]/nx*100):100,s:nx?`${bdN(Math.min(now,nx))} of ${bdN(nx)}`:bdN(now)}}
   const j=v.j||[0,0,0,0,0].map(()=>({p:0})),p=n=>j[Math.floor(n/100)].p/(n%100),nx=K.lv.filter(n=>!g.includes(n)).sort((a,b)=>p(b)-p(a)||a-b)[0];if(!nx)return{w:100,s:'All of them'};
-  return{nx,w:Math.min(100,p(nx)*100),s:v.j||!SR.cards.size?`${bdLv(nx)}: ${Math.min(j[Math.floor(nx/100)].p,nx%100)}% of ${nx%100}%`:'\u00a0'}}
+  return{nx,w:Math.min(100,p(nx)*100),s:v.j&&g.length&&bdLv(g[g.length-1])!==bdLv(nx)?`Next: ${bdLv(nx)} ${nx%100}%<br>Now: ${Math.min(j[Math.floor(nx/100)].p,nx%100)}%`:v.j||!SR.cards.size?`${bdLv(nx)}: ${Math.min(j[Math.floor(nx/100)].p,nx%100)}% of ${nx%100}%`:'\u00a0'}}
 let bdMore=false;
 function bdDraw(v){const box=$('badges');if(!box)return;v=v||badgeVals();let sum=0;
   const tile=k=>{const g=bdGot(k),u=bdUpto(k,v,g);
@@ -80,16 +81,18 @@ function bdDraw(v){const box=$('badges');if(!box)return;v=v||badgeVals();let sum
   const hid=BDMED.filter(k=>!v[k]&&!bdGot(k).length),show=a=>a.filter(k=>bdMore||!hid.includes(k));for(const k in BADGES)sum+=bdGot(k).length;
   const had=document.activeElement&&document.activeElement.id==='bdMore';
   box.innerHTML=BDG.map(([n,a])=>`<div class="bdg"><h4>${n}</h4><div class="bdr">${show(a).map(tile).join('')}</div>${n==='Titles'&&hid.length?`<button type="button" id="bdMore" aria-expanded="${bdMore}">${bdMore?'Fewer kinds':`${hid.length} more ${hid.length===1?'kind':'kinds'}`}</button>`:''}</div>`).join('');if(had&&$('bdMore'))$('bdMore').focus({preventScroll:true});if($('bdSum'))$('bdSum').textContent=`${sum} of ${BDALL}`}
+// Under a badge on its sheet, only what the badge itself doesn't say: a speed is a minute's worth, and 365 days is a year.
+const bdSay=(k,n)=>k==='c'||k==='d'&&(n===365||n===730);
 // One kind: every level, and the day it was earned when that's known.
 function bdOpen(k){const K=BADGES[k],v=badgeVals(),bd=st.bd||{},when=d=>{if(!d||d<'1000')return'';const x=parse(d);return x.toLocaleDateString('en-US',x.getFullYear()===today().getFullYear()?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'})};
   // A first title's day is on the shelf already.
   const day=(id,n)=>K.y&&n===1&&st.finished.filter(f=>K.y.includes(f[1])).map(f=>f[0]).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).sort()[0]||bd[id];
-  const li=n=>`<li class="${bd[k+n]?'':'no'}">${bdArt(k+n)}<span>${k==='j'?n%100+'%':K.f(n)}</span>${bd[k+n]?`<small>${when(day(k+n,n))}</small>`:'<span class="sr">Not yet</span>'}</li>`,ul=(a,c='')=>`<ul class="bdl${c}">${a.map(li).join('')}</ul>`,note=t=>`<p class="mute small bdnt">${t}</p>`;
+  const li=n=>`<li class="${bd[k+n]?'':'no'}">${bdArt(k+n)}<span${bdSay(k,n)?'':' class="sr"'}>${K.f(n)}</span>${bd[k+n]?`<small>${when(day(k+n,n))}</small>`:'<span class="sr">Not yet</span>'}</li>`,ul=(a,c='')=>`<ul class="bdl${c}">${a.map(li).join('')}</ul>`,note=t=>`<p class="mute small bdnt">${t}</p>`;
   let top,body=ul(K.lv);
   if(k==='c'){const T=x=>x.ok?`${bdN(x.c)} a minute`:'not enough yet',o=v.cs,h=x=>`${hm(Math.round(x.s/60))} on ${x.d} ${x.d===1?'day':'days'}`;top=`Last 30 days. Books: ${T(o.b)}. Manga: ${T(o.m)}.`;
     body+=note(`Your average in characters a minute, in the app’s reader. It takes 3 hours of reading on 7 different days, in books or in manga. So far: ${h(o.b)} for books, ${h(o.m)} for manga. Sessions under 5 minutes and skimming don’t count. A badge you’ve earned stays, even when a harder book slows you down.`)}
   else if(k==='j'){top='How much of each level you know';const w=v.j||BDJ&&BDJ.n.map(n=>({k:0,n,p:0}));
-    body=[0,1,2,3,4].map(i=>`<section class="bdjl"><h4>N${5-i}<span>${w?`${bdN(w[i].k)} of ${bdN(w[i].n)}, ${w[i].p}%`:''}</span></h4>${ul(K.lv.slice(i*4,i*4+4),' j4')}</section>`).join('')+note('Words and kanji together. A word is known when its card is acquired or its reviews are 3 weeks or more apart. A kanji is known when its own card is, or when you know a word written with it. Only cards in Tsumiage count.')
+    body=[0,1,2,3,4].map(i=>`<section class="bdjl"><h4>N${5-i}${w?` <b>${w[i].p}%</b><span>${bdN(w[i].k)} of ${bdN(w[i].n)}</span>`:''}</h4>${ul(K.lv.slice(i*4,i*4+4),' j4')}</section>`).join('')+note('Words and kanji together. A word is known when its card is acquired or its reviews are 3 weeks or more apart. A kanji is known when its own card is, or when you know a word written with it. Only cards in Tsumiage count.')
      +note('There’s no official JLPT list. These levels are Jonathan Waller’s.')}
   else top=K.f(Math.floor(v[k])).replace(/^1 year of days$/,'365 days').replace(/^2 years of days$/,'730 days')+(k==='s'?', your longest':k==='w'||k==='k'?' known':K.y?' on your Finished shelf':' so far');
   return lsheet(`<h3>${K.n}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${top}</p>${body}`)}
