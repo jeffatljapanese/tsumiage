@@ -301,8 +301,8 @@ function ytRec(){const c=yt&&yt.cur;if(!c||!yt.lg.save)return;const f=ytShelf(c)
   else{const m={v:c.v,min:Math.max(1,min),c:'https://i.ytimg.com/vi/'+c.v+'/mqdefault.jpg'};if(c.ch)m.s=c.ch;st.finished.push([d,'YouTube',c.t,m])}
   st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);{const a=ypAll();if(a[c.v]){delete a[c.v];ypPut(a)}}yt.saved=(yt.saved||0)+1;yt.savedT=c.t}
 function ytClose(toScene){if(!yt)return;dictAway();clearInterval(yt.t);clearInterval(yt.sub);clearTimeout(yt.ot);if(yt.ro)yt.ro.disconnect();document.removeEventListener('keydown',yt.kd);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-  lgCommit(yt.lg,true);ytRec();const n=yt.saved,ch=n||yt.dirty,yp0=yt.yp0,nt=yt.savedT,lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(ch)refresh();else save();
-  const v=vs;vsOff();opSave();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
+  lgCommit(yt.lg,true);ytRec();const met=mtLine(yt),n=yt.saved,ch=n||yt.dirty,yp0=yt.yp0,nt=yt.savedT,lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(ch)refresh();else save();
+  const v=vs;vsOff();opSave();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',met,undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
 // Player keys follow mpv's, with JitenMPV's line keys. YouTube's frame keeps the keyboard after a click on the video, so these work once the page has it back.
 function ytPaused(){try{return yt.p.getPlayerState()!==1}catch(e){return true}}
 function ytKey(e){if(!yt||!yt.p||!yt.p.getCurrentTime||e.metaKey||e.altKey||document.querySelector('.lscrim'))return;const tg=(e.target&&e.target.tagName)||'';

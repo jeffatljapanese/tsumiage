@@ -468,8 +468,8 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 #rdr #rStx{font-variant-numeric:tabular-nums;text-align:right;margin-left:auto}
 #rdr.focus .rbar,#rdr.focus .rst{position:absolute;left:0;right:0;z-index:5;opacity:0;pointer-events:none;transition:opacity .25s}#rdr.focus .rbar{top:0}#rdr.focus .rst{bottom:var(--sb,0px)}#rdr.focus.peek .rbar,#rdr.focus.peek .rst,#rdr.focus .rbar:focus-within,#rdr.focus .rst:focus-within{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){#rdr.focus .rbar,#rdr.focus .rst{transition:none}}
-.svnote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:99;max-width:calc(100% - 32px);background:var(--card);color:var(--ink);border:1px solid var(--grn);border-radius:10px;padding:10px 16px;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.4);transition:opacity .6s}.svnote.out{opacity:0}.svnote{display:flex;align-items:center;gap:14px}.svnote button{flex:none;font-weight:700;color:var(--grn);background:transparent;border:1px solid var(--grn);border-radius:8px;padding:4px 12px;min-height:0}
-.mnnote{display:flex;align-items:center;gap:10px;border-color:#fbbf24;padding:8px 8px 8px 16px}.mnnote button{margin:0;padding:6px 12px;font-size:14px}.mnnote button.x{background:none;border:0;color:var(--ink);padding:4px 8px}
+.svnote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:99;width:max-content;max-width:min(460px,calc(100% - 32px));background:var(--card);color:var(--ink);border:1px solid var(--grn);border-radius:10px;padding:10px 16px;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.4);transition:opacity .6s}.svnote.out{opacity:0}.svnote{display:flex;align-items:center;gap:14px}.svnote button{flex:none;font-weight:700;color:var(--grn);background:transparent;border:1px solid var(--grn);border-radius:8px;padding:4px 12px;min-height:0}
+.svnote .nw,.rsay .nw{white-space:nowrap}.mnnote{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;border-color:#fbbf24;padding:8px 8px 8px 16px}.mnnote button{margin:0;padding:6px 12px;font-size:14px}.mnnote button.x{background:none;border:0;color:var(--ink);padding:4px 8px}
 #mnCard .mntop{margin:0 0 10px}#mnCard .mntop summary{margin-top:4px}.mnnote{bottom:calc(144px + env(safe-area-inset-bottom))}@media(min-width:760px){.mnnote{bottom:84px}}@media(min-width:760px){.svnote{bottom:24px}}
 /* Results for a finished volume or book (finvol.js): a sheet that fills the screen, the app icon's sun behind the cover. The sun, the heading and the numbers (se-) are the same as at the end of reviews. */
 .fnres{--sun:#c98d22;display:flex;flex-direction:column;width:100%;max-height:none;height:100%;padding:0;border:0;background:var(--bg);text-align:center}html .lscrim .lsheet.fnres{border-radius:0!important;box-shadow:none!important}
@@ -482,7 +482,7 @@ html[data-theme=day] .fnres{--sun:linear-gradient(#ffd45c,#ff9a4d 50%,#ff5f92)}h
 .fnres .sepic{height:clamp(150px,28vh,250px)}.fnres .seh{max-width:640px;overflow-wrap:anywhere;text-wrap:balance}
 .fnres .lcv{position:absolute;left:50%;bottom:0;width:auto;height:80%;translate:-50% 0;border-radius:4px 4px 0 0;text-align:left;box-shadow:0 0 0 1px rgba(255,255,255,.3)}.fnres .lgen{font-size:15px;padding:12px}
 .rgain{position:relative;flex:none;display:flex;width:min(340px,100%);height:14px;margin:6px 0 26px;background:var(--track,#2c2c2c);border-radius:3px}.rgain[hidden],.sen [hidden]{display:none}.rgain i{background:var(--acc2,var(--pur))}.rgain i+i{background:var(--acc,var(--amb))}html:is([data-theme=paper],[data-theme=pnight],[data-theme=cday]) .rgain i:first-child{opacity:.45}.rgain small{position:absolute;top:calc(100% + 5px);transform:translateX(-50%);font-size:13px;line-height:1.3;white-space:nowrap}
-.rsay{margin:0;font-size:14px;line-height:1.5;color:var(--mute);max-width:480px}.rsay .lnk{margin:0 8px;min-height:44px;font-size:14px}
+.rsay{margin:0;text-wrap:balance;font-size:14px;line-height:1.5;color:var(--mute);max-width:480px}.rsay .lnk{margin:0 8px;min-height:44px;font-size:14px}
 .rfoot{flex:none;display:flex;justify-content:center;padding:12px max(4vw,12px) calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.rfoot button{width:min(640px,100%);min-height:54px;font-size:17px}
 body:has(.fnres) #fx{z-index:99}
 @keyframes rrise{from{transform:translateY(100%)}}@keyframes rdrop{from{opacity:0;transform:translateY(-60px)}}@keyframes rin{from{opacity:0}}@keyframes rgrow{from{width:0}}
@@ -1752,7 +1752,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 473</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 474</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2862,12 +2862,16 @@ function recPill(el,p){if(!el)return;const off=!p.on,w=off?p.off||'Paused':'Logg
 function rRecPill(o,el){recPill(el,{sec:o.sec,on:!(o.held||o.idle),verb:'reading',to:'Reading',off:o.held?'Paused':'Paused, you seemed away'})}
 // After Save in any reader or player: what was saved, for a few seconds, with Undo. o: {m minutes, cat (1 Listening, 2 Reading),
 // to (the title it counted for), from, more (a second sentence), only (just that sentence), undo}. Under a minute, nothing was added, so there is nothing to undo.
+// The note about words ready to mine sits above this one, however many lines it has.
+function noteStack(){const a=document.querySelector('.svnote:not(.mnnote)'),b=document.querySelector('.mnnote');if(a&&b)b.style.bottom=innerHeight-a.getBoundingClientRect().top+8+'px'}
 function savedNote(o){document.querySelectorAll('.svnote').forEach(e=>e.remove());const m=Math.round(o.m||0),cat=['SRS and Grammar','Listening','Reading'][o.cat]||'Listening';
   const t=o.only?o.more:(m>0?`Saved ${m>=60?hm(m)+' hr':m+' min'} of ${cat}${o.to?' to '+o.to:o.from?' from '+o.from:''}.`:'Less than a minute, so no time was added.')+(o.more?' '+o.more:'');
   const el=document.createElement('div');el.className='svnote';el.setAttribute('role','status');const sp=document.createElement('span');sp.textContent=t;el.append(sp);
+  // The words you met (met.js) come a moment later, and the note stays up longer for them.
+  if(m>0&&o.met)o.met.then(h=>{if(!h||!el.isConnected||el._undone||el.classList.contains('out'))return;sp.insertAdjacentHTML('beforeend',' '+h);fade(9000);noteStack()});
   const fade=ms=>{clearTimeout(el._a);clearTimeout(el._b);el._a=setTimeout(()=>el.classList.add('out'),ms);el._b=setTimeout(()=>el.remove(),ms+700)};
   if(m>0&&o.undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';
-    b.onclick=()=>{b.remove();o.undo();sp.textContent=`Took the ${m>=60?hm(m)+' hr':m+' min'} back off.`;fade(2000)};el.append(b)}
+    b.onclick=()=>{b.remove();el._undone=1;o.undo();sp.textContent=`Took the ${m>=60?hm(m)+' hr':m+' min'} back off.`;fade(2000)};el.append(b)}
   noteX(el,()=>{clearTimeout(el._a);clearTimeout(el._b);el.remove()});document.body.append(el);fade(m>0&&o.undo?6000:3500)}
 // Speed shows after 3 minutes of logged time, since the first minutes swing a lot. It is characters moved past, per logged minute.
 function rStatus(){if(!rd)return;const ch=rd.chs,pg=Math.round(rd.pgA),at=rd.lv==null?rd.pos:rd.lv,pct=rd.meta.total?Math.min(100,Math.floor(at/rd.meta.total*100)):0,sp=rd.sec>=180?Math.round(ch/(rd.sec/60)):0;
@@ -2892,16 +2896,16 @@ function rKeep(){if(!rd||!rd.an||!rd.an.el.isConnected||!$('rScr'))return;const 
 // doesn't change when you stop. Only what's shown moves: characters, pages and your saved place wait until you stop (rPos), and so do screen readers.
 function rLive(){if(!rd)return;rd.fr=0;if(!rd.leaves.length||!$('rScr'))return;const o=rOff(),a=rd.an&&rd.an.el.isConnected&&Math.abs(o-rd.anS)<=2?rd.an:rPlace();if(a){if(rd.lv==null)$('rStx').setAttribute('aria-live','off');rd.lv=+a.el.dataset.c;rStatus();mPeekHold($('rdr'),rd)}}
 function rPos(){if(!rd)return;const sc=$('rScr');cancelAnimationFrame(rd.fr);rd.fr=0;rd.lv=null;$('rStx').removeAttribute('aria-live');rMark();const best=rd.an&&rd.an.el;
-  if(best){rd.pos=+best.dataset.c;if(rd.pos>rd.hi){const d=rd.pos-rd.hi;if(d<=RSKIP&&!rd.held&&!rd.idle)rd.chs+=d;rd.hi=rd.pos}rd.meta.pos=rd.pos;vsPast(rd,'pos');clearTimeout(rd.ps);rd.ps=setTimeout(()=>rMetaPut(rd&&rd.meta).catch(()=>{}),1500);clearTimeout(rd.pn);rd.pn=setTimeout(()=>rPosWrite(),6000)}
+  if(best){rd.pos=+best.dataset.c;if(rd.pos>rd.hi){const d=rd.pos-rd.hi;if(d<=RSKIP&&!rd.held&&!rd.idle){rd.chs+=d;mtBook(rd.hi,rd.pos);rd.mh=rd.pos}rd.hi=rd.pos}rd.meta.pos=rd.pos;vsPast(rd,'pos');clearTimeout(rd.ps);rd.ps=setTimeout(()=>rMetaPut(rd&&rd.meta).catch(()=>{}),1500);clearTimeout(rd.pn);rd.pn=setTimeout(()=>rPosWrite(),6000)}
   // Pages are screens of text moved forward through while logging. A jump of more than a few screens is a skip, not reading.
   const off=rd.pref.v?Math.abs(sc.scrollLeft):sc.scrollTop,pgs=rd.pref.v?sc.clientWidth:sc.clientHeight;if(rd.dHi==null||rd.reb){rd.dHi=off;rd.reb=false}else if(off>rd.dHi){if(off-rd.dHi<=pgs*4&&!rd.held&&!rd.idle)rd.pgA+=(off-rd.dHi)/pgs;rd.dHi=off}
   rStatus();mnBook()}
 function rPosWrite(now){if(!rd)return;clearTimeout(rd.pn);if(posPut(rd.meta,rd.pos,'b')){rMetaPut(rd.meta).catch(()=>{});const j=$('rJump');if(j&&!j._t)j.hidden=true;if(now)posPush()}}
 function rPosCheck(){if(!rd||!rd.leaves.length)return;const P=posNewer(rd.meta,rd.pos);if(!P)return;
   posTip('rJump','Your other device is further along. Go there',()=>{rd.pos=rd.p0=rd.hi=rd.meta.pos=P.p;rd.reb=true;rd.meta.pt=P.t;const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=P.p);if(at)at.scrollIntoView({block:'start',inline:'start'});rMetaPut(rd.meta).catch(()=>{})})}
-async function rClose(){if(!rd)return;const w=rd.meta.at0?null:fnBook();dictAway();clearInterval(rd.tick);rCommit(true);rPosWrite(true);const m=rd.meta,s=rd.sec,added=Math.round(rd.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';
+async function rClose(){if(!rd)return;const w=rd.meta.at0?null:fnBook();if(w&&w.at==='end'&&rd.mh===rd.hi&&!rd.held)mtBook(rd.hi,1e9);const met=mtLine(rd);dictAway();clearInterval(rd.tick);rCommit(true);rPosWrite(true);const m=rd.meta,s=rd.sec,added=Math.round(rd.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';
   m.sec=(m.sec||0)+s;m.ch=(m.ch||0)+rd.chs;rsNote(rd);
-  await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'b'});if(!v)mnAfter()}
+  await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'b',met});if(!v)mnAfter()}
 // Full screen (F): fills the screen (the whole page, so popups and sheets show over the reader) and hides the bars. They come back when the pointer reaches the top or bottom edge.
 function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.classList.contains('focus'):on;rMark();
   w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('rFs'),on);rd.reb=true;
@@ -3284,7 +3288,7 @@ async function mShow(){if(mg.zm){mg.zm=null;$('mView').classList.remove('zoom','
   if(mg.pref.auto&&!mHasMk(idx[0]))mQueue(idx.concat(mNextIdx(idx)));
   mg.meta.page=idx[0];clearTimeout(mg.ps);mg.ps=setTimeout(()=>mMetaPut(mg&&mg.meta).catch(()=>{}),1000);mPosNote();mStatus();
   [idx[idx.length-1]+1,idx[idx.length-1]+2].forEach(j=>{if(j<mg.names.length)mUrl(j)})}
-function mCount(i){if(!mg||!mg.viewed.has(i))return;const n=mBlocks(i).reduce((a,b)=>a+(b.t.match(CJ)||[]).length,0),prev=mg.counted.get(i)||0;if(n>prev){if(!prev)mg.tp=(mg.tp||0)+1;mg.ch+=n-prev;mg.counted.set(i,n);mStatus()}mnManga(i,true)}
+function mCount(i){if(!mg||!mg.viewed.has(i))return;const n=mBlocks(i).reduce((a,b)=>a+(b.t.match(CJ)||[]).length,0),prev=mg.counted.get(i)||0;if(n>prev){if(!prev)mg.tp=(mg.tp||0)+1;mg.ch+=n-prev;mg.counted.set(i,n);mStatus();mtRead(mg,mBlocks(i).map(b=>b.t.replace(/\s/g,'')).join('\n'))}mnManga(i,true)}
 function mHasMk(i){const m=mg.meta;if(!m.mk||!m.mk.pages)return false;const base=mg.names[i].split('/').pop();return m.mk.pages.some(p=>p.img_path&&p.img_path.split('/').pop()===base)||m.mk.pages.length===mg.names.length}
 function mNextIdx(idx){const a=[],l=idx[idx.length-1];for(let j=l+1;j<=l+2&&j<mg.names.length;j++)a.push(j);return a}
 // Double-click with the mouse: twice the size, with the spot you pointed at staying under the pointer. Drag to move around, and double-click
@@ -3370,11 +3374,11 @@ function mStatus(){if(!mg)return;if(mg.ocrMode)$('mScanT').textContent=mg.ocrMsg
     `Page ${last+1} of ${mg.names.length}`+(pv?` · ${pv} page${pv===1?'':'s'} and ${mg.ch.toLocaleString()} characters this session`:'')+(sp?` · ${sp.toLocaleString()} per minute`:'')}
 function mCommit(final){if(!mg)return;rsNote(mg);const left=mg.sec-mg.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;mg.done+=m*60;
   ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh();opSave()}
-async function mClose(){if(!mg)return;const w=mg.meta.at0?null:fnManga();dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
+async function mClose(){if(!mg)return;const w=mg.meta.at0?null:fnManga(),met=mtLine(mg);dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
   // A title counted in pages takes the page you stopped on, so its bar moves and other devices see it. Reaching the last page shows Mark finished.
   {const b=lk&&!m.at0&&st.bc.find(b=>b.t===lk&&!b.st);if(b&&uOf(b)==='pages'){if(!b.v&&m.pages)b.v=m.pages;const p=(m.page||0)+1;if(p>(b.r||0)){b.r=b.v?Math.min(b.v,p):p;refresh()}}}m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
   if(m.tdk&&!m.at0&&(m.page||0)>=(m.pages||1)-1&&typeof imDoneSet==='function')imDoneSet(m.tdk,true);
-  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'m'});if(!v)mnAfter()}
+  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'m',met});if(!v)mnAfter()}
 // Reading a bubble: crop the box from the full-size page and run manga-ocr (the model mokuro uses) in the browser.
 // All model work runs in a background worker, so the page never freezes (Chrome closes tabs that stop responding).
 const MWORK=`importScripts('ORTBASEort.webgpu.min.js');ort.env.wasm.wasmPaths='ORTBASE';ort.env.wasm.numThreads=1;let det,enc,dec,runs=0;const o={executionProviders:['wasm']};
@@ -3967,7 +3971,7 @@ function fnBook(){const sc=$('rScr'),T=rd.meta.total||0,none={at:''};if(!sc||!rd
   for(let k=rd.leaves.length-1;k>=0;k--){const el=rd.leaves[k],b=el.getBoundingClientRect();if(v?b.right<=R.left:b.top>=R.bottom)continue;e=+el.dataset.c+((v?b.left>=R.left-2:b.bottom<=R.bottom+2)?rCount(el):0);break}
   return{at:Math.abs(rOff())>=max-8||e>=T?'end':T-e<=z?'near':'',arr:rd.pos-(rd.p0||0)>z||rd.chs>=T/2,pg:rd.pos,where:`${Math.min(99,Math.floor(e/T*100))}%`}}
 // Called by both readers once they've closed. w: from fnManga or fnBook. o: {m minutes saved, to the title they went to, d the day, k 'm' or 'b'}.
-function fnClose(m,w,o){const x=o.to?st.bc.find(b=>b.t===o.to&&!b.st):null,note=()=>savedNote({m:o.m,cat:2,to:o.to,from:o.to?'':o.k==='m'?m.title||m.name||'':tagless(m.title||m.name||''),undo:()=>ssBack(o.d,2,o.m,o.to)});
+function fnClose(m,w,o){const x=o.to?st.bc.find(b=>b.t===o.to&&!b.st):null,note=()=>savedNote({m:o.m,met:o.met,cat:2,to:o.to,from:o.to?'':o.k==='m'?m.title||m.name||'':tagless(m.title||m.name||''),undo:()=>ssBack(o.d,2,o.m,o.to)});
   if(!w.at||/^wp:/.test(m.id||''))return note();
   const kind=x?fnKind(x,m):'',had=x?fnHad(x,m,kind):!!fnAll()[fnFile(m)],
     // Counted, but never put on the shelf: finished before volumes got cards, or added with +1 volume. Save on its last page gives it one.
@@ -4028,16 +4032,18 @@ function fnShow(m,name,line,o,undo,back,can){document.querySelectorAll('.svnote'
     <div class="sen"><div id="fnT" hidden><b></b><span></span></div><div id="fnK" hidden><b></b><span>of its words known</span></div></div>
     <div class="rgain" id="fnG" hidden><i></i><i></i><small></small></div>
     <p class="rsay">${line?esc(line)+' ':''}<span id="fnS">${left?`${t(o.m)} saved just now.`:'Less than a minute, so no time was added.'}</span></p>
+    <p class="rsay" id="fnM" hidden></p>
     ${bdRow(!gWinOn('jing'))}
     <p class="rsay">${can?'<button type="button" class="lnk" data-fn="fin">Undo finishing</button>':''}${left?`<button type="button" class="lnk" data-fn="min">Undo the ${t(o.m)}</button>`:''}</p></div>
     <div class="rfoot"><button type="button" class="prim" data-close>Close</button></div>`,
     (e,close)=>{const b=e.target.closest('[data-fn]');if(!b)return;
       if(b.dataset.fn==='fin'){undo();close();savedNote({m:left?o.m:0,cat:2,to:o.to,only:!left,more:`${name} isn't marked finished.`,undo:back})}
-      else{left=false;back();b.remove();time();S('#fnS').textContent=`Took the ${t(o.m)} back off.`}},()=>{done();fnEnd=null});
+      else{left=false;back();b.remove();time();S('#fnM').hidden=true;S('#fnS').textContent=`Took the ${t(o.m)} back off.`}},()=>{done();fnEnd=null});
   const el=r.el.firstChild,S=q=>el.querySelector(q);el.classList.add('fnres');el.setAttribute('aria-label',`Finished ${name}`);if(move)el.classList.add('fnmv');el.tabIndex=-1;el.focus({preventScroll:true});
   // Numbers count up once, unless motion is off.
   const up=(b,to,fmt)=>{const again=b._to!==undefined;b._to=to;b.textContent=fmt(to);if(!move||again)return;const t0=performance.now();(function f(n){if(!b.isConnected||b._to!==to)return;const p=Math.min(1,Math.max(0,(n-t0)/1200));b.textContent=fmt(Math.round(to*(1-(1-p)**3)));if(p<1)requestAnimationFrame(f)})(t0)};
   function time(){const n=Math.round(fnMin(m,o.own&&o.own())),x=S('#fnT'),b=x.querySelector('b');x.hidden=!n;up(b,n,n>=60?hm:String);x.querySelector('span').textContent=n>=60?'hours':n===1?'minute':'minutes'}
+  if(o.m>0&&o.met)o.met.then(h=>{if(h&&left&&el.isConnected){S('#fnM').innerHTML=h;S('#fnM').hidden=false}});
   time();fnKnow(m,o.k).then(k=>{if(!k||!el.isConnected)return;S('#fnK').hidden=false;up(S('#fnK b'),k.now,n=>n+'%');const g=S('#fnG');if(k.was==null)return;
     g.hidden=false;g.children[0].style.width=k.was+'%';g.children[1].style.width=k.now-k.was+'%';g.children[2].textContent=`${k.was}% at the start`;g.children[2].style.left=Math.min(82,Math.max(18,k.was))+'%'}).catch(()=>{});
   jingle('book');if(move)setTimeout(()=>confetti(center(),140,1.6),30)}
@@ -4356,8 +4362,8 @@ function ytRec(){const c=yt&&yt.cur;if(!c||!yt.lg.save)return;const f=ytShelf(c)
   else{const m={v:c.v,min:Math.max(1,min),c:'https://i.ytimg.com/vi/'+c.v+'/mqdefault.jpg'};if(c.ch)m.s=c.ch;st.finished.push([d,'YouTube',c.t,m])}
   st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);{const a=ypAll();if(a[c.v]){delete a[c.v];ypPut(a)}}yt.saved=(yt.saved||0)+1;yt.savedT=c.t}
 function ytClose(toScene){if(!yt)return;dictAway();clearInterval(yt.t);clearInterval(yt.sub);clearTimeout(yt.ot);if(yt.ro)yt.ro.disconnect();document.removeEventListener('keydown',yt.kd);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-  lgCommit(yt.lg,true);ytRec();const n=yt.saved,ch=n||yt.dirty,yp0=yt.yp0,nt=yt.savedT,lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(ch)refresh();else save();
-  const v=vs;vsOff();opSave();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
+  lgCommit(yt.lg,true);ytRec();const met=mtLine(yt),n=yt.saved,ch=n||yt.dirty,yp0=yt.yp0,nt=yt.savedT,lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(ch)refresh();else save();
+  const v=vs;vsOff();opSave();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',met,undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
 // Player keys follow mpv's, with JitenMPV's line keys. YouTube's frame keeps the keyboard after a click on the video, so these work once the page has it back.
 function ytPaused(){try{return yt.p.getPlayerState()!==1}catch(e){return true}}
 function ytKey(e){if(!yt||!yt.p||!yt.p.getCurrentTime||e.metaKey||e.altKey||document.querySelector('.lscrim'))return;const tg=(e.target&&e.target.tagName)||'';
@@ -6977,7 +6983,7 @@ function mnSay(n){document.querySelectorAll('.mnnote').forEach(x=>x.remove());co
   el.innerHTML=`<span>${n} new word${n===1?'':'s'} ready to mine</span><button type="button" class="prim">See them</button><button type="button" class="x" aria-label="Close">×</button>`;
   const go=()=>{clearTimeout(t);el.remove()},t=setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),700)},12000);
   el.querySelector('.prim').onclick=()=>{go();show('words');const f=$('mnFold');if(f)f.open=true;setTimeout(()=>{const c=$('mnCard');if(c)c.scrollIntoView({block:'start',behavior:'smooth'})},50)};el.querySelector('.x').onclick=go;noteSwipe(el,go);
-  document.body.append(el)}
+  document.body.append(el);noteStack()}
 // After cards change: the known-word list is rebuilt and words now known lose their underline.
 function mnKnownChanged(){MN.kw=null;if(!MN.marks.length)return;const gone=new Set();for(const [,id] of MN.marks){const rec=MN.w.get(id);if(rec&&!mnGood(rec))gone.add(id)}gone.forEach(mnUnmark);try{if(!$('p-words').hidden)mnDraw()}catch(e){}}
 // Book reader: the paragraphs on screen. Manga: the text boxes on a page. Subtitles: the line showing.
@@ -6985,7 +6991,7 @@ function mnBook(){if(!rd||!(mnPref().on||wcOn()))return;const mine=!!mnPref().on
   for(const el of rd.leaves){const b=el.getBoundingClientRect(),vis=rd.pref.v?(b.left<R.right&&b.right>R.left):(b.bottom>R.top&&b.top<R.bottom);if(!vis){if(any)break;continue}any=true;
     if(live&&mine&&el._mn!=='c'){el._mn='c';mnScan(el,true,src)}else if(!el._mn){el._mn='m';mnScan(el,false,src)}}}
 function mnManga(i,count){if(!mg||!(mnPref().on||wcOn()))return;document.querySelectorAll(`#mView .mpg[data-i="${i}"] .mblk`).forEach(el=>mnScan(el,count&&!mg.held&&!mg.idle,mg.meta.title||mg.meta.name,el._fx&&el._fx.f?mFxWas(el._fx):''))}
-function mnSub(){const el=$('ytSub');if(!el||!yt)return;MN.q=MN.q.then(()=>{mnClear()});mnScan(el,true,ytName())}
+function mnSub(){const el=$('ytSub');if(!el||!yt)return;if(yt.lg.on)mtRead(yt,el.textContent);MN.q=MN.q.then(()=>{mnClear()});mnScan(el,true,ytName())}
 
 // The lookup popup: one line on what the guide says about this word. Its Acquire button is in the popup itself (words.js).
 const MNSAY={g:'Grammar word. Learn it with your grammar, not as a card.',o:'Old or rare word. Skip it.',l:'Loanword. Press Acquire if you know the English.',a:'Prefix or suffix. Press Acquire.',
@@ -7658,6 +7664,24 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     if(d==='fg'){if(!confirm(`Start ${c.w} over as a new card?`))return;c.q=sQ0();c.sus=0;await srsSave(c);note='Starts over as a new card.';return draw()}
     if(d==='ed')srsEdit(c.id,false,dPark(el))};
   return el}
+// ---------- Words you met ----------
+// When you stop reading or watching, the line that says your time was saved also says how many words from your cards came up, and names three.
+// It covers books, manga whose text the app has, and subtitle lines. Nothing shows while you read, and nothing is kept: it's about this sitting only.
+// A word counts once a sitting, when it's on a page that counts as read: a paragraph you scrolled past (the ones the characters count is made of), a manga
+// page that was up for 4 seconds, or a subtitle line that played, each with the timer going.
+// Your cards here are the ones in your reviews: studied at least once, not acquired, suspended or blacklisted. Kanji cards and grammar words don't count.
+const MT_MIN=3,MT_IN=new Set(['lrn','due','kn']);
+// o: the open reader or player (rd, mg, yt, sc). The words are looked up in the background, so turning pages doesn't wait.
+function mtRead(o,text){if(!o||!text||!/[ぁ-ゖァ-ヺ一-鿿]/.test(text))return;o.met=o.met||new Set();
+  o.mq=(o.mq||Promise.resolve()).then(async()=>{await SR.ready;
+    for(const [,s] of mnSentences(text)){const toks=await mnTok(s);for(const [i,[,,it]] of toks.entries()){const w=dView(it).w,c=wcCard(it.e[0],w);
+      if(c&&!o.met.has(c.id)&&MT_IN.has(wcStat(c))&&mnClass(it.e,w)!=='g'&&!mnPiece(s,toks,i))o.met.add(c.id)}}}).catch(()=>{})}
+// Book reader: the paragraphs from one place to another. The last screen counts when you've read your way to it (rd.mh), and not after a jump to the end.
+function mtBook(a,b){if(rd&&b>a)mtRead(rd,rd.leaves.filter(el=>+el.dataset.c>=a&&+el.dataset.c<b).map(el=>mnText(el).t).join('\n'))}
+// The line, as a promise of HTML, or '' when fewer than MT_MIN words came up. It names the ones with the shortest wait between reviews, so the newest to you.
+function mtLine(o){return !o||!o.met?null:(o.mq||Promise.resolve()).then(()=>{const c=[...o.met].map(id=>SR.cards.get(id)).filter(c=>c&&!c.x&&c.w),n=c.length;if(n<MT_MIN)return'';
+  const t=c.sort((a,b)=>(a.q.ivl||0)-(b.q.ivl||0)||b.a-a.a).slice(0,3).map(x=>`<span lang="ja" class="nw">${esc(x.w)}</span>`);
+  return `You met ${n.toLocaleString()} words from your cards${n===3?':':', like'} ${t[0]}, ${t[1]} and ${t[2]}.`}).catch(()=>'')}
 // ---------- Comprehension score ----------
 // How many of a title's words you already know, like Jiten's coverage and Migaku's comprehension score.
 // Words are found the way Words to know first finds them (fwScan in first.js), and only words that list could offer count: no particles, numbers,
@@ -10824,9 +10848,9 @@ function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();if(o
   scDraw()}
 // The timer pill at the top: the same one every reader and player has.
 function scRecSay(){if(sc)recPill($('scRec'),{sec:sc.lg.sec,on:sc.lg.on,verb:'watching',to:'Listening'})}
-function scClose(){if(!sc)return;dictAway();clearInterval(sc.tick);clearInterval(sc.sec);document.removeEventListener('keydown',sc.kd);lgCommit(sc.lg,true);const lg=sc.lg,sm=Math.round(lg.done/60),sd=key(today());
+function scClose(){if(!sc)return;dictAway();clearInterval(sc.tick);clearInterval(sc.sec);document.removeEventListener('keydown',sc.kd);lgCommit(sc.lg,true);const met=mtLine(sc),lg=sc.lg,sm=Math.round(lg.done/60),sd=key(today());
   try{if(sc.kind==='y')sc.p&&sc.p.destroy();else{sc.p.pause();sc.p.removeAttribute('src');sc.p.load()}}catch(e){}if(sc.url)URL.revokeObjectURL(sc.url);
-  if(typeof dClose==='function')dClose();sc.w.remove();sc=null;const v=vs;vsOff();opSave();if(!v||sm)savedNote({m:sm,cat:lg.cat||1,to:lg.link||'',from:lg.link?'':lg.name||'',undo:()=>ssBack(sd,lg.cat||1,sm,lg.link)})}
+  if(typeof dClose==='function')dClose();sc.w.remove();sc=null;const v=vs;vsOff();opSave();if(!v||sm)savedNote({m:sm,cat:lg.cat||1,to:lg.link||'',from:lg.link?'':lg.name||'',met,undo:()=>ssBack(sd,lg.cat||1,sm,lg.link)})}
 
 // The two players behind one set of calls.
 function scVideo(){const v=$('scV');sc.p=v;sc.url=URL.createObjectURL(sc.o.file);v.src=sc.url;
@@ -10870,7 +10894,7 @@ function scPoll(){if(!sc||!sc.ready)return;const t=scT(),on=scPlaying();
   if((sc.step===2||sc.step<0)&&sc.cues){const i=scCue(t);if(i>=0){txt=sc.cues[i].t;sc.last=i;cu=[sc.cues[i].s+sc.off,sc.cues[i].e+sc.off]}else{old=true;txt=sc.last!=null&&sc.cues[sc.last]?sc.cues[sc.last].t:''}}
   else if(sc.step===3){const L=scLines()[sc.li];txt=L?L.t:'';if(L)cu=[L.s,L.e]}
   el.classList.toggle('old',old);
-  if(cu)sc.now=cu;if(txt!==el.textContent){el.textContent=txt;if(txt&&typeof mnScan==='function'){MN.q=MN.q.then(()=>{mnClear()});mnScan(el,true,sc.title)}}
+  if(cu)sc.now=cu;if(txt!==el.textContent){el.textContent=txt;if(on)mtRead(sc,txt);if(txt&&typeof mnScan==='function'){MN.q=MN.q.then(()=>{mnClear()});mnScan(el,true,sc.title)}}
   if(sc.step===0){const r=$('scNow');if(r)r.textContent=scClock(t)}}
 function scBtn(){if(!sc)return;scRecSay();const on=scPlaying();sc.w.querySelectorAll('[data-run]').forEach(b=>{const m=b.dataset.run,me=on&&(sc.mode===m||m==='free'&&!sc.mode);
   b.textContent=me&&m!=='line'?'Pause':b.dataset.l})}
@@ -11773,7 +11797,7 @@ const opGet=()=>{try{const r=JSON.parse(localStorage.getItem(OPK));return r&&r.k
 // opN: a book or manga is being opened right now. opWait: the record being reopened. Both hold back a new version of the app (upBusy in sync.js).
 let opN=0,opWait=null,opLast=null,opAt=0,opC=0,opLeft=0;
 // What's open, as a record. A visit from a card's source (spot.js) isn't kept: the review under it is gone too.
-function opNow(){const o=mg||rd||sc||yt;if(!o||vs)return null;const g=o.lg||o,r={sec:g.sec,done:g.done};
+function opNow(){const o=mg||rd||sc||yt;if(!o||vs)return null;const g=o.lg||o,r={sec:g.sec,done:g.done,mt:[...(o.met||[])]};
   if(mg||rd){Object.assign(r,{id:o.meta.id,n:tagless(o.meta.title||o.meta.name||''),link:o.meta.link||'',held:o.held,sid:o.sid,d0:o.d0,p0:o.p0,hb:$(mg?'mgr':'rdr').classList.contains('hb')});
     if(mg)return Object.assign(r,{k:'m',p:mg.meta.page||0,an:mg.pref.scroll&&mg.anc?{i:mg.anc.i,o:mg.anc.o}:null,ch:mg.ch,tp:mg.tp,vw:[...mg.viewed],ct:[...mg.counted]});
     rMark();const a=rd.an;return Object.assign(r,{k:'b',p:rd.pos,an:a?{l:rd.leaves.indexOf(a.el),i:a.i,d:a.d}:null,ch:rd.chs,hi:rd.hi,pg:rd.pgA})}
@@ -11816,7 +11840,7 @@ async function opStart(){const r=opGet();if(!r||r.tab!==opT&&!(r.app&&opApp))ret
     else if(navigator.onLine){if(r.k==='s'){scOpen({kind:'y',v:r.v,t:r.t,name:r.n,add:r.add,link:r.link});opLg(sc.lg,r);$('scLink').innerHTML=lgOpts(sc.lg,r.add,'YouTube')}
       else if(r.v||r.list){ytOpen({v:r.v,list:r.list,ids:r.ids,t:r.t},r.n,r.add);opLg(yt.lg,r);yt.lg.save=!!r.save;$('ytLink').innerHTML=ytLinkOpts(yt.lg)}}}
   catch(e){console.warn('reopen',e);if(!mg&&$('mgr'))$('mgr').remove()}finally{clearTimeout(slow)}
-  if(r.x)return;const o=mg||rd||sc||yt;opDone();if(!o){r.on?opClear():await opDrop(r);return}opLast=o;opAt=opLeft=Date.now();opC=r.c;opSave()}
+  if(r.x)return;const o=mg||rd||sc||yt;opDone();if(!o){r.on?opClear():await opDrop(r);return}if(r.mt&&r.mt.length)o.met=new Set([...r.mt,...(o.met||[])]);opLast=o;opAt=opLeft=Date.now();opC=r.c;opSave()}
 // A video file isn't kept by the app. Where the browser still lets it open the file, it opens. Otherwise that takes a tap, so a sheet asks, once.
 async function opVid(r){const id=vidKey(r.f,r.z);let h=null,f=null;try{h=((await vidTx('readonly',o=>o.get(id)))||{}).h;if(h&&(!h.queryPermission||await h.queryPermission({mode:'read'})==='granted'))f=await h.getFile()}catch(e){if(e&&e.name==='NotFoundError')return false}
   if(r.x)return true;const go=(f,keep)=>{scOpen({kind:'f',file:f,name:f.name.replace(/\.[^.]+$/,''),key:f.size===r.z?r.key:'',t:f.size===r.z?r.t:0});if(keep)opLg(sc.lg,r);else sc.lg.link=r.link&&st.bc.some(b=>b.t===r.link&&!b.st)?r.link:sc.lg.link;$('scLink').innerHTML=lgOpts(sc.lg)};

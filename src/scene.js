@@ -42,9 +42,9 @@ function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();if(o
   scDraw()}
 // The timer pill at the top: the same one every reader and player has.
 function scRecSay(){if(sc)recPill($('scRec'),{sec:sc.lg.sec,on:sc.lg.on,verb:'watching',to:'Listening'})}
-function scClose(){if(!sc)return;dictAway();clearInterval(sc.tick);clearInterval(sc.sec);document.removeEventListener('keydown',sc.kd);lgCommit(sc.lg,true);const lg=sc.lg,sm=Math.round(lg.done/60),sd=key(today());
+function scClose(){if(!sc)return;dictAway();clearInterval(sc.tick);clearInterval(sc.sec);document.removeEventListener('keydown',sc.kd);lgCommit(sc.lg,true);const met=mtLine(sc),lg=sc.lg,sm=Math.round(lg.done/60),sd=key(today());
   try{if(sc.kind==='y')sc.p&&sc.p.destroy();else{sc.p.pause();sc.p.removeAttribute('src');sc.p.load()}}catch(e){}if(sc.url)URL.revokeObjectURL(sc.url);
-  if(typeof dClose==='function')dClose();sc.w.remove();sc=null;const v=vs;vsOff();opSave();if(!v||sm)savedNote({m:sm,cat:lg.cat||1,to:lg.link||'',from:lg.link?'':lg.name||'',undo:()=>ssBack(sd,lg.cat||1,sm,lg.link)})}
+  if(typeof dClose==='function')dClose();sc.w.remove();sc=null;const v=vs;vsOff();opSave();if(!v||sm)savedNote({m:sm,cat:lg.cat||1,to:lg.link||'',from:lg.link?'':lg.name||'',met,undo:()=>ssBack(sd,lg.cat||1,sm,lg.link)})}
 
 // The two players behind one set of calls.
 function scVideo(){const v=$('scV');sc.p=v;sc.url=URL.createObjectURL(sc.o.file);v.src=sc.url;
@@ -88,7 +88,7 @@ function scPoll(){if(!sc||!sc.ready)return;const t=scT(),on=scPlaying();
   if((sc.step===2||sc.step<0)&&sc.cues){const i=scCue(t);if(i>=0){txt=sc.cues[i].t;sc.last=i;cu=[sc.cues[i].s+sc.off,sc.cues[i].e+sc.off]}else{old=true;txt=sc.last!=null&&sc.cues[sc.last]?sc.cues[sc.last].t:''}}
   else if(sc.step===3){const L=scLines()[sc.li];txt=L?L.t:'';if(L)cu=[L.s,L.e]}
   el.classList.toggle('old',old);
-  if(cu)sc.now=cu;if(txt!==el.textContent){el.textContent=txt;if(txt&&typeof mnScan==='function'){MN.q=MN.q.then(()=>{mnClear()});mnScan(el,true,sc.title)}}
+  if(cu)sc.now=cu;if(txt!==el.textContent){el.textContent=txt;if(on)mtRead(sc,txt);if(txt&&typeof mnScan==='function'){MN.q=MN.q.then(()=>{mnClear()});mnScan(el,true,sc.title)}}
   if(sc.step===0){const r=$('scNow');if(r)r.textContent=scClock(t)}}
 function scBtn(){if(!sc)return;scRecSay();const on=scPlaying();sc.w.querySelectorAll('[data-run]').forEach(b=>{const m=b.dataset.run,me=on&&(sc.mode===m||m==='free'&&!sc.mode);
   b.textContent=me&&m!=='line'?'Pause':b.dataset.l})}

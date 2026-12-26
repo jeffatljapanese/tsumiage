@@ -75,7 +75,7 @@ function fnBook(){const sc=$('rScr'),T=rd.meta.total||0,none={at:''};if(!sc||!rd
   for(let k=rd.leaves.length-1;k>=0;k--){const el=rd.leaves[k],b=el.getBoundingClientRect();if(v?b.right<=R.left:b.top>=R.bottom)continue;e=+el.dataset.c+((v?b.left>=R.left-2:b.bottom<=R.bottom+2)?rCount(el):0);break}
   return{at:Math.abs(rOff())>=max-8||e>=T?'end':T-e<=z?'near':'',arr:rd.pos-(rd.p0||0)>z||rd.chs>=T/2,pg:rd.pos,where:`${Math.min(99,Math.floor(e/T*100))}%`}}
 // Called by both readers once they've closed. w: from fnManga or fnBook. o: {m minutes saved, to the title they went to, d the day, k 'm' or 'b'}.
-function fnClose(m,w,o){const x=o.to?st.bc.find(b=>b.t===o.to&&!b.st):null,note=()=>savedNote({m:o.m,cat:2,to:o.to,from:o.to?'':o.k==='m'?m.title||m.name||'':tagless(m.title||m.name||''),undo:()=>ssBack(o.d,2,o.m,o.to)});
+function fnClose(m,w,o){const x=o.to?st.bc.find(b=>b.t===o.to&&!b.st):null,note=()=>savedNote({m:o.m,met:o.met,cat:2,to:o.to,from:o.to?'':o.k==='m'?m.title||m.name||'':tagless(m.title||m.name||''),undo:()=>ssBack(o.d,2,o.m,o.to)});
   if(!w.at||/^wp:/.test(m.id||''))return note();
   const kind=x?fnKind(x,m):'',had=x?fnHad(x,m,kind):!!fnAll()[fnFile(m)],
     // Counted, but never put on the shelf: finished before volumes got cards, or added with +1 volume. Save on its last page gives it one.
@@ -136,16 +136,18 @@ function fnShow(m,name,line,o,undo,back,can){document.querySelectorAll('.svnote'
     <div class="sen"><div id="fnT" hidden><b></b><span></span></div><div id="fnK" hidden><b></b><span>of its words known</span></div></div>
     <div class="rgain" id="fnG" hidden><i></i><i></i><small></small></div>
     <p class="rsay">${line?esc(line)+' ':''}<span id="fnS">${left?`${t(o.m)} saved just now.`:'Less than a minute, so no time was added.'}</span></p>
+    <p class="rsay" id="fnM" hidden></p>
     ${bdRow(!gWinOn('jing'))}
     <p class="rsay">${can?'<button type="button" class="lnk" data-fn="fin">Undo finishing</button>':''}${left?`<button type="button" class="lnk" data-fn="min">Undo the ${t(o.m)}</button>`:''}</p></div>
     <div class="rfoot"><button type="button" class="prim" data-close>Close</button></div>`,
     (e,close)=>{const b=e.target.closest('[data-fn]');if(!b)return;
       if(b.dataset.fn==='fin'){undo();close();savedNote({m:left?o.m:0,cat:2,to:o.to,only:!left,more:`${name} isn't marked finished.`,undo:back})}
-      else{left=false;back();b.remove();time();S('#fnS').textContent=`Took the ${t(o.m)} back off.`}},()=>{done();fnEnd=null});
+      else{left=false;back();b.remove();time();S('#fnM').hidden=true;S('#fnS').textContent=`Took the ${t(o.m)} back off.`}},()=>{done();fnEnd=null});
   const el=r.el.firstChild,S=q=>el.querySelector(q);el.classList.add('fnres');el.setAttribute('aria-label',`Finished ${name}`);if(move)el.classList.add('fnmv');el.tabIndex=-1;el.focus({preventScroll:true});
   // Numbers count up once, unless motion is off.
   const up=(b,to,fmt)=>{const again=b._to!==undefined;b._to=to;b.textContent=fmt(to);if(!move||again)return;const t0=performance.now();(function f(n){if(!b.isConnected||b._to!==to)return;const p=Math.min(1,Math.max(0,(n-t0)/1200));b.textContent=fmt(Math.round(to*(1-(1-p)**3)));if(p<1)requestAnimationFrame(f)})(t0)};
   function time(){const n=Math.round(fnMin(m,o.own&&o.own())),x=S('#fnT'),b=x.querySelector('b');x.hidden=!n;up(b,n,n>=60?hm:String);x.querySelector('span').textContent=n>=60?'hours':n===1?'minute':'minutes'}
+  if(o.m>0&&o.met)o.met.then(h=>{if(h&&left&&el.isConnected){S('#fnM').innerHTML=h;S('#fnM').hidden=false}});
   time();fnKnow(m,o.k).then(k=>{if(!k||!el.isConnected)return;S('#fnK').hidden=false;up(S('#fnK b'),k.now,n=>n+'%');const g=S('#fnG');if(k.was==null)return;
     g.hidden=false;g.children[0].style.width=k.was+'%';g.children[1].style.width=k.now-k.was+'%';g.children[2].textContent=`${k.was}% at the start`;g.children[2].style.left=Math.min(82,Math.max(18,k.was))+'%'}).catch(()=>{});
   jingle('book');if(move)setTimeout(()=>confetti(center(),140,1.6),30)}
