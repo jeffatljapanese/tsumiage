@@ -271,7 +271,7 @@ function srsReview(pq,lim){if(sv)return;const el=document.createElement('div');e
   sv.tick=setInterval(()=>{if(!sv)return;const now=Date.now();if(document.visibilityState==='visible'&&now-sv.last<90e3&&!svOver()){sv.ms+=1000;if(sv.ms-sv.done*SMIN>=SMIN*2)srsCommit(false)}
     const s=Math.floor(sv.ms/1000);$('srvT').textContent=Math.floor(s/60)+':'+pad(s%60)},1000);
   const act=()=>{if(sv)sv.last=Date.now()};el.addEventListener('pointerdown',act);
-  sv.kd=e=>{if(!sv||svOver()||document.querySelector('.lscrim:not([hidden]),.shv')||e.key==='Enter'&&e.target.matches&&e.target.matches('.sngo:focus-visible'))return;act();if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  sv.kd=e=>{if(!sv||svOver()||!$('dictOv').hidden||document.querySelector('.lscrim:not([hidden]),.shv')||e.key==='Enter'&&e.target.matches&&e.target.matches('.sngo:focus-visible'))return;act();if(e.target.closest&&e.target.closest('input,textarea,select'))return;
     // Space and Enter on the sentence's Translate link are for the link.
     if((e.key===' '||e.key==='Enter')&&e.target.closest&&e.target.closest('.sntr'))return;
     if(e.key==='Escape'){if(dPop)return;e.preventDefault();srsClose();return}
@@ -824,19 +824,25 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
     const inp=hd.querySelector('input'),ok=()=>{const v=inp.value.trim(),n=Object.assign({},sPref().dkn||{});if(v&&v!==sDkDef(k))n[k]=v;else delete n[k];sDkSet({dkn:n})};
     inp.focus();inp.select();inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();srsDraw()}};hd.querySelector('[data-dkok]').onclick=ok});
   $('wlLists').addEventListener('change',e=>{const c=e.target.closest('[data-dko]');if(!c)return;const off=new Set(sPref().dkx||[]);c.checked?off.delete(c.dataset.dko):off.add(c.dataset.dko);sDkSet({dkx:[...off]})});
-  // Opened from a sheet (a word on a kanji's page), the sheet waits, hidden, with what the dictionary was showing before. Closing the
-  // dictionary puts both back. Like sheets, it lies over the readers and players (.dictov), and what was opened last is on top.
+  // Opened from a sheet (a word on a kanji's page), the sheet waits, hidden, with what the dictionary was showing before. ‹ in the
+  // dictionary's heading and the phone's back button (dictStep) put both back, one step at a time. × closes all of it at once (dictEnd).
+  // Like sheets, it lies over the readers and players (.dictov), and what was opened last is on top.
   const from=[],ovAt=on=>{const o=$('dictOv'),t=on?fsTop():document.body;if(on?o.hidden:o.parentNode!==t)t.append(o)};
   window.dictBack=()=>from;
+  // Everything that's part of looking a word up: the dictionary, the kanji pages under it and the popup they came from. What it was opened over
+  // (a reader, a player, a review, another sheet) stays as it was.
+  window.dictEnd=()=>{while(from.length||!$('dictOv').hidden)dShut(true);[...document.querySelectorAll('.lscrim:not([hidden])')].reverse().forEach(s=>{if(s._all===dictEnd)s._close()});
+    // A YouTube line's lookup paused the video. With a mouse it plays on, as when you leave the popup.
+    const y=yt&&dPop&&dPop===yt.subPop;if(dPop){dClose();dLast=null}if(y&&matchMedia('(hover:hover)').matches)ytOut()};
   // Closing a reader or player closes what was opened over it: the dictionary, sheets and the popup.
-  window.dictAway=()=>{while(from.length||!$('dictOv').hidden)dShut();[...document.querySelectorAll('.lscrim:not([hidden])')].reverse().forEach(s=>s._close&&s._close());if(dPop)dClose()};
-  window.dLookFor=(w,s)=>{const o=$('dictOv'),q=$('srsQ'),R=$('srsRes');if(s){from.push({s,was:!o.hidden,q:q.value,n:[...R.childNodes],w:wrow.innerHTML,wh:wrow.hidden,tr:$('srsTr').hidden?'':trText});R.replaceChildren();s.hidden=true}
+  window.dictAway=()=>{while(from.length||!$('dictOv').hidden)dShut(true);[...document.querySelectorAll('.lscrim:not([hidden])')].reverse().forEach(s=>s._close&&s._close());if(dPop)dClose()};
+  window.dLookFor=(w,s)=>{const o=$('dictOv'),q=$('srsQ'),R=$('srsRes');if(s){from.push({s,was:!o.hidden,q:q.value,n:[...R.childNodes],w:wrow.innerHTML,wh:wrow.hidden,tr:$('srsTr').hidden?'':trText});R.replaceChildren();s.hidden=true;$('dictBk').hidden=false}
     ovAt(true);o.hidden=false;q.value=w;q.dispatchEvent(new Event('input'))};
-  const dOpen=()=>{jtFreq().catch(()=>{});mnFreq().catch(()=>{});ovAt(true);$('dictOv').hidden=false;const q=$('srsQ');q.focus();q.select()},dShut=()=>{const r=from.pop();if(!r){$('dictOv').hidden=true;ovAt(false);dClose();return}
+  const dOpen=()=>{jtFreq().catch(()=>{});mnFreq().catch(()=>{});ovAt(true);$('dictOv').hidden=false;const q=$('srsQ');q.focus();q.select()},dShut=all=>{const r=from.pop();$('dictBk').hidden=!from.length;if(!r){$('dictOv').hidden=true;ovAt(false);dClose();return}
     clearTimeout(lt2);ln++;if(dPop)dClose();$('srsQ').value=r.q;$('srsRes').replaceChildren(...r.n);wrow.innerHTML=r.w;wrow.hidden=r.wh;if(r.tr)trShow(r.tr);else $('srsTr').hidden=true;
-    if(!r.was){$('dictOv').hidden=true;ovAt(false)}if(r.s.isConnected){r.s.hidden=false;if(r.s._again)r.s._again()}};
-  $('dictBtn').onclick=dOpen;$('dictClose').onclick=dShut;$('dictOv').addEventListener('click',e=>{if(bgTap(e,$('dictOv')))dShut()});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dictOv').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();if(dPop)dClose();else dShut()}});
+    if(!r.was){$('dictOv').hidden=true;ovAt(false)}if(r.s.isConnected){r.s.hidden=false;if(r.s._again&&!all)r.s._again()}};window.dictStep=()=>dShut();
+  $('dictBtn').onclick=dOpen;$('dictClose').onclick=()=>dictEnd();$('dictBk').onclick=()=>dShut();$('dictOv').addEventListener('click',e=>{if(bgTap(e,$('dictOv')))dictEnd()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dictOv').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();if(dPop)dClose();else dictEnd()}});
   // Text in Japanese with more than one word also gets a row of its words under the box (the same split as reading stats
   // and shadowing, conjugations undone). A tap on a word shows its entry; particles and other grammar words are quieter.
   let lt2,ln=0;const wrow=$('srsWords');

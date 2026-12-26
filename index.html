@@ -748,7 +748,7 @@ html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun
 .kjsvgw{width:120px;height:120px;background:var(--well,#0a0a0a);border:1px solid var(--line);border-radius:10px}.kjsvg{width:100%;height:100%}
 .kjsvg path{stroke:var(--ink)!important}.kjsvg text{fill:var(--mute)!important;font-size:8px}
 .kjm{font-size:17px;margin:12px 0 4px}.kjr{font-size:15px;color:var(--mute)}.kjfx{overflow:hidden}.kjfx>div{display:flex;flex-wrap:wrap;margin-left:-16px}.kjfx span{white-space:nowrap;padding-left:16px;position:relative}.kjfx span::before{content:'·';position:absolute;left:0;width:16px;text-align:center}.kjsec{margin-top:14px}.kjsec h4{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:600}
-.kjw{display:flex;flex-wrap:wrap;gap:2px 14px;padding:6px 0;border-top:1px solid var(--line);font-size:16px}.kjwd{min-height:36px;padding:0}.kjback{border:0;padding:0 8px;min-height:36px;color:var(--pur)}
+.kjw{display:flex;flex-wrap:wrap;gap:2px 14px;padding:6px 0;border-top:1px solid var(--line);font-size:16px}.kjwd{min-height:36px;padding:0}.kjback{border:0;padding:0;width:44px;min-height:44px;margin:-6px 0 -6px -14px;font-size:26px;line-height:1;color:var(--pur)}
 .kjlinks{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:14px}
 .tbx,.srvtb{margin-top:14px}.srvmo{width:100%;margin-top:4px}.srvmo>summary{font-size:15px;color:var(--mute);cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;list-style:none}.srvmo>summary::-webkit-details-marker{display:none}.srvmo>summary::before{content:'▸'}.srvmo[open]>summary::before{content:'▾'}.srvmo .srvtb,.srvmo .srvcmp,.srvmo .srvseen{margin-top:4px;margin-bottom:10px}.tbx{background:var(--card2);border-radius:10px;padding:10px 12px}.tbl{font-size:12px;color:var(--mute);margin-bottom:4px}
 .tbj{font-size:18px;line-height:1.7}.tbj b{color:var(--pur)}.tbe{font-size:15px;color:var(--mute);filter:blur(5px);cursor:pointer;transition:filter .15s;margin-top:4px}
@@ -1516,7 +1516,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 </div>
 <div class="welcome dictov" id="dictOv" hidden role="dialog" aria-modal="true" aria-labelledby="dictTitle">
   <div class="wcard dictcard">
-    <div class="shead"><h2 id="dictTitle">Dictionary <span class="jp">辞書</span></h2><button type="button" class="x" id="dictClose" aria-label="Close dictionary">×</button></div>
+    <div class="shead"><h2><button type="button" class="kjback" id="dictBk" aria-label="Back" hidden>‹</button><span id="dictTitle">Dictionary <span class="jp">辞書</span></span></h2><button type="button" class="x" id="dictClose" aria-label="Close dictionary">×</button></div>
     <input id="srsQ" type="search" lang="ja" placeholder="食べた, taberu, to eat" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Look up a word">
     <div id="srsWords" class="dwords" lang="ja" hidden></div>
     <div id="srsTr" class="dtr" hidden><button type="button" class="lnk" id="srsTrGo">Translate</button><div id="srsTrOut" role="status" aria-live="polite"></div></div>
@@ -1741,7 +1741,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 465</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 466</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2141,9 +2141,10 @@ function fixC(c){const m=String(c||'').match(/books\.google\.com\/books\/content
 function coverHTML(t,c,lv,extra){c=fixC(c);return `<div class="lcv"><div class="lgen" style="background:hsl(${hue(t)} 36% 30%)"><span>${esc(t)}</span></div>${c?`<img src="${esc(c)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="window.__lcf&amp;&amp;__lcf(this.src);this.remove()" onload="if(this.naturalWidth<10||(this.naturalWidth===128&amp;&amp;this.naturalHeight===184&amp;&amp;this.src.includes('books.google'))){window.__lcf&amp;&amp;__lcf(this.src);this.remove()}">`:''}${LV&&lv?`<span class="llv">Lv ${lv}</span>`:''}${extra||''}</div>`}
 // Where a popup or sheet goes: the page, or the video when only that is full screen, since nothing outside it shows then.
 function fsTop(){const f=document.fullscreenElement;return f&&f!==document.documentElement?f:document.body}
+// _all: what ×, a tap outside and Escape do instead of closing just this sheet (a kanji's page closes the whole dictionary, dictEnd in srs.js).
 function lsheet(html,onclick,onclose){const s=document.createElement('div');s.className='lscrim';s.innerHTML=`<div class="lsheet" role="dialog" aria-modal="true">${html}</div>`;
-  const close=()=>{s.remove();document.removeEventListener('keydown',esck);onclose&&onclose()},esck=e=>{if(e.key!=='Escape')return;const v=[...document.querySelectorAll('.lscrim:not([hidden])')];if(v[v.length-1]===s)close()};document.addEventListener('keydown',esck);
-  s.onclick=e=>{if(bgTap(e,s)||e.target.closest('[data-close]'))return close();if(e.target===s)return;onclick&&onclick(e,close)};s._close=close;fsTop().append(s);dSeeSheet(s);const f=s.querySelector('input,button.prim');if(f&&f.tagName==='INPUT'&&!f.hasAttribute('data-nofocus'))setTimeout(()=>f.focus(),30);return{el:s,close}}
+  const close=()=>{s.remove();document.removeEventListener('keydown',esck);onclose&&onclose()},end=()=>s._all?s._all():close(),esck=e=>{if(e.key!=='Escape')return;const v=[...document.querySelectorAll('.lscrim:not([hidden])')];if(v[v.length-1]===s)end()};document.addEventListener('keydown',esck);
+  s.onclick=e=>{if(bgTap(e,s)||e.target.closest('[data-close]'))return end();if(e.target===s)return;onclick&&onclick(e,close)};s._close=close;fsTop().append(s);dSeeSheet(s);const f=s.querySelector('input,button.prim');if(f&&f.tagName==='INPUT'&&!f.hasAttribute('data-nofocus'))setTimeout(()=>f.focus(),30);return{el:s,close}}
 const lt=m=>{banner(m)};
 // ---------- now ----------
 // Logging time against a title: the "What was it?" picker under Add time. The time added counts toward the title (x.min), and "Now at" moves its progress.
@@ -5157,12 +5158,12 @@ const kjTop=svg=>{const top=svg.querySelector('[id^="kvg:StrokePaths"] > g');if(
 // Your words with this kanji: known means acquired, or reviewed and past learning. Each opens in the dictionary.
 const kjKnown=c=>c.sus===2||c.q.st===2&&c.q.reps>0;
 const kjWords=list=>list.map(c=>`<button type="button" class="lnk kjwd" data-dw="${esc(c.w)}">${esc(c.w)}</button>`).join('');
-// from: the word popup it was opened from, which comes back when this page closes.
+// from: the word it was opened from, in the popup or the dictionary. ‹ and the phone's back button go back a kanji, then to that word. × closes it all.
 async function kjOpen(k,from){try{await Promise.all([kjLoad(),kjwLoad().catch(()=>{})])}catch(e){banner("The kanji list couldn't load. Check your connection and try again.",true);return}
   const up=from?dPark(from):null;if(dPop)dClose();const sh=lsheet('<div id="kjBody"></div>',null,up),box=sh.el.querySelector('#kjBody'),hist=[];
   const draw=k=>{const x=KJD[k]||[0,0,0,0,0,'','','',''],card=sFindK(k),g20=+x[11]>=5?11-x[11]:0,grade=g20?'school grade '+g20:x[1]?(x[1]<=6?'school grade '+x[1]:x[1]===8?'jōyō, secondary school':'name kanji'):'',
       rad=x[4]?KRAD[x[4]-1]:'',ui=kjUsedIn(k),like=kjLike(k),cw=kjCommon(k),cws=new Set(cw.map(x=>x.w)),mm=kjMine(k),mine=sLive().filter(c=>c.t!=='k'&&c.sus!==3&&c.w.includes(k)&&!cws.has(c.w)),knw=mine.filter(kjKnown).slice(0,16),lrn=mine.filter(c=>!kjKnown(c)).slice(0,16),parts=kjParts(k,1);
-    box.innerHTML=`<h3><span>${hist.length?'<button type="button" class="kjback" aria-label="Back">‹</button> ':''}Kanji</span><button class="x" data-close aria-label="Close">×</button></h3>
+    box.innerHTML=`<h3><span>${hist.length||from?'<button type="button" class="kjback" aria-label="Back">‹</button> ':''}Kanji</span><button class="x" data-close aria-label="Close">×</button></h3>
       <div class="kjtop"><div class="kjbig" lang="ja">${esc(k)}</div><div class="kjsvgw" id="kjSvg"><span class="mute small">Loading stroke order…</span></div><button type="button" class="kjplay" id="kjAnim" aria-label="Play strokes" title="Play strokes">▶</button></div>
       <div class="kjm">${esc(x[7]||'')}</div>
       ${card&&(card.n||'').trim()?`<div class="kjmn"><span class="mute small">Mnemonic</span><pre>${esc(card.n.trim())}</pre></div>`:''}
@@ -5183,10 +5184,10 @@ async function kjOpen(k,from){try{await Promise.all([kjLoad(),kjwLoad().catch(()
     const a=box.querySelector('#kjAnim');a.onclick=()=>{const s=box.querySelector('.kjsvg');if(s)kjAnimate(s)};
     const ad=box.querySelector('#kjAdd');if(ad)ad.onclick=async()=>{await srsAddKanji([k],Date.now());draw(k)};
     const ed=box.querySelector('#kjCard');if(ed)ed.onclick=()=>srsEdit(card.id,true,again);
-    const bk=box.querySelector('.kjback');if(bk)bk.onclick=()=>sh.el._back()};
+    const bk=box.querySelector('.kjback');if(bk)bk.onclick=()=>sh.el._back()||sh.close()};
   // What opened from here (Edit kanji card, a word in the dictionary) closes back to this page: same kanji, same place, cards up to date.
   const again=()=>{if(!sh.el.isConnected)return;const s=box.closest('.lsheet'),t=s.scrollTop;draw(box.querySelector('.kjbig').textContent);s.scrollTop=t};
-  sh.el._again=again;sh.el._deep=()=>hist.length;sh.el._back=()=>hist.length?(draw(hist.pop()),true):false;
+  sh.el._again=again;sh.el._all=dictEnd;sh.el._deep=()=>hist.length;sh.el._back=()=>hist.length?(draw(hist.pop()),true):false;
   box.addEventListener('click',e=>{const dw=e.target.closest('[data-dw]');if(dw){dLookFor(dw.dataset.dw,sh.el);return}const b=e.target.closest('[data-kj]');if(b){const cur=box.querySelector('.kjbig').textContent;if(b.dataset.kj!==cur){hist.push(cur);draw(b.dataset.kj);box.closest('.lsheet').scrollTop=0}}});
   draw(k)}
 
@@ -5627,7 +5628,7 @@ function srsReview(pq,lim){if(sv)return;const el=document.createElement('div');e
   sv.tick=setInterval(()=>{if(!sv)return;const now=Date.now();if(document.visibilityState==='visible'&&now-sv.last<90e3&&!svOver()){sv.ms+=1000;if(sv.ms-sv.done*SMIN>=SMIN*2)srsCommit(false)}
     const s=Math.floor(sv.ms/1000);$('srvT').textContent=Math.floor(s/60)+':'+pad(s%60)},1000);
   const act=()=>{if(sv)sv.last=Date.now()};el.addEventListener('pointerdown',act);
-  sv.kd=e=>{if(!sv||svOver()||document.querySelector('.lscrim:not([hidden]),.shv')||e.key==='Enter'&&e.target.matches&&e.target.matches('.sngo:focus-visible'))return;act();if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  sv.kd=e=>{if(!sv||svOver()||!$('dictOv').hidden||document.querySelector('.lscrim:not([hidden]),.shv')||e.key==='Enter'&&e.target.matches&&e.target.matches('.sngo:focus-visible'))return;act();if(e.target.closest&&e.target.closest('input,textarea,select'))return;
     // Space and Enter on the sentence's Translate link are for the link.
     if((e.key===' '||e.key==='Enter')&&e.target.closest&&e.target.closest('.sntr'))return;
     if(e.key==='Escape'){if(dPop)return;e.preventDefault();srsClose();return}
@@ -6180,19 +6181,25 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
     const inp=hd.querySelector('input'),ok=()=>{const v=inp.value.trim(),n=Object.assign({},sPref().dkn||{});if(v&&v!==sDkDef(k))n[k]=v;else delete n[k];sDkSet({dkn:n})};
     inp.focus();inp.select();inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();srsDraw()}};hd.querySelector('[data-dkok]').onclick=ok});
   $('wlLists').addEventListener('change',e=>{const c=e.target.closest('[data-dko]');if(!c)return;const off=new Set(sPref().dkx||[]);c.checked?off.delete(c.dataset.dko):off.add(c.dataset.dko);sDkSet({dkx:[...off]})});
-  // Opened from a sheet (a word on a kanji's page), the sheet waits, hidden, with what the dictionary was showing before. Closing the
-  // dictionary puts both back. Like sheets, it lies over the readers and players (.dictov), and what was opened last is on top.
+  // Opened from a sheet (a word on a kanji's page), the sheet waits, hidden, with what the dictionary was showing before. ‹ in the
+  // dictionary's heading and the phone's back button (dictStep) put both back, one step at a time. × closes all of it at once (dictEnd).
+  // Like sheets, it lies over the readers and players (.dictov), and what was opened last is on top.
   const from=[],ovAt=on=>{const o=$('dictOv'),t=on?fsTop():document.body;if(on?o.hidden:o.parentNode!==t)t.append(o)};
   window.dictBack=()=>from;
+  // Everything that's part of looking a word up: the dictionary, the kanji pages under it and the popup they came from. What it was opened over
+  // (a reader, a player, a review, another sheet) stays as it was.
+  window.dictEnd=()=>{while(from.length||!$('dictOv').hidden)dShut(true);[...document.querySelectorAll('.lscrim:not([hidden])')].reverse().forEach(s=>{if(s._all===dictEnd)s._close()});
+    // A YouTube line's lookup paused the video. With a mouse it plays on, as when you leave the popup.
+    const y=yt&&dPop&&dPop===yt.subPop;if(dPop){dClose();dLast=null}if(y&&matchMedia('(hover:hover)').matches)ytOut()};
   // Closing a reader or player closes what was opened over it: the dictionary, sheets and the popup.
-  window.dictAway=()=>{while(from.length||!$('dictOv').hidden)dShut();[...document.querySelectorAll('.lscrim:not([hidden])')].reverse().forEach(s=>s._close&&s._close());if(dPop)dClose()};
-  window.dLookFor=(w,s)=>{const o=$('dictOv'),q=$('srsQ'),R=$('srsRes');if(s){from.push({s,was:!o.hidden,q:q.value,n:[...R.childNodes],w:wrow.innerHTML,wh:wrow.hidden,tr:$('srsTr').hidden?'':trText});R.replaceChildren();s.hidden=true}
+  window.dictAway=()=>{while(from.length||!$('dictOv').hidden)dShut(true);[...document.querySelectorAll('.lscrim:not([hidden])')].reverse().forEach(s=>s._close&&s._close());if(dPop)dClose()};
+  window.dLookFor=(w,s)=>{const o=$('dictOv'),q=$('srsQ'),R=$('srsRes');if(s){from.push({s,was:!o.hidden,q:q.value,n:[...R.childNodes],w:wrow.innerHTML,wh:wrow.hidden,tr:$('srsTr').hidden?'':trText});R.replaceChildren();s.hidden=true;$('dictBk').hidden=false}
     ovAt(true);o.hidden=false;q.value=w;q.dispatchEvent(new Event('input'))};
-  const dOpen=()=>{jtFreq().catch(()=>{});mnFreq().catch(()=>{});ovAt(true);$('dictOv').hidden=false;const q=$('srsQ');q.focus();q.select()},dShut=()=>{const r=from.pop();if(!r){$('dictOv').hidden=true;ovAt(false);dClose();return}
+  const dOpen=()=>{jtFreq().catch(()=>{});mnFreq().catch(()=>{});ovAt(true);$('dictOv').hidden=false;const q=$('srsQ');q.focus();q.select()},dShut=all=>{const r=from.pop();$('dictBk').hidden=!from.length;if(!r){$('dictOv').hidden=true;ovAt(false);dClose();return}
     clearTimeout(lt2);ln++;if(dPop)dClose();$('srsQ').value=r.q;$('srsRes').replaceChildren(...r.n);wrow.innerHTML=r.w;wrow.hidden=r.wh;if(r.tr)trShow(r.tr);else $('srsTr').hidden=true;
-    if(!r.was){$('dictOv').hidden=true;ovAt(false)}if(r.s.isConnected){r.s.hidden=false;if(r.s._again)r.s._again()}};
-  $('dictBtn').onclick=dOpen;$('dictClose').onclick=dShut;$('dictOv').addEventListener('click',e=>{if(bgTap(e,$('dictOv')))dShut()});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dictOv').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();if(dPop)dClose();else dShut()}});
+    if(!r.was){$('dictOv').hidden=true;ovAt(false)}if(r.s.isConnected){r.s.hidden=false;if(r.s._again&&!all)r.s._again()}};window.dictStep=()=>dShut();
+  $('dictBtn').onclick=dOpen;$('dictClose').onclick=()=>dictEnd();$('dictBk').onclick=()=>dShut();$('dictOv').addEventListener('click',e=>{if(bgTap(e,$('dictOv')))dictEnd()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dictOv').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();if(dPop)dClose();else dictEnd()}});
   // Text in Japanese with more than one word also gets a row of its words under the box (the same split as reading stats
   // and shadowing, conjugations undone). A tap on a word shows its entry; particles and other grammar words are quieter.
   let lt2,ln=0;const wrow=$('srsWords');
@@ -11499,7 +11506,7 @@ const BACK=[
   [()=>dPop,()=>{if(!(dPop._back&&!dPop._fix&&dPop._back()))dClose()}],
   [()=>tourOn,()=>tourOn.end()],
   [()=>document.querySelector('.lscrim:not([hidden])'),()=>{const v=[...document.querySelectorAll('.lscrim:not([hidden])')],t=v[v.length-1];t&&!(t._back&&t._back())&&t._close&&t._close()}],
-  [()=>!$('dictOv').hidden,()=>$('dictClose').click()],
+  [()=>!$('dictOv').hidden,()=>dictStep()],
   [()=>!$('settings').hidden,()=>closeSettings()],
   [()=>sv,()=>srsClose()],
   [()=>sh,()=>shClose()],
@@ -11526,14 +11533,17 @@ const bkDeep=e=>1+(e&&e._deep?e._deep():0);
 function bkWant(){let n=0;for(const x of BACK)if(bkOn(x[0]))n+=x===BACK[0]?bkDeep(dPop):x===BACK[2]?[...document.querySelectorAll('.lscrim:not([hidden])')].reduce((a,s)=>a+bkDeep(s),0):1;
   for(const p of dPk)n+=bkDeep(p.el);if(vs)for(const s of vs.sheets)n+=bkDeep(s);for(const r of window.dictBack?dictBack():[])n+=bkDeep(r.s)+(r.was?1:0);return n+gUps()+kUps()+(bkTab()!=='today'?1:0)}
 let bkHave=(history.state&&history.state.tsd)||0,bkTapped=false;
+// Taking entries off is not instant. bkGo holds where our own step back is headed until its event comes, so something opened in that moment isn't
+// taken for a press of back and closed again. It counts for a second at most, in case the event never comes.
+let bkGo=null;const bkOwn=()=>bkGo&&Date.now()-bkGo.t<1000;
 addEventListener('pointerdown',()=>{bkTapped=true},true);addEventListener('keydown',()=>{bkTapped=true},true);
-function bkSync(){const w=bkWant();
+function bkSync(){if(bkOwn())return;const w=bkWant();
   // Browsers skip history entries a page adds before anyone has tapped it, so wait for the first tap.
   // One tap can add more than one (Open goes to a lesson, two pages down), so all are added at once.
   if(w>bkHave&&bkTapped)while(w>bkHave){bkHave++;history.pushState({tsd:bkHave},'')}
-  else if(w<bkHave){const n=bkHave-w;bkHave=w;history.go(-n)}}
+  else if(w<bkHave){const n=bkHave-w;bkHave=w;bkGo={d:w,t:Date.now()};history.go(-n)}}
 setInterval(bkSync,300);
-addEventListener('popstate',e=>{const d=(e.state&&e.state.tsd)||0;bkHave=d;
+addEventListener('popstate',e=>{const d=(e.state&&e.state.tsd)||0,own=bkOwn()&&d>=bkGo.d;bkHave=d;bkGo=null;if(own)return;
   // Close from the top until the steps left match where history now stands (a skipped entry can mean two).
   const used=new Set();for(let i=0;i<24&&bkWant()>d;i++){
     // A reader opened from a card is still saving: what lies under it waits for its own back.

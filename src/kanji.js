@@ -67,12 +67,12 @@ const kjTop=svg=>{const top=svg.querySelector('[id^="kvg:StrokePaths"] > g');if(
 // Your words with this kanji: known means acquired, or reviewed and past learning. Each opens in the dictionary.
 const kjKnown=c=>c.sus===2||c.q.st===2&&c.q.reps>0;
 const kjWords=list=>list.map(c=>`<button type="button" class="lnk kjwd" data-dw="${esc(c.w)}">${esc(c.w)}</button>`).join('');
-// from: the word popup it was opened from, which comes back when this page closes.
+// from: the word it was opened from, in the popup or the dictionary. ‹ and the phone's back button go back a kanji, then to that word. × closes it all.
 async function kjOpen(k,from){try{await Promise.all([kjLoad(),kjwLoad().catch(()=>{})])}catch(e){banner("The kanji list couldn't load. Check your connection and try again.",true);return}
   const up=from?dPark(from):null;if(dPop)dClose();const sh=lsheet('<div id="kjBody"></div>',null,up),box=sh.el.querySelector('#kjBody'),hist=[];
   const draw=k=>{const x=KJD[k]||[0,0,0,0,0,'','','',''],card=sFindK(k),g20=+x[11]>=5?11-x[11]:0,grade=g20?'school grade '+g20:x[1]?(x[1]<=6?'school grade '+x[1]:x[1]===8?'jōyō, secondary school':'name kanji'):'',
       rad=x[4]?KRAD[x[4]-1]:'',ui=kjUsedIn(k),like=kjLike(k),cw=kjCommon(k),cws=new Set(cw.map(x=>x.w)),mm=kjMine(k),mine=sLive().filter(c=>c.t!=='k'&&c.sus!==3&&c.w.includes(k)&&!cws.has(c.w)),knw=mine.filter(kjKnown).slice(0,16),lrn=mine.filter(c=>!kjKnown(c)).slice(0,16),parts=kjParts(k,1);
-    box.innerHTML=`<h3><span>${hist.length?'<button type="button" class="kjback" aria-label="Back">‹</button> ':''}Kanji</span><button class="x" data-close aria-label="Close">×</button></h3>
+    box.innerHTML=`<h3><span>${hist.length||from?'<button type="button" class="kjback" aria-label="Back">‹</button> ':''}Kanji</span><button class="x" data-close aria-label="Close">×</button></h3>
       <div class="kjtop"><div class="kjbig" lang="ja">${esc(k)}</div><div class="kjsvgw" id="kjSvg"><span class="mute small">Loading stroke order…</span></div><button type="button" class="kjplay" id="kjAnim" aria-label="Play strokes" title="Play strokes">▶</button></div>
       <div class="kjm">${esc(x[7]||'')}</div>
       ${card&&(card.n||'').trim()?`<div class="kjmn"><span class="mute small">Mnemonic</span><pre>${esc(card.n.trim())}</pre></div>`:''}
@@ -93,10 +93,10 @@ async function kjOpen(k,from){try{await Promise.all([kjLoad(),kjwLoad().catch(()
     const a=box.querySelector('#kjAnim');a.onclick=()=>{const s=box.querySelector('.kjsvg');if(s)kjAnimate(s)};
     const ad=box.querySelector('#kjAdd');if(ad)ad.onclick=async()=>{await srsAddKanji([k],Date.now());draw(k)};
     const ed=box.querySelector('#kjCard');if(ed)ed.onclick=()=>srsEdit(card.id,true,again);
-    const bk=box.querySelector('.kjback');if(bk)bk.onclick=()=>sh.el._back()};
+    const bk=box.querySelector('.kjback');if(bk)bk.onclick=()=>sh.el._back()||sh.close()};
   // What opened from here (Edit kanji card, a word in the dictionary) closes back to this page: same kanji, same place, cards up to date.
   const again=()=>{if(!sh.el.isConnected)return;const s=box.closest('.lsheet'),t=s.scrollTop;draw(box.querySelector('.kjbig').textContent);s.scrollTop=t};
-  sh.el._again=again;sh.el._deep=()=>hist.length;sh.el._back=()=>hist.length?(draw(hist.pop()),true):false;
+  sh.el._again=again;sh.el._all=dictEnd;sh.el._deep=()=>hist.length;sh.el._back=()=>hist.length?(draw(hist.pop()),true):false;
   box.addEventListener('click',e=>{const dw=e.target.closest('[data-dw]');if(dw){dLookFor(dw.dataset.dw,sh.el);return}const b=e.target.closest('[data-kj]');if(b){const cur=box.querySelector('.kjbig').textContent;if(b.dataset.kj!==cur){hist.push(cur);draw(b.dataset.kj);box.closest('.lsheet').scrollTop=0}}});
   draw(k)}
 

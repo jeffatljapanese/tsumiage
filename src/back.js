@@ -9,7 +9,7 @@ const BACK=[
   [()=>dPop,()=>{if(!(dPop._back&&!dPop._fix&&dPop._back()))dClose()}],
   [()=>tourOn,()=>tourOn.end()],
   [()=>document.querySelector('.lscrim:not([hidden])'),()=>{const v=[...document.querySelectorAll('.lscrim:not([hidden])')],t=v[v.length-1];t&&!(t._back&&t._back())&&t._close&&t._close()}],
-  [()=>!$('dictOv').hidden,()=>$('dictClose').click()],
+  [()=>!$('dictOv').hidden,()=>dictStep()],
   [()=>!$('settings').hidden,()=>closeSettings()],
   [()=>sv,()=>srsClose()],
   [()=>sh,()=>shClose()],
@@ -36,14 +36,17 @@ const bkDeep=e=>1+(e&&e._deep?e._deep():0);
 function bkWant(){let n=0;for(const x of BACK)if(bkOn(x[0]))n+=x===BACK[0]?bkDeep(dPop):x===BACK[2]?[...document.querySelectorAll('.lscrim:not([hidden])')].reduce((a,s)=>a+bkDeep(s),0):1;
   for(const p of dPk)n+=bkDeep(p.el);if(vs)for(const s of vs.sheets)n+=bkDeep(s);for(const r of window.dictBack?dictBack():[])n+=bkDeep(r.s)+(r.was?1:0);return n+gUps()+kUps()+(bkTab()!=='today'?1:0)}
 let bkHave=(history.state&&history.state.tsd)||0,bkTapped=false;
+// Taking entries off is not instant. bkGo holds where our own step back is headed until its event comes, so something opened in that moment isn't
+// taken for a press of back and closed again. It counts for a second at most, in case the event never comes.
+let bkGo=null;const bkOwn=()=>bkGo&&Date.now()-bkGo.t<1000;
 addEventListener('pointerdown',()=>{bkTapped=true},true);addEventListener('keydown',()=>{bkTapped=true},true);
-function bkSync(){const w=bkWant();
+function bkSync(){if(bkOwn())return;const w=bkWant();
   // Browsers skip history entries a page adds before anyone has tapped it, so wait for the first tap.
   // One tap can add more than one (Open goes to a lesson, two pages down), so all are added at once.
   if(w>bkHave&&bkTapped)while(w>bkHave){bkHave++;history.pushState({tsd:bkHave},'')}
-  else if(w<bkHave){const n=bkHave-w;bkHave=w;history.go(-n)}}
+  else if(w<bkHave){const n=bkHave-w;bkHave=w;bkGo={d:w,t:Date.now()};history.go(-n)}}
 setInterval(bkSync,300);
-addEventListener('popstate',e=>{const d=(e.state&&e.state.tsd)||0;bkHave=d;
+addEventListener('popstate',e=>{const d=(e.state&&e.state.tsd)||0,own=bkOwn()&&d>=bkGo.d;bkHave=d;bkGo=null;if(own)return;
   // Close from the top until the steps left match where history now stands (a skipped entry can mean two).
   const used=new Set();for(let i=0;i<24&&bkWant()>d;i++){
     // A reader opened from a card is still saving: what lies under it waits for its own back.
