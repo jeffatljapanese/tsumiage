@@ -1170,14 +1170,15 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 @media(min-width:1100px){
   #p-words>.stack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
   #p-words>.stack>*{margin-top:0;grid-column:1/-1}
-  #p-words>.stack>.wide3{grid-column:auto;padding:0;border-width:0;background:none;box-shadow:none;--cs:none}
+  #p-words>.stack>.wide3{grid-column:auto;padding:0;border-width:0;background:none;box-shadow:none;--cs:none;--cl:var(--line);--cr:14px}
+  /* Colors and corners come by variable: a fold's name can't inherit them, since the browser puts a box of its own around it. */
+  html:is([data-theme=day],[data-theme=night],[data-theme=paper],[data-theme=pnight]) .wide3{--cr:3px!important}html[data-theme=cday] .wide3{--cr:10px!important;--cl:#c4c4c4!important}
   html:is([data-theme=day],[data-theme=night]) .wide3{--cs:6px 6px 0 var(--shadow)!important}html:is([data-theme=paper],[data-theme=pnight]) .wide3{--cs:4px 4px 0 var(--shadow)!important}html[data-theme=cday] .wide3{--cs:0 1px 3px rgba(0,0,0,.08)!important}
-  .wide3>details.fold{border-radius:inherit;border-color:inherit}
-  .wide3>details.fold>:is(summary,.fbox){background:var(--card);border:1px solid;border-color:inherit;border-radius:inherit;box-shadow:var(--cs)}
+  .wide3>details.fold>:is(summary,.fbox){background:var(--card);border:1px solid var(--cl);border-radius:var(--cr);box-shadow:var(--cs)}
   .wide3>details.fold>summary{padding:18px 24px 14px;min-height:84px}
   .wide3>details.fold>summary>span,.wide3>details.fold>summary small{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .wide3>details.fold[open]>summary{border-color:var(--acc,var(--pur))}
-  .wide3>details.fold>.fbox{width:calc(300% + 32px);margin-top:16px;padding:20px 24px 24px}
+  .wide3>details.fold>.fbox{width:calc(300% + 32px);margin-top:16px;padding:20px 24px 24px}.wide3 .wllists{margin-top:0;border-top:0;padding-top:0}
   .wide3:nth-child(3)>details.fold>.fbox{margin-left:calc(-100% - 16px)}.wide3:nth-child(4)>details.fold>.fbox{margin-left:calc(-200% - 32px)}}
 /* The header picture is drawn 1200px wide. Past that it was blown up and cropped, so now it keeps its size, starts at the logo, and the skyline repeats to the window's edge. */
 .sky-art use{display:none}@media(min-width:1200px){.sky-art use{display:inline}.sky-art{left:calc(50% - 600px)!important;width:1200px!important;overflow:visible}}
@@ -1736,7 +1737,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 458</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 459</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
