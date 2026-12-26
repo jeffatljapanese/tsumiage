@@ -65,9 +65,12 @@ function ttlFill(){const sel=$('fT');if(!sel)return;const now=st.bc.map((b,i)=>[
 function ttlShow(){const sel=$('fT'),x=sel.value?st.bc[+sel.value]:null;const u=x&&uOf(x);$('ttlP').hidden=!x||u==='none';if(!x||u==='none')return;$('fTr').placeholder=String(x.r);$('fTu').textContent=x.v?`of ${x.v} ${W[u]}`:W[u]}
 // Which titles got time on which day, so lowering a day's time can take it back off them. Kept for 90 days.
 function tlAdd(d,t,m){if(!(m>0)||!t)return;(st.tl=st.tl||[]).push([d,t,m]);const cut=key(new Date(today().getTime()-90*864e5));st.tl=st.tl.filter(e=>e[0]>=cut)}
-function tlBack(d,amt,dry){const out=[];let left=amt;for(let i=(st.tl||[]).length-1;i>=0&&left>0;i--){const e=st.tl[i];if(e[0]!==d)continue;const take=Math.min(left,e[2]);left-=take;out.push([e[1],take]);
-    if(!dry){e[2]-=take;const x=st.bc.find(b=>b.t===e[1]);if(x)x.min=Math.max(0,(x.min||0)-take)}}
-  if(!dry)st.tl=(st.tl||[]).filter(e=>e[2]>0);const by={};out.forEach(([t,m])=>by[t]=(by[t]||0)+m);return Object.entries(by)}
+// v: the day's new totals. Each kind that goes down comes off the day's latest sessions of that kind (ssTrim does that part), and a title loses only what
+// its own sessions lose. Time with no session (before Dec 16 2026) has no kind, so it stays on its title. dry: only says what would come off.
+function tlBack(d,v,dry){const was=dayV(d),ss=st.ss||[],by={};
+  for(let c=0;c<3;c++){let left=was[c]-v[c];for(let i=ss.length-1;i>=0&&left>0;i--){const s=ss[i];if(s[1]!==d||s[3]!==c)continue;const k=Math.min(left,s[4]);left-=k;if(s[9])by[s[9]]=(by[s[9]]||0)+k}}
+  const out=Object.entries(by).map(([t,m])=>{const x=st.bc.find(b=>b.t===t);return[t,x?Math.min(m,x.min||0,(st.tl||[]).reduce((n,e)=>e[0]===d&&e[1]===t?n+e[2]:n,0)):0]}).filter(e=>e[1]>0);
+  if(!dry)out.forEach(([t,m])=>ssUnlink([0,d,0,0,m,'','',0,0,t]));return out}
 function ttlApply(delta){const sel=$('fT');if(!sel||!sel.value)return null;const x=st.bc[+sel.value];if(!x)return null;
   if(delta>0){x.min=(x.min||0)+delta;tlAdd($('date').value,x.t,delta)}const pv=parseInt($('fTr').value,10);if(pv>=0)x.r=x.v?Math.min(x.v,pv):pv;$('fTr').value='';sel.value='';ttlShow();return x}
 // First-run setup for a brand-new student, after the welcome screen. One sheet, at most two steps:

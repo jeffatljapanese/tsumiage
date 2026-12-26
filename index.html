@@ -1797,7 +1797,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 478</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 479</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2186,9 +2186,12 @@ function ttlFill(){const sel=$('fT');if(!sel)return;const now=st.bc.map((b,i)=>[
 function ttlShow(){const sel=$('fT'),x=sel.value?st.bc[+sel.value]:null;const u=x&&uOf(x);$('ttlP').hidden=!x||u==='none';if(!x||u==='none')return;$('fTr').placeholder=String(x.r);$('fTu').textContent=x.v?`of ${x.v} ${W[u]}`:W[u]}
 // Which titles got time on which day, so lowering a day's time can take it back off them. Kept for 90 days.
 function tlAdd(d,t,m){if(!(m>0)||!t)return;(st.tl=st.tl||[]).push([d,t,m]);const cut=key(new Date(today().getTime()-90*864e5));st.tl=st.tl.filter(e=>e[0]>=cut)}
-function tlBack(d,amt,dry){const out=[];let left=amt;for(let i=(st.tl||[]).length-1;i>=0&&left>0;i--){const e=st.tl[i];if(e[0]!==d)continue;const take=Math.min(left,e[2]);left-=take;out.push([e[1],take]);
-    if(!dry){e[2]-=take;const x=st.bc.find(b=>b.t===e[1]);if(x)x.min=Math.max(0,(x.min||0)-take)}}
-  if(!dry)st.tl=(st.tl||[]).filter(e=>e[2]>0);const by={};out.forEach(([t,m])=>by[t]=(by[t]||0)+m);return Object.entries(by)}
+// v: the day's new totals. Each kind that goes down comes off the day's latest sessions of that kind (ssTrim does that part), and a title loses only what
+// its own sessions lose. Time with no session (before Dec 16 2026) has no kind, so it stays on its title. dry: only says what would come off.
+function tlBack(d,v,dry){const was=dayV(d),ss=st.ss||[],by={};
+  for(let c=0;c<3;c++){let left=was[c]-v[c];for(let i=ss.length-1;i>=0&&left>0;i--){const s=ss[i];if(s[1]!==d||s[3]!==c)continue;const k=Math.min(left,s[4]);left-=k;if(s[9])by[s[9]]=(by[s[9]]||0)+k}}
+  const out=Object.entries(by).map(([t,m])=>{const x=st.bc.find(b=>b.t===t);return[t,x?Math.min(m,x.min||0,(st.tl||[]).reduce((n,e)=>e[0]===d&&e[1]===t?n+e[2]:n,0)):0]}).filter(e=>e[1]>0);
+  if(!dry)out.forEach(([t,m])=>ssUnlink([0,d,0,0,m,'','',0,0,t]));return out}
 function ttlApply(delta){const sel=$('fT');if(!sel||!sel.value)return null;const x=st.bc[+sel.value];if(!x)return null;
   if(delta>0){x.min=(x.min||0)+delta;tlAdd($('date').value,x.t,delta)}const pv=parseInt($('fTr').value,10);if(pv>=0)x.r=x.v?Math.min(x.v,pv):pv;$('fTr').value='';sel.value='';ttlShow();return x}
 // First-run setup for a brand-new student, after the welcome screen. One sheet, at most two steps:
@@ -13080,15 +13083,15 @@ function dayPut(d,v,tsel,mid){const r=st.days.find(x=>x[0]===d),was3=dayV(d),was
   save();try{refresh();if(say)say();
   const gb=$('go');if(now>was){pop(gb,'flash');floatAt(gb.getBoundingClientRect(),'+'+hm(now-was))}
   if(d===key(today())){pop($('ring').closest('.ringwrap'));if(g&&was<g&&now>=g){const rr=$('ring').getBoundingClientRect();setTimeout(()=>confetti(rr,90,1.4),150);banner('Daily goal met. 🎉')}else if(now>was)confetti(gb.getBoundingClientRect(),18,.7)}}catch(e){setTimeout(()=>{throw e})}}
-$('aFix').onclick=()=>{const d=$('date').value,was=dayV(d),sm=a=>a[0]+a[1]+a[2],dn=d===key(today())?'today':parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+$('aFix').onclick=()=>{const d=$('date').value,was=dayV(d),dn=d===key(today())?'today':parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric'});
   const sh=lsheet(`<h3>Edit totals for ${dn}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 6px">What you type here replaces the totals saved for this day.</p>
     ${[1,2,0].map(c=>`<div class="field"><label for="cx${c}">${esc(ANM[c])}</label><input id="cx${c}" value="${was[c]?hm(was[c]):''}" placeholder="0:00"></div>`).join('')}
     <p class="small" id="cxP" style="margin:6px 0 0" aria-live="polite"></p><div class="save"><button type="button" class="go" data-cx>Save totals</button></div>`,
     (e,close)=>{if(!e.target.closest('[data-cx]'))return;const v=rd(),bad=v.findIndex(isNaN);if(bad>=0){$('cxP').textContent='Could not read "'+$('cx'+bad).value+'". Try 45, 1:30 or 1.5h.';$('cx'+bad).focus();return}
-      close();let back=[];dayPut(d,v,'',()=>{const n=sm(was)-sm(v);back=n>0?tlBack(d,n):[]});aSay(`Totals saved for ${dn}.`);if(back.length)banner('Took '+back.map(([t,mm])=>hm(mm)+' back off '+t).join(' and ')+'.')},()=>$('aFix').focus());
+      close();const back=tlBack(d,v);dayPut(d,v,'');aSay(`Totals saved for ${dn}.`);if(back.length)banner('Took '+back.map(([t,mm])=>hm(mm)+' back off '+t).join(' and ')+'.')},()=>$('aFix').focus());
   sh.el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();sh.el.querySelector('[data-cx]').click()}});
   const rd=()=>[0,1,2].map(c=>toMin($('cx'+c).value));
-  [0,1,2].forEach(c=>$('cx'+c).addEventListener('input',()=>{const v=rd(),n=v.some(isNaN)?0:sm(was)-sm(v),b=n>0?tlBack(d,n,true):[];$('cxP').textContent=b.length?'Saving takes '+b.map(([t,m])=>hm(m)+' back off '+t).join(' and ')+'.':''}))};
+  [0,1,2].forEach(c=>$('cx'+c).addEventListener('input',()=>{const v=rd(),b=v.some(isNaN)?[]:tlBack(d,v,true);$('cxP').textContent=b.length?'Saving takes '+b.map(([t,m])=>hm(m)+' back off '+t).join(' and ')+'.':''}))};
 $('chSel').onchange=()=>{chart=$('chSel').value;$('yr').hidden=chart!=='year';$('rsSel').hidden=chart!=='speed'&&chart!=='chars';draw()};
 $('yr').onchange=()=>draw();
 const tabs=[...document.querySelectorAll('.nav button')];

@@ -313,15 +313,15 @@ function dayPut(d,v,tsel,mid){const r=st.days.find(x=>x[0]===d),was3=dayV(d),was
   save();try{refresh();if(say)say();
   const gb=$('go');if(now>was){pop(gb,'flash');floatAt(gb.getBoundingClientRect(),'+'+hm(now-was))}
   if(d===key(today())){pop($('ring').closest('.ringwrap'));if(g&&was<g&&now>=g){const rr=$('ring').getBoundingClientRect();setTimeout(()=>confetti(rr,90,1.4),150);banner('Daily goal met. 🎉')}else if(now>was)confetti(gb.getBoundingClientRect(),18,.7)}}catch(e){setTimeout(()=>{throw e})}}
-$('aFix').onclick=()=>{const d=$('date').value,was=dayV(d),sm=a=>a[0]+a[1]+a[2],dn=d===key(today())?'today':parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+$('aFix').onclick=()=>{const d=$('date').value,was=dayV(d),dn=d===key(today())?'today':parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric'});
   const sh=lsheet(`<h3>Edit totals for ${dn}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 6px">What you type here replaces the totals saved for this day.</p>
     ${[1,2,0].map(c=>`<div class="field"><label for="cx${c}">${esc(ANM[c])}</label><input id="cx${c}" value="${was[c]?hm(was[c]):''}" placeholder="0:00"></div>`).join('')}
     <p class="small" id="cxP" style="margin:6px 0 0" aria-live="polite"></p><div class="save"><button type="button" class="go" data-cx>Save totals</button></div>`,
     (e,close)=>{if(!e.target.closest('[data-cx]'))return;const v=rd(),bad=v.findIndex(isNaN);if(bad>=0){$('cxP').textContent='Could not read "'+$('cx'+bad).value+'". Try 45, 1:30 or 1.5h.';$('cx'+bad).focus();return}
-      close();let back=[];dayPut(d,v,'',()=>{const n=sm(was)-sm(v);back=n>0?tlBack(d,n):[]});aSay(`Totals saved for ${dn}.`);if(back.length)banner('Took '+back.map(([t,mm])=>hm(mm)+' back off '+t).join(' and ')+'.')},()=>$('aFix').focus());
+      close();const back=tlBack(d,v);dayPut(d,v,'');aSay(`Totals saved for ${dn}.`);if(back.length)banner('Took '+back.map(([t,mm])=>hm(mm)+' back off '+t).join(' and ')+'.')},()=>$('aFix').focus());
   sh.el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();sh.el.querySelector('[data-cx]').click()}});
   const rd=()=>[0,1,2].map(c=>toMin($('cx'+c).value));
-  [0,1,2].forEach(c=>$('cx'+c).addEventListener('input',()=>{const v=rd(),n=v.some(isNaN)?0:sm(was)-sm(v),b=n>0?tlBack(d,n,true):[];$('cxP').textContent=b.length?'Saving takes '+b.map(([t,m])=>hm(m)+' back off '+t).join(' and ')+'.':''}))};
+  [0,1,2].forEach(c=>$('cx'+c).addEventListener('input',()=>{const v=rd(),b=v.some(isNaN)?[]:tlBack(d,v,true);$('cxP').textContent=b.length?'Saving takes '+b.map(([t,m])=>hm(m)+' back off '+t).join(' and ')+'.':''}))};
 $('chSel').onchange=()=>{chart=$('chSel').value;$('yr').hidden=chart!=='year';$('rsSel').hidden=chart!=='speed'&&chart!=='chars';draw()};
 $('yr').onchange=()=>draw();
 const tabs=[...document.querySelectorAll('.nav button')];
