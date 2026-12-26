@@ -54,7 +54,7 @@ $('pshJeff').onchange=()=>{const on=$('pshJeff').checked;$('pshJeff').checked=!o
 // ----- Progress tab: Jeff's class list -----
 // Every student who shares with Jeff, from the Worker in one request. Only Jeff's account sees this card.
 let swG=false,swRows=[],swHtml='',swBusy=false,swAt=0,swSort='n',swOpen=null,swUp=0;
-try{const x=JSON.parse(ls.get(SW_KEY));if(x&&Array.isArray(x.r)){swRows=x.r;swUp=+x.at||0;swG=!!x.g}}catch(e){}
+try{const x=JSON.parse(ls.get(SW_KEY));if(x&&Array.isArray(x.r)){swRows=x.r.map(r=>Object.assign({},r,{gn:+r.gn||0}));swUp=+x.at||0;swG=!!x.g}}catch(e){}
 const minTxt=m=>{m=Math.round(m||0);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
 const dayTxt=k=>{if(!k)return'never';const d=Math.round((today()-parse(k))/864e5);return d<=0?'today':d===1?'yesterday':d<7?d+' days ago':parse(k).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const stgTxt=c=>c.path==='off'?'Off path':STAGES[c.stg]?STAGES[c.stg].n.replace('Stage ',''):'';

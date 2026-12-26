@@ -315,9 +315,9 @@ $('exLib').onclick=()=>{const rows=[...st.bc.map(b=>[b.t,b.y,b.st==='hold'?'On h
 // Restoring puts the backup's log, titles and settings in place of what's here, as it always has. Cards, reviews and mined words are added to
 // what's here, so nothing studied since is lost: a card in both keeps its newer version, and one deleted since comes back.
 async function bkCards(b){await SR.ready;sRateFill((b.cards||[]).filter(c=>c&&c.q),((b.data||{}).srs||{}).ret||.9);const now=Date.now(),put=[],rv=[],parts=async(a,f)=>{for(let i=0;i<a.length;i+=5000)await f(a.slice(i,i+5000))};
-  for(const c of b.cards||[]){if(!c||!c.id||!c.w||!c.q)continue;const l=SR.cards.get(c.id),back=l&&l.x&&!c.x;if(l&&!back&&!((+c.u||0)>(+l.u||0)))continue;
+  for(const c of b.cards||[]){if(!c||!c.id||!c.w||!c.q)continue;tidyN(c.q);tidyN(c,['a','u','seq','sus','x','bur']);const l=SR.cards.get(c.id),back=l&&l.x&&!c.x;if(l&&!back&&!((+c.u||0)>(+l.u||0)))continue;
     if(back)c.u=now;SR.cards.set(c.id,c);put.push(c)}
-  for(const r of b.reviews||[]){if(!r||!r.id||!r.c||SR.revs.has(r.id))continue;r.sent=0;SR.revs.set(r.id,r);rv.push(r)}
+  for(const r of b.reviews||[]){if(!r||!r.id||!r.c||SR.revs.has(r.id))continue;tidyN(r,['t','g','st','d']);r.sent=0;SR.revs.set(r.id,r);rv.push(r)}
   await parts(put,sPutCards);await parts(rv,sPutRevs);if(put.length||rv.length){ls.del(OKC);sPaceC=null;sKPC.n=-1}}
 async function bkMined(b){await mnLoad();const put=[];
   for(const r of b.mined||[]){if(!r||!+r.id||!r.w)continue;r.id=+r.id;const l=MN.w.get(r.id);if(!l){mnNd(r);r.n=mnSum(r.nd);r.ns=1;MN.w.set(r.id,r);put.push(r);continue}
@@ -338,7 +338,7 @@ $('imJson').onchange=async()=>{const f=$('imJson').files[0];$('imJson').value=''
   say('exSt','Restoring…');
   try{const end=Date.now()+20e3;while(syncing&&Date.now()<end)await new Promise(r=>setTimeout(r,150));
     await bkCards(j);await bkMined(j);await snBack(j);await clBack(j.audio);bkRest(j);
-    gramBack(d);const n=Object.assign(blank(),d);delete n.shc;delete n.tv;if(st.timer)n.timer=st.timer;else delete n.timer;if(st.shc)n.shc=st.shc;
+    gramBack(d);const n=tidyNum(Object.assign(blank(),d));n.ss=ssNorm(n.ss);n.rs=rsNorm(n.rs);delete n.shc;delete n.tv;if(st.timer)n.timer=st.timer;else delete n.timer;if(st.shc)n.shc=st.shc;
     // Which Steam games count belongs to the connection this account has now, not to the backup. Past Steam hours (stp) are part of the log, so they come from it.
     if(st.steam)n.steam=st.steam;else delete n.steam;
     // Files in another account's Google Drive can't be opened from this one.

@@ -34,7 +34,7 @@ async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clGet(id);if(n!
 const clHush=()=>{if(CL.a){CL.a.pause();CL.a=null}};
 
 // ----- your Drive -----
-async function clDir(){if(CL.dir)return CL.dir;const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&orderBy=createdTime&fields=files(id)&pageSize=1`),f=((r&&r.files)||[])[0];
+async function clDir(){if(CL.dir)return CL.dir;const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&orderBy=createdTime&fields=files(id)&pageSize=1`),f=((r&&r.files)||[])[0];
   return CL.dir=(f||await api(DRV.slice(0,-1),{method:'POST',body:JSON.stringify({name:'Tsumiage audio',mimeType:CLDIR,appProperties:{tsumiageApp:'audio'}})})).id}
 async function clSync(){const l=(await clTx('readonly',o=>o.getAll())||[]).filter(c=>c.n);for(const c of l){const B='ts'+c.id,dir=await clDir(),
     body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:c.id,parents:[dir]})}\r\n--${B}\r\nContent-Type: ${c.b.type}\r\n\r\n`,c.b,`\r\n--${B}--`]);
@@ -42,7 +42,7 @@ async function clSync(){const l=(await clTx('readonly',o=>o.getAll())||[]).filte
     try{await api(CLUP,{method:'POST',body,type:'multipart/related; boundary='+B})}catch(e){CL.dir=null;throw e}
     await clTx('readwrite',o=>o.put({id:c.id,b:c.b}))}}
 // An account reset puts the folder in the trash with the sheet.
-async function clTrash(){const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
+async function clTrash(){const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
   for(const f of(r&&r.files)||[])await api(DRV+f.id,{method:'PATCH',body:JSON.stringify({trashed:true})})}
 const clUnsent=async()=>{try{return(await clTx('readonly',o=>o.getAll())||[]).filter(c=>c.n).length}catch(e){return 0}};
 // For a backup (every clip your sentences have, six at a time from Drive when this device lacks them), and back from one.

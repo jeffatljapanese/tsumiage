@@ -102,10 +102,11 @@ async function newSheet(props){const s=await api(SHEETS,{method:'POST',body:JSON
     {properties:{title:'Days',gridProperties:{frozenRowCount:1}}},{properties:{title:'Library',gridProperties:{frozenRowCount:1}}},{properties:{title:'Profile'}}]})});
   await api(`https://www.googleapis.com/drive/v3/files/${s.spreadsheetId}`,{method:'PATCH',body:JSON.stringify({appProperties:Object.assign({tsumiageApp:'1'},props)})});return s.spreadsheetId}
 // Picks this app's sheet. Drive's drive.file permission only lists files this app created,
-// so other sheets (like a personal tracker) are never visible here, whatever their name.
+// so other sheets (like a personal tracker) are never visible here, whatever their name. Someone else's Tsumiage sheet, picked to import from, is
+// visible too, so only sheets this account owns count.
 async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
   if(id&&sheetChecked)return id;
-  const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and appProperties has { key='tsumiageApp' and value='1' }");
+  const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='1' }");
   const l=await api(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=createdTime&fields=files(id,name,appProperties)&pageSize=20`);
   let files=((l&&l.files)||[]).filter(f=>!(f.appProperties||{}).tsumiageReset),pick=null;const own=[...files];
   // A sheet this device already used, from before the app was named Tsumiage, is kept if it has the app's own Days and Library headers. Any other sheet (like one picked to import from) is never written to.
@@ -249,7 +250,7 @@ function merge(R,B,tab){if(!tab){B=B||baseProj();tabIn()}const L=proj(st);
   st.days=Object.keys(days).sort().map(k=>[k,...days[k],0,0]);
   if(!R.empty){const lb=JSON.parse(L.lib),bb=JSON.parse(B.lib);[st.bc,st.finished]=mergeTitles(lb,bb,{bc:R.bc,fin:R.fin},mins)}
   {const P=s=>{try{return JSON.parse(s||'null')||[]}catch(e){return[]}};if(R.prof.drv!==undefined)st.drv=mergeList(P(L.prof.drv),P(B.prof.drv),P(R.prof.drv),x=>x.i,mine3)}
-  PROF.forEach(k=>{if(k!=='pos'&&k!=='drv'&&k!=='gset'&&L.prof[k]===B.prof[k]&&R.prof[k]!==undefined&&R.prof[k]!==L.prof[k]){try{st[k]=JSON.parse(R.prof[k])}catch(e){}}});
+  PROF.forEach(k=>{if(k!=='pos'&&k!=='drv'&&k!=='gset'&&L.prof[k]===B.prof[k]&&R.prof[k]!==undefined&&R.prof[k]!==L.prof[k]){try{st[k]=JSON.parse(R.prof[k])}catch(e){}}});tidyNum(st);
   {const ch=[];DEVN.forEach(n=>{const k='dev:'+n,v=devMerge(L.prof[k],B.prof[k],R.prof[k]);if(v===undefined)return;if(JSON.stringify(v)!==L.prof[k]){devSet(n,v);ch.push(n)}});if(ch.length)devApplied(ch)}
   if(!R.empty)try{fnMerge(L,B,R)}catch(e){}
   try{uiPull()}catch(e){}
@@ -428,7 +429,7 @@ async function resetSheet(){const id=ls.get(K.sid),at=String(Date.now()),mark=x=
   if((st.shc||{}).on){await cloud('/share',{method:'DELETE'});await tchSheet(false)}
   if(stmOn())await stmCall('/link',{method:'DELETE'});
   await clTrash();
-  const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and appProperties has { key='tsumiageApp' and value='1' }"),l=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
+  const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='1' }"),l=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
   for(const f of(l&&l.files)||[])if(f.id!==id)await mark(f.id);
   await newSheet({tsumiageFrom:at});if(id)await mark(id)}
 async function resetAsk(){const b=$('rsGo'),signed=everSigned();if(b.disabled)return;say('exSt','');
