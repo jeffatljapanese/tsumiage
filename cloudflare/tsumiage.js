@@ -19,6 +19,7 @@ const list=s=>String(s||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boo
 const CID='913414363085-ae9r9j5vkg98ajqen56l8uiifr7gufe8.apps.googleusercontent.com',TEACHER='jeffatljapanese@gmail.com';
 const seen=new Map(); // token -> {email,until}, so a page doesn't cost two Google lookups
 
+const made=new WeakSet(); // databases whose tables this copy of the Worker has already made
 async function setup(env){await env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS students (email TEXT PRIMARY KEY, added TEXT)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS usage (email TEXT, month TEXT, n INTEGER, PRIMARY KEY (email, month))'),
@@ -153,8 +154,9 @@ async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req
 export async function handle(req,env,fx=fetch){const h=cors(req,env),J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...h,'Content-Type':'application/json'}});
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers:h});
   if(!h['Access-Control-Allow-Origin'])return J({err:'origin'},403);
-  const url=new URL(req.url);await setup(env);await classSetup(env);
-  const email=await who(req,env,fx);if(!email)return J({err:'signin'},401);const st=await state(env,email);
+  const url=new URL(req.url);
+  // Nobody reaches the database without a sign-in, so requests without one cost nothing there.
+  const email=await who(req,env,fx);if(!email)return J({err:'signin'},401);if(!made.has(env.DB)){await setup(env);await classSetup(env);made.add(env.DB)}const st=await state(env,email);
   // Asked each time a manga without text opens. Counts from past months and days aren't needed any more, so they go here.
   if(url.pathname==='/status'){await env.DB.batch([env.DB.prepare('DELETE FROM usage WHERE month<?').bind(MONTH()),env.DB.prepare('DELETE FROM daily WHERE day<?').bind(DAY())]);return J({email,...st})}
   const cr=await classRoutes(req,env,url,email,st.admin,J);if(cr)return cr;

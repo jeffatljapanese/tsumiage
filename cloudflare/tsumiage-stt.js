@@ -12,8 +12,9 @@
 // Bindings: Workers AI named AI, and a D1 database named DB (the one for page reading works; these tables are separate).
 //
 // The app sends the student's Google sign-in token and the take as a 16 kHz mono WAV file (the app converts it, so any
-// browser's recording works). Students are counted under a scrambled id that changes every day, so the counts can't be tied
-// to an account, and rows older than yesterday are deleted. Past any limit it answers 429 and the app says so.
+// browser's recording works). Students are counted under a scrambled id that changes every day. It's mixed with a random value
+// made that day and deleted with the counts, so nobody can work the id out from an email address afterwards. Rows older than
+// yesterday are deleted. Past any limit it answers 429 and the app says so.
 // Every limit is counted before the AI is asked, in one step each, so requests sent at the same moment can't slip past one together.
 
 const MODEL='@cf/openai/whisper-large-v3-turbo';
@@ -38,6 +39,7 @@ function trUsed(out,en,most){const u=out&&out.usage||{},i=+u.prompt_tokens,o=+u.
 let made=false;
 async function setup(env){if(made)return;await env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS stt_who (who TEXT, day TEXT, n INTEGER, PRIMARY KEY (who, day))'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS stt_salt (day TEXT PRIMARY KEY, v TEXT)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS stt_day (day TEXT PRIMARY KEY, secs REAL, n INTEGER)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS tr_who (who TEXT, day TEXT, n INTEGER, PRIMARY KEY (who, day))'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS ai_day (day TEXT PRIMARY KEY, n INTEGER)')]);made=true}
@@ -61,7 +63,11 @@ async function who(req,env,fx){const m=(req.headers.get('Authorization')||'').ma
   const email=String(((await ab.json()).user||{}).emailAddress||'').toLowerCase();if(!email)return null;
   seen.set(tok,{email,until:Date.now()+Math.min(600,+t.expires_in||0)*1000});if(seen.size>500)seen.delete(seen.keys().next().value);return email}
 
-async function scramble(email,day){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tsumiage-stt|'+day+'|'+email));
+async function salt(env,day){const get=()=>env.DB.prepare('SELECT v FROM stt_salt WHERE day=?').bind(day).first();let r=await get();
+  if(!r){const v=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');
+    await env.DB.batch([env.DB.prepare('INSERT OR IGNORE INTO stt_salt (day, v) VALUES (?, ?)').bind(day,v),...['stt_salt','stt_who','tr_who'].map(t=>env.DB.prepare(`DELETE FROM ${t} WHERE day < date(?, '-1 day')`).bind(day))]);r=await get()}
+  return r.v}
+async function scramble(env,email,day){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tsumiage-stt|'+day+'|'+email+'|'+await salt(env,day)));
   return [...new Uint8Array(d)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')}
 
 // Seconds of audio in a 16 kHz mono 16-bit WAV, or 0 if it isn't one.
@@ -89,7 +95,7 @@ export async function handle(req,env,fx=fetch){const h=cors(req,env),J=(o,s=200)
   if(!h['Access-Control-Allow-Origin'])return J({err:'origin'},403);
   const url=new URL(req.url);
   const email=await who(req,env,fx);if(!email)return J({err:'signin'},401);
-  await setup(env);const id=await scramble(email,DAY()),c=await counts(env,id);
+  await setup(env);const id=await scramble(env,email,DAY()),c=await counts(env,id);
   if(url.pathname==='/status')return J({used:c.used,cap:c.cap,dayMinutes:Math.round(c.daySecs/60),dayCap:c.dayCap/60});
   if(url.pathname==='/tr'&&req.method==='POST'){
     let body={};try{body=await req.json()}catch(e){}const text=String(body.text||'').replace(/\s+/g,' ').trim();
