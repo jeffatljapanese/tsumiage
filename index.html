@@ -1741,7 +1741,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 464</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 465</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4846,7 +4846,14 @@ function dIku(it,all,bef){if(!it||!(bef==='を'?/^行([うくる]|ってくる)$
   const id=bef==='を'?DOKONAU:DIKU;return all.find(x=>x.len===it.len&&x.e[0]===id)||it}
 // The word around the tapped character, from the same split the word colors use, so a tap anywhere in a word finds the whole word.
 async function dWord(p){try{for(const [at,s] of mnSentences(p.full)){if(p.i<at||p.i>=at+s.length)continue;
-  for(const [q,len,it] of await mnTok(s))if(p.i>=at+q&&p.i<at+q+len)return{i:at+q,len,it};return null}}catch(e){}return null}
+  const miss=dMiss,T=await mnTok(s);for(const [q,len,it] of T)if(p.i>=at+q&&p.i<at+q+len)return{i:at+q,len,it};return dMiss===miss?dName(s,p.i-at,T,at):null}}catch(e){}return null}
+// Two or more kanji or katakana in a row that the split left out are a name, or another word the dictionary doesn't have (グリフィス). A piece of it that
+// happens to look like a word (グリフ, glyph) isn't what's written there. Gives the whole run, with no: true.
+const DNUM=/^[一二三四五六七八九十百千万億何数半]+[秒分時日月年週世紀人名個本枚匹頭羽階回度歩倍円隻両発台冊軒件点着杯体話巻章歳才]/;
+function dName(s,i,T,at){const t=spType(s[i]);if(t!=='K'&&t!=='C')return null;const has=k=>T.some(([q,l])=>k>=q&&k<q+l),in_=k=>s[k]&&spType(s[k])===t&&!has(k);
+  let a=i,b=i+1;while(in_(a-1))a--;while(in_(b))b++;
+  // 十秒 is a number and its counter, and each opens as itself.
+  return b-a>1&&!DNUM.test(s.slice(a,b))?{i:at+a,len:b-a,no:true}:null}
 // Put the word that the split found first, with its own length.
 function dPrefer(res,w){if(!res||!w)return res;const all=res.all||res.items,top=all.find(it=>it.e[0]===w.it.e[0]&&it.len===w.len)||w.it;
   return Object.assign({},res,{len:w.len,items:[top,...res.items.filter(it=>it.e[0]!==top.e[0])].slice(0,8)})}
@@ -4948,13 +4955,14 @@ function dOn(){try{return localStorage.getItem(STORE+'-look')!=='0'}catch(e){ret
 function dAt(x,y,ev){return dGo(dPoint(x,y),x,y,ev&&ev.type==='click')}
 async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const w=await dWord(p);if(w&&w.i!==p.i)p=dCut(p,w.i);const key0=p.map[0];if(dLast&&dLast.n===key0[0]&&dLast.o===key0[1]&&dPop)return true;
   dLast={n:key0[0],o:key0[1]};let res=null;try{res=await dLookup(p.txt)}catch(e){banner("The dictionary couldn't load. Check your connection and try again.",true);return true}
+  if(w&&w.no&&res&&res.len<w.len)res=null;
   const mb=p.blk.closest&&p.blk.closest('#mView .mblk'),fix=async(len,any)=>{const [i,n]=await dLoose(p,len,any);return{fx:mb._fx,i,len:n}};
   // The second and third clicks of a double or triple click selected text, so the first one opens nothing.
   if(tap&&(getSelection()+'').length){dLast=null;return true}
   // What Translate in the popup sends: the whole bubble, the subtitle line, or the sentence in a book.
   const ln=mb||p.blk.closest&&p.blk.closest('#ytSub,#scSub'),bk=!ln&&p.blk.closest&&p.blk.closest('#rTxt'),trC=n=>ln?{tr:p.full.replace(/\s+/g,mb?'':' ').trim(),trT:mb?'Translate the whole bubble':'Translate the subtitle line'}:bk?{tr:dSentence(p,n,300)}:{};
-  // A misread in manga often isn't a word at all. A tap on it still offers Fix text.
-  if(!res){dClose();if(tap&&mb&&mb._fx)mFxNone(p.full,{x,y,avoid:mb.getBoundingClientRect(),fix:await fix(1,true),...trC(1)});return true}res=dPrefer(res,w);dMark(p,res.len);
+  // A misread in manga often isn't a word at all, and neither is a name. A tap on it still offers Fix text and Translate.
+  if(!res){dClose();if(tap&&mb&&mb._fx)mFxNone(p.full,{x,y,avoid:mb.getBoundingClientRect(),fix:await fix(1,true),...trC(1)});return true}res=dPrefer(res,w&&!w.no?w:null);dMark(p,res.len);
   // A lookup on the YouTube line pauses the video. yt.lp remembers that the lookup (or pointing at the line) paused it, so
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
