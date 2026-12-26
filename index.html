@@ -1741,7 +1741,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 466</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 467</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -5909,6 +5909,13 @@ const MKK={'する':'為る','なる':'成る','ない':'無い','ある':'有�
 // up to the phrase's own reading, and there must be at least two words. A word in kana counts only in a phrase, and only when it's clear which
 // word it is: another spelling of the phrase says so (気をつける, 気を付ける), or it's normally written in kana (する, なる, ない).
 const MKP=new Set(['に','を','が','は','の','も','と','で','へ','や','から','まで','より','でも','にも','とも','には','では']),MKC=x=>/^(v\d|vk|vs-|adj-|n$|adv|pn|num|ctr)/.test(x);
+// A kanji that begins or ends a longer word as a prefix or suffix counts in that reading, though the kanji alone is usually another word: 者 (しゃ) in
+// 巡礼者, not もの. This gives the number of its meaning there, or -1. That is its first meaning, which has to be one as a prefix or suffix, or for MKS its
+// first as only that (生 in 高校生: student, not life). The word beside it must be longer than one character, and the reading unchanged (隠れ家 is
+// かくれが, so not 家 か: -ist). Left out where the meaning says nothing about the word (所: counter for places; MKX: 紙, newspaper).
+const MKX=new Set(['紙し','大たい','公こう','行こう','束そく','子す','家や','丸がん','柱ちゅう']),MKS=new Set(['生せい','名めい','証しょう','端たん','杯はい']);
+const sAfx=(p,i,ps,r)=>{const end=i>0,x=p.w+p.h;if(i&&i<ps.length-1||[...p.w].length>1||[...ps[end?i-1:1].w].length<2||MKX.has(x)||!(end?r.endsWith(p.h):r.startsWith(p.h)))return -1;
+  const f=x=>end?/^(n-)?suf$/.test(x):/^(n-)?pref$/.test(x),k=MKS.has(x)?p.e[3].findIndex(s=>s[0].split(',').every(f)):p.e[3][0][0].split(',').some(f)?0:-1;return k<0||/^counter/.test(p.e[3][k][2])?-1:k};
 async function sMade(v,e){const w=v.w,r=dHira(v.r||''),n=w.length;if(!e||!sKj.test(w)||n<2||n>16||!r)return null;const G=(e,form)=>{const x=dView({e,form});return String((x.senses[0]||e[3][0])[2]).split('; ').slice(0,2).join('; ')},exp=dPos(e).has('exp'),
     // A reading that isn't one of the entry's usual ones (来る as きる in 出来る) is a coincidence, not that word.
     usual=async(e,h,f)=>{const c=e=>e[2].filter(x=>x[1]).map(x=>dHira(x[0])),m=c(e);if(m.length)return m.includes(h);return !(await dGet(f)).some(x=>x[0]!==e[0]&&x[1].some(k=>k[0]===f&&k[1])&&c(x).length&&![...dPos(x)].every(p=>MNAF.has(p)))},
@@ -5916,9 +5923,9 @@ async function sMade(v,e){const w=v.w,r=dHira(v.r||''),n=w.length;if(!e||!sKj.te
       const one=p=>[...p.w].length===1&&sKj.test(p.w);if(q.length<2||q.some(p=>one(p)&&[...dPos(p.e)].every(x=>MNAF.has(x)||x==='int'))&&!exp&&n===2)return null;
       // Two kanji with Chinese-style readings (加減, 計上) are one word; the Kanji row shows what they mean.
       let KJ={};try{KJ=await kjLoad()||{}}catch(x){}const on=p=>one(p)&&KJ[p.w]&&SKON(KJ[p.w]).some(o=>o===p.h);if(q.some((p,i)=>i&&on(p)&&on(q[i-1])))return null;
-      for(const p of q)if(!await usual(p.e,p.h,p.w))return null;const vb=[...dPos(e)].some(x=>/^v\d|^vk/.test(x)),out=[];
+      for(const p of q)if(!await usual(p.e,p.h,p.w)){const k=n>2?sAfx(p,ps.indexOf(p),ps,r):-1;if(k<0)return null;p.k=k}const vb=[...dPos(e)].some(x=>/^v\d|^vk/.test(x)),out=[];
       // In a compound verb the first piece is a verb too: 飛び in 飛び込む is 飛ぶ, not the noun.
-      for(const p of q){let o={w:p.w,r:p.h,e:p.e,g:p.g,form:p.w,why:[]};if(vb&&p!==q[q.length-1])for(const c of dDeinflect(p.w).filter(c=>c.r.join()==='stem')){
+      for(const p of q){let o={w:p.w,r:p.h,e:p.e,g:p.g,form:p.w,why:[]};if(p.k>0){o.sn=p.k;o.g=String(p.e[3][p.k][2]).split('; ').slice(0,2).join('; ')}if(vb&&p!==q[q.length-1])for(const c of dDeinflect(p.w).filter(c=>c.r.join()==='stem')){
           const x=(await dGet(c.w)).find(x=>dFits(x,c.t)&&x[1].some(k=>k[0]===c.w&&k[1])&&x[2].some(y=>dDeinflect(p.h).some(d=>d.r.join()==='stem'&&d.w===dHira(y[0]))));if(x){o={w:p.w,r:p.h,e:x,g:G(x,c.w),form:c.w,why:c.r};break}}out.push(o)}
       return uniq(out)},
     // The same word twice (闇から闇) is listed once, and one word alone isn't a split.
