@@ -348,7 +348,6 @@
       <button type="button" id="srsRs">Reschedule all cards</button><p class="mute small" id="srsRsSt" role="status" style="margin:6px 0 12px"></p>
       <label class="chkrow"><input type="checkbox" id="srsO-tm"><span>Timer on the front of review cards</span></label>
       <p class="mute small" style="margin:0 0 12px">Good up to 5 seconds, Hard up to 8, then the card flips and suggests Again. Space picks the suggested grade, and you can still pick any other. New cards have no timer.</p>
-      <label class="chkrow"><input type="checkbox" id="rFan"><span>Play a jingle when I finish the day's reviews</span></label>
       <div id="wvRow" hidden><div class="knvset"><label class="srsl">Word audio<select id="wvSet" aria-label="Voice for word audio"></select></label><button type="button" id="wvTry" aria-label="Play a test word">▶</button></div>
       <p class="mute small" style="margin:6px 0 12px">Mix plays Woman 1, Woman 2, Man 1 or Man 2 at random each time.</p></div>
       <div class="knvset"><label class="srsl">Japanese voice<select id="kanaVoiceSet" aria-label="Japanese voice for kana and word audio"></select></label><button type="button" id="kanaVoiceTry" aria-label="Play a test sentence">▶</button></div>
@@ -366,7 +365,7 @@
       </details>
     </section>
     </details>
-    <details class="setfold sarea" id="sfLook"><summary><span><h3>Theme and language</h3><small class="sval"></small></span></summary>
+    <details class="setfold sarea" id="sfLook"><summary><span><h3>Theme, language and sound</h3><small class="sval"></small></span></summary>
     <section class="sset">
       <div class="throw"><span class="small mute">Style</span><div class="seg thseg" id="thStyle"><button type="button" data-ts="pop">City pop</button><button type="button" data-ts="paper">Paper</button><button type="button" data-ts="classic">Classic</button></div></div>
       <div class="throw" id="thTimeRow"><span class="small mute">Time</span><div class="seg thseg" id="thTime"><button type="button" data-tt="auto">Automatic</button><button type="button" data-tt="day">Day</button><button type="button" data-tt="night">Night</button></div></div>
@@ -375,6 +374,13 @@
       <h4 class="ssub">Language</h4>
       <label class="chkrow"><input type="checkbox" id="jaSet"><span>Show labels in Japanese (日本語表示)</span></label>
       <p class="mute small" style="margin:6px 0 0">Good practice from Stage II on. Settings and import steps stay in English.</p>
+    </section>
+    <section class="sset">
+      <h4 class="ssub">Sound and badges</h4>
+      <label class="chkrow"><input type="checkbox" id="jSet"><span>Jingles</span></label>
+      <p class="mute small" style="margin:2px 0 12px">For a right answer, the end of reviews, a finished book or volume, all kana learned and a new badge.</p>
+      <label class="chkrow"><input type="checkbox" id="bSet"><span>Badge alerts</span></label>
+      <p class="mute small" style="margin:2px 0 0">When this is off, badges still collect on the Stats tab.</p>
     </section>
     </details>
     <details class="setfold sarea" id="sfKana"><summary><span><h3>Kana and grammar</h3><small class="sval"></small></span></summary>
@@ -385,7 +391,6 @@
     </section>
     <section class="sset">
       <h4 class="ssub">Grammar practice</h4>
-        <label class="chkrow"><input type="checkbox" id="gSnd"><span>Play a soft chime when I get it right</span></label>
         <label class="chkrow"><input type="checkbox" id="gAnim"><span>Show a small animation when I get it right</span></label>
         <p class="mute small" style="margin:16px 0 8px">Reset clears your grammar progress and starts it over. Your logged time stays.</p>
         <div class="srsrow" style="margin-top:0"><button type="button" id="gRsGo" class="danger">Reset grammar</button></div><p id="gRsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
@@ -403,7 +408,6 @@
     </section>
     <section class="sset">
       <h4 class="ssub">Finishing a volume or book</h4>
-        <label class="chkrow"><input type="checkbox" id="fSnd"><span>Play a soft chime when I finish one</span></label>
         <label class="chkrow"><input type="checkbox" id="fAnim"><span>Show confetti when I finish one</span></label>
     </section>
     <section class="sset" id="rsSet" hidden>

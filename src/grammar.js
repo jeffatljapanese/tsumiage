@@ -235,20 +235,23 @@ $('gRsGo').onclick=gRsAsk;
 function grCleared(){if(gFsOn())return;gD=null;gS=null;if(gV.v==='drill'||gV.v==='conj')gV={v:'home'};grDraw()}
 
 // ---------- A right answer: a soft chime and a small pop ----------
-// Both can be turned off in Settings > Kana and grammar. They're kept on this device, like the dictionary popup.
+// The chime goes by Jingles (Settings > Theme, language and sound), the one switch for every jingle in the app: gWinOn('jing'). The pop has its own
+// switch in Settings > Kana and grammar. They're kept on this device, like the dictionary popup.
 // The chime is two short soft notes made in the browser (no sound file). The pop is the word "Right" growing in and the
 // answer glowing green once. Phones set to reduce motion get no pop.
 const gWinOn=k=>{try{return localStorage.getItem(STORE+'-g'+k)!=='0'}catch(e){return true}};
 let gAC=null;
+// Each jingle had its own switch before. If any of them was off, Jingles starts off, so nothing plays that didn't before.
+try{if(localStorage.getItem(STORE+'-gjing')===null&&['snd','fsnd','rfan'].some(k=>localStorage.getItem(STORE+'-g'+k)==='0'))localStorage.setItem(STORE+'-gjing','0')}catch(e){}
 function gChime(notes){try{gAC=gAC||new (window.AudioContext||window.webkitAudioContext)();if(gAC.state==='suspended')gAC.resume();const t0=gAC.currentTime;
   (notes||[[659.25,0],[987.77,.11]]).forEach(([f,at])=>{const o=gAC.createOscillator(),g=gAC.createGain();o.type='sine';o.frequency.value=f;
     g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(.12,t0+at+.015);g.gain.exponentialRampToValueAtTime(.001,t0+at+.35);
     o.connect(g).connect(gAC.destination);o.start(t0+at);o.stop(t0+at+.4)})}catch(e){}}
-function gWin(){if(gWinOn('snd'))gChime();if(!gWinOn('anim'))return;
+function gWin(){if(gWinOn('jing'))gChime();if(!gWinOn('anim'))return;
   gBody().querySelectorAll('.grres.ok,.grfill,.grch button.ok').forEach(el=>el.classList.add('grwin'))}
-// fSnd and fAnim are the same two switches for finishing a volume or a book (Settings > Books, manga and video).
-(()=>{[['gSnd','snd'],['gAnim','anim'],['fSnd','fsnd'],['fAnim','fanim']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
-  c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(c.checked&&k==='snd')gChime();if(c.checked&&k==='fsnd')gChime(FN_NOTES)}})})();
+// fAnim is the confetti on finishing a volume or a book (Settings > Books, manga and video).
+(()=>{[['jSet','jing'],['gAnim','anim'],['fAnim','fanim'],['bSet','bal']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
+  c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(k==='jing'){if(c.checked)gChime(FN_NOTES);else{seHush();bdHush()}}if(k==='bal'&&!c.checked)bdClear()}})})();
 
 // ---------- Full screen ----------
 // Start on a drill set or on Conjugation fills the screen: the header, the tabs and the Study switcher hide, from the set's

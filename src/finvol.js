@@ -136,6 +136,7 @@ function fnShow(m,name,line,o,undo,back,can){document.querySelectorAll('.svnote'
     <div class="sen"><div id="fnT" hidden><b></b><span></span></div><div id="fnK" hidden><b></b><span>of its words known</span></div></div>
     <div class="rgain" id="fnG" hidden><i></i><i></i><small></small></div>
     <p class="rsay">${line?esc(line)+' ':''}<span id="fnS">${left?`${t(o.m)} saved just now.`:'Less than a minute, so no time was added.'}</span></p>
+    ${bdRow(!gWinOn('jing'))}
     <p class="rsay">${can?'<button type="button" class="lnk" data-fn="fin">Undo finishing</button>':''}${left?`<button type="button" class="lnk" data-fn="min">Undo the ${t(o.m)}</button>`:''}</p></div>
     <div class="rfoot"><button type="button" class="prim" data-close>Close</button></div>`,
     (e,close)=>{const b=e.target.closest('[data-fn]');if(!b)return;
@@ -147,7 +148,7 @@ function fnShow(m,name,line,o,undo,back,can){document.querySelectorAll('.svnote'
   function time(){const n=Math.round(fnMin(m,o.own&&o.own())),x=S('#fnT'),b=x.querySelector('b');x.hidden=!n;up(b,n,n>=60?hm:String);x.querySelector('span').textContent=n>=60?'hours':n===1?'minute':'minutes'}
   time();fnKnow(m,o.k).then(k=>{if(!k||!el.isConnected)return;S('#fnK').hidden=false;up(S('#fnK b'),k.now,n=>n+'%');const g=S('#fnG');if(k.was==null)return;
     g.hidden=false;g.children[0].style.width=k.was+'%';g.children[1].style.width=k.now-k.was+'%';g.children[2].textContent=`${k.was}% at the start`;g.children[2].style.left=Math.min(82,Math.max(18,k.was))+'%'}).catch(()=>{});
-  if(gWinOn('fsnd'))gChime(FN_NOTES);if(move)setTimeout(()=>confetti(center(),140,1.6),30)}
+  if(gWinOn('jing'))gChime(FN_NOTES);if(move)setTimeout(()=>confetti(center(),140,1.6),30)}
 // Two devices can finish different volumes of one series before either syncs, or one can log time to the series while the other finishes
 // a volume. The title merge keeps one device's copy of it, so its count is worked out again here: the volumes added by hand
 // (merged the same way) plus the volumes on record from both.

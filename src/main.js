@@ -99,26 +99,8 @@ function streaks(s){const walk=a=>{let best=0,run=0,wk='',used=false,f0=null,fro
     if(tot(x)>0){if(!run++)f0=x.d}else if(run>0&&!used)used=true;else run=0;if(run>best){best=run;from=f0;to=x.d}});return{run,best,from,to}};
   const last=s[s.length-1],a=last&&tot(last)>0?s:s.slice(0,-1),r=walk(a);return{cur:r.run,best:r.best,from:r.from,to:r.to}}
 function week(){const s=series(),m0=monday(today());const wk=s.filter(x=>key(x.d)>=m0);return{list:wk,mins:wk.reduce((p,x)=>p+tot(x),0),days:wk.filter(x=>tot(x)>0).length,lis:wk.reduce((p,x)=>p+x.lis,0),read:wk.reduce((p,x)=>p+x.read,0),srs:wk.reduce((p,x)=>p+x.srs,0),start:m0}}
-// ---------- badges ----------
-const BADGES=[
- ['h','Hours','#7c9cff',[1,5,10,25,50,100,150,200,250,300,400,500,750,1000,1500,2000,2500,3000,4000,5000],n=>n+(n===1?' hour':' hours'),n=>n>=1000?n/1000+'k':n+'h'],
- ['d','Days logged','#4ade80',[7,14,30,60,100,150,200,250,300,365,500,730,1000],n=>n===365?'1 year of days':n===730?'2 years of days':n+' days',n=>n+'d'],
- ['s','Streak','#fbbf24',[3,7,14,30,60,90,180,365],n=>n+'-day streak',n=>String(n)],
- ['w','Words','#c084fc',[100,250,500,1000,1500,2000,2500,3000,4000,5000,6000,7000,8000,9000,10000,12500,15000,17500,20000,25000,30000],n=>n.toLocaleString()+' words',n=>n>=1000?n/1000+'k':String(n)],
- ['k','Kanji','#c95a55',[50,100,250,500,750,1000,1250,1500,1750,2000,2500,3000],n=>n.toLocaleString()+' kanji',n=>n>=1000?n/1000+'k':String(n)],
- ['f','Titles finished','#fde68a',[1,5,10,25,50,100],n=>n+(n===1?' title':' titles'),n=>String(n)]];
-// Hours with no day: the rough total typed in under Import, and past Steam hours (st.stp, steam.js). They count in all-time hours and Hours badges only.
-const preOf=s=>(+s.pre||0)+Object.values(s.stp||{}).reduce((n,p)=>n+(+(p&&p.m)||0),0)/60;
-function badgeVals(){const s=series();return{h:s.reduce((p,x)=>p+tot(x),0)/60+preOf(st),d:st.days.filter(r=>r[1]+r[2]+r[3]>0).length,s:st._best||0,w:st.words||0,k:st.kanji||0,f:st.finished.length}}
-let quiet=true,freshB=new Set();
-function badges(){const v=badgeVals();st.bd=st.bd||{};if(quiet)freshB=new Set();const earned=[];
-  BADGES.forEach(([c,,,lv])=>lv.forEach(n=>{if(v[c]>=n)earned.push(c+n)}));
-  const nw=earned.filter(id=>!st.bd[id]);nw.forEach(id=>st.bd[id]=quiet?'0000-00-00':key(today()));
-  if(nw.length&&!quiet){freshB=new Set(nw);const names=nw.map(id=>{const g=BADGES.find(b=>b[0]===id[0]);return g[4](+id.slice(1))});
-    banner('New badge'+(names.length>1?'s':'')+': '+names.join(', '));setTimeout(()=>{const r=$('badges').getBoundingClientRect();confetti(r.width&&r.top<innerHeight?r:center(),120,1.5)},250)}
-  if($('bdSum')){let g=0,n=0;BADGES.forEach(([c,,,lv])=>{n+=lv.length;g+=lv.filter(x=>v[c]>=x).length});$('bdSum').textContent=g+' of '+n}
-  $('badges').innerHTML=(BADGES.map(([c,name,col,lv,fmt,short])=>{const got=lv.filter(n=>v[c]>=n),nx=lv.find(n=>v[c]<n),shown=got.slice(-3);
-    return `<div class="bgrp" style="--mc:${col}"><h4>${name}<em>${got.length} of ${lv.length}</em></h4><div class="bgs">${shown.map(n=>`<div class="medal${freshB.has(c+n)?' new':''}"><i>${short(n)}</i><b>${fmt(n)}</b></div>`).join('')}${nx?`<div class="medal next" style="--p:${Math.min(100,v[c]/nx*100).toFixed(0)}%"><i><span>${Math.floor(Math.min(99,v[c]/nx*100))}%</span></i><b>Next: ${fmt(nx)}</b></div>`:''}</div></div>`}).join(''))}
+// Badges are in badges.js. quiet: this redraw is the app opening or a sync, not something the student just did.
+let quiet=true;
 // ---------- pace ----------
 function rateOf(h){if(!h||h.length<2)return null;h=[...h].sort((a,b)=>a[0]<b[0]?-1:1);const L=h[h.length-1],end=parse(L[0]);const from=new Date(end);from.setDate(from.getDate()-90);
   let a=h[0];for(const p of h){if(parse(p[0])<=from)a=p}const days=(end-parse(a[0]))/864e5;if(days<14)return null;const r=(L[1]-a[1])/days;return r>0?r:null}
@@ -147,7 +129,7 @@ function recap(){if(!$('recap'))return;const s=series(),t=today(),mk=(y,mo)=>{co
 function last7(){const e0=today(),s0=new Date(e0);s0.setDate(s0.getDate()-6);const a=key(s0),b=key(e0),wk=series().filter(x=>{const k=key(x.d);return k>=a&&k<=b});
   return{mins:wk.reduce((p,x)=>p+tot(x),0),days:wk.filter(x=>tot(x)>0).length,lis:wk.reduce((p,x)=>p+x.lis,0),read:wk.reduce((p,x)=>p+x.read,0),srs:wk.reduce((p,x)=>p+x.srs,0),start:a,s0,e0}}
 function shareText(){const w=last7(),s0=w.s0,e0=w.e0;const f=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
-  const cut=t=>{t=String(t).trim();return t.length>24?t.slice(0,23).trim()+'…':t},fa=st.finished.filter(r=>r[0]>=w.start),fin=fa.slice(0,2).map(r=>cut(r[2])),nb=Object.entries(st.bd||{}).filter(([,d])=>d>=w.start).map(([id])=>BADGES.find(b=>b[0]===id[0])[4](+id.slice(1)));
+  const cut=t=>{t=String(t).trim();return t.length>24?t.slice(0,23).trim()+'…':t},fa=st.finished.filter(r=>r[0]>=w.start),fin=fa.slice(0,2).map(r=>cut(r[2])),nb=Object.entries(st.bd||{}).filter(([,d])=>d>=w.start).map(([id])=>bdName(id).replace(/^First/,'first'));
   const i=curStage();return [`My last 7 days in Japanese (${f(s0)} to ${f(e0)})`,`⏱ ${hm(w.mins)} total · ${w.days} of 7 days`,`🎧 Listening ${hm(w.lis)} · 📖 Reading ${hm(w.read)} · 🧠 SRS and Grammar ${hm(w.srs)}`,
     fa.length?`✅ Finished ${fa.length}: `+fin.join(', ')+(fa.length>2?`, and ${fa.length-2} more`:''):'',nb.length?'🏅 New badges: '+nb.join(', '):'',
     i>=1?`📈 ${STAGES[i].n} · ${(st.words||0).toLocaleString()} words · ${(st.kanji||0).toLocaleString()} kanji`:''].filter(Boolean).join('\n')}

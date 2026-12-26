@@ -465,7 +465,7 @@ function kTestAns(v){const t=kT;if(!t||t.wrong)return;const id=t.items[t.i];if(!
 function kTestFin(){const t=kT;if(t.i<t.items.length)return;const L=KL(),pc=Math.round((t.items.length-t.miss.length)/t.items.length*100);L.test=Object.assign({},L.test||{});L.test.last=pc;L.test.best=Math.max(pc,L.test.best||0);L.test.d=key(today());save()}
 
 // ---------- Graduation ----------
-function kCheer(){try{const A=window.AudioContext||window.webkitAudioContext;if(A){const a=new A(),t0=a.currentTime+.05;
+function kCheer(){try{const A=gWinOn('jing')&&(window.AudioContext||window.webkitAudioContext);if(A){const a=new A(),t0=a.currentTime+.05;
   [[523.25,0],[659.25,.14],[783.99,.28],[1046.5,.42],[783.99,.62],[1046.5,.76]].forEach(([f,d],i)=>{const o=a.createOscillator(),g=a.createGain();o.type=i<4?'triangle':'square';o.frequency.value=f;
     g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.18,t0+d+.02);g.gain.exponentialRampToValueAtTime(.001,t0+d+(i>3?.9:.3));o.connect(g).connect(a.destination);o.start(t0+d);o.stop(t0+d+1)});
   [523.25,659.25,783.99,1046.5].forEach(f=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+.95);g.gain.linearRampToValueAtTime(.08,t0+1);g.gain.exponentialRampToValueAtTime(.001,t0+2.6);o.connect(g).connect(a.destination);o.start(t0+.95);o.stop(t0+2.7)})}}catch(e){}

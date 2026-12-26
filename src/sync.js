@@ -126,7 +126,7 @@ const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath'
 // Things other parts of the app keep in this browser's storage (places, checkmarks, reader and menu settings), synced on the sheet's
 // Profile tab as dev:<name> rows. Objects merge entry by entry, so a place saved on the phone and a checkmark made on the tablet both survive.
 // keep: fields that stay on each device (Game text's port belongs to that computer's text hooker, and its lines to that session).
-// Kept on each device on purpose: chime and animation (Grammar), the subtitle bar's spot (screen size), sign-in, keys for other
+// Kept on each device on purpose: Jingles, Badge alerts, the right answer animation and the finishing confetti, the subtitle bar's spot (screen size), sign-in, keys for other
 // sites (WaniKani, Jiten), caches, and which tab was open.
 const DEV={done:{k:'-done'},tdk:{k:'-tdk'},eps:{k:'-eps'},scene:{k:'-scene'},rdr:{k:'-rdr'},mgr:{k:'-mgr'},rth:{k:'-rth'},shadow:{k:'-shadow'},
   game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'},vfin:{k:'-vfin'},fan:{k:'-fan'},ytp:{k:'-ytp'}};
@@ -513,15 +513,14 @@ $('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d
 // The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
 const SETV={
   sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},
-  sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),jaOn()?'Japanese labels':''].filter(Boolean).join(', ')},
-  sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}, ${setOnOff('chime',gWinOn('snd'),'animation',gWinOn('anim'))}`,
-  sfRead:()=>`Dictionary popup ${dOn()?'on':'off'}, ${setOnOff('chime',gWinOn('fsnd'),'confetti',gWinOn('fanim'))}`,
+  sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),jaOn()?'Japanese labels':'',gWinOn('jing')?'':'jingles off',gWinOn('bal')?'':'badge alerts off'].filter(Boolean).join(', ')},
+  sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}, animation ${gWinOn('anim')?'on':'off'}`,
+  sfRead:()=>`Dictionary popup ${dOn()?'on':'off'}, confetti ${gWinOn('fanim')?'on':'off'}`,
   sfSteam:()=>{if(!stmOn())return'Not connected';const n=Object.keys(stmG()).length,s=stmSt();return s.hid&&n?['Steam is hiding your games',1]:n?`${n} ${n===1?'game':'games'} ticked`:'Connected, no games ticked yet'},
   sfLevel:()=>{const w=+st.words||0;return`${w.toLocaleString()} ${w===1?'word':'words'}, ${(+st.kanji||0).toLocaleString()} kanji, learning path ${st.noPath?'hidden':'shown'}`},
   sfShare:()=>{if(!everSigned()||!ls.get(K.sid))return'Sign in to share';const c=st.shc||{};return c.on?'Shared with Jeff'+(c.lb?', on the leaderboard':''):'Not shared'},
   viewSet:()=>{const d=lbData,on=d?d.on:lbOnNow;return[on==null?'':'Leaderboard '+(on?'on':'off'),d&&d.goal?`goal ${d.goal.toLocaleString()} ${d.goal===1?'hour':'hours'} a week`:'',clGet()?'library set':''].filter(Boolean).join(', ')||'Leaderboard, goal and library'},
   sfAcct:()=>{const last=+ls.get(K.last)||0;return!everSigned()?'Not signed in, saved on this device only':!live()?['Sign-in expired, reconnect to sync',1]:syncState==='bad'?['Sync problem',1]:syncState==='warn'?'Offline, will sync later':syncState==='busy'?'Saving…':'Synced'+(last?' '+ago(last):'')}};
-const setOnOff=(a,x,b,y)=>x===y?`${a} and ${b} ${x?'on':'off'}`:`${x?a:b} on`;
 function setVals(){const s=$('settings');if(!s||s.hidden)return;
   for(const k in SETV){let v='';try{v=SETV[k]()}catch(e){}const[t,bad]=Array.isArray(v)?v:[v],el=$(k).querySelector('.sval');if(el.textContent!==t)el.textContent=t;el.classList.toggle('bad',!!bad)}}
 ['change','click'].forEach(n=>$('settings').addEventListener(n,()=>setTimeout(setVals,0)));
