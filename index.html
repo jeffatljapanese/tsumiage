@@ -1827,7 +1827,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 488</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 489</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1983,7 +1983,11 @@ const STAGES=[
  {n:'Stage V',name:'Native',lvl:'C2',w:20000,k:0,imm:null,tip:["Novels like Murakami, nonfiction and news", "Documentaries and variety shows", "Debates and academic writing"]},
  {n:'Stage VI',name:'Academic',lvl:'C2+',w:25000,k:0,imm:null,tip:["Classics like Mishima and Soseki", "Academic journals, historical and legal texts", "Publish articles and give presentations in Japanese"]}];
 
-function load(){try{const raw=localStorage.getItem(STORE),s=JSON.parse(raw);if(s&&s.days){tabSaw(raw,s);delete s.tv;return Object.assign(blank(),s)}}catch(e){}return blank()}
+// Numbers stay numbers. A backup or a sheet someone else made could hold text where a count belongs, and counts go on the page as they are.
+const tidyN=(o,ks)=>{if(o&&typeof o==='object')for(const k of ks||Object.keys(o)){const v=o[k];if(v!=null&&typeof v!=='number'&&typeof v!=='boolean')o[k]=+v||0}};
+function tidyNum(s){tidyN(s,['goal','wgoal','mgoal','ygoal','rgoal','words','kanji','pre']);const L=x=>Array.isArray(x)?x:[];
+  L(s.bc).forEach(b=>tidyN(b,['v','r','lv','min','rt']));L(s.finished).forEach(f=>tidyN(f&&f[3],['lv','p','min']));L(s.days).forEach(r=>tidyN(r,[1,2,3,4,5]));L(s.wH).concat(L(s.kH)).forEach(p=>tidyN(p,[1]));return s}
+function load(){try{const raw=localStorage.getItem(STORE),s=JSON.parse(raw);if(s&&s.days){tabSaw(raw,s);delete s.tv;return tidyNum(Object.assign(blank(),s))}}catch(e){}return blank()}
 const blank=()=>({days:[],goal:30,wgoal:null,words:0,kanji:0,kana:false,finished:[],bc:[],wH:[],kH:[],pace:false});
 // Theme, Japanese labels, the dictionary popup and the word audio voice are kept on the device for a fast start, and copied into st.ui so they
 // follow the Google sign-in like the other settings. Only a change made here writes st.ui, so a new device takes the sheet's.
@@ -7708,7 +7712,7 @@ async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clGet(id);if(n!
 const clHush=()=>{if(CL.a){CL.a.pause();CL.a=null}};
 
 // ----- your Drive -----
-async function clDir(){if(CL.dir)return CL.dir;const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&orderBy=createdTime&fields=files(id)&pageSize=1`),f=((r&&r.files)||[])[0];
+async function clDir(){if(CL.dir)return CL.dir;const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&orderBy=createdTime&fields=files(id)&pageSize=1`),f=((r&&r.files)||[])[0];
   return CL.dir=(f||await api(DRV.slice(0,-1),{method:'POST',body:JSON.stringify({name:'Tsumiage audio',mimeType:CLDIR,appProperties:{tsumiageApp:'audio'}})})).id}
 async function clSync(){const l=(await clTx('readonly',o=>o.getAll())||[]).filter(c=>c.n);for(const c of l){const B='ts'+c.id,dir=await clDir(),
     body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:c.id,parents:[dir]})}\r\n--${B}\r\nContent-Type: ${c.b.type}\r\n\r\n`,c.b,`\r\n--${B}--`]);
@@ -7716,7 +7720,7 @@ async function clSync(){const l=(await clTx('readonly',o=>o.getAll())||[]).filte
     try{await api(CLUP,{method:'POST',body,type:'multipart/related; boundary='+B})}catch(e){CL.dir=null;throw e}
     await clTx('readwrite',o=>o.put({id:c.id,b:c.b}))}}
 // An account reset puts the folder in the trash with the sheet.
-async function clTrash(){const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
+async function clTrash(){const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
   for(const f of(r&&r.files)||[])await api(DRV+f.id,{method:'PATCH',body:JSON.stringify({trashed:true})})}
 const clUnsent=async()=>{try{return(await clTx('readonly',o=>o.getAll())||[]).filter(c=>c.n).length}catch(e){return 0}};
 // For a backup (every clip your sentences have, six at a time from Drive when this device lacks them), and back from one.
@@ -13011,9 +13015,9 @@ $('exLib').onclick=()=>{const rows=[...st.bc.map(b=>[b.t,b.y,b.st==='hold'?'On h
 // Restoring puts the backup's log, titles and settings in place of what's here, as it always has. Cards, reviews and mined words are added to
 // what's here, so nothing studied since is lost: a card in both keeps its newer version, and one deleted since comes back.
 async function bkCards(b){await SR.ready;sRateFill((b.cards||[]).filter(c=>c&&c.q),((b.data||{}).srs||{}).ret||.9);const now=Date.now(),put=[],rv=[],parts=async(a,f)=>{for(let i=0;i<a.length;i+=5000)await f(a.slice(i,i+5000))};
-  for(const c of b.cards||[]){if(!c||!c.id||!c.w||!c.q)continue;const l=SR.cards.get(c.id),back=l&&l.x&&!c.x;if(l&&!back&&!((+c.u||0)>(+l.u||0)))continue;
+  for(const c of b.cards||[]){if(!c||!c.id||!c.w||!c.q)continue;tidyN(c.q);tidyN(c,['a','u','seq','sus','x','bur']);const l=SR.cards.get(c.id),back=l&&l.x&&!c.x;if(l&&!back&&!((+c.u||0)>(+l.u||0)))continue;
     if(back)c.u=now;SR.cards.set(c.id,c);put.push(c)}
-  for(const r of b.reviews||[]){if(!r||!r.id||!r.c||SR.revs.has(r.id))continue;r.sent=0;SR.revs.set(r.id,r);rv.push(r)}
+  for(const r of b.reviews||[]){if(!r||!r.id||!r.c||SR.revs.has(r.id))continue;tidyN(r,['t','g','st','d']);r.sent=0;SR.revs.set(r.id,r);rv.push(r)}
   await parts(put,sPutCards);await parts(rv,sPutRevs);if(put.length||rv.length){ls.del(OKC);sPaceC=null;sKPC.n=-1}}
 async function bkMined(b){await mnLoad();const put=[];
   for(const r of b.mined||[]){if(!r||!+r.id||!r.w)continue;r.id=+r.id;const l=MN.w.get(r.id);if(!l){mnNd(r);r.n=mnSum(r.nd);r.ns=1;MN.w.set(r.id,r);put.push(r);continue}
@@ -13034,7 +13038,7 @@ $('imJson').onchange=async()=>{const f=$('imJson').files[0];$('imJson').value=''
   say('exSt','Restoring…');
   try{const end=Date.now()+20e3;while(syncing&&Date.now()<end)await new Promise(r=>setTimeout(r,150));
     await bkCards(j);await bkMined(j);await snBack(j);await clBack(j.audio);bkRest(j);
-    gramBack(d);const n=Object.assign(blank(),d);delete n.shc;delete n.tv;if(st.timer)n.timer=st.timer;else delete n.timer;if(st.shc)n.shc=st.shc;
+    gramBack(d);const n=tidyNum(Object.assign(blank(),d));n.ss=ssNorm(n.ss);n.rs=rsNorm(n.rs);delete n.shc;delete n.tv;if(st.timer)n.timer=st.timer;else delete n.timer;if(st.shc)n.shc=st.shc;
     // Which Steam games count belongs to the connection this account has now, not to the backup. Past Steam hours (stp) are part of the log, so they come from it.
     if(st.steam)n.steam=st.steam;else delete n.steam;
     // Files in another account's Google Drive can't be opened from this one.
@@ -13486,10 +13490,11 @@ async function newSheet(props){const s=await api(SHEETS,{method:'POST',body:JSON
     {properties:{title:'Days',gridProperties:{frozenRowCount:1}}},{properties:{title:'Library',gridProperties:{frozenRowCount:1}}},{properties:{title:'Profile'}}]})});
   await api(`https://www.googleapis.com/drive/v3/files/${s.spreadsheetId}`,{method:'PATCH',body:JSON.stringify({appProperties:Object.assign({tsumiageApp:'1'},props)})});return s.spreadsheetId}
 // Picks this app's sheet. Drive's drive.file permission only lists files this app created,
-// so other sheets (like a personal tracker) are never visible here, whatever their name.
+// so other sheets (like a personal tracker) are never visible here, whatever their name. Someone else's Tsumiage sheet, picked to import from, is
+// visible too, so only sheets this account owns count.
 async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
   if(id&&sheetChecked)return id;
-  const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and appProperties has { key='tsumiageApp' and value='1' }");
+  const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='1' }");
   const l=await api(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=createdTime&fields=files(id,name,appProperties)&pageSize=20`);
   let files=((l&&l.files)||[]).filter(f=>!(f.appProperties||{}).tsumiageReset),pick=null;const own=[...files];
   // A sheet this device already used, from before the app was named Tsumiage, is kept if it has the app's own Days and Library headers. Any other sheet (like one picked to import from) is never written to.
@@ -13633,7 +13638,7 @@ function merge(R,B,tab){if(!tab){B=B||baseProj();tabIn()}const L=proj(st);
   st.days=Object.keys(days).sort().map(k=>[k,...days[k],0,0]);
   if(!R.empty){const lb=JSON.parse(L.lib),bb=JSON.parse(B.lib);[st.bc,st.finished]=mergeTitles(lb,bb,{bc:R.bc,fin:R.fin},mins)}
   {const P=s=>{try{return JSON.parse(s||'null')||[]}catch(e){return[]}};if(R.prof.drv!==undefined)st.drv=mergeList(P(L.prof.drv),P(B.prof.drv),P(R.prof.drv),x=>x.i,mine3)}
-  PROF.forEach(k=>{if(k!=='pos'&&k!=='drv'&&k!=='gset'&&L.prof[k]===B.prof[k]&&R.prof[k]!==undefined&&R.prof[k]!==L.prof[k]){try{st[k]=JSON.parse(R.prof[k])}catch(e){}}});
+  PROF.forEach(k=>{if(k!=='pos'&&k!=='drv'&&k!=='gset'&&L.prof[k]===B.prof[k]&&R.prof[k]!==undefined&&R.prof[k]!==L.prof[k]){try{st[k]=JSON.parse(R.prof[k])}catch(e){}}});tidyNum(st);
   {const ch=[];DEVN.forEach(n=>{const k='dev:'+n,v=devMerge(L.prof[k],B.prof[k],R.prof[k]);if(v===undefined)return;if(JSON.stringify(v)!==L.prof[k]){devSet(n,v);ch.push(n)}});if(ch.length)devApplied(ch)}
   if(!R.empty)try{fnMerge(L,B,R)}catch(e){}
   try{uiPull()}catch(e){}
@@ -13812,7 +13817,7 @@ async function resetSheet(){const id=ls.get(K.sid),at=String(Date.now()),mark=x=
   if((st.shc||{}).on){await cloud('/share',{method:'DELETE'});await tchSheet(false)}
   if(stmOn())await stmCall('/link',{method:'DELETE'});
   await clTrash();
-  const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and appProperties has { key='tsumiageApp' and value='1' }"),l=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
+  const q=encodeURIComponent("mimeType='application/vnd.google-apps.spreadsheet' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='1' }"),l=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
   for(const f of(l&&l.files)||[])if(f.id!==id)await mark(f.id);
   await newSheet({tsumiageFrom:at});if(id)await mark(id)}
 async function resetAsk(){const b=$('rsGo'),signed=everSigned();if(b.disabled)return;say('exSt','');
@@ -14041,7 +14046,7 @@ $('pshJeff').onchange=()=>{const on=$('pshJeff').checked;$('pshJeff').checked=!o
 // ----- Progress tab: Jeff's class list -----
 // Every student who shares with Jeff, from the Worker in one request. Only Jeff's account sees this card.
 let swG=false,swRows=[],swHtml='',swBusy=false,swAt=0,swSort='n',swOpen=null,swUp=0;
-try{const x=JSON.parse(ls.get(SW_KEY));if(x&&Array.isArray(x.r)){swRows=x.r;swUp=+x.at||0;swG=!!x.g}}catch(e){}
+try{const x=JSON.parse(ls.get(SW_KEY));if(x&&Array.isArray(x.r)){swRows=x.r.map(r=>Object.assign({},r,{gn:+r.gn||0}));swUp=+x.at||0;swG=!!x.g}}catch(e){}
 const minTxt=m=>{m=Math.round(m||0);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
 const dayTxt=k=>{if(!k)return'never';const d=Math.round((today()-parse(k))/864e5);return d<=0?'today':d===1?'yesterday':d<7?d+' days ago':parse(k).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const stgTxt=c=>c.path==='off'?'Off path':STAGES[c.stg]?STAGES[c.stg].n.replace('Stage ',''):'';
