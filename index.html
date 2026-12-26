@@ -540,7 +540,6 @@ details.pfold>summary{color:var(--ink);font-size:inherit;list-style:none;display
 .cnth{display:flex;align-items:baseline;gap:8px}.cnth .pfs{margin-left:auto;color:var(--mute);font-size:14px;font-weight:400;font-family:inherit;font-variant-numeric:tabular-nums}
 details.pfold>summary h2{margin:0;flex:1;min-width:0}details.pfold>summary .pfs{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 details.pfold>summary::after{content:"›";font-size:24px;line-height:1;color:var(--mute);transition:transform .15s}details.pfold[open]>summary::after{transform:rotate(90deg)}details.pfold[open]>summary{margin-bottom:14px}
-#yearCard .lcard{background:none;box-shadow:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0 0;margin:14px 0 0}
 details.focus>summary{list-style:none;cursor:pointer;font-weight:700;display:flex;align-items:center;gap:6px;min-height:28px}details.focus>summary::-webkit-details-marker{display:none}
 details.focus>summary::after{content:"›";font-size:20px;line-height:1;color:var(--mute);transition:transform .15s}details.focus[open]>summary::after{transform:rotate(90deg)}
 details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{display:none}details.recfold .figs{margin-top:8px}
@@ -1193,6 +1192,51 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
   .wide3:nth-child(3)>details.fold>.fbox{margin-left:calc(-100% - 16px)}.wide3:nth-child(4)>details.fold>.fbox{margin-left:calc(-200% - 32px)}}
 /* The header picture is drawn 1200px wide. Past that it was blown up and cropped, so now it keeps its size, starts at the logo, and the skyline repeats to the window's edge. */
 .sky-art use{display:none}@media(min-width:1200px){.sky-art use{display:inline}.sky-art{left:calc(50% - 600px)!important;width:1200px!important;overflow:visible}}
+/* ---------- Wrapped (wrapped.js): a month or a year as a story. Seven flat colors a theme (field, ink, highlight), type and the student's own covers. ---------- */
+:root{--wf1:#1b2149;--wi1:#f7f5f0;--wh1:#fbbf24;--wf2:#141417;--wi2:#f7f5f0;--wh2:#9db2ff;--wf3:#9db2ff;--wi3:#10131f;--wh3:#1b2149;--wf4:#1c1c20;--wi4:#f7f5f0;--wh4:#fbbf24;--wf5:#2a3170;--wi5:#fff;--wh5:#fbbf24;--wf6:#fbbf24;--wi6:#17130a;--wh6:#7a2a00;--wf7:#0b0b0d;--wi7:#f7f5f0;--wh7:#9db2ff}
+html[data-theme=day]{--wf1:#0b46a0;--wi1:#fff;--wh1:#ffd45c;--wf2:#b9def3;--wi2:#17324a;--wh2:#a52f56;--wf3:#b83a63;--wi3:#fff;--wh3:#ffe490;--wf4:#fff;--wi4:#17324a;--wh4:#127684;--wf5:#127684;--wi5:#fff;--wh5:#ffe490;--wf6:#ffd45c;--wi6:#17324a;--wh6:#a52f56;--wf7:#eef5f6;--wi7:#17324a;--wh7:#b83a63}
+html[data-theme=night]{--wf1:#2422a6;--wi1:#fff;--wh1:#efcd6e;--wf2:#0f1638;--wi2:#ebe8f6;--wh2:#e3a0b8;--wf3:#e3a0b8;--wi3:#1b1640;--wh3:#2422a6;--wf4:#1a2350;--wi4:#ebe8f6;--wh4:#7cc6da;--wf5:#5a43c4;--wi5:#fff;--wh5:#efcd6e;--wf6:#efcd6e;--wi6:#1b1640;--wh6:#a02c63;--wf7:#141b3f;--wi7:#ebe8f6;--wh7:#efcd6e}
+html[data-theme=paper]{--wf1:#b5382a;--wi1:#fff;--wh1:#ffe2b8;--wf2:#fbf8f1;--wi2:#1d1b18;--wh2:#b5382a;--wf3:#1d1b18;--wi3:#f4efe4;--wh3:#f08a74;--wf4:#efe8da;--wi4:#1d1b18;--wh4:#9c2f22;--wf5:#1d1b18;--wi5:#f4efe4;--wh5:#f08a74;--wf6:#fbf8f1;--wi6:#1d1b18;--wh6:#b5382a;--wf7:#f4efe4;--wi7:#1d1b18;--wh7:#b5382a}
+html[data-theme=pnight]{--wf1:#7d2a1c;--wi1:#fbf3e6;--wh1:#ffd9a8;--wf2:#1e1c19;--wi2:#ece6da;--wh2:#e7684f;--wf3:#e7684f;--wi3:#1a0f0b;--wh3:#5a170b;--wf4:#27241f;--wi4:#ece6da;--wh4:#f08a74;--wf5:#1e1c19;--wi5:#ece6da;--wh5:#f08a74;--wf6:#ece6da;--wi6:#1d1b18;--wh6:#a8321f;--wf7:#161412;--wi7:#ece6da;--wh7:#e7684f}
+html[data-theme=cday]{--wf1:#1d4ed8;--wi1:#fff;--wh1:#fcd34d;--wf2:#dbeafe;--wi2:#0b1f4d;--wh2:#1d4ed8;--wf3:#0b1f4d;--wi3:#fff;--wh3:#fcd34d;--wf4:#fff;--wi4:#020202;--wh4:#1d4ed8;--wf5:#1d4ed8;--wi5:#fff;--wh5:#fcd34d;--wf6:#fcd34d;--wi6:#1a1400;--wh6:#1d4ed8;--wf7:#f5f5f5;--wi7:#020202;--wh7:#1d4ed8}
+.wrst{position:fixed;inset:0;z-index:97;outline:0;--f:var(--wf1);--i:var(--wi1);--h:var(--wh1);background:var(--f);color:var(--i);--s:color-mix(in srgb,var(--i) 82%,var(--f));--dim:color-mix(in srgb,var(--i) 24%,var(--f));--k:1;--kh:1;container-type:inline-size;font-size:16px;line-height:1.55}
+.wrst[data-f="2"]{--f:var(--wf2);--i:var(--wi2);--h:var(--wh2)}.wrst[data-f="3"]{--f:var(--wf3);--i:var(--wi3);--h:var(--wh3)}.wrst[data-f="4"]{--f:var(--wf4);--i:var(--wi4);--h:var(--wh4)}.wrst[data-f="5"]{--f:var(--wf5);--i:var(--wi5);--h:var(--wh5)}.wrst[data-f="6"]{--f:var(--wf6);--i:var(--wi6);--h:var(--wh6)}.wrst[data-f="7"]{--f:var(--wf7);--i:var(--wi7);--h:var(--wh7)}
+html.wrlock{overflow:hidden}.wrprb{position:absolute;visibility:hidden;font-size:100px;line-height:1}
+.wrin{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrpg,.wrhd,.wrft,.wrc{width:100%;max-width:560px;margin-inline:auto}
+.wrpg{flex:none;display:flex;gap:4px;padding:14px 16px 0}.wrpg i{flex:1;height:4px;border-radius:2px;background:var(--dim)}.wrpg .on{background:var(--i)}
+.wrhd{flex:none;display:flex;align-items:center;gap:8px;padding:4px 8px 0 24px;font-size:14px;color:var(--s)}.wrhd span:first-child{flex:1}
+.wrst button{background:none;border:1px solid var(--i)!important;color:var(--i)!important;border-radius:3px;min-height:44px}
+.wrst .wrx{border:0!important;width:44px;padding:0;flex:none;font-size:calc(26px*var(--kh));line-height:1}
+/* The middle scrolls on its own when it's taller than the screen, so it never slides under the top or the buttons. */
+.wrbd{flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain;display:flex;flex-direction:column;cursor:pointer}.wrbd.sh{cursor:auto}
+.wrbd.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+.wrc{flex:none;margin-block:auto;padding:10px 24px 18px;display:flex;flex-direction:column;gap:18px}.sh .wrc{margin-top:0;gap:12px}
+.wrc>*{min-width:0}.wrc h3{display:block;margin:0;font-family:var(--serif);font-weight:800;font-size:calc(28px*var(--kh));line-height:1.2;overflow-wrap:anywhere;text-wrap:balance;color:var(--i)}.wrc p{margin:0;color:var(--s);overflow-wrap:anywhere}.wrc p b{color:var(--i)}
+.wrst .wrc .jp{font-family:var(--serif);font-weight:600;font-size:calc(17px*var(--kh));color:var(--h)!important;margin:0}
+.wrnum{font:800 calc(clamp(60px,25cqi,112px)*var(--k)*var(--fit,1))/.98 var(--serif);font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em;white-space:nowrap;overflow-x:clip}.wrnum small{font-size:.36em;margin-left:.14em;letter-spacing:0}
+.wrkinds{display:grid;gap:12px}.wrkinds div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;font-weight:700}.wrkinds i{width:100%;height:16px;background:var(--dim);margin-top:3px}.wrkinds i::before{content:"";display:block;height:100%;width:var(--w);background:var(--i)}.wrkinds .hi::before{background:var(--h)}
+.wrcols{display:flex;align-items:flex-end;gap:3px;height:clamp(130px,26vh,230px);border-bottom:3px solid var(--i)}.wrcols i{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end}.wrcols u{display:block;background:color-mix(in srgb,var(--i) 45%,var(--f))}.wrcols .hi u{background:var(--h)}
+.wraxis{display:flex;justify-content:space-between;font-size:calc(13px*var(--kh));color:var(--s);margin-top:-12px}.wraxis.m span{flex:1;text-align:center}
+.wrcov{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;width:min(100%,calc(var(--n)*22vh))}.wrcov>div{position:relative}.wrcov .lcv{border-radius:3px}.wrcov .lgen{font-size:calc(13px*var(--kh))}.wrcov em{position:absolute;right:0;bottom:0;z-index:1;background:var(--i);color:var(--f);font-style:normal;font-weight:700;padding:1px 7px;font-size:calc(13px*var(--kh))}.wrcov .wrmore{display:grid;place-items:center;border:1px solid var(--dim);border-radius:3px;font:800 calc(24px*var(--kh))/1 var(--serif)}
+.wrwds{display:flex;flex-wrap:wrap;gap:2px 14px;font:600 calc(clamp(20px,6.4cqi,28px)*var(--kh))/1.5 var(--serif);color:color-mix(in srgb,var(--i) 74%,var(--f))}.wrwds b{color:var(--h);font-weight:800}
+.wrrk{display:grid;gap:13px}.wrrk div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;font-weight:700;overflow-wrap:anywhere}.wrrk i{grid-column:1/-1;height:12px;margin-top:3px;width:var(--w);background:color-mix(in srgb,var(--i) 55%,var(--f))}.wrrk div:first-child i{background:var(--h)}
+.wrft{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;padding:2px 14px 10px;min-height:56px}.wrst .wrft button{border:0!important;text-decoration:underline;text-underline-offset:4px;padding:6px 10px}.wrft .n{margin-left:auto;font-weight:700}
+.wrst .wrar{display:none;position:absolute;top:50%;translate:0 -50%;width:56px;height:56px;padding:0;font-size:calc(30px*var(--kh));line-height:1;border-width:2px!important;background:var(--f)!important}.wrar.l{left:24px}.wrar.r{right:24px}.wrar:disabled{visibility:hidden}@container (min-width:760px){.wrst .wrar{display:block}}
+.wrpic{align-self:center;width:min(270px,70cqi,38vh);height:auto;aspect-ratio:4/5;box-shadow:0 0 0 1px var(--dim)}
+.wrtk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8em),1fr));gap:0 12px}.wrtk label{display:flex;align-items:center;gap:9px;min-height:40px;font-size:15px;color:var(--i)}.wrtk input{width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:var(--h)}
+.wrbt{display:grid;grid-template-columns:repeat(auto-fit,minmax(5em,1fr));gap:8px}.wrbt button{padding:6px 4px}.wrbt .w{grid-column:1/-1}.wrst .wrbt .go{background:var(--h)!important;border-color:var(--h)!important;color:var(--f)!important;font-weight:700}
+.wrln{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px}.wrst .wrln button{border:0!important;padding:6px 0;text-decoration:underline;text-underline-offset:4px}.wrc .wrsay{min-height:1.5em;font-size:14px}
+.wrst button:focus-visible,.wrst input:focus-visible{outline:3px solid var(--h);outline-offset:2px}
+@media(max-height:700px){.wrc{gap:12px;padding-block:6px 10px}.wrnum{font-size:calc(clamp(52px,20cqi,84px)*var(--k)*var(--fit,1))}.wrkinds i{height:12px}}
+@media(prefers-reduced-motion:no-preference){.play .wrcols u{animation:wrup .5s cubic-bezier(.2,.8,.3,1) both;transform-origin:bottom}.play .wrkinds i::before,.play .wrrk i{animation:wrsd .6s cubic-bezier(.2,.8,.3,1) both;transform-origin:left}}
+@keyframes wrup{from{transform:scaleY(0)}}@keyframes wrsd{from{transform:scaleX(0)}}
+/* The invite, and the list on Stats > Recap */
+html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);border:0;border-radius:3px!important;box-shadow:none;width:min(430px,100%);padding:24px 22px max(20px,env(safe-area-inset-bottom));display:grid;gap:12px;outline:0!important}
+.lscrim .wrinv .jp{color:var(--wh1)!important;font-family:var(--serif);font-weight:600;font-size:17px;margin:0}.wrinv h3{display:block;margin:0;font-family:var(--serif);font-weight:800;font-size:clamp(28px,9vw,36px);line-height:1.15;color:var(--wi1)}.wrinv p{margin:0}.wrinv small{opacity:.85;font-size:14px}
+.wrinv div{display:flex;flex-wrap:wrap;gap:10px}.lsheet.wrinv button{flex:1;min-height:48px;background:none!important;border:1px solid var(--wi1)!important;color:var(--wi1)!important}.lsheet.wrinv .go{background:var(--wh1)!important;border-color:var(--wh1)!important;color:var(--wf1)!important;font-weight:700}
+.wrnow{margin:0 0 10px;font-size:15px}.wrrow{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;width:100%;min-height:52px;text-align:left;background:none!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding:8px 2px;color:inherit}.wrrow b{flex:1 0 auto}.wrrow span{color:var(--mute);font-size:14px}.wrrow::after{content:"›";font-size:22px;line-height:1;color:var(--acc,var(--pur))}
+.wrold summary{cursor:pointer;min-height:44px;display:flex;align-items:center;border-top:1px solid var(--line);color:var(--mute);list-style:none}.wrold summary::after{content:"▾";margin-left:8px}.wrold[open] summary::after{rotate:180deg}.wrold summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
@@ -1489,10 +1533,10 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 </section>
 <section class="panel" id="p-recap" hidden>
   <div class="stack">
-    <section class="card" id="yearCard"><h2>Your year <span class="jp">年間</span></h2><div id="lv-year"></div></section>
+    <section class="card" id="wrCard"><h2>Recap <span class="jp">振り返り</span></h2><div id="wrList"></div></section>
     <section class="card" id="shareCard">
       <h2>Share <span class="jp">共有</span></h2>
-      <div class="share2"><button type="button" id="shareBtn">Copy my week</button><button type="button" id="lyCopy" hidden>Copy my year</button><button type="button" id="rpOpen2">Picture</button><button type="button" id="dcBtn" hidden>Post to Discord</button><span id="shareMsg" class="mute small"></span></div>
+      <div class="share2"><button type="button" id="shareBtn">Copy my week</button><button type="button" id="rpOpen2">Picture</button><button type="button" id="dcBtn" hidden>Post to Discord</button><span id="shareMsg" class="mute small"></span></div>
       <div id="dcSetup" class="dcsetup" hidden>
         <p class="mute small" style="margin:0 0 8px">Paste the posting link your teacher pinned in your class Discord. You only do this once.</p>
         <label class="small mute" for="dcU2">Posting link</label>
@@ -1753,7 +1797,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 476</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 477</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1933,7 +1977,7 @@ function save(){if(TAB.quiet)return;{const w=wipeGet();if(w&&!w.db)return}if(win
   if(window.__syncReady)afterSave()}
 // New students see a simpler app: Charts shows up after 14 days with study, records after 7.
 function trim(){const n=st.days.filter(r=>r[1]||r[2]||r[3]).length,pc=$('p-charts');if(pc)pc.classList.toggle('few',n<14);const rc=$('recCard');if(rc)rc.hidden=n<7;const hb=document.querySelector('#subnav [data-sub=hist]');if(hb)hb.dataset.off=(st.ss||[]).length?'':'1';try{kanaNav()}catch(e){}}
-function refresh(){try{filmFix()}catch(e){}st.days.sort((a,b)=>a[0]<b[0]?-1:1);map=new Map(st.days.map(r=>[r[0],r.slice(1)]));log.finished=st.finished;years();fill();stats();goal();stage();bookclub();badges();recap();share();mockDraw();dcShow();records();speedCard();if(!$('p-charts').hidden)heatmap();save();draw();drawAll();trim();try{if(!$('p-shadow').hidden)shPanel()}catch(e){}try{swDraw(true)}catch(e){}try{lbDraw(true).catch(()=>{})}catch(e){}try{qsDraw()}catch(e){}try{insRefresh()}catch(e){}}
+function refresh(){try{filmFix()}catch(e){}st.days.sort((a,b)=>a[0]<b[0]?-1:1);map=new Map(st.days.map(r=>[r[0],r.slice(1)]));log.finished=st.finished;years();fill();stats();goal();stage();bookclub();badges();share();mockDraw();dcShow();records();speedCard();if(!$('p-charts').hidden)heatmap();save();draw();drawAll();trim();try{if(!$('p-shadow').hidden)shPanel()}catch(e){}try{swDraw(true)}catch(e){}try{lbDraw(true).catch(()=>{})}catch(e){}try{qsDraw()}catch(e){}try{insRefresh()}catch(e){}try{if(!$('p-recap').hidden)wrRecap()}catch(e){}}
 
 function toMin(s){s=String(s??'').trim().toLowerCase();if(!s)return 0;let m;
   if(m=s.match(/^(\d+):(\d{1,2})$/))return +m[1]*60+ +m[2];
@@ -1980,14 +2024,6 @@ function pace(i){const el=$('pace');$('paceOn').checked=!!st.pace;el.hidden=!st.
   el.title=d<1?'':`At ${Math.round(wr*30.4)} words`+(kr?` and ${Math.round(kr*30.4)} kanji`:'')+' a month'}
 $('knSet').onclick=()=>setGo('sfLevel');
 $('paceOn').onchange=()=>{st.pace=$('paceOn').checked;refresh()};
-// ---------- recap ----------
-function recap(){if(!$('recap'))return;const s=series(),t=today(),mk=(y,mo)=>{const a=s.filter(x=>x.d.getFullYear()===y&&x.d.getMonth()===mo);const f=st.finished.filter(r=>r[0].slice(0,7)===y+'-'+String(mo+1).padStart(2,'0')).length;
-    return{mins:a.reduce((p,x)=>p+tot(x),0),days:a.filter(x=>tot(x)>0).length,lis:a.reduce((p,x)=>p+x.lis,0),read:a.reduce((p,x)=>p+x.read,0),srs:a.reduce((p,x)=>p+x.srs,0),f}};
-  const p1=new Date(t.getFullYear(),t.getMonth()-1,1),p2=new Date(t.getFullYear(),t.getMonth()-2,1),A=mk(p1.getFullYear(),p1.getMonth()),B=mk(p2.getFullYear(),p2.getMonth()),C=mk(t.getFullYear(),t.getMonth());
-  const nm=d=>d.toLocaleDateString('en-US',{month:'long'}),hr=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?(r?`${h}h ${r}m`:`${h}h`):`${r}m`},dd=n=>n+(n===1?' day':' days');
-  if(!A.mins&&!C.mins){$('recap').innerHTML='';return}
-  const ch=B.mins?Math.round((A.mins-B.mins)/B.mins*100):null;
-  $('recap').innerHTML=`<p class="recap1"><b>${nm(p1)}:</b> ${A.mins?`${hr(A.mins)} on ${dd(A.days)}`:'nothing logged'}${ch!==null&&A.mins?`, <span class="${ch>=0?'up':'down'}">${ch===0?'same as':Math.abs(ch)+'% '+(ch>0?'more than':'less than')}</span> ${nm(p2)}`:''}. ${nm(t)} so far: ${C.mins?hr(C.mins):'nothing yet'}.</p>`}
 // ---------- share ----------
 // Share covers the last 7 days, today included, not the calendar week.
 function last7(){const e0=today(),s0=new Date(e0);s0.setDate(s0.getDate()-6);const a=key(s0),b=key(e0),wk=series().filter(x=>{const k=key(x.d);return k>=a&&k<=b});
@@ -2083,7 +2119,7 @@ function confetti(r,n=70,spread=1){if(calm)return;if(!r||!r.width)r=center();let
 const center=()=>({left:innerWidth/2-1,top:innerHeight*.45,width:2,height:2});
 const defU=y=>y==='Anime'||y==='Drama'||y==='Podcast'?'eps':y==='YouTube'?'vids':y==='Novel'||y==='Graded reader'?'pages':y==='Movie'||y==='Game'?'none':'vols',uOf=b=>b.u||defU(b.y),unit=b=>uOf(b);
 const UW={vols:'volumes',pages:'pages',eps:'episodes',vids:'videos'};
-// ---------- Library: reading now, shelf, stats, year in review, search-and-add ----------
+// ---------- Library: reading now, shelf, stats, search-and-add ----------
 // st.bc: [{t,y,v,r,u?,st?('hold'|'drop'),c?,lv?,s?}]  st.finished: [date,type,title,meta?{c,lv,p,s}]
 const KIND=y=>y==='Manga'?'manga':y==='Anime'?'anime':y==='Movie'?'movie':y==='Drama'?'show':y==='Game'?'game':y==='YouTube'||y==='Podcast'?'web':'book';
 const KC={manga:'#7c9cff',book:'#fbbf24',anime:'#4ade80',movie:'#fb923c',show:'#2dd4bf',game:'#c084fc',web:'#f472b6'},KN={manga:'Manga',book:'Books',anime:'Anime series',movie:'Movies',show:'Dorama',game:'Games',web:'YouTube and podcasts'};
@@ -2449,35 +2485,9 @@ function drawLStats(){if(!$('lv-stats'))return;const ys=libYears();if(!ys.length
    <div class="card lcard"><h3>Titles finished by month</h3>${lbars(per,Object.keys(KC),KC)}${legend(kinds)}${noMo||unk?`<p class="mute small" style="margin:6px 0 0">${[noMo?`${noMo} finished sometime in ${libYear} with no month ${noMo===1?'is':'are'} in the totals but not the bars.`:'',unk?`${unk} with the date unknown ${unk===1?'counts':'count'} only in your all-time total.`:''].filter(Boolean).join(' ')}</p>`:''}</div>
    ${pages?`<div class="card lcard"><h3>Pages finished by month</h3>${lbars(pg,['p'],{p:'#fbbf24'})}<p class="mute small" style="margin:6px 0 0">Pages of the books and manga volumes you finished each month.</p></div>`:''}
    ${LV?`<div class="card lcard"><h3>Difficulty over time</h3>${diff}</div>`:''}`}
-// Year in review: time first (from the daily log), then titles. Progress already has averages, records and charts, so this is a one-year summary to read and share, not more charts.
-const anyYears=()=>[...new Set([...libYears(),...st.days.filter(r=>r[1]||r[2]||r[3]).map(r=>r[0].slice(0,4))])].sort();
-function drawLYear(){const ys=anyYears();if(!ys.length){$('lv-year').innerHTML='<p class="mute small">Your year in review shows up once you log some time.</p>';lyTxt='';if($('lyCopy'))$('lyCopy').hidden=true;if($('lySum'))$('lySum').textContent='';return}
-  const chips=yearChips(ys),f=st.finished.filter(x=>x[0].startsWith(libYear)&&KIND(x[1])!=='web'),all=series(),yr=all.filter(x=>key(x.d).startsWith(libYear)),py=all.filter(x=>key(x.d).startsWith(String(+libYear-1)));
-  const sum=(a,g)=>a.reduce((p,x)=>p+g(x),0),H=m=>Math.round(m/60),T=sum(yr,tot),pT=sum(py,tot),L=sum(yr,x=>x.lis),R=sum(yr,x=>x.read),S=sum(yr,x=>x.srs),dn=yr.filter(x=>tot(x)>0).length,sk=streaks(yr).best,big=yr.reduce((m,x)=>tot(x)>(m?tot(m):0)?x:m,null);
-  const thisYear=libYear===String(today().getFullYear()),stg=STAGES[curStage()],share=T?Math.round((L+R)/T*100):0,tgt=thisYear&&!st.noPath&&stg.imm!=null?Math.round(stg.imm*100):null;
-  const vs=pT>=600?` (${T>=pT?'up':'down'} from ${H(pT)} in ${+libYear-1})`:'';
-  const fd=d=>d.toLocaleDateString('en-US',{month:'long',day:'numeric'});
-  const timeCard=T?`<div class="card lcard"><h3>Time</h3><div class="lnums"><div><b>${H(T).toLocaleString()}</b><span>hours${vs}</span></div><div><b>${dn}</b><span>${dn===1?'day':'days'} with study</span></div></div>
-   <p>Listening ${H(L)} h · Reading ${H(R)} h · SRS and grammar ${H(S)} h.<br>${share}% immersion${tgt!=null?` (your learning stage aims for ${tgt}%)`:''}.${big?` Biggest day: ${fd(big.d)}, ${hm(tot(big))}.`:''}</p></div>`:'';
-  let titles='',top=null,ktxt='';
-  if(f.length){const pages=f.reduce((p,x)=>p+(meta(x).p||0),0),ser={};f.filter(x=>KIND(x[1])==='manga').forEach(x=>{const s_=serOf(x[2],meta(x));ser[s_]=(ser[s_]||[]).concat([x])});
-    top=Object.entries(ser).sort((a,b)=>b[1].length-a[1].length)[0];const mon={};f.forEach(x=>{const mo=finMo(x[0]);if(mo>=0)mon[mo+1]=(mon[mo+1]||0)+1});const bm=Object.entries(mon).sort((a,b)=>b[1]-a[1])[0];
-    const kinds={};f.forEach(x=>{const k=KIND(x[1]);kinds[k]=(kinds[k]||0)+1});ktxt=Object.entries(kinds).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${n} ${k==='book'?(n===1?'book':'books'):k==='movie'?(n===1?'movie':'movies'):k==='show'?'dorama':k==='anime'?'anime series':k==='game'?(n===1?'game':'games'):k}`).join(', ');
-    const mname=bm?new Date(2026,+bm[0]-1,1).toLocaleDateString('en-US',{month:'long'}):'';
-    titles=`<div class="card lcard"><h3>Titles</h3><div class="lnums"><div><b>${f.length}</b><span>${f.length===1?'title':'titles'} finished</span></div><div><b>${pages?pages.toLocaleString():'–'}</b><span>pages in finished books</span></div></div>
-   <p>${ktxt}.${bm?` Busiest month: ${mname}, with ${bm[1]} finished.`:''}</p>
-   ${top&&top[1].length>1?`<div class="lhl">${coverHTML(top[0],(top[1].find(x=>meta(x).c)||[])[3]&&meta(top[1].find(x=>meta(x).c)).c)}<div><div class="small mute">Most read series</div><b>${esc(top[0])}</b><div class="small mute">${top[1].length} volumes</div></div></div>`:''}</div>`;
-  }
-  const txt=[`My ${libYear} in Japanese`,T?`⏱️ ${H(T).toLocaleString()} hours${vs}: listening ${H(L)}, reading ${H(R)}, SRS and grammar ${H(S)}`:'',T?`📅 ${dn} ${dn===1?'day':'days'} with study`:'',f.length?`📚 ${f.length} ${f.length===1?'title':'titles'} finished (${ktxt})`:'',top&&top[1].length>1?`Most read: ${top[0]}, ${top[1].length} volumes`:''].filter(Boolean).join('\n');
-  $('lv-year').innerHTML=chips+(T||f.length?timeCard+titles:'<p class="mute small">Nothing logged this year yet.</p>');
-  lyTxt=T||f.length?txt:'';if($('lyCopy'))$('lyCopy').hidden=!lyTxt;if($('lySum'))$('lySum').textContent=libYear+(T?' · '+H(T).toLocaleString()+' hours':'')}
-// Copy my year, on the Share card: the year shown under Your year.
-let lyTxt='';
 function copyOld(t){const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;opacity:0;top:0';document.body.append(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}x.remove();return ok}
-if($('lyCopy'))$('lyCopy').onclick=()=>{const say=ok=>{$('shareMsg').textContent=ok?'Copied your year. Paste it in Discord.':'Could not copy. Your browser blocked it.'};(navigator.clipboard?navigator.clipboard.writeText(lyTxt):Promise.reject()).then(()=>say(true),()=>say(copyOld(lyTxt)))}
 function libDraw(){$('lm-now').hidden=libMode!=='now';$('lm-fin').hidden=libMode!=='fin';document.querySelectorAll('#lmode button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===libMode));drawShelf();if(libMode==='fin')try{drawLStats()}catch(e){}}
 document.querySelectorAll('#lmode button').forEach(b=>b.onclick=()=>{libMode=b.dataset.mode;libSave();libDraw()});
-$('lv-year').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){libYear=b.dataset.y;drawLYear()}});
 // ---------- search ----------
 async function alSearch(q,type){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:'query($q:String,$t:MediaType){Page(perPage:8){media(search:$q,type:$t,sort:SEARCH_MATCH){type format episodes duration volumes countryOfOrigin title{native romaji english} synonyms coverImage{large}}}}',variables:{q,t:type||null}})});
   if(!r.ok)throw new Error('anilist '+r.status);const j=await r.json();if(j.errors&&!j.data)throw new Error('anilist');return((j.data&&j.data.Page&&j.data.Page.media)||[]).filter(m=>!m.countryOfOrigin||m.countryOfOrigin==='JP').map(m=>{const y=m.type==='ANIME'?(m.format==='MOVIE'?'Movie':'Anime'):m.format==='NOVEL'?'Novel':'Manga';
@@ -2770,8 +2780,8 @@ async function dcPost(){const c=st.dc||{},b=$('dcBtn'),m=$('shareMsg');if(!DC_RE
 if($('dcBtn'))$('dcBtn').onclick=()=>{if(DC_RE.test((st.dc||{}).u||''))return dcPost();const su=$('dcSetup');su.hidden=false;$('dcN2').value=(st.dc||{}).n||'';$('dcU2').focus()};
 if($('dcGo'))$('dcGo').onclick=()=>{const u=$('dcU2').value.trim(),n=$('dcN2').value.trim(),m=$('shareMsg');
   if(!DC_RE.test(u)){m.textContent="That doesn't look like a Discord posting link. It starts with https://discord.com/api/webhooks/";$('dcU2').focus();return}
-  st.dc={u,n};save();dcShow();$('dcU2').value='';dcPost()};
-if($('dcCancel'))$('dcCancel').onclick=()=>{$('dcSetup').hidden=true;$('shareMsg').textContent=''};
+  st.dc={u,n};save();dcShow();$('dcU2').value='';wrPend?wrPost(wrPend,t=>{m.textContent=t}):dcPost()};
+if($('dcCancel'))$('dcCancel').onclick=()=>{wrPend='';$('dcSetup').hidden=true;$('shareMsg').textContent=''};
 // Book reader: opens EPUB files, keeps them in this browser (IndexedDB), and logs reading time and characters while you read.
 // Lookups come from the Yomitan browser extension, which works on the page text like any other site.
 const RDB='tsumiage-books',RIDLE=300,RHOLD=180,CJ=/[0-9A-Z○◯々-〇〻ぁ-ゖゝ-ゞァ-ヺー０-９Ａ-Ｚｦ-ﾝ\p{Radical}\p{Unified_Ideograph}]/gu;
@@ -9980,7 +9990,7 @@ const GDRILLS=[
 //   jWake(name)         phones only let a page make sound from a tap: call it in a tap that comes before the jingle, and the file is read ahead too.
 //   jHush()             fades out the one that's playing, or cancels one that's still waiting.
 // To change which sound a moment gets, change its file here. The files are all equally loud (-18 LUFS), and the number is how loud each one plays.
-const JING={right:['level-up-02',.4],badge:['win-01',.8],reviews:['success-02',.9],lesson:['win-02',.9],book:['win-02',.9],kana:['intro-01',.9]},JORD=Object.keys(JING);
+const JING={right:['level-up-02',.4],badge:['win-01',.8],reviews:['success-02',.9],lesson:['win-02',.9],book:['win-02',.9],kana:['intro-01',.9],wrapped:['intro-01',.9]},JORD=Object.keys(JING);
 // The one place that looks at Settings: Jingles, kept on this device.
 const jOn=()=>gWinOn('jing');
 let jAC=null,jCur=null,jNow='',jTok=0;const jBuf={};
@@ -10731,8 +10741,10 @@ const bdKeep=()=>{try{BDQ.length?localStorage.setItem(BDQK,JSON.stringify(BDQ)):
 function bdDrop(ids){BDQ=BDQ.filter(q=>!ids.includes(q[0]));bdKeep()}
 // Badge alerts off (Settings > Theme, language and sound): nothing goes in line, so turning them back on doesn't bring old ones up. They're still kept in st.bd for Stats.
 function bdClear(){BDQ=[];bdKeep()}
-function bdAdd(ids,past){if(!gWinOn('bal')){if(st.bd)for(const m of ['_h',...ids.map(bdMark)])st.bd[m]=st.bd[m]||'0000-00-00';bdClear();return}for(const id of ids)if(!BDQ.some(q=>q[0]===id))BDQ.push([id,past?1:0]);bdKeep();bdWait();if(!quiet)setTimeout(()=>bdShow(),250)}
-function bdBusy(){try{return document.visibilityState!=='visible'||Date.now()-bdUp<2500||!!(sv||rd||mg||sc||sh||yt||gm||opN||opWait||tourOn||syncing||document.fullscreenElement||st.timer&&st.timer.start||pod&&!pod.a.paused||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||
+function bdAdd(ids,past){if(!gWinOn('bal')){if(st.bd)for(const m of ['_h',...ids.map(bdMark)])st.bd[m]=st.bd[m]||'0000-00-00';bdClear();return}for(const id of ids)if(!BDQ.some(q=>q[0]===id))BDQ.push([id,past?1:0]);bdKeep();bdWait();if(!quiet)wrHush=false;if(!quiet)setTimeout(()=>bdShow(),250)}
+// What's open right now. bdBusy also counts a month's or year's invite (wrapped.js), so the two never come together.
+const bdBusy=()=>bdOpenNow()||wrHolds();
+function bdOpenNow(){try{return document.visibilityState!=='visible'||Date.now()-bdUp<2500||!!(sv||rd||mg||sc||sh||yt||gm||opN||opWait||tourOn||syncing||document.fullscreenElement||st.timer&&st.timer.start||pod&&!pod.a.paused||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||
   !$('settings').hidden||!$('welcome').hidden||document.querySelector('.lscrim:not([hidden]),.dlk,.kncheer')||!$('dictOv').hidden)}catch(e){return true}}
 // After something closes it waits until nothing has been open for a second, since a reader can still be on its way to its results.
 function bdWait(){if(!bdT&&BDQ.length)bdT=setInterval(()=>{if(!BDQ.length){clearInterval(bdT);bdT=0;return}bdIdle=bdBusy()?0:bdIdle+1;if(bdIdle>=4)bdShow()},300)}
@@ -10744,7 +10756,7 @@ function bdTake(f){const a=BDQ.filter(f).filter(q=>bdOk(q[0])&&(st.bd||{})[q[0]]
 function bdShow(){if(!BDQ.length||bdBusy())return;const was=q=>q[1]&&(st.bd||{})[bdMark(q[0])];if(BDQ.some(q=>q[1])&&bdJw)return;
   // Another device has shown the page for things already done, so this one doesn't.
   if(BDQ.some(was)){bdTake(was);if(!BDQ.length)return}const old=BDQ.some(q=>q[1]);
-  const a=bdTake(()=>true).map(q=>q[0]);if(!a.length)return;for(const m of ['_h',...a.map(bdMark)])st.bd[m]=st.bd[m]||'0000-00-00';save();const past=old||a.length>6,top=bdTop(a),sh=top.slice(0,3),more=a.length-sh.length,one=a.length===1||sh.length===1&&!past;
+  const a=bdTake(()=>true).map(q=>q[0]);if(!a.length)return;wrBd=true;for(const m of ['_h',...a.map(bdMark)])st.bd[m]=st.bd[m]||'0000-00-00';save();const past=old||a.length>6,top=bdTop(a),sh=top.slice(0,3),more=a.length-sh.length,one=a.length===1||sh.length===1&&!past;
   const r=lsheet(`<div class="bdrays" aria-hidden="true"></div><p class="bdjp" lang="ja">${past?'これまでの分':'バッジ獲得'}</p>
     <div class="bdgot n${sh.length}">${sh.map((id,i)=>`<div style="--i:${i}">${bdArt(id)}${sh.length>1?`<b>${bdName(id)}</b>`:''}</div>`).join('')}</div>
     <h2>${past?'New badges for what you’ve already done':one?bdName(sh[0]):`${a.length} new badges`}</h2><p class="mute small">${one&&!past?bdNext(sh[0]):more?`${more} more on the Stats tab`:'They’re all on the Stats tab'}</p>
@@ -11526,15 +11538,16 @@ function insRefresh(){myDraw();rgDraw();msDraw();if(!$('p-charts').hidden)inDraw
 // ---------- Recap picture ----------
 // A card for a week, month, year or all time, drawn on this device in the app's current colors. The student picks
 // the big number and what else shows, then saves it, copies it or shares it (Discord, messages). Nothing is uploaded.
-const RP_P=[['w','This week'],['lw','Last week'],['m','This month'],['lm','Last month'],['y','This year'],['a','All time']],RP_N=[['h','Hours'],['d','Days']],
-  RP_S=[['ch','Chart'],['sp','Listening, reading, SRS'],['tt','Top titles'],['bd','Best day']];
-function rpPref(){const o=Object.assign({p:'w',n:'h',ch:1,sp:1,tt:1,bd:0},st.rcp||{});if(o.n==='s')o.n='h';return o}
+const RP_P=[['w','This week'],['lw','Last week'],['m','This month'],['lm','Last month'],['y','This year'],['ly','Last year'],['a','All time']],RP_N=[['h','Hours'],['d','Days']],
+  RP_S=[['ch','Chart'],['sp','Listening, reading, SRS'],['tt','Top titles'],['bd','Best day'],['nw','New words']];
+function rpPref(){const o=Object.assign({p:'w',n:'h',ch:1,sp:1,tt:1,bd:0,nw:0},st.rcp||{});if(o.n==='s')o.n='h';return o}
 function rpRange(p){const t=today();let a,b=t,name;
   if(p==='w'){a=parse(monday(t));name='This week'}
   else if(p==='lw'){b=new Date(parse(monday(t)).getTime()-864e5);a=parse(monday(b));name='Last week'}
   else if(p==='m'){a=new Date(t.getFullYear(),t.getMonth(),1);name=t.toLocaleDateString('en-US',{month:'long',year:'numeric'})}
   else if(p==='lm'){a=new Date(t.getFullYear(),t.getMonth()-1,1);b=new Date(t.getFullYear(),t.getMonth(),0);name=a.toLocaleDateString('en-US',{month:'long',year:'numeric'})}
   else if(p==='y'){a=new Date(t.getFullYear(),0,1);name=String(t.getFullYear())}
+  else if(p==='ly'){const y=t.getFullYear()-1;a=new Date(y,0,1);b=new Date(y,11,31);name=String(y)}
   else{const k=[...map.keys()].sort()[0];a=k?parse(k):t;name='All time'}
   const f=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});const sub=p==='w'||p==='lw'?`${f(a)} to ${f(b)}`:p==='a'?`Since ${a.toLocaleDateString('en-US',{month:'long',year:'numeric'})}`:'';
   return{a,b,ak:key(a),bk:key(b),name,sub}}
@@ -11548,37 +11561,46 @@ function rpData(p){const R=rpRange(p),s=series().filter(x=>{const k=key(x.d);ret
   let bars=[];if(p==='w'||p==='lw'||p==='m'||p==='lm'){const L=[];for(let d=new Date(R.a);d<=R.b;d.setDate(d.getDate()+1)){const v=map.get(key(d))||[0,0,0];L.push({imm:(v[1]||0)+(v[2]||0),srs:v[0]||0,lab:p==='m'||p==='lm'?String(d.getDate()):'MTWTFSS'[(d.getDay()+6)%7]})}
     if(p==='m'||p==='lm'){const end=new Date(R.a.getFullYear(),R.a.getMonth()+1,0).getDate();for(let i=L.length+1;i<=end;i++)L.push({imm:0,srs:0,lab:String(i)})}bars=L}
   else{const months=p==='a'&&(R.b.getFullYear()-R.a.getFullYear())>=3;const g=new Map();s.forEach(x=>{const k=months?String(x.d.getFullYear()):x.d.getFullYear()+'-'+x.d.getMonth();const o=g.get(k)||{imm:0,srs:0,lab:months?"'"+String(x.d.getFullYear()).slice(2):x.d.toLocaleDateString('en-US',{month:'narrow'})};o.imm+=x.lis+x.read;o.srs+=x.srs;g.set(k,o)});
-    bars=[...g.values()];if(p==='y')for(let i=bars.length;i<12;i++)bars.push({imm:0,srs:0,lab:new Date(2000,i,1).toLocaleDateString('en-US',{month:'narrow'})})}
+    bars=[...g.values()];if(p==='y'||p==='ly')for(let i=bars.length;i<12;i++)bars.push({imm:0,srs:0,lab:new Date(2000,i,1).toLocaleDateString('en-US',{month:'narrow'})})}
   return{R,lis,read,srs,mins,days,span,best,top,bars}}
 function rpColors(){const cs=getComputedStyle(document.documentElement),v=(n,d)=>(cs.getPropertyValue(n)||'').trim()||d;
   return{bg:v('--bg','#000'),card:v('--card','#161616'),ink:v('--ink','#f7f5f0'),mute:v('--mute','#a3a3a3'),line:v('--line','#2a2a2a'),imm:v('--pur','#9db2ff'),srs:v('--srs','#fbbf24'),serif:v('--serif','Georgia,serif')}}
-function rpDraw(cv,o){const W=1080,H=1350,x=cv.getContext('2d'),C=rpColors(),D=rpData(o.p),sans='"Noto Sans JP","Hiragino Kaku Gothic ProN",system-ui,sans-serif';cv.width=W;cv.height=H;
+// w: a month's or year's own picture (wrapped.js), with its colors, numbers and rows, and one bar picked out.
+function rpDraw(cv,o,w){const W=1080,H=1350,x=cv.getContext('2d'),C=w?w.C:rpColors(),D=w||rpData(o.p),sans='"Noto Sans JP","Hiragino Kaku Gothic ProN",system-ui,sans-serif';cv.width=W;cv.height=H;
   x.fillStyle=C.bg;x.fillRect(0,0,W,H);const P=64;x.fillStyle=C.card;rr(x,P/2,P/2,W-P,H-P,44);x.fill();x.strokeStyle=C.line;x.lineWidth=3;x.stroke();
   const L=P+40,Rr=W-P-40;let y=P+90;
-  x.fillStyle=C.imm;x.font=`700 30px ${sans}`;x.fillText('積み上げ  TSUMIAGE',L,y);
+  x.fillStyle=C.imm;x.font=`700 ${w?34:30}px ${sans}`;x.fillText('積み上げ  TSUMIAGE',L,y);
   x.fillStyle=C.mute;x.font=`500 34px ${sans}`;x.textAlign='right';x.fillText(D.R.sub||'',Rr,y);x.textAlign='left';
   y+=90;x.fillStyle=C.ink;x.font=`800 64px ${C.serif}`;x.fillText(D.R.name,L,y);
   // the big number
-  const big=o.n==='d'?String(D.days):(()=>{const m=Math.round(D.mins),h=Math.floor(m/60);return h?h+'h'+(m%60?' '+m%60+'m':''):m+'m'})();
-  const under=o.n==='d'?(o.p==='a'?'days studied':`of ${D.span} days studied`):'of Japanese'+(D.days?` on ${D.days} ${D.days===1?'day':'days'}`:'');
-  y+=200;x.fillStyle=C.ink;x.font=`800 ${big.length>7?150:190}px ${C.serif}`;x.fillText(big,L-6,y);y+=64;x.fillStyle=C.mute;x.font=`500 40px ${sans}`;x.fillText(under,L,y);y+=40;
+  const big=w?w.big:o.n==='d'?String(D.days):(()=>{const m=Math.round(D.mins),h=Math.floor(m/60);return h?h+'h'+(m%60?' '+m%60+'m':''):m+'m'})();
+  const under=w?w.under:o.n==='d'?(o.p==='a'?'days studied':`of ${D.span} days studied`):'of Japanese'+(D.days?` on ${D.days} ${D.days===1?'day':'days'}`:'');
+  if(big){y+=200;x.fillStyle=C.ink;let fs=big.length>7?150:190;x.font=`800 ${fs}px ${C.serif}`;const bw=x.measureText(big).width;if(bw>Rr-L)x.font=`800 ${Math.floor(fs*(Rr-L)/bw)}px ${C.serif}`;x.fillText(big,L-6,y);y+=64}x.fillStyle=C.mute;x.font=`500 40px ${sans}`;x.fillText(under,L,y);y+=40;
   if(o.ch&&D.bars.length){const top=y+40,hgt=250,n=D.bars.length,gap=n>20?6:14,bw=(Rr-L-gap*(n-1))/n,max=Math.max(1,...D.bars.map(b=>b.imm+b.srs));
-    D.bars.forEach((b,i)=>{const bx=L+i*(bw+gap),hi=(b.imm/max)*hgt,hs=(b.srs/max)*hgt;x.fillStyle=C.line;rr(x,bx,top,bw,hgt,Math.min(10,bw/2));x.fill();
+    D.bars.forEach((b,i)=>{const bx=L+i*(bw+gap),hi=(b.imm/max)*hgt,hs=(b.srs/max)*hgt;x.fillStyle=C.line;rr(x,bx,top,bw,hgt,Math.min(10,bw/2));x.fill();if(w){x.globalAlpha=i===w.hi?1:.45;C.imm=i===w.hi?C.srs:C.ink}
       if(hs>0){x.fillStyle=C.srs;rr(x,bx,top+hgt-hs,bw,hs,Math.min(10,bw/2));x.fill()}if(hi>0){x.fillStyle=C.imm;rr(x,bx,top+hgt-hs-hi,bw,hi,Math.min(10,bw/2));x.fill()}
-      if(n<=12||(i%5===0)){x.fillStyle=C.mute;x.font=`500 ${n>20?22:28}px ${sans}`;x.textAlign='center';x.fillText(b.lab,bx+bw/2,top+hgt+40);x.textAlign='left'}});
+      if(n<=12||(i%5===0)){x.fillStyle=C.mute;x.font=`500 ${n>20?22:28}px ${sans}`;x.textAlign='center';x.fillText(b.lab,bx+bw/2,top+hgt+40);x.textAlign='left'}x.globalAlpha=1});
     y=top+hgt+60}
-  const rows=[];if(o.sp)rows.push(['Listening',D.lis],['Reading',D.read],['SRS and Grammar',D.srs]);
-  if(o.bd&&D.best&&tot(D.best))rows.push(['Best day, '+D.best.d.toLocaleDateString('en-US',{month:'short',day:'numeric'}),tot(D.best)]);
-  if(o.tt)D.top.forEach(([t,m],i)=>rows.push([(i?'':'Top: ')+t,m,1]));
-  const fmt=m=>{m=Math.round(m);const h=Math.floor(m/60);return h?h+'h '+pad(m%60)+'m':m+'m'};
+  const rows=w?w.rows:[];if(o.sp&&!w)rows.push(['Listening',D.lis],['Reading',D.read],['SRS and Grammar',D.srs]);
+  if(!w&&o.bd&&D.best&&tot(D.best))rows.push(['Best day, '+D.best.d.toLocaleDateString('en-US',{month:'short',day:'numeric'}),tot(D.best)]);
+  if(!w&&o.tt)D.top.forEach(([t,m],i)=>rows.push([(i?'':'Top: ')+t,m,1]));
+  if(!w&&o.nw){const n=wrWords(D.R).length;if(n)rows.push(['New words',wrN(n)])}
+  const fmt=m=>{if(typeof m==='string')return m;m=Math.round(m);const h=Math.floor(m/60);return h?h+'h '+pad(m%60)+'m':m+'m'};
   y+=30;const room=H-P-120-y,lh=Math.min(64,room/Math.max(1,rows.length));
   rows.slice(0,Math.max(0,Math.floor(room/44))).forEach(([lab,m,isT])=>{y+=lh;x.font=`500 ${Math.min(38,lh-14)}px ${sans}`;x.fillStyle=isT?C.ink:C.mute;let t=lab;while(x.measureText(t).width>Rr-L-220&&t.length>4)t=t.slice(0,-2);if(t!==lab)t=t.trimEnd()+'…';x.fillText(t,L,y);
     x.fillStyle=C.ink;x.font=`700 ${Math.min(38,lh-14)}px ${sans}`;x.textAlign='right';x.fillText(fmt(m),Rr,y);x.textAlign='left'});
   x.fillStyle=C.mute;x.font=`500 28px ${sans}`;x.fillText('tsumiage.atljapanese.com',L,H-P-60);}
 function rr(x,a,b,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+// Saves, copies or shares a picture. blob: a promise, so Safari still sees the copy as part of the tap.
+const rpCan=()=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([''],'t.png',{type:'image/png'})]}))}catch(e){return false}};
+async function rpOut(act,bp,name,say){
+  if(act==='copy'){try{await navigator.clipboard.write([new ClipboardItem({'image/png':bp})]);say('Copied. Paste it in Discord.')}catch(err){say("This browser can't copy pictures. Use Save instead.")}return}
+  const blob=await bp;if(!blob)return say("Couldn't make the picture.");
+  if(act==='save'){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800);say('Saved to your downloads.')}
+  else{const f=new File([blob],name,{type:'image/png'});try{if(navigator.canShare({files:[f]}))await navigator.share({files:[f]});else say("This device can't share pictures. Use Save instead.")}catch(err){}}}
 function rpOpen(p0){const o=rpPref();if(p0)o.p=p0;const chips=(list,k)=>list.map(([v,l])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${l}</button>`).join('');
   // Share only where the device can share a picture (Firefox and most computers can't).
-  const canShare=(()=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([''],'t.png',{type:'image/png'})]}))}catch(e){return false}})();
+  const canShare=rpCan();
   const sh=lsheet(`<h3>Recap picture<button type="button" data-close aria-label="Close">✕</button></h3>
     <div class="tabs rpchips" role="group" aria-label="Which time">${chips(RP_P,'p')}</div>
     <div class="tabs rpchips" role="group" aria-label="Big number">${chips(RP_N,'n')}</div>
@@ -11588,14 +11610,158 @@ function rpOpen(p0){const o=rpPref();if(p0)o.p=p0;const chips=(list,k)=>list.map
     <p class="mute small rpmsg" role="status" style="margin:8px 0 0">Made on this device in your current colors. Only what you see goes in the picture.</p>`,async(e)=>{
       const c=e.target.closest('[data-k]');if(c){o[c.dataset.k]=c.dataset.v;keep();return}
       const b=e.target.closest('[data-act]');if(!b)return;const cv=sh.el.querySelector('canvas'),msg=sh.el.querySelector('.rpmsg'),name=`tsumiage-${o.p==='a'?'all-time':rpRange(o.p).name.toLowerCase().replace(/\s+/g,'-')}.png`;
-      const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){msg.textContent="Couldn't make the picture.";return}
-      if(b.dataset.act==='save'){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800);msg.textContent='Saved to your downloads.'}
-      else if(b.dataset.act==='copy'){try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);msg.textContent='Copied. Paste it in Discord.'}catch(err){msg.textContent="This browser can't copy pictures. Use Save instead."}}
-      else{const f=new File([blob],name,{type:'image/png'});try{if(navigator.canShare({files:[f]}))await navigator.share({files:[f]});else msg.textContent="This device can't share pictures. Use Save instead."}catch(err){}}});
+      rpOut(b.dataset.act,new Promise(r=>cv.toBlob(r,'image/png')),name,t=>{msg.textContent=t})});
   sh.el.addEventListener('change',e=>{const s=e.target.closest('[data-s]');if(s){o[s.dataset.s]=s.checked?1:0;keep()}});
   function keep(){sh.el.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',o[b.dataset.k]===b.dataset.v));st.rcp=o;save();rpDraw(sh.el.querySelector('canvas'),o)}
-  const go=()=>rpDraw(sh.el.querySelector('canvas'),o);(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go);go()}
+  const go=()=>rpDraw(sh.el.querySelector('canvas'),o);(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go);go();SR.ready.then(go,()=>{})}
 $('rpOpen2').onclick=()=>rpOpen('w');
+// ---------- Wrapped: a month or a year as a short story ----------
+// One card at a time, full screen, and it only moves on a tap. It ends with a picture to share. Every month and year that's over is on Stats > Recap.
+// Everything is counted from the log when it's opened, so time added later is in it. Nothing is stored but when it was shown (st.wr).
+// An id is y2026 for a year, or m2026-12 for a month.
+// The invite: once, on the first opening after a month or year ends (wrDue). In January only the year asks, and December waits on Recap. It waits like
+// the badges do (bdBusy), it never comes on the same opening as a badge pop-up, and with a Google sign-in it waits for the first sync, so that another
+// device that showed it already has said so and the numbers are complete. st.wr: {id: the day it asked, 'o'+id: the day it was first opened}, synced.
+const WR_Y0=2026,WR_M0='m2027-01',WR_MIN=60; // the first year and month that ask, and the least minutes a story needs
+const WR_SS='2026-12-15',WR_RS='2026-12-13'; // time per title, and characters in the readers, are kept by day since these days
+const WR_MO=i=>new Date(2000,i,1).toLocaleDateString('en-US',{month:'long'}),wrN=n=>Math.round(n).toLocaleString('en-US'),wrHr=m=>wrN(m/60),
+  wrD=m=>{m=Math.round(m);const h=Math.floor(m/60);return h?wrN(h)+'h'+(m%60?' '+m%60+'m':''):m+'m'},wrPl=(n,w)=>n===1?w:w+'s',
+  wrDay=(d,wk)=>d.toLocaleDateString('en-US',wk?{weekday:'long',month:'long',day:'numeric'}:{month:'long',day:'numeric'}),wrCut=(t,n=44)=>{t=tagless(t);return[...t].length>n?[...t].slice(0,n-1).join('').trim()+'…':t};
+function wrPer(id){const y=+id.slice(1,5);if(id[0]==='y')return{id,y,yr:true,a:new Date(y,0,1),b:new Date(y,11,31),ak:y+'-01-01',bk:y+'-12-31',pre:String(y),name:String(y),short:String(y),jp:y+'年のまとめ',prev:'y'+(y-1)};
+  const m=+id.slice(6)-1,a=new Date(y,m,1),b=new Date(y,m+1,0),p=new Date(y,m-1,1);return{id,y,m,a,b,ak:key(a),bk:key(b),pre:id.slice(1),name:WR_MO(m)+' '+y,short:WR_MO(m),jp:(m+1)+'月のまとめ',prev:'m'+key(p).slice(0,7)}}
+const wrRows=P=>st.days.filter(r=>r[0]>=P.ak&&r[0]<=P.bk&&(r[1]||r[2]||r[3])).map(r=>({d:r[0],k:[+r[2]||0,+r[3]||0,+r[1]||0]})),wrT=a=>a.k[0]+a.k[1]+a.k[2],wrMins=id=>wrRows(wrPer(id)).reduce((p,r)=>p+wrT(r),0);
+const wrFirst=()=>st.days.reduce((p,r)=>(r[1]||r[2]||r[3])&&r[0]<p?r[0]:p,'9999');
+// Words first reviewed in these days, in order. Kanji cards, words blacklisted since and reviews taken back don't count.
+function wrWords(P){const a=P.a.getTime(),b=new Date(P.b.getFullYear(),P.b.getMonth(),P.b.getDate()+1).getTime(),out=[],seen=new Set();
+  for(const [id,t] of sKFirst()){if(t<a||t>=b)continue;const c=SR.cards.get(id);if(!c||c.x||c.t==='k'||c.sus===3||!c.w)continue;out.push([t,c.w])}
+  return out.sort((x,y)=>x[0]-y[0]).filter(([,w])=>!seen.has(w)&&seen.add(w))}
+function wrData(id){const P=wrPer(id),R=wrRows(P),k=[0,1,2].map(i=>R.reduce((p,r)=>p+r.k[i],0)),T=k[0]+k[1]+k[2],first=wrFirst(),D={id,P,k,T,days:R.length};
+  // "26 of 31 days" only for someone who was here from its first day and studied at least half of it. Otherwise it's just the days.
+  const span=Math.round((P.b-P.a)/864e5)+1;D.of=first<=P.ak&&R.length>=span/2?span:0;
+  // More than the one before: only when it is, by an hour or more, and only against a whole month or year.
+  const Q=wrPer(P.prev),q=wrMins(P.prev);D.more=first<=Q.ak&&q>0&&T-q>=60?[T-q,Q.short]:null;
+  const by=new Map(R.map(r=>[r.d,r]));D.bars=[];if(P.yr)for(let m=0;m<12;m++){const x=[0,0,0];R.forEach(r=>{if(+r.d.slice(5,7)===m+1)r.k.forEach((v,i)=>x[i]+=v)});D.bars.push({k:x})}
+  else for(let d=1;d<=P.b.getDate();d++){const r=by.get(P.pre+'-'+pad(d));D.bars.push({k:r?r.k:[0,0,0]})}
+  D.best=R.reduce((p,r)=>!p||wrT(r)>wrT(p)?r:p,null);
+  D.hi=P.yr?D.bars.reduce((p,b,i)=>wrT(b)>wrT(D.bars[p])?i:p,0):D.best?+D.best.d.slice(8)-1:-1;
+  const f=st.finished.filter(x=>x[0].slice(0,P.pre.length)===P.pre&&KIND(x[1])!=='web');D.fin=f.length;D.pages=f.reduce((p,x)=>p+(+meta(x).p||0),0);
+  // One tile a title, and one for all the volumes of a series, newest first.
+  const tl=new Map(),kd={};[...f].sort((x,y)=>x[0]<y[0]?1:-1).forEach(x=>{const kk=KIND(x[1]),t=kk==='manga'?serOf(x[2],meta(x)):x[2],o=tl.get(kk+t)||{t,c:'',n:0,m:kk==='manga'};o.n++;o.c=o.c||meta(x).c||'';tl.set(kk+t,o);kd[kk]=(kd[kk]||0)+1});
+  D.tiles=[...tl.values()];D.ser=D.tiles.filter(o=>o.m&&o.n>1).sort((x,y)=>y.n-x.n)[0]||null;
+  const KN={book:'book',movie:'movie',show:'drama',game:'game'},kl=Object.entries(kd).sort((x,y)=>y[1]-x[1]).map(([kk,n])=>n+' '+(KN[kk]?wrPl(n,KN[kk]):kk));D.kinds=kl.length>1?kl.slice(0,-1).join(', ')+' and '+kl[kl.length-1]:kl[0]||'';
+  D.words=wrWords(P);
+  // Time per title, for years that have it from their first day.
+  D.top=[];if(P.yr&&P.ak>=WR_SS){const m=new Map();(st.ss||[]).forEach(x=>{const t=x[9]||x[5];if(x[1]>=P.ak&&x[1]<=P.bk&&x[3]&&t)m.set(tagless(t),(m.get(tagless(t))||0)+x[4])});D.top=[...m.entries()].sort((x,y)=>y[1]-x[1]).slice(0,5)}
+  // Characters read in the app's own readers. Left out when it's little, or when most of the reading was done elsewhere, so nobody who reads on paper sees a number that's far too small.
+  {const from=P.ak<WR_RS&&!(st.rs||[]).some(r=>r[1]>=P.ak&&r[1]<WR_RS)?WR_RS:P.ak,end=key(new Date(P.b.getFullYear(),P.b.getMonth(),P.b.getDate()+1)),n=rgCh(from,end),min=(st.rs||[]).reduce((p,r)=>r[1]>=from&&r[1]<end&&!String(r[0]).endsWith('|o')?p+(+r[4]||0)/60:p,0),rd=R.reduce((p,r)=>r.d>=from?p+r.k[1]:p,0);
+    D.ch=n>=(P.yr?20000:5000)&&min>=rd/4?n:0;D.chFrom=from>P.ak?from:''}
+  return D}
+// What filled the best day: a title with at least half of it, a title finished that day, or a kind of study.
+function wrBestTxt(D){const d=D.best.d,T=wrT(D.best),m=new Map();(st.ss||[]).forEach(x=>{const t=x[9]||x[5];if(x[1]===d&&x[3]&&t)m.set(t,(m.get(t)||0)+x[4])});const top=[...m.entries()].sort((x,y)=>y[1]-x[1])[0],fin=st.finished.filter(x=>x[0]===d&&KIND(x[1])!=='web').map(x=>x[2]);
+  if(top&&top[1]>=T/2)return `Most of it was ${esc(wrCut(top[0]))}${fin.includes(top[0])?', which you finished that day':''}.`;
+  if(fin.length)return `You finished ${esc(wrCut(fin[0]))} that day.`;
+  const i=D.best.k.indexOf(Math.max(...D.best.k));return D.best.k[i]>=T*.6&&D.best.k[i]<T?`Most of it was ${['listening','reading','SRS and grammar'][i]}.`:D.best.k[i]>=T?`All of it was ${['listening','reading','SRS and grammar'][i]}.`:''}
+// ---------- the cards ----------
+// Japanese labels (Settings) for the buttons here. They're kept out of ja.js, which would change the same words on other screens.
+const WRJ={'Skip to the end':'最後へ',Next:'次へ',Back:'戻る',Done:'完了',Chart:'グラフ',Hours:'時間',Titles:'作品','New words':'新しい単語','Post to Discord':'Discordに投稿',Save:'保存',Copy:'コピー',Share:'共有','Copy as text':'文字でコピー','See December':'12月を見る',Later:'あとで','See it':'見る',Earlier:'以前'},wrL=t=>jaOn()&&WRJ[t]||t;
+const wrCols=(D,cls='')=>{const mx=Math.max(1,...D.bars.map(wrT));return `<div class="wrcols${cls}" aria-hidden="true">${D.bars.map((b,i)=>`<i class="${i===D.hi?'hi':''}"><u style="height:${(wrT(b)/mx*100).toFixed(1)}%;animation-delay:${i*(D.P.yr?35:14)}ms"></u></i>`).join('')}</div>`};
+const wrOf=D=>D.days+(D.of?' of '+D.of:'')+' '+wrPl(D.of||D.days,'day'),wrBig=(m,yr)=>{const h=yr?Math.round(m/60):Math.floor(m/60),r=Math.round(m)%60;return yr&&h>=10?`<span data-n="${h}">${wrN(h)}</span><small>hours</small>`:Math.floor(m/60)?`<span data-n="${Math.floor(m/60)}">${wrN(Math.floor(m/60))}</span><small>${r?'h '+r+'m':Math.floor(m/60)===1?'hour':'hours'}</small>`:`<span data-n="${Math.round(m)}">${Math.round(m)}</span><small>minutes</small>`};
+// n: the number in Jeff's list of parts. f: which flat color. on: is there anything to show.
+const WRC=[
+ {n:1,f:1,on:()=>true,h:D=>{const mx=Math.max(...D.k),o=[0,1,2].filter(i=>D.k[i]>0);return `<span class="jp" lang="ja">${D.P.jp}</span><h3>Your ${D.P.short} in Japanese</h3><div class="wrnum">${wrBig(D.T,D.P.yr)}</div>
+   <p>You studied on <b>${wrOf(D)}</b>.${D.more?` Your total is <b>${wrHr(D.more[0])} ${wrPl(Math.round(D.more[0]/60),'hour')} more</b> than ${D.more[1]}’s.`:''}</p>
+   <div class="wrkinds">${o.map(i=>`<div><span>${['Listening','Reading','SRS and Grammar'][i]}</span><span>${D.k[i]>=6000?wrHr(D.k[i])+'h':wrD(D.k[i])}</span><i class="${D.k[i]===mx?'hi':''}" style="--w:${(D.k[i]/mx*100).toFixed(1)}%"></i></div>`).join('')}</div>`}},
+ {n:2,f:2,on:D=>D.P.yr&&D.bars.filter(b=>wrT(b)>0).length>2,h:D=>{const im=b=>Math.round((b.k[0]+b.k[1])/wrT(b)*100),ok=D.bars.map((b,i)=>[i,b]).filter(([,b])=>wrT(b)>=120),a=ok[0],z=ok[ok.length-1],up=ok.length>1&&im(z[1])-im(a[1])>=5;
+   return `<span class="jp" lang="ja">月ごとの時間</span><h3>${WR_MO(D.hi)} was your biggest month, with ${wrT(D.bars[D.hi])>=600?wrHr(wrT(D.bars[D.hi]))+' hours':wrD(wrT(D.bars[D.hi]))}</h3>${wrCols(D)}<div class="wraxis m" aria-hidden="true">${D.bars.map((b,i)=>`<span>${WR_MO(i)[0]}</span>`).join('')}</div>
+   <p>${up?`In ${WR_MO(a[0])}, <b>${im(a[1])}%</b> of your time was listening and reading. By ${WR_MO(z[0])} it was <b>${im(z[1])}%</b>.`:`Listening and reading were <b>${Math.round((D.k[0]+D.k[1])/D.T*100)}%</b> of your year.`}</p>`}},
+ {n:3,f:3,on:D=>D.days>1,h:D=>`<span class="jp" lang="ja">いちばん長い日</span><h3>Your best day was ${wrDay(parse(D.best.d),true)}</h3><div class="wrnum">${wrBig(wrT(D.best))}</div>${D.P.yr?'':wrCols(D)+`<div class="wraxis" aria-hidden="true"><span>${D.P.short.slice(0,3)} 1</span><span>${D.P.short.slice(0,3)} ${D.P.b.getDate()}</span></div>`}<p>${wrBestTxt(D)}</p>`},
+ {n:4,f:4,on:D=>D.fin>0,h:D=>{const L=D.tiles.length,a=L>12?D.tiles.slice(0,11):D.tiles,rest=D.fin-a.reduce((p,o)=>p+o.n,0),n=L>6||L===4?4:Math.min(3,Math.max(2,L)),bk=D.tiles.some(o=>o.m)?'books and manga':'books';
+   return `<span class="jp" lang="ja">完了した作品</span><h3>You finished ${wrN(D.fin)} ${wrPl(D.fin,'title')}</h3><div class="wrcov" style="--n:${n}">${a.map(o=>`<div>${coverHTML(o.t,o.c)}${o.n>1?`<em>× ${o.n}</em>`:''}</div>`).join('')}${L>12?`<div class="wrmore">+${rest}</div>`:''}</div>
+   <p>${D.kinds&&D.fin>1?D.kinds+'. ':''}${D.pages?`The ${bk} add up to <b>${wrN(D.pages)} pages</b>. `:''}${D.ser?`Most read series: <b>${esc(wrCut(D.ser.t))}, ${D.ser.n} volumes</b>.`:''}</p>`}},
+ {n:5,f:5,on:D=>D.top.length>1&&D.top[0][1]>=60,h:D=>`<span class="jp" lang="ja">いちばん時間を使った作品</span><h3>You spent the most time on ${esc(wrCut(D.top[0][0],30))}</h3><div class="wrrk">${D.top.map(([t,m])=>`<div><span>${esc(wrCut(t))}</span><span>${m>=600?wrHr(m)+'h':wrD(m)}</span><i style="--w:${(m/D.top[0][1]*100).toFixed(1)}%"></i></div>`).join('')}</div>`},
+ {n:6,f:6,on:D=>D.words.length>2,h:D=>{const w=D.words,N=w.length,mx=18,a=N<=mx?w:Array.from({length:mx},(_,i)=>w[Math.round(i*(N-1)/(mx-1))]),z=w[N-1];
+   return `<span class="jp" lang="ja">新しい単語</span><div class="wrnum"><span data-n="${N}">${wrN(N)}</span></div><h3>new words you started learning</h3><div class="wrwds" lang="ja">${a.map((x,i)=>i&&i<a.length-1?`<span>${esc(x[1])}</span>`:`<b>${esc(x[1])}</b>`).join('')}</div>
+   <p>The first was <b lang="ja">${esc(w[0][1])}</b> on ${wrDay(new Date(w[0][0]))}. The last was <b lang="ja">${esc(z[1])}</b> on ${wrDay(new Date(z[0]))}.</p>`}},
+ {n:9,f:5,on:D=>D.ch>0,h:D=>`<span class="jp" lang="ja">読んだ文字数</span><div class="wrnum"><span data-n="${D.ch}">${wrN(D.ch)}</span></div><h3>characters read</h3><p>In Tsumiage’s book and manga readers${D.chFrom?`, since ${wrDay(parse(D.chFrom))}`:''}.</p>`},
+ {n:7,f:7,on:()=>true,sh:true,h:D=>{const t=wrTicks(D);return `<h3 class="sr-only">Share</h3><canvas class="wrpic" role="img" aria-label="The picture to share"></canvas><div class="wrtk">${t.map(([k,l])=>`<label><input type="checkbox" data-wt="${k}"${wrPref()[k]?' checked':''}><span>${wrL(l)}</span></label>`).join('')}</div>
+   <div class="wrbt"><button type="button" class="go w" data-wa="post">${wrL('Post to Discord')}</button><button type="button" data-wa="save">${wrL('Save')}</button><button type="button" data-wa="copy">${wrL('Copy')}</button>${rpCan()?'<button type="button" data-wa="share">'+wrL('Share')+'</button>':''}</div>
+   <div class="wrln"><button type="button" data-wa="text">${wrL('Copy as text')}</button>${D.P.yr&&wrMins('m'+D.P.y+'-12')>=WR_MIN?`<button type="button" data-wa="dec">${wrL('See December')}</button>`:''}</div><p class="wrsay" role="status"></p>`}}];
+// ---------- the picture ----------
+// Drawn by rpDraw (recappic.js), with the month's or year's own numbers. The ticks are kept with the Recap picture's (st.rcp).
+const wrPref=()=>Object.assign({wh:1,wc:1,wt:1,ww:1},st.rcp||{}),wrTicks=D=>[['wh','Hours'],['wc','Chart'],...(D.fin?[['wt','Titles']]:[]),...(D.words.length?[['ww','New words']]:[])];
+function wrDraw(cv,D){const o=wrPref(),cs=getComputedStyle(document.documentElement),v=n=>(cs.getPropertyValue(n)||'').trim(),rows=[];
+  if(o.wt&&D.fin){rows.push(['Finished',wrN(D.fin)+' '+wrPl(D.fin,'title')]);D.tiles.slice(0,3).forEach(t=>rows.push([wrCut(t.t),t.n>1?t.n+' volumes':'',1]))}
+  if(o.ww&&D.words.length)rows.push(['New words',wrN(D.words.length)]);
+  rpDraw(cv,{p:D.id,ch:o.wc},{R:{name:D.P.name,sub:''},hi:D.hi,big:o.wh?(D.P.yr&&D.T>=600?wrHr(D.T)+' hours':wrD(D.T)):'',under:o.wh?`of Japanese, ${wrOf(D)} studied`:'',rows,
+    bars:D.bars.map((b,i)=>({imm:wrT(b),srs:0,lab:D.P.yr?WR_MO(i)[0]:String(i+1)})),C:{bg:v('--wf1'),card:v('--wf1'),ink:v('--wi1'),mute:v('--wi1'),line:v('--wf1'),imm:v('--wh1'),srs:v('--wh1'),serif:v('--serif')||'Georgia,serif'}})}
+const wrBlob=async D=>{const cv=document.createElement('canvas');try{await document.fonts.load('800 60px "Shippori Mincho"','12月')}catch(e){}wrDraw(cv,D);return new Promise(r=>cv.toBlob(r,'image/png'))};
+function wrText(D){return[`My ${D.P.name} in Japanese`,`⏱️ ${D.P.yr&&D.T>=600?wrHr(D.T)+' hours':wrD(D.T)}: listening ${wrD(D.k[0])}, reading ${wrD(D.k[1])}, SRS and grammar ${wrD(D.k[2])}`,`📅 Studied on ${wrOf(D)}`,D.fin?`📚 Finished ${D.fin} ${wrPl(D.fin,'title')} (${D.kinds})`:'',D.ser?`Most read: ${D.ser.t}, ${D.ser.n} volumes`:'',D.words.length?`🆕 ${wrN(D.words.length)} new ${wrPl(D.words.length,'word')}`:''].filter(Boolean).join('\n')}
+// Posts the picture to the student's Discord link. With no link yet, the setup under Share on Recap opens, and its Post button posts the picture.
+let wrPend='';
+async function wrPost(id,say){const c=st.dc||{},D=wrData(id);wrPend='';say('Posting…');try{const b=await wrBlob(D),fd=new FormData();fd.append('payload_json',JSON.stringify({username:(c.n||'Tsumiage').slice(0,80),allowed_mentions:{parse:[]}}));fd.append('files[0]',new File([b],wrFile(D),{type:'image/png'}));
+    const r=await fetch(c.u,{method:'POST',body:fd});say(r.ok?'Posted to Discord ✓':r.status===404?'That Discord link no longer works. Ask your teacher for the new one.':'Discord said no ('+r.status+'). Try again in a minute.')}catch(e){say("Couldn't reach Discord. Check your connection.")}}
+const wrFile=D=>`tsumiage-${D.P.name.toLowerCase().replace(/\s+/g,'-')}.png`;
+// ---------- the story ----------
+let wrS=null;
+async function wrOpen(id){if(wrS)return;wrS={id};const w=st.wr=st.wr||{},new_=!w['o'+id];if(new_){w['o'+id]=key(today());jingle('wrapped');save()}
+  try{await SR.ready}catch(e){}if(!wrS)return;const D=wrData(id),el=document.createElement('div');el.className='wrst';el.tabIndex=-1;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Your '+D.P.name+' in Japanese');
+  const back=document.activeElement;Object.assign(wrS,{D,el,i:0,L:WRC.filter(c=>c.on(D)),back});el.innerHTML='<span class="wrprb" aria-hidden="true">0</span><div class="wrin"></div>';fsTop().append(el);document.documentElement.classList.add('wrlock');
+  el.addEventListener('click',wrClick);el.addEventListener('keydown',wrKey);el.addEventListener('change',e=>{const k=e.target.dataset.wt;if(k){st.rcp=Object.assign({},st.rcp,{[k]:e.target.checked?1:0});save();wrDraw(el.querySelector('canvas'),D)}});
+  let x0=null,y0=0;el.addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null;y0=e.touches[0].clientY},{passive:true});
+  el.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>56&&Math.abs(dx)>2*Math.abs(dy)){e.preventDefault();wrStep(dx<0?1:-1)}});
+  wrS.rs=()=>{if(wrS&&wrS.el)wrFit()};addEventListener('resize',wrS.rs);wrShow(true);el.focus({preventScroll:true});if(document.fonts)document.fonts.ready.then(wrS.rs)}
+function wrClose(){const s=wrS;if(!s)return;wrS=null;jHush();document.documentElement.classList.remove('wrlock');if(!s.el)return;removeEventListener('resize',s.rs);s.el.remove();try{wrRecap()}catch(e){}try{const b=s.back&&s.back.isConnected?s.back:s.D&&document.querySelector(`[data-wrid="${s.D.id}"]`);b&&b.focus({preventScroll:true})}catch(e){}}
+function wrShow(play){const s=wrS,{el,D,L,i}=s,c=L[i],last=i===L.length-1,q=el.querySelector('.wrin');el.dataset.f=c.f;el.classList.toggle('play',!!play&&!calm);
+  q.innerHTML=`<div class="wrpg" aria-hidden="true">${L.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>
+    <div class="wrhd"><span>${D.P.name}</span><span class="sr-only" role="status">Card ${i+1} of ${L.length}</span><button type="button" class="wrx" data-ws="x" aria-label="Close">×</button></div>
+    <div class="wrbd${c.sh?' sh':''}"><div class="wrc">${c.h(D)}</div></div>
+    <div class="wrft">${i?`<button type="button" data-ws="-1">${wrL('Back')}</button>`:L.length>2?`<button type="button" data-ws="99">${wrL('Skip to the end')}</button>`:''}${last?`<button type="button" class="n" data-ws="x">${wrL('Done')}</button>`:`<button type="button" class="n" data-ws="1">${wrL('Next')}</button>`}</div>
+    <button type="button" class="wrar l" data-ws="-1" aria-label="Back"${i?'':' disabled'}>‹</button><button type="button" class="wrar r" data-ws="1" aria-label="Next"${last?' disabled':''}>›</button>`;
+  const b=q.querySelector('.wrbd');b.onscroll=()=>b.classList.toggle('more',b.scrollHeight-b.scrollTop-b.clientHeight>6);wrFit();
+  if(c.sh){const cv=q.querySelector('canvas');wrDraw(cv,D);(document.fonts?document.fonts.load('800 60px "Shippori Mincho"','12月').catch(()=>{}):Promise.resolve()).then(()=>{if(cv.isConnected){wrDraw(cv,D);wrFit()}})}
+  // The number counts up. A tap goes on to the next card, so nobody waits for it.
+  const nu=q.querySelector('.wrnum [data-n]');if(!nu||!play||calm)return;const N=+nu.dataset.n,t0=performance.now(),f=t=>{if(!nu.isConnected)return;const p=Math.min(1,Math.max(0,(t-t0)/700));nu.textContent=wrN(N*(1-(1-p)**3));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+// Phones can enlarge all text without the page knowing, so that's measured: --k undoes it for type that's huge already, --kh lets headings grow by a third at
+// most. Then a number that's still wider than its card shrinks until it fits, however long it is.
+function wrFit(){const s=wrS;if(!s||!s.el)return;const z=Math.max(1,s.el.querySelector('.wrprb').offsetHeight/100);s.el.style.setProperty('--k',1/z);s.el.style.setProperty('--kh',Math.min(1,1.3/z));
+  s.el.querySelectorAll('.wrnum').forEach(e=>{const n=e.querySelector('[data-n]'),was=n&&n.textContent;if(n)n.textContent=wrN(+n.dataset.n);e.style.removeProperty('--fit');for(let i=0,f=1;i<4&&e.scrollWidth>e.clientWidth;i++){f*=e.clientWidth/e.scrollWidth*.985;e.style.setProperty('--fit',f)}if(n)n.textContent=was});
+  const b=s.el.querySelector('.wrbd');if(b&&b.onscroll)b.onscroll()}
+function wrStep(d,kb){const s=wrS,i=Math.max(0,Math.min(s.L.length-1,s.i+d));if(i===s.i)return;s.i=i;wrShow(true);const f=kb&&s.el.querySelector(d<0?'.wrft [data-ws="-1"]':'.wrft .n')||(kb?s.el.querySelector('.wrft .n'):s.el);f.focus({preventScroll:true})}
+function wrClick(e){const s=wrS;if(!s)return;const b=e.target.closest('[data-ws]'),a=e.target.closest('[data-wa]');if(b){const d=b.dataset.ws;return d==='x'?wrClose():wrStep(+d,e.detail===0)}if(a)return wrAct(a);
+  if(s.L[s.i].sh||!e.target.closest('.wrbd')||String(getSelection()))return;wrStep(e.clientX<innerWidth/3?-1:1)}
+function wrKey(e){const s=wrS;if(!s)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();wrClose()}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();wrStep(e.key==='ArrowRight'?1:-1,true)}
+  else if(e.key==='Tab'){const f=[...s.el.querySelectorAll('button:not(:disabled),input')].filter(x=>x.offsetParent),i=f.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===f.length-1){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}}}
+async function wrAct(b){const s=wrS,D=s.D,m=s.el.querySelector('.wrsay'),say=t=>{if(m.isConnected)m.textContent=t},a=b.dataset.wa;
+  if(a==='dec'){wrClose();return wrOpen('m'+D.P.y+'-12')}
+  if(a==='text'){const t=wrText(D);return void(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('Copied. Paste it in Discord.'),()=>say(copyOld(t)?'Copied. Paste it in Discord.':'Could not copy. Your browser blocked it.'))}
+  if(a==='post'){if(DC_RE.test((st.dc||{}).u||'')){b.disabled=true;await wrPost(D.id,say);b.disabled=false;return}
+    wrPend=D.id;wrClose();show('recap');$('dcBtn').onclick();$('shareMsg').textContent=`Paste your posting link once, and your ${D.P.name} picture gets posted.`;$('shareCard').scrollIntoView({block:'center'});return}
+  const cv=s.el.querySelector('canvas'),bl=new Promise(r=>cv.toBlob(r,'image/png'));rpOut(a,bl,wrFile(D),say)}
+// ---------- the invite ----------
+let wrUp=Date.now(),wrIdle=0,wrTm=0,wrHush=false,wrBd=false;
+// Whose turn it is: last year in January and February, else last month from February on.
+function wrDue(){const t=today(),y=t.getFullYear(),m=t.getMonth(),w=st.wr||{},yi='y'+(y-1);if(m<2&&y-1>=WR_Y0&&!w[yi]&&wrMins(yi)>=WR_MIN)return yi;if(!m)return null;
+  const id='m'+y+'-'+pad(m);return id>=WR_M0&&!w[id]&&wrMins(id)>=WR_MIN?id:null}
+const wrSynced=()=>!everSigned()||Date.now()-(+ls.get(K.last)||0)<6e5;
+// For the badges (bdBusy): they wait while an invite is on its way, for 25 seconds at most, and after it until something new is earned or the app is opened again.
+const wrHolds=()=>!!wrS||wrHush||!wrBd&&Date.now()-wrUp<25e3&&!!wrDue();
+const wrTyping=()=>{const a=document.activeElement;return!!a&&(a.isContentEditable||/^(TEXTAREA|SELECT)$/.test(a.tagName)||a.tagName==='INPUT'&&!/^(checkbox|radio|button)$/.test(a.type))};
+function wrWait(){if(wrTm||wrBd||!wrDue())return;wrTm=setInterval(()=>{if(wrBd){clearInterval(wrTm);wrTm=0;return}if(bdOpenNow()||wrS||wrTyping()||!wrSynced()){wrIdle=0;return}if(++wrIdle<5)return;clearInterval(wrTm);wrTm=0;wrIdle=0;wrAsk()},300)}
+function wrAsk(){const id=wrDue();if(!id)return;const P=wrPer(id),w=st.wr=st.wr||{},d=key(today());w[id]=d;
+  // A year that asks in February takes January's turn too, so there's one invite and not two.
+  if(P.yr&&today().getMonth()===1)w['m'+today().getFullYear()+'-01']=d;save();wrHush=true;
+  const r=lsheet(`<span class="jp" lang="ja">${P.jp}</span><h3>Your ${P.short} is ready</h3><p>A few cards to tap through. Close it any time.</p><div><button type="button" data-close>${wrL('Later')}</button><button type="button" class="go" data-wo>${wrL('See it')}</button></div><small>It stays on Stats &gt; Recap.</small>`,(e,close)=>{if(e.target.closest('[data-wo]')){close();wrOpen(id)}});
+  const el=r.el.firstChild;el.classList.add('wrinv');el.setAttribute('aria-label',`Your ${P.short} is ready`);el.tabIndex=-1;el.focus({preventScroll:true})}
+SR.ready.catch(()=>{}).then(()=>setTimeout(wrWait,0));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wrUp=Date.now();wrHush=wrBd=false;wrWait()}});
+// ---------- Stats > Recap ----------
+// This month and this year so far, then every month and year that's over and has an hour in it, newest first. Each opens its story.
+function wrRecap(){const box=$('wrList');if(!box)return;const t=today(),y=t.getFullYear(),m0='m'+key(t).slice(0,7),y0='y'+y,sum=new Map();st.days.forEach(r=>{const n=(+r[1]||0)+(+r[2]||0)+(+r[3]||0);if(!n)return;for(const id of ['m'+r[0].slice(0,7),'y'+r[0].slice(0,4)])sum.set(id,(sum.get(id)||0)+n)});
+  const hrs=(id,n)=>id[0]==='y'&&n>=600?wrHr(n)+' hours':wrD(n),now=[m0,y0].filter((id,i)=>sum.get(id)&&!(i&&sum.get(id)===sum.get(m0))).map(id=>`${wrPer(id).short} so far: <b>${hrs(id,sum.get(id))}</b>.`).join(' ');
+  const end=id=>id[0]==='y'?id.slice(1)+'-13':id.slice(1),L=[...sum.keys()].filter(id=>id!==m0&&id!==y0&&end(id)<key(t)&&sum.get(id)>=WR_MIN).sort((a,b)=>end(a)<end(b)?1:-1),last=String(y-1);
+  const row=id=>{const P=wrPer(id);return `<button type="button" class="wrrow" data-wrid="${id}"><b>${P.yr||P.y===y||P.y===y-1&&id>='m'+last?P.short:P.name}</b><span>${hrs(id,sum.get(id))}</span></button>`};
+  box.innerHTML=(now?`<p class="wrnow">${now}</p>`:'')+(L.length?`<div>${L.slice(0,6).map(row).join('')}</div>${L.length>6?`<details class="wrold"><summary>${wrL('Earlier')}</summary>${L.slice(6).map(row).join('')}</details>`:''}`:'<p class="mute small">Your first recap is ready when a month ends.</p>')}
+$('wrList').addEventListener('click',e=>{const b=e.target.closest('[data-wrid]');if(b)wrOpen(b.dataset.wrid)});
 // ---------- Finished list: add many finished titles at once ----------
 // Used as step 2 of first-run setup and from + Add on Titles (Add finished titles as a list).
 // One title per line, with a year after it if known ("君の名は。 2019"); no year means "Date unknown".
@@ -11695,7 +11861,7 @@ const TOUR=[
   {tab:'library',sel:'.nav [data-tab="library"]',h:'Titles 作品',x:'Titles is your shelf for everything you read, watch and play, in Tsumiage or anywhere else. + Add searches for a book, manga, show, movie, game or YouTube channel to log time to. Under the search, Or read a file opens one in Tsumiage: EPUB books, and manga as CBZ, ZIP or page images, with a .mokuro file if you have one.'},
   {tab:'library',sel:'#lmode',h:'Now and Finished',x:'Now holds what you are in the middle of. A title with a file has a Read button that opens it. Finished holds what you have completed, with the date you finished.'},
   {tab:'stats',sel:'.nav [data-tab="stats"]',h:'Stats 記録',x:'Stats shows how far you have come. It only shows numbers. Anything you can change, like your level, lives in Settings.'},
-  {tab:'stats',sel:'#subnav',h:'Stats sections',x:()=>'Progress has your learning stage, numbers about your SRS cards, JLPT scores and badges. Time has your daily averages, reading speed and charts. Recap is your year so far, ready to share.'+(tHist()?' History lists each study session.':'')},
+  {tab:'stats',sel:'#subnav',h:'Stats sections',x:()=>'Progress has your learning stage, numbers about your SRS cards, JLPT scores and badges. Time has your daily averages, reading speed and charts. Recap holds a short story of each month and year, ready to share.'+(tHist()?' History lists each study session.':'')},
   {sel:['#sync','#dictBtn','#gear'],h:'Dictionary and Settings',x:()=>'The book button opens the dictionary. The gear opens Settings, which holds your level, your theme, card limits, backups, imports from Jiten and other apps, and this tour at the bottom.'+(tSigned()?' The sync button saves your log to your Google sheet.':' Signing in with Google, also in Settings, keeps your log on all your devices.')}];
 let tourOn=null;
 function tourStart(){if(tourOn)return;let i=0;const back=document.querySelector('.panel:not([hidden])'),was=back?back.id.slice(2):'today';
@@ -11844,7 +12010,7 @@ document.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(
  document.addEventListener('touchmove',e=>{if(e.touches.length!==1||!e.cancelable)return;const t=e.touches[0],dy=ty-t.clientY,dx=tx-t.clientX;ty=t.clientY;tx=t.clientX;if(Math.abs(dx)>Math.abs(dy)||!dy)return;
    const h=nbHost(e.target);if(h&&!nbCanScroll(e.target,h,dy))e.preventDefault()},{passive:false,capture:true})}
 // ---------- the phone's back button ----------
-// Back closes what's open inside Tsumiage, one step at a time, top first: the word popup, the tour, a sheet,
+// Back closes what's open inside Tsumiage, one step at a time, top first: the word popup, the tour, a sheet, a month's or year's story,
 // the dictionary, Settings, then a full screen (a review, a grammar set, a player, a reader; full view first). With nothing open, back on a
 // page inside Grammar or Kana goes up a page, like that page's own Back button, back on any tab goes to Today, and back on Today leaves the app.
 // A mouse's back button and Alt+Left do the same.
@@ -11854,6 +12020,7 @@ const BACK=[
   [()=>dPop,()=>{if(!(dPop._back&&!dPop._fix&&dPop._back()))dClose()}],
   [()=>tourOn,()=>tourOn.end()],
   [()=>document.querySelector('.lscrim:not([hidden])'),()=>{const v=[...document.querySelectorAll('.lscrim:not([hidden])')],t=v[v.length-1];t&&!(t._back&&t._back())&&t._close&&t._close()}],
+  [()=>wrS,()=>wrClose()],
   [()=>!$('dictOv').hidden,()=>dictStep()],
   [()=>!$('settings').hidden,()=>closeSettings()],
   [()=>sv,()=>srsClose()],
@@ -12178,7 +12345,7 @@ setTimeout(rsBackfill,2000);
 // ---------- Japanese labels (optional, per device) ----------
 // Swaps exact English labels for Japanese. Settings and import instructions stay in English so setup steps stay clear.
 // To change a word, edit JAL below. Keys are the English text exactly as shown.
-const JAL={'Your year':'1年のまとめ','Google Drive':'Googleドライブ','This device':'この端末','Time counts toward Reading.':'時間は読書に記録されます。','Time counts toward Listening.':'時間は聴解に記録されます。','day streak':'日連続','Not signed in':'未ログイン','Reconnect':'再接続','Saved':'保存済み','Saving…':'保存中…','Tap to reconnect':'タップして再接続','Offline':'オフライン',
+const JAL={'Google Drive':'Googleドライブ','This device':'この端末','Time counts toward Reading.':'時間は読書に記録されます。','Time counts toward Listening.':'時間は聴解に記録されます。','day streak':'日連続','Not signed in':'未ログイン','Reconnect':'再接続','Saved':'保存済み','Saving…':'保存中…','Tap to reconnect':'タップして再接続','Offline':'オフライン',
  'Today':'今日','Progress':'成長','Library':'作品','Charts':'グラフ',
  'Daily goal':'1日の目標','This week':'今週','Daily goal met':'今日の目標達成','No daily goal':'1日の目標なし','Nothing logged yet today':'今日はまだ記録なし','Clear':'クリア','min':'分','Weekly goal':'週の目標','hours':'時間','Weekly reading':'週の読書','characters':'文字','Study time this week':'今週の学習時間','Characters this week':'今週の文字数','Characters this week · Done':'今週の文字数・達成',
  'Monday':'月曜日','Tuesday':'火曜日','Wednesday':'水曜日','Thursday':'木曜日','Friday':'金曜日','Saturday':'土曜日','Sunday':'日曜日',
@@ -12190,7 +12357,7 @@ const JAL={'Your year':'1年のまとめ','Google Drive':'Googleドライブ','T
  'Averages':'平均','7-day average':'7日間の平均','30-day average':'30日間の平均','Past year average':'過去1年の平均','All-time hours':'累計時間','Personal records':'自己ベスト',
  'Stage':'段階','Learning stage':'学習段階','Focus at this stage':'この段階でやること','Known words':'知っている単語','Known kanji':'知っている漢字','I can read hiragana and katakana':'ひらがなとカタカナが読める','Show my pace to the next stage':'次の段階までのペースを表示',
  'Fundamentals':'基礎','Beginner':'初級','Intermediate':'中級','Advanced':'上級','Fluent':'流暢','Native':'ネイティブ','Academic':'アカデミック',
- 'Last month':'先月','Copy my year':'今年をコピー','Preview my week':'今週のプレビュー','Badges':'バッジ','Collection':'コレクション','Firsts':'はじめて','Day':'日付','Month':'月','Year only':'年だけ','Date unknown':'日付不明','Change date':'日付を変更','Finished on':'完了日','Add its time':'時間も追加',
+ 'Last month':'先月','Last year':'去年','Preview my week':'今週のプレビュー','Badges':'バッジ','Collection':'コレクション','Firsts':'はじめて','Day':'日付','Month':'月','Year only':'年だけ','Date unknown':'日付不明','Change date':'日付を変更','Finished on':'完了日','Add its time':'時間も追加',
  '+ Add a title':'＋作品を追加','+ Add':'＋追加','Reading and watching now':'途中の作品','Finished':'完了','Mark finished':'完了にする','Shelf':'本棚','Stats':'統計','Year':'年間','Group manga by series':'漫画をシリーズでまとめる',
  'All':'すべて','Manga':'漫画','Books':'本','Anime':'アニメ','Live action':'実写','Movies':'映画','Anime series':'アニメ','Dorama':'ドラマ','Games':'ゲーム','YouTube and podcasts':'YouTubeとポッドキャスト',
  'Time':'時間','Titles':'作品','Copy for Discord':'Discord用にコピー','Titles finished by month':'月別の完了作品','Pages finished by month':'月別のページ数',
@@ -12922,7 +13089,7 @@ $('aFix').onclick=()=>{const d=$('date').value,was=dayV(d),sm=a=>a[0]+a[1]+a[2],
 $('chSel').onchange=()=>{chart=$('chSel').value;$('yr').hidden=chart!=='year';$('rsSel').hidden=chart!=='speed'&&chart!=='chars';draw()};
 $('yr').onchange=()=>draw();
 const tabs=[...document.querySelectorAll('.nav button')];
-// Study holds Kana, Words, Grammar, Shadowing and Tests (practice tests, v204; scores also on Progress); Stats holds Progress, Time (data-sub charts: averages, reading speed, charts), Recap (your year and sharing) and History (v205). Finished-title stats sit under Titles > Finished and the year in review on Progress (v199). Each part keeps its own panel (p-kana, p-words…), so show('words') still works.
+// Study holds Kana, Words, Grammar, Shadowing and Tests (practice tests, v204; scores also on Progress); Stats holds Progress, Time (data-sub charts: averages, reading speed, charts), Recap (months and years, and sharing) and History (v205). Finished-title stats sit under Titles > Finished and the year in review on Progress (v199). Each part keeps its own panel (p-kana, p-words…), so show('words') still works.
 // A part marked data-off (Kana after Stage 0, History with no sessions; Time hides its charts before 14 logged days) isn't offered. The switcher shows only when a group has two or more parts.
 const GRP={study:['kana','words','grammar','shadow','tests'],stats:['progress','charts','recap','hist']};
 const grpOf=t=>Object.keys(GRP).find(g=>GRP[g].includes(t));
@@ -12933,7 +13100,7 @@ function subSync(t){const g=grpOf(t),sn=$('subnav');if(!sn)return;const on=g?GRP
   sn.setAttribute('aria-label',g==='study'?'Study':'Stats')}
 function show(t){if(t==='tstats'){try{libMode='fin';libSave()}catch(e){}t='library'}if(t==='year')t='recap';if(GRP[t])t=subPick(t);else{const g=grpOf(t);if(g&&!subOn(t))t=subPick(g)}
   const g=grpOf(t);if(g)try{localStorage.setItem(STORE+'-sub-'+g,t)}catch(e){}
-  tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(g||t)));subSync(t);document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+t);if(wkPick){wkPick=null;goalDay()}if(t==='today')try{qsDraw()}catch(e){}try{runBar()}catch(e){}try{gFsSync()}catch(e){}try{localStorage.setItem(STORE+'-tab',t)}catch(e){};if(t==='charts')requestAnimationFrame(()=>{try{inDraw()}catch(e){}draw();drawAll();heatmap()});if(t==='hist')histDraw();if(t==='library'){libDraw();setTimeout(()=>{try{readDraw()}catch(e){}},0)}if(t==='recap')try{drawLYear()}catch(e){}if(t==='read')setTimeout(()=>imDraw(),0);if(t==='kana')setTimeout(()=>knDraw(),0);if(t==='grammar')setTimeout(()=>{try{grDraw()}catch(e){}},0);if(t==='progress')setTimeout(()=>{try{swDraw()}catch(e){}try{lbDraw()}catch(e){}},0);if(t==='shadow')setTimeout(()=>{try{shPanel()}catch(e){}},0);if(t==='words')setTimeout(()=>{try{srsDraw()}catch(e){}try{mnDraw()}catch(e){}},0);scrollTo(0,0)}
+  tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(g||t)));subSync(t);document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+t);if(wkPick){wkPick=null;goalDay()}if(t==='today')try{qsDraw()}catch(e){}try{runBar()}catch(e){}try{gFsSync()}catch(e){}try{localStorage.setItem(STORE+'-tab',t)}catch(e){};if(t==='charts')requestAnimationFrame(()=>{try{inDraw()}catch(e){}draw();drawAll();heatmap()});if(t==='hist')histDraw();if(t==='library'){libDraw();setTimeout(()=>{try{readDraw()}catch(e){}},0)}if(t==='recap')try{wrRecap()}catch(e){}if(t==='read')setTimeout(()=>imDraw(),0);if(t==='kana')setTimeout(()=>knDraw(),0);if(t==='grammar')setTimeout(()=>{try{grDraw()}catch(e){}},0);if(t==='progress')setTimeout(()=>{try{swDraw()}catch(e){}try{lbDraw()}catch(e){}},0);if(t==='shadow')setTimeout(()=>{try{shPanel()}catch(e){}},0);if(t==='words')setTimeout(()=>{try{srsDraw()}catch(e){}try{mnDraw()}catch(e){}},0);scrollTo(0,0)}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));
 $('subnav').onclick=e=>{const b=e.target.closest('[data-sub]');if(b)show(b.dataset.sub)};
 st=load();setDate(today());try{const t=localStorage.getItem(STORE+'-tab');if(t)show(t)}catch(e){}
@@ -13063,7 +13230,7 @@ async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
   else{id=await newSheet();freshSheet=true;ls.del(K.base)}
   ls.set(K.sid,id);sheetChecked=true;return id}
 
-const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rgoal','rcp','srs','ui','mine','gset','steam','stp'];
+const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wr','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rgoal','rcp','srs','ui','mine','gset','steam','stp'];
 // Things other parts of the app keep in this browser's storage (places, checkmarks, reader and menu settings), synced on the sheet's
 // Profile tab as dev:<name> rows. Objects merge entry by entry, so a place saved on the phone and a checkmark made on the tablet both survive.
 // keep: fields that stay on each device (Game text's port belongs to that computer's text hooker, and its lines to that session).
@@ -13289,6 +13456,7 @@ function mergeTl(l,b,r){const sum=a=>{const o={};(a||[]).forEach(e=>{const k=e[0
 const PMERGE={tl:mergeTl,gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:mergeShd,wH:mergeHist,kH:mergeHist,
   mock:(l,b,r)=>mergeList(l,b,r,x=>JSON.stringify([x.d,x.lv,x.s]),mine3),            // practice test results
   bd:(l,b,r)=>merge3(l,b,r,(x,y)=>!x||!y?x||y:x<y?x:y),                              // badges: the first day it was earned
+  wr:(l,b,r)=>merge3(l,b,r,(x,y)=>!x||!y?x||y:x<y?x:y),                              // months and years already offered: the first day
   steam:(l,b,r)=>merge3(l,b,r,(x,y,z,k)=>k==='g'||k==='b'?merge3(x,z,y,mine3):x),   // Steam games ticked, one at a time
   stp:mergeSet,                                                                       // past Steam hours, one game at a time, so two devices adding the same one add it once
   rsHide:(l,b,r)=>mergeList(l,b,r,x=>x,mine3),                                       // titles left out of reading speed
@@ -13514,7 +13682,7 @@ if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;
 // Settings or a sheet, a note with Undo, a sync, or a download from Google Drive. Then the New version toast stays, and it loads the next time the app comes back.
 // A new version that another tab loads takes over every open tab. A tab with something open doesn't reload then either (upNow): it waits the same way.
 let upWait=null,upNow=false,upMine=false,upBack=Date.now(),upT=0;
-function upBusy(){try{return !!(sv||rd||mg||sc||sh||yt||opN||opWait||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.svnote:not(.mnnote)'))}catch(e){return true}}
+function upBusy(){try{return !!(sv||rd||mg||sc||sh||yt||opN||opWait||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
 const upDo=()=>{if(upNow)location.reload();else if(upWait)upWait.postMessage('skip')};
 function upToast(){$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{upMine=true;upDo()};if(!$('toast').querySelector('.notex'))noteX($('toast'),()=>{$('toast').hidden=true})}
 function upTook(first){if(upMine||!upBusy()){location.reload();return true}if(!first){upNow=true;upToast();upTry()}return false}

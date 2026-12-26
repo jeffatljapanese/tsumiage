@@ -105,8 +105,10 @@ const bdKeep=()=>{try{BDQ.length?localStorage.setItem(BDQK,JSON.stringify(BDQ)):
 function bdDrop(ids){BDQ=BDQ.filter(q=>!ids.includes(q[0]));bdKeep()}
 // Badge alerts off (Settings > Theme, language and sound): nothing goes in line, so turning them back on doesn't bring old ones up. They're still kept in st.bd for Stats.
 function bdClear(){BDQ=[];bdKeep()}
-function bdAdd(ids,past){if(!gWinOn('bal')){if(st.bd)for(const m of ['_h',...ids.map(bdMark)])st.bd[m]=st.bd[m]||'0000-00-00';bdClear();return}for(const id of ids)if(!BDQ.some(q=>q[0]===id))BDQ.push([id,past?1:0]);bdKeep();bdWait();if(!quiet)setTimeout(()=>bdShow(),250)}
-function bdBusy(){try{return document.visibilityState!=='visible'||Date.now()-bdUp<2500||!!(sv||rd||mg||sc||sh||yt||gm||opN||opWait||tourOn||syncing||document.fullscreenElement||st.timer&&st.timer.start||pod&&!pod.a.paused||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||
+function bdAdd(ids,past){if(!gWinOn('bal')){if(st.bd)for(const m of ['_h',...ids.map(bdMark)])st.bd[m]=st.bd[m]||'0000-00-00';bdClear();return}for(const id of ids)if(!BDQ.some(q=>q[0]===id))BDQ.push([id,past?1:0]);bdKeep();bdWait();if(!quiet)wrHush=false;if(!quiet)setTimeout(()=>bdShow(),250)}
+// What's open right now. bdBusy also counts a month's or year's invite (wrapped.js), so the two never come together.
+const bdBusy=()=>bdOpenNow()||wrHolds();
+function bdOpenNow(){try{return document.visibilityState!=='visible'||Date.now()-bdUp<2500||!!(sv||rd||mg||sc||sh||yt||gm||opN||opWait||tourOn||syncing||document.fullscreenElement||st.timer&&st.timer.start||pod&&!pod.a.paused||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||
   !$('settings').hidden||!$('welcome').hidden||document.querySelector('.lscrim:not([hidden]),.dlk,.kncheer')||!$('dictOv').hidden)}catch(e){return true}}
 // After something closes it waits until nothing has been open for a second, since a reader can still be on its way to its results.
 function bdWait(){if(!bdT&&BDQ.length)bdT=setInterval(()=>{if(!BDQ.length){clearInterval(bdT);bdT=0;return}bdIdle=bdBusy()?0:bdIdle+1;if(bdIdle>=4)bdShow()},300)}
@@ -118,7 +120,7 @@ function bdTake(f){const a=BDQ.filter(f).filter(q=>bdOk(q[0])&&(st.bd||{})[q[0]]
 function bdShow(){if(!BDQ.length||bdBusy())return;const was=q=>q[1]&&(st.bd||{})[bdMark(q[0])];if(BDQ.some(q=>q[1])&&bdJw)return;
   // Another device has shown the page for things already done, so this one doesn't.
   if(BDQ.some(was)){bdTake(was);if(!BDQ.length)return}const old=BDQ.some(q=>q[1]);
-  const a=bdTake(()=>true).map(q=>q[0]);if(!a.length)return;for(const m of ['_h',...a.map(bdMark)])st.bd[m]=st.bd[m]||'0000-00-00';save();const past=old||a.length>6,top=bdTop(a),sh=top.slice(0,3),more=a.length-sh.length,one=a.length===1||sh.length===1&&!past;
+  const a=bdTake(()=>true).map(q=>q[0]);if(!a.length)return;wrBd=true;for(const m of ['_h',...a.map(bdMark)])st.bd[m]=st.bd[m]||'0000-00-00';save();const past=old||a.length>6,top=bdTop(a),sh=top.slice(0,3),more=a.length-sh.length,one=a.length===1||sh.length===1&&!past;
   const r=lsheet(`<div class="bdrays" aria-hidden="true"></div><p class="bdjp" lang="ja">${past?'これまでの分':'バッジ獲得'}</p>
     <div class="bdgot n${sh.length}">${sh.map((id,i)=>`<div style="--i:${i}">${bdArt(id)}${sh.length>1?`<b>${bdName(id)}</b>`:''}</div>`).join('')}</div>
     <h2>${past?'New badges for what you’ve already done':one?bdName(sh[0]):`${a.length} new badges`}</h2><p class="mute small">${one&&!past?bdNext(sh[0]):more?`${more} more on the Stats tab`:'They’re all on the Stats tab'}</p>

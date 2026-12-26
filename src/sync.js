@@ -122,7 +122,7 @@ async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
   else{id=await newSheet();freshSheet=true;ls.del(K.base)}
   ls.set(K.sid,id);sheetChecked=true;return id}
 
-const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rgoal','rcp','srs','ui','mine','gset','steam','stp'];
+const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wr','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rgoal','rcp','srs','ui','mine','gset','steam','stp'];
 // Things other parts of the app keep in this browser's storage (places, checkmarks, reader and menu settings), synced on the sheet's
 // Profile tab as dev:<name> rows. Objects merge entry by entry, so a place saved on the phone and a checkmark made on the tablet both survive.
 // keep: fields that stay on each device (Game text's port belongs to that computer's text hooker, and its lines to that session).
@@ -348,6 +348,7 @@ function mergeTl(l,b,r){const sum=a=>{const o={};(a||[]).forEach(e=>{const k=e[0
 const PMERGE={tl:mergeTl,gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:mergeShd,wH:mergeHist,kH:mergeHist,
   mock:(l,b,r)=>mergeList(l,b,r,x=>JSON.stringify([x.d,x.lv,x.s]),mine3),            // practice test results
   bd:(l,b,r)=>merge3(l,b,r,(x,y)=>!x||!y?x||y:x<y?x:y),                              // badges: the first day it was earned
+  wr:(l,b,r)=>merge3(l,b,r,(x,y)=>!x||!y?x||y:x<y?x:y),                              // months and years already offered: the first day
   steam:(l,b,r)=>merge3(l,b,r,(x,y,z,k)=>k==='g'||k==='b'?merge3(x,z,y,mine3):x),   // Steam games ticked, one at a time
   stp:mergeSet,                                                                       // past Steam hours, one game at a time, so two devices adding the same one add it once
   rsHide:(l,b,r)=>mergeList(l,b,r,x=>x,mine3),                                       // titles left out of reading speed
@@ -573,7 +574,7 @@ if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;
 // Settings or a sheet, a note with Undo, a sync, or a download from Google Drive. Then the New version toast stays, and it loads the next time the app comes back.
 // A new version that another tab loads takes over every open tab. A tab with something open doesn't reload then either (upNow): it waits the same way.
 let upWait=null,upNow=false,upMine=false,upBack=Date.now(),upT=0;
-function upBusy(){try{return !!(sv||rd||mg||sc||sh||yt||opN||opWait||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.svnote:not(.mnnote)'))}catch(e){return true}}
+function upBusy(){try{return !!(sv||rd||mg||sc||sh||yt||opN||opWait||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
 const upDo=()=>{if(upNow)location.reload();else if(upWait)upWait.postMessage('skip')};
 function upToast(){$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{upMine=true;upDo()};if(!$('toast').querySelector('.notex'))noteX($('toast'),()=>{$('toast').hidden=true})}
 function upTook(first){if(upMine||!upBusy()){location.reload();return true}if(!first){upNow=true;upToast();upTry()}return false}

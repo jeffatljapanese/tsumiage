@@ -1,5 +1,5 @@
 // ---------- the phone's back button ----------
-// Back closes what's open inside Tsumiage, one step at a time, top first: the word popup, the tour, a sheet,
+// Back closes what's open inside Tsumiage, one step at a time, top first: the word popup, the tour, a sheet, a month's or year's story,
 // the dictionary, Settings, then a full screen (a review, a grammar set, a player, a reader; full view first). With nothing open, back on a
 // page inside Grammar or Kana goes up a page, like that page's own Back button, back on any tab goes to Today, and back on Today leaves the app.
 // A mouse's back button and Alt+Left do the same.
@@ -9,6 +9,7 @@ const BACK=[
   [()=>dPop,()=>{if(!(dPop._back&&!dPop._fix&&dPop._back()))dClose()}],
   [()=>tourOn,()=>tourOn.end()],
   [()=>document.querySelector('.lscrim:not([hidden])'),()=>{const v=[...document.querySelectorAll('.lscrim:not([hidden])')],t=v[v.length-1];t&&!(t._back&&t._back())&&t._close&&t._close()}],
+  [()=>wrS,()=>wrClose()],
   [()=>!$('dictOv').hidden,()=>dictStep()],
   [()=>!$('settings').hidden,()=>closeSettings()],
   [()=>sv,()=>srsClose()],
