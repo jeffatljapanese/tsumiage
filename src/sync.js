@@ -574,7 +574,7 @@ if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;
 // Settings or a sheet, a note with Undo, a sync, or a download from Google Drive. Then the New version toast stays, and it loads the next time the app comes back.
 // A new version that another tab loads takes over every open tab. A tab with something open doesn't reload then either (upNow): it waits the same way.
 let upWait=null,upNow=false,upMine=false,upBack=Date.now(),upT=0;
-function upBusy(){try{return !!(sv||rd||mg||sc||sh||yt||opN||opWait||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
+function upBusy(){try{return !!(sv||rd||mg||sc||sh||yt||pod||opN||opWait||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
 const upDo=()=>{if(upNow)location.reload();else if(upWait)upWait.postMessage('skip')};
 function upToast(){$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{upMine=true;upDo()};if(!$('toast').querySelector('.notex'))noteX($('toast'),()=>{$('toast').hidden=true})}
 function upTook(first){if(upMine||!upBusy()){location.reload();return true}if(!first){upNow=true;upToast();upTry()}return false}

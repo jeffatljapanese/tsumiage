@@ -1,6 +1,7 @@
 // ---------- Quick start (top of Today) ----------
-// In place of a splash screen: up to three buttons for what to do next, picked from the student's own state.
-// Order: the next kana step (while learning kana), due cards, the title they're on (or something to read).
+// In place of a splash screen: up to four buttons for what to do next, picked from the student's own state.
+// Order: the next kana step (while learning kana), due cards, the title they're on (or something to read), and a podcast to put on
+// while running, cooking or cleaning (podGo in immersion.js). While the podcast player is open, it has the controls and the button goes.
 // The first is the one main action; the others are quieter. No pop-up, nothing to dismiss.
 // Add time is the card below, so it gets no button up here.
 const QS_VERB=y=>y==='Manga'||y==='Novel'||y==='Graded reader'?'Keep reading':y==='Podcast'?'Keep listening':y==='Game'?'Keep playing':'Keep watching';
@@ -26,14 +27,19 @@ function qsItems(){const out=[];
     const on=qsTimerOn()&&st.timer.t===x.t,pz=on&&!st.timer.start,k=KIND(x.y),rd=k==='manga'||k==='book'||k==='game',miss=!el&&!on&&qsElsewhere(x);
     out.push({id:'title',t:el||miss?`${QS_VERB(x.y)} ${x.t}`:on?`${pz?'Timer paused':'Timer running'}: ${x.t}`:`Start timer: ${x.t}`,s:el?'Opens the reader':miss?'The file isn\'t on this device':on?'':rd?'Counts as Reading':'Counts as Listening',i,rd:el?el.dataset.rd:'',miss})}
   else if(st.kana)out.push({id:'find',t:'Find something to read',s:'Books and videos by level'});
-  return out.slice(0,3)}
+  const p=pod?null:podPick();
+  if(p){const j=out.findIndex(x=>x.id==='title'&&!x.rd&&!x.miss&&!qsTimerOn()&&st.bc[x.i].t===p.x.t);if(j>=0)out.splice(j,1);
+    out.push({id:'pod',ic:1,t:'Hands-free listening',s:podTitle(p.x)})}
+  return out}
+const QS_HP='<svg class="qshp" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="2.5" y="13.5" width="5" height="7.5" rx="2" fill="currentColor"/><rect x="16.5" y="13.5" width="5" height="7.5" rx="2" fill="currentColor"/></svg>';
 function qsDraw(){gkSoon();const box=$('qs');if(!box)return;const it=qsItems();box._it=it;
-  const h=it.map((x,n)=>`<button type="button" class="qsb${n?'':' prim qsmain'}" data-q="${n}">${n?`<span class="qst">${esc(x.t)}</span>`:`<b class="qst">${esc(x.t)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}`}</button>`).join('');
+  const h=it.map((x,n)=>`<button type="button" class="qsb${n?x.ic?' qspod':'':' prim qsmain'}" data-q="${n}">${n?`<span class="qst">${x.ic?QS_HP:''}${esc(x.t)}</span>${x.ic?`<small class="qst mute">${esc(x.s)}</small>`:''}`:`<b class="qst">${x.ic?QS_HP:''}${esc(x.t)}</b>${x.s?`<small>${esc(x.s)}</small>`:''}`}</button>`).join('');
   if(box._h!==h){box._h=h;box.innerHTML=h}box.hidden=!it.length}
 $('qs').onclick=async e=>{const b=e.target.closest('[data-q]');if(!b)return;const x=($('qs')._it||[])[+b.dataset.q];if(!x)return;
   if(x.id==='kana'){kV={v:'home'};show('kana');return}
   if(x.id==='srs'){show('words');try{await SR.ready}catch(e){}$('srsGo').click();return}
   if(x.id==='find'){show('read');return}
+  if(x.id==='pod'){podGo(b);return}
   if(x.id==='title'){const t=st.bc[x.i];if(!t)return;
     if(x.rd){rdOpen(x.rd,null);return}
     if(x.miss){qsMiss(t);return}
