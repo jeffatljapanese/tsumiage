@@ -39,7 +39,7 @@ if($('shSay')){$('shSay').onclick=()=>shOpen({kind:'p'});$('shMe').onclick=()=>s
 // ----- The practice screen, in Shadowing's own (shOpen) -----
 async function siStart(extra){const tok=sh.tok;$('shN').textContent='Say it';$('shC').innerHTML='<p class="mute">Getting your phrases…</p>';siFoot('');
   try{await siLoad();await SR.ready}catch(e){if(sh&&tok===sh.tok){$('shC').innerHTML='<p class="mute">The phrases didn\'t load. Check your connection and try again.</p>'}return}
-  if(!sh||tok!==sh.tok)return;if(!siSay().ok&&!extra){siAsk();return}
+  if(!sh||tok!==sh.tok)return;if(!siSay().ok&&!extra&&siOpen().length){siAsk();return}
   sh.items=extra?siExtra():siPick();sh.takes=[];sh.heard=[];sh.i=0;sh.done=new Set();sh.face=0;siDraw();if(sh.items[0]&&sh.items[0].m==='h')shListen()}
 const siFoot=h=>{const f=sh.el.querySelector('.shf');f.innerHTML=h;f.onclick=e=>{const b=e.target.closest('[data-si]');if(b)siGo(b.dataset.si)};f.hidden=!h;f.style.display=h?'':'none'};
 const siSlot=(t,f,ja)=>{const m=/^([^{]*)\{(.*?)\}(.*)$/.exec(t),h=s=>ja?gRuby(s):esc(s);return m?`${h(m[1])}<button type="button" class="siown" data-siown="${f}" aria-label="Change: ${esc(SIF[f].t)}">${h(m[2])}</button>${h(m[3])}`:h(t)};
