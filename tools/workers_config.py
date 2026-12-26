@@ -2,7 +2,7 @@
 """Writes a wrangler config for each Cloudflare Worker in cloudflare/, for .github/workflows/workers.yml.
 Usage: workers_config.py <D1 database id> <KV namespace id>   (the ids of the database "tsumiage" and the namespace "tsumiage-tatoeba")
 Configs go in cloudflare/.deploy/<worker>.json. Settings made in the dashboard (variables like PAGE_CAP) are kept,
-and secrets are never touched by these configs (the deploy job sets the sign-in helper's two and the Steam helper's one itself)."""
+and secrets are never touched by these configs (the deploy job sets the sign-in helper's two, the Steam helper's one and the page reading key itself)."""
 import json, os, sys
 
 db, kv = sys.argv[1], sys.argv[2]

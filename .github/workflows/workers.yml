@@ -7,6 +7,8 @@
 #   GOOGLE_CLIENT_SECRET   the client secret of the app's Google sign-in client (Google Cloud > Google Auth Platform > Clients)
 # And one turns on Steam time; until it's there the app doesn't show Steam:
 #   STEAM_API_KEY          a Steam Web API key (steamcommunity.com/dev/apikey)
+# And one turns on Read with Google in the manga reader; until it's there the app doesn't show it:
+#   VISION_KEY             a Google Cloud API key limited to the Cloud Vision API (steps in cloudflare/README.md)
 # The D1 database "tsumiage", the KV namespace "tsumiage-tatoeba" and the R2 bucket "tsumiage-voices" must exist first.
 # The run's summary lists each Worker's address.
 name: Cloudflare Workers
@@ -81,6 +83,36 @@ jobs:
           esac
           printf '%s' "$s" | wrangler secret put GOOGLE_CLIENT_SECRET --config "$cfg" > /dev/null
           echo "::notice::The longer Google sign-in is on."
+      # Google's page reading key. One small picture with 日本語 on it is read first, so a wrong key, billing that's off or the API not switched on shows here.
+      # That's one page of the month's 1,000 free ones. The key is given to curl on its input, so it's in no command line, and only Google's reason is shown.
+      - name: Set the page reading key
+        if: ${{ !cancelled() }}
+        env:
+          VISION_KEY: ${{ secrets.VISION_KEY }}
+        run: |
+          set -o pipefail
+          cfg=cloudflare/.deploy/tsumiage.json
+          [ -f "$cfg" ] || { echo "The Workers weren't deployed, so there's nothing to set."; exit 0; }
+          k=$(printf '%s' "$VISION_KEY" | tr -d '[:space:]')
+          if [ -z "$k" ]; then echo "::notice::No VISION_KEY yet, so Read with Google stays off."; exit 0; fi
+          echo "::add-mask::$k"
+          jq -n --arg img "$(base64 -w0 tools/vision-check.png)" '{requests:[{image:{content:$img},features:[{type:"DOCUMENT_TEXT_DETECTION"}],imageContext:{languageHints:["ja"]}}]}' > /tmp/ask.json
+          printf 'header = "X-Goog-Api-Key: %s"\n' "$k" \
+            | curl -sS --retry 3 -m 60 -H 'Content-Type: application/json' --data @/tmp/ask.json --config - https://vision.googleapis.com/v1/images:annotate > /tmp/says.json || true
+          read=$(jq -r '.responses[0].fullTextAnnotation.text // empty' /tmp/says.json 2>/dev/null | tr -d '[:space:]' || true)
+          why=$(jq -r '[(.error // .responses[0].error // empty) | .status, .details[]?.reason] | map(select(.)) | unique | join(", ")' /tmp/says.json 2>/dev/null || true)
+          if [ -z "$read" ]; then
+            case "$why" in
+              *API_KEY_INVALID*) say="The key isn't right. Copy it again from Google Cloud (APIs & Services > Credentials) and save it over VISION_KEY." ;;
+              *BILLING_DISABLED*) say="Billing isn't on for the project. Turn it on in Google Cloud > Billing, then run this again." ;;
+              *SERVICE_DISABLED*) say="The Cloud Vision API isn't on for the project. Enable it in Google Cloud, wait a few minutes, then run this again." ;;
+              *API_KEY_SERVICE_BLOCKED*) say="The key isn't allowed to use Cloud Vision. In the key's API restrictions, pick Cloud Vision API." ;;
+              *API_KEY_HTTP_REFERRER_BLOCKED*|*API_KEY_IP_ADDRESS_BLOCKED*|*API_KEY_ANDROID_APP_BLOCKED*|*API_KEY_IOS_APP_BLOCKED*) say="Set the key's Application restrictions to None. The server that uses it has no fixed address." ;;
+              *) say="Google didn't read the test picture." ;;
+            esac
+            echo "::error::VISION_KEY wasn't set. $say (Google said: ${why:-nothing})"; exit 1; fi
+          printf '%s' "$k" | wrangler secret put VISION_KEY --config "$cfg" > /dev/null
+          echo "::notice::Read with Google is on. The test picture says 日本語 and Google read: $read"
       # The Steam helper's key. Steam is asked first whether it's right: a wrong key gets a 403. The key is given to curl on its input, so it's in no command line.
       - name: Set the Steam helper's key
         if: ${{ !cancelled() }}

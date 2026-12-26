@@ -1,12 +1,12 @@
-// Tsumiage's Cloudflare Worker: Google page reading for approved students, and the class (what students share with Jeff, the leaderboard, and the class library folder).
+// Tsumiage's Cloudflare Worker: Google page reading for the students Jeff turns it on for (a page picture goes to Google and only the text comes back; no picture or text is kept), and the class (what students share with Jeff, the leaderboard, and the class library folder).
 // One Worker and one D1 database for both, so Cloudflare is set up once.
 //
 // Settings (Worker > Settings > Variables and secrets):
-//   VISION_KEY  (secret)  Google Cloud API key, limited to the Cloud Vision API. Only page reading needs it.
+//   VISION_KEY  (secret)  Google Cloud API key, limited to the Cloud Vision API. The deploy job sets it. Without it, page reading is off and the app doesn't show it.
 //   CLIENT_ID             the app's Google sign-in client id (default: Tsumiage's, same as in src/sync.js)
 //   ADMINS                comma-separated Google accounts that approve page reading and see the class (default: the teacher in src/sync.js)
 //   PAGE_CAP              pages per student per month (default 100)
-//   DAY_CAP               pages for everyone together per day, the hard stop on spending (default 300)
+//   DAY_CAP               pages for everyone together per day, the hard stop on spending (default 300). Months and days are UTC.
 //   ORIGINS               comma-separated sites allowed to call this (default https://tsumiage.atljapanese.com)
 // Binding: a D1 database named DB. The tables are made on the first request.
 //
@@ -14,6 +14,7 @@
 // email from Google before anything else. Nothing is answered without that.
 
 const MONTH=()=>new Date().toISOString().slice(0,7),DAY=()=>new Date().toISOString().slice(0,10);
+const vKey=env=>String(env.VISION_KEY||'').trim();
 const list=s=>String(s||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
 const CID='913414363085-ae9r9j5vkg98ajqen56l8uiifr7gufe8.apps.googleusercontent.com',TEACHER='jeffatljapanese@gmail.com';
 const seen=new Map(); // token -> {email,until}, so a page doesn't cost two Google lookups
@@ -34,17 +35,45 @@ async function who(req,env,fx){const m=(req.headers.get('Authorization')||'').ma
 async function state(env,email){const admin=list(env.ADMINS||TEACHER).includes(email);
   const ok=admin||!!(await env.DB.prepare('SELECT 1 FROM students WHERE email=?').bind(email).first());
   const u=await env.DB.prepare('SELECT n FROM usage WHERE email=? AND month=?').bind(email,MONTH()).first(),d=await env.DB.prepare('SELECT n FROM daily WHERE day=?').bind(DAY()).first();
-  return{admin,approved:ok,used:u?u.n:0,cap:+env.PAGE_CAP||100,dayUsed:d?d.n:0,dayCap:+env.DAY_CAP||300}}
+  return{google:!!vKey(env),admin,approved:ok,used:u?u.n:0,cap:+env.PAGE_CAP||100,dayUsed:d?d.n:0,dayCap:+env.DAY_CAP||300}}
 
-// Vision's answer -> one box per text block, as fractions of the page, the way the app keeps bubbles.
-function boxes(ann){const pg=((ann.fullTextAnnotation||{}).pages||[])[0];if(!pg)return[];const W=pg.width||1,H=pg.height||1,out=[];
-  for(const b of pg.blocks||[]){const vs=((b.boundingBox||{}).vertices||[]).map(v=>({x:v.x||0,y:v.y||0}));if(vs.length<4)continue;
-    const xs=vs.map(v=>v.x),ys=vs.map(v=>v.y),x0=Math.min(...xs),y0=Math.min(...ys),x1=Math.max(...xs),y1=Math.max(...ys);let t='',sy=[];
-    for(const p of b.paragraphs||[])for(const w of p.words||[])for(const s of w.symbols||[]){t+=s.text||'';const sv=((s.boundingBox||{}).vertices||[]);if(sv.length)sy.push(sv[0])}
-    t=t.trim();if(!t)continue;
+// Counts a page before Google is asked, in one step each, so pages sent at the same moment can't slip past a limit together.
+// Gives back '' when the page may go, or which limit is reached.
+async function take(env,email,st){const up=(sql,...a)=>env.DB.prepare(sql).bind(...a).first();
+  if(st.cap<1||!(await up('INSERT INTO usage (email, month, n) VALUES (?, ?, 1) ON CONFLICT(email, month) DO UPDATE SET n=n+1 WHERE n<? RETURNING n',email,MONTH(),st.cap)))return'cap';
+  if(st.dayCap<1||!(await up('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n=n+1 WHERE n<? RETURNING n',DAY(),st.dayCap))){await giveBack(env,email);return'day'}
+  return''}
+// A page Google didn't read doesn't count for the student. It stays in the day's count, since Google may still charge for it.
+const giveBack=(env,email)=>env.DB.prepare('UPDATE usage SET n=n-1 WHERE email=? AND month=? AND n>0').bind(email,MONTH()).run();
+
+// Vision's answer -> one box per block of text with its printed columns (or rows), as fractions of the page, the way the app keeps bubbles:
+// {x, y, w, h, v: vertical, t: the text, one line per column, fs: letter size, L: [{x, y, w, h, t}]}.
+// Furigana is left out (small kana right beside a column with kanji), and so are blocks with no Japanese in them, like page numbers.
+const JA=/[\u3041-\u30ff\u3400-\u9fff々〆]/,KJ=/[\u3400-\u9fff々〆]/,KANA=/^[\u3041-\u30ffー・]+$/;
+const mid=a=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[Math.floor((b.length-1)/2)]:0};
+function boxes(ann){const pg=((ann.fullTextAnnotation||{}).pages||[])[0];if(!pg)return[];const W=pg.width||1,H=pg.height||1,all=[];
+  (pg.blocks||[]).forEach((b,bi)=>{const S=[];
+    for(const p of b.paragraphs||[])for(const w of p.words||[])for(const s of w.symbols||[]){const vs=((s.boundingBox||{}).vertices||[]),t=(s.text||'').trim();if(!t||vs.length<4)continue;
+      const xs=vs.map(v=>v.x||0),ys=vs.map(v=>v.y||0),x0=Math.min(...xs),y0=Math.min(...ys),x1=Math.max(...xs),y1=Math.max(...ys);S.push({t,x0,y0,x1,y1,cx:(x0+x1)/2,cy:(y0+y1)/2,z:Math.max(x1-x0,y1-y0)})}
+    if(!S.length)return;
     // Vertical when the letters move down more than across from one to the next.
-    let dx=0,dy=0;for(let i=1;i<sy.length;i++){dx+=Math.abs((sy[i].x||0)-(sy[i-1].x||0));dy+=Math.abs((sy[i].y||0)-(sy[i-1].y||0))}
-    out.push({x:x0/W,y:y0/H,w:(x1-x0)/W,h:(y1-y0)/H,v:sy.length>1?dy>dx:(y1-y0)>(x1-x0),t})}
+    let dx=0,dy=0;for(let i=1;i<S.length;i++){dx+=Math.abs(S[i].cx-S[i-1].cx);dy+=Math.abs(S[i].cy-S[i-1].cy)}
+    const bv=((b.boundingBox||{}).vertices||[]),span=k=>{const a=bv.map(v=>v[k]||0);return a.length?Math.max(...a)-Math.min(...a):0},V=S.length>1?dy>dx:span('y')>span('x');
+    const across=V?'cx':'cy',a0=V?'y0':'x0',a1=V?'y1':'x1',lines=[];let l=null;
+    // A new column starts when a letter sits to the side of the last ones, or back up the page.
+    for(const s of S){if(l){const z=Math.max(mid(l.s.map(q=>q.z)),1),c=mid(l.s.map(q=>q[across]));if(Math.abs(s[across]-c)>z*.6||s[a0]<l.s[l.s.length-1][a0]-z*.6)l=null}
+      if(!l){l={bi,V,s:[]};lines.push(l)}l.s.push(s)}
+    for(const x of lines){x.z=mid(x.s.map(q=>q.z));x.c=mid(x.s.map(q=>q[across]));x.a0=Math.min(...x.s.map(q=>q[a0]));x.a1=Math.max(...x.s.map(q=>q[a1]));x.t=x.s.map(q=>q.t).join('')}
+    all.push(...lines)});
+  // Furigana runs to the right of its column, or above its row, at about half the size.
+  const ruby=x=>KANA.test(x.t)&&all.some(b=>{if(b===x||b.V!==x.V||x.z>b.z*.65||!KJ.test(b.t))return false;const d=x.V?x.c-b.c:b.c-x.c;return d>b.z*.3&&d<b.z*1.15&&x.a0<b.a1&&x.a1>b.a0});
+  const by=new Map();for(const x of all){if(ruby(x))continue;const g=by.get(x.bi)||[];by.set(x.bi,g);
+    // Furigana in the middle of a column cut it in two; the rest goes back on.
+    const p=g[g.length-1];if(p&&p.V===x.V&&Math.abs(p.c-x.c)<Math.max(p.z,x.z)*.5&&x.a0>=p.a1-p.z*.4&&x.a0<p.a1+p.z*2){p.s.push(...x.s);p.t+=x.t;p.a1=x.a1}else g.push(x)}
+  const out=[];for(const g of by.values()){if(!g.some(x=>JA.test(x.t)))continue;
+    const L=g.map(x=>{const x0=Math.min(...x.s.map(q=>q.x0)),y0=Math.min(...x.s.map(q=>q.y0));return{x:x0/W,y:y0/H,w:(Math.max(...x.s.map(q=>q.x1))-x0)/W,h:(Math.max(...x.s.map(q=>q.y1))-y0)/H,t:x.t}});
+    const x=Math.min(...L.map(l=>l.x)),y=Math.min(...L.map(l=>l.y));
+    out.push({x,y,w:Math.max(...L.map(l=>l.x+l.w))-x,h:Math.max(...L.map(l=>l.y+l.h))-y,v:g[0].V,t:L.map(l=>l.t).join('\n'),fs:Math.max(...g.map(x=>x.z))/H,L})}
   return out}
 
 function cors(req,env){const o=req.headers.get('Origin')||'',ok=(list(env.ORIGINS).length?list(env.ORIGINS):['https://tsumiage.atljapanese.com']).includes(o.toLowerCase());
@@ -89,13 +118,14 @@ async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req
       await env.DB.prepare('INSERT INTO shares (email, name, card, lb, first, up) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name=excluded.name, card=excluded.card, lb=excluded.lb, up=excluded.up')
         .bind(email,name,JSON.stringify(c),c.lb,now,now).run();
       return J({ok:1})}
-    if(m==='DELETE'){await env.DB.batch([env.DB.prepare('DELETE FROM shares WHERE email=?').bind(email),env.DB.prepare('DELETE FROM removed WHERE email=?').bind(email)]);return J({ok:1})}
+    if(m==='DELETE'){await env.DB.batch([env.DB.prepare('DELETE FROM shares WHERE email=?').bind(email),env.DB.prepare('DELETE FROM students WHERE email=?').bind(email),env.DB.prepare('DELETE FROM removed WHERE email=?').bind(email)]);return J({ok:1})}
     if(m==='GET'){const r=await env.DB.prepare('SELECT up FROM shares WHERE email=?').bind(email).first();return J({on:!!r,up:r?r.up:''})}}
   if(p==='/class'){if(!admin)return J({err:'admin'},403);
-    if(m==='GET'){const r=await env.DB.prepare('SELECT email, card, first, up FROM shares ORDER BY name').all();
-      return J({students:(r.results||[]).map(x=>{let c={};try{c=JSON.parse(x.card)}catch(e){}return{email:x.email,first:x.first,up:x.up,card:c}}),board:await boardOn(env)})}
+    // g: Jeff turned on Google page reading for them, gn: the pages they've had read this month.
+    if(m==='GET'){const r=await env.DB.prepare('SELECT s.email, s.card, s.first, s.up, t.email AS g, COALESCE(u.n,0) AS gn FROM shares s LEFT JOIN students t ON t.email=s.email LEFT JOIN usage u ON u.email=s.email AND u.month=? ORDER BY s.name').bind(MONTH()).all();
+      return J({students:(r.results||[]).map(x=>{let c={};try{c=JSON.parse(x.card)}catch(e){}return{email:x.email,first:x.first,up:x.up,card:c,g:x.g?1:0,gn:x.gn}}),board:await boardOn(env),google:!!vKey(env)})}
     if(m==='DELETE'){const e=str(url.searchParams.get('email'),200).toLowerCase();if(!e)return J({err:'email'},400);
-      await env.DB.batch([env.DB.prepare('DELETE FROM shares WHERE email=?').bind(e),env.DB.prepare('INSERT OR REPLACE INTO removed (email, at) VALUES (?, ?)').bind(e,new Date().toISOString())]);return J({ok:1})}}
+      await env.DB.batch([env.DB.prepare('DELETE FROM shares WHERE email=?').bind(e),env.DB.prepare('DELETE FROM students WHERE email=?').bind(e),env.DB.prepare('INSERT OR REPLACE INTO removed (email, at) VALUES (?, ?)').bind(e,new Date().toISOString())]);return J({ok:1})}}
   if(p==='/board'){
     if(m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>({}));
       await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('board', ?)").bind(b&&b.on?'1':'0').run();return J({on:!!(b&&b.on)})}
@@ -125,7 +155,8 @@ export async function handle(req,env,fx=fetch){const h=cors(req,env),J=(o,s=200)
   if(!h['Access-Control-Allow-Origin'])return J({err:'origin'},403);
   const url=new URL(req.url);await setup(env);await classSetup(env);
   const email=await who(req,env,fx);if(!email)return J({err:'signin'},401);const st=await state(env,email);
-  if(url.pathname==='/status')return J({email,...st});
+  // Asked each time a manga without text opens. Counts from past months and days aren't needed any more, so they go here.
+  if(url.pathname==='/status'){await env.DB.batch([env.DB.prepare('DELETE FROM usage WHERE month<?').bind(MONTH()),env.DB.prepare('DELETE FROM daily WHERE day<?').bind(DAY())]);return J({email,...st})}
   const cr=await classRoutes(req,env,url,email,st.admin,J);if(cr)return cr;
   if(url.pathname==='/students'){if(!st.admin)return J({err:'admin'},403);
     if(req.method==='POST'){const b=await req.json().catch(()=>({})),ok=e=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
@@ -135,15 +166,16 @@ export async function handle(req,env,fx=fetch){const h=cors(req,env),J=(o,s=200)
     return J({students:r.results||[],cap:st.cap,dayUsed:st.dayUsed,dayCap:st.dayCap})}
   if(url.pathname==='/ocr'&&req.method==='POST'){
     if(!st.approved)return J({err:'not approved'},403);
-    if(st.used>=st.cap)return J({err:'cap',used:st.used,cap:st.cap},429);
-    if(st.dayUsed>=st.dayCap)return J({err:'day'},429);
-    const b=await req.json().catch(()=>null);if(!b||typeof b.img!=='string'||b.img.length>7e6)return J({err:'image'},400);
-    const v=await fx('https://vision.googleapis.com/v1/images:annotate?key='+encodeURIComponent(env.VISION_KEY),{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({requests:[{image:{content:b.img},features:[{type:'DOCUMENT_TEXT_DETECTION'}],imageContext:{languageHints:['ja']}}]})});
-    if(!v.ok)return J({err:'vision',status:v.status},502);const a=((await v.json()).responses||[])[0]||{};if(a.error)return J({err:'vision',msg:String(a.error.message||'').slice(0,200)},502);
-    await env.DB.batch([env.DB.prepare('INSERT INTO usage (email, month, n) VALUES (?, ?, 1) ON CONFLICT(email, month) DO UPDATE SET n=n+1').bind(email,MONTH()),
-      env.DB.prepare('INSERT INTO daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n=n+1').bind(DAY())]);
-    return J({boxes:boxes(a),used:st.used+1,cap:st.cap})}
+    if(!vKey(env))return J({err:'off'},503);
+    const b=await req.json().catch(()=>null);if(!b||typeof b.img!=='string'||b.img.length>7e6||!/^[A-Za-z0-9+/]+=*$/.test(b.img))return J({err:'image'},400);
+    const full=await take(env,email,st);if(full)return J({err:full,used:full==='cap'?st.cap:st.used,cap:st.cap},429);
+    const bad=async(o)=>{await giveBack(env,email);return J({err:'vision',...o},502)};let a;
+    try{const v=await fx('https://vision.googleapis.com/v1/images:annotate',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':vKey(env)},
+        body:JSON.stringify({requests:[{image:{content:b.img},features:[{type:'DOCUMENT_TEXT_DETECTION'}],imageContext:{languageHints:['ja']}}]})});
+      if(!v.ok)return bad({status:v.status});a=((await v.json()).responses||[])[0]||{}}catch(e){return bad({})}
+    if(a.error)return bad({code:+a.error.code||0});
+    const u=await env.DB.prepare('SELECT n FROM usage WHERE email=? AND month=?').bind(email,MONTH()).first();
+    return J({boxes:boxes(a),used:u?u.n:1,cap:st.cap})}
   return J({err:'not found'},404)}
 
 export default{fetch:(req,env)=>handle(req,env)};

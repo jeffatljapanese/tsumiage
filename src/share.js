@@ -53,8 +53,8 @@ $('pshJeff').onchange=()=>{const on=$('pshJeff').checked;$('pshJeff').checked=!o
 
 // ----- Progress tab: Jeff's class list -----
 // Every student who shares with Jeff, from the Worker in one request. Only Jeff's account sees this card.
-let swRows=[],swHtml='',swBusy=false,swAt=0,swSort='n',swOpen=null,swUp=0;
-try{const x=JSON.parse(ls.get(SW_KEY));if(x&&Array.isArray(x.r)){swRows=x.r;swUp=+x.at||0}}catch(e){}
+let swG=false,swRows=[],swHtml='',swBusy=false,swAt=0,swSort='n',swOpen=null,swUp=0;
+try{const x=JSON.parse(ls.get(SW_KEY));if(x&&Array.isArray(x.r)){swRows=x.r;swUp=+x.at||0;swG=!!x.g}}catch(e){}
 const minTxt=m=>{m=Math.round(m||0);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
 const dayTxt=k=>{if(!k)return'never';const d=Math.round((today()-parse(k))/864e5);return d<=0?'today':d===1?'yesterday':d<7?d+' days ago':parse(k).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const stgTxt=c=>c.path==='off'?'Off path':STAGES[c.stg]?STAGES[c.stg].n.replace('Stage ',''):'';
@@ -64,10 +64,11 @@ function cardNorm(o){o=o&&typeof o==='object'?o:{};const c={};['stg','w','k','g'
   c.rec=(Array.isArray(o.rec)?o.rec:[]).filter(Array.isArray).map(r=>[String(r[0]),+r[1]||0,+r[2]||0,+r[3]||0]);
   c.now=(Array.isArray(o.now)?o.now:[]).filter(Array.isArray).map(r=>[String(r[0]),String(r[1]||''),+r[2]||0,+r[3]||0,String(r[4]||'')]);return c}
 async function swLoad(force){if(swBusy||!everSigned()||!tokenOk()||!navigator.onLine||!cloudOk()||!(await lbJeff()))return;if(!force&&Date.now()-swAt<5*60e3)return;swBusy=true;swAt=Date.now();swState('Updating…');
-  try{const j=await cloud('/class');swRows=(j.students||[]).map(x=>({e:String(x.email||''),f:String(x.first||''),c:cardNorm(x.card)}));swUp=Date.now();
-    ls.set(SW_KEY,JSON.stringify({r:swRows,at:swUp}));lbOnNow=!!j.board;swState('')}
+  try{const j=await cloud('/class');swRows=(j.students||[]).map(x=>({e:String(x.email||''),f:String(x.first||''),c:cardNorm(x.card),g:!!x.g,gn:+x.gn||0}));swG=!!j.google;swUp=Date.now();
+    swSave();lbOnNow=!!j.board;swState('')}
   catch(e){swState(e&&e.auth?'Reconnect to Google to update.':"Couldn't update. Check your connection.")}
   swBusy=false;swDraw(true)}
+const swSave=()=>ls.set(SW_KEY,JSON.stringify({r:swRows,at:swUp,g:swG}));
 function swState(t){if($('swSt'))$('swSt').textContent=t}
 const SW_COLS=[['n','Name'],['stg','Learning stage'],['w','Words'],['wk','This week'],['a30','Avg a day'],['sk','Streak'],['last','Last studied']];
 const swVal=(c,k)=>k==='wk'?c.wl+c.wr:k==='last'?c.last||'':k==='n'?(c.n||'').toLowerCase():c[k]||0;
@@ -83,7 +84,7 @@ function swDraw(noLoad){const card=$('swCard');if(!card)return;const signed=ever
   const html=`<thead><tr>${SW_COLS.map(([k,l])=>`<th class="sw-${k}"><button type="button" data-sws="${k}" aria-pressed="${swSort===k}">${l}</button></th>`).join('')}</tr></thead><tbody>`+rows.map(x=>{const c=x.c,id=x.e;
     const nm=esc(c.n||'Someone'),quiet=!c.last||(today()-parse(c.last))/864e5>=4;
     return`<tr class="swr${swOpen===id?' open':''}" data-swi="${esc(id)}" tabindex="0" aria-expanded="${swOpen===id}"><td class="sw-n"><b>${nm}</b>${swNew(x)?' <span class="swnew">New</span>':''}</td><td class="sw-stg">${esc(stgTxt(c))}</td><td class="sw-w">${c.w.toLocaleString()}</td><td class="sw-wk">${minTxt(c.wl+c.wr)}</td><td class="sw-a30">${minTxt(c.a30)}</td><td class="sw-sk">${c.sk?'🔥 '+c.sk:'0'}</td><td class="sw-last${quiet?' quiet':''}">${dayTxt(c.last)}</td></tr>`
-      +(swOpen===id?`<tr class="swd"><td colspan="7">${swDetail(c)}<div class="acctbtns" style="margin-top:12px">${/^[\w-]+$/.test(c.sid)?`<a class="btnlink" href="https://docs.google.com/spreadsheets/d/${c.sid}/edit" target="_blank" rel="noopener">Open their log</a>`:''}<button type="button" data-swrm="${esc(id)}">Remove</button></div></td></tr>`:'')}).join('')+'</tbody>';
+      +(swOpen===id?`<tr class="swd"><td colspan="7">${swDetail(c)}${swG?`<label class="chkrow"><input type="checkbox" data-swg="${esc(id)}"${x.g?' checked':''}><span>Read manga pages with Google${x.gn?`<br><small class="mute">${x.gn} ${x.gn===1?'page':'pages'} this month</small>`:''}</span></label>`:''}<div class="acctbtns" style="margin-top:12px">${/^[\w-]+$/.test(c.sid)?`<a class="btnlink" href="https://docs.google.com/spreadsheets/d/${c.sid}/edit" target="_blank" rel="noopener">Open their log</a>`:''}<button type="button" data-swrm="${esc(id)}">Remove</button></div></td></tr>`:'')}).join('')+'</tbody>';
   // Only redrawn when something changed, so a row that has focus keeps it.
   if(html!==swHtml){$('swTbl').innerHTML=html;swHtml=html}}
 // The detail for one person. Also used in Settings to show students exactly what they share.
@@ -99,9 +100,14 @@ function swDetail(c,self){const mx=Math.max(c.g||0,...(c.rec||[]).map(r=>r[1]+r[
 $('swTbl').onclick=async e=>{const s=e.target.closest('[data-sws]');if(s){swSort=s.dataset.sws;swDraw(true);return}
   const rm=e.target.closest('[data-swrm]');if(rm){const id=rm.dataset.swrm,x=swRows.find(r=>r.e===id),nm=x&&x.c.n||'this student';
     if(!confirm(`Remove ${nm} from your list? Their summary is deleted. They come back only if they turn on Share with Jeff again.`))return;
-    rm.disabled=true;try{await cloud('/class?email='+encodeURIComponent(id),{method:'DELETE'});swRows=swRows.filter(r=>r.e!==id);ls.set(SW_KEY,JSON.stringify({r:swRows,at:swUp}));swOpen=null;swState('Removed '+nm+'.')}
+    rm.disabled=true;try{await cloud('/class?email='+encodeURIComponent(id),{method:'DELETE'});swRows=swRows.filter(r=>r.e!==id);swSave();swOpen=null;swState('Removed '+nm+'.')}
     catch(err){rm.disabled=false;swState(err&&err.auth?'Reconnect to Google first.':"Couldn't remove. Check your connection.")}swDraw(true);return}
-  if(e.target.closest('a,button'))return;const r=e.target.closest('tr.swr');if(r){swOpen=swOpen===r.dataset.swi?null:r.dataset.swi;swDraw(true)}};
+  if(e.target.closest('a,button,label'))return;const r=e.target.closest('tr.swr');if(r){swOpen=swOpen===r.dataset.swi?null:r.dataset.swi;swDraw(true)}};
+// Google page reading costs Jeff money past the free pages, so it's off for each student until he ticks it. Then it's on for them, and they can switch it off in the reader.
+$('swTbl').onchange=async e=>{const t=e.target.closest('[data-swg]');if(!t)return;const id=t.dataset.swg,x=swRows.find(r=>r.e===id),on=t.checked;if(!x)return;t.disabled=true;
+  try{await cloud('/students',{method:'POST',body:JSON.stringify({[on?'add':'remove']:[id]})});x.g=on;swSave();swState(`Google reading is ${on?'on':'off'} for ${x.c.n||'this student'}.`)}
+  catch(err){swState(err&&err.auth?'Reconnect to Google first.':"Couldn't change it. Check your connection.")}
+  swHtml='';swDraw(true)};
 $('swTbl').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr.swr')){e.preventDefault();e.target.click()}};
 $('swFind').oninput=()=>swDraw(true);
 $('swRe').onclick=()=>{if(!tokenOk()){connect(false).then(()=>swLoad(true));return}swLoad(true)};

@@ -9,7 +9,7 @@ function mNames(z){return z.names.filter(n=>MIMG.test(n)&&!/(^|\/)(__MACOSX|\.)/
 function mRow(m){const pct=m.pages?Math.min(100,Math.round(((m.page||0)+1)/m.pages*100)):0;
   return `<div class="rbk"><div><b>${esc(tagless(m.title||m.name))}</b><br><span class="mute small">Page ${(m.page||0)+1} of ${m.pages} · ${pct}%${m.sec?' · '+hm(m.sec/60)+' in the reader':''}${m.mk?' · has text':''}</span></div><span><button type="button" data-mo="${esc(m.id)}">Read</button><button type="button" class="x" data-mdel2="${esc(m.id)}" aria-label="Remove from this browser">×</button></span></div>`}
 let mg=null,mOcrP=null;
-const mPref=()=>{let p={};try{p=JSON.parse(localStorage.getItem(STORE+'-mgr')||'{}')}catch(e){}return{two:p.two!==false,rtl:p.rtl!==false,auto:!!p.auto,scroll:!!p.scroll}},mPrefSet=p=>{try{localStorage.setItem(STORE+'-mgr',JSON.stringify(p))}catch(e){}};
+const mPref=()=>{let p={};try{p=JSON.parse(localStorage.getItem(STORE+'-mgr')||'{}')}catch(e){}return{two:p.two!==false,rtl:p.rtl!==false,auto:!!p.auto,scroll:!!p.scroll,gv:p.gv!==false,gvs:!!p.gvs}},mPrefSet=p=>{try{localStorage.setItem(STORE+'-mgr',JSON.stringify(p))}catch(e){}};
 // mokuro blocks for page i, matched by file name; plus any bubbles read in the app.
 function mBlocks(i){const m=mg.meta,out=[],nm=mg.names[i],base=nm.split('/').pop();
   if(m.mk&&m.mk.pages){const pg=m.mk.pages.find(p=>p.img_path&&p.img_path.split('/').pop()===base)||(m.mk.pages.length===mg.names.length?m.mk.pages[i]:null);
@@ -373,7 +373,7 @@ function mFocus(on){const w=$('mgr');if(!w)return;on=on===undefined?!w.classList
 // Scan a box: a note over the page says the mode is on, also in full screen, with Done (or Escape) to leave. It also shows how the reading goes.
 function mScan(on){mg.ocrMode=on;$('mgr').classList.toggle('ocr',on);$('mOcrB').textContent=on?'Stop scanning':'Scan a box';$('mScan').hidden=!on;mg.ocrMsg='';mStatus();$('mView').focus({preventScroll:true})}
 function mStatus(){if(!mg)return;if(mg.ocrMode)$('mScanT').textContent=mg.ocrMsg||'Drag a box around a speech bubble.';const sp=mg.sec>=60&&mg.ch?Math.round(mg.ch/(mg.sec/60)):0,last=mSpread().slice(-1)[0],pv=mg.viewed.size;
-  rRecPill(mg,$('mRec'));$('mSt').textContent=(mg.idle?'Logging paused after 5 minutes with no activity, and those last 3 minutes were taken off. Press Resume to go on. · ':'')+(mg.ocrMsg?mg.ocrMsg+' · ':(!mg.pref.auto&&!mg.meta.mk&&!mg.hinted?(mg.hinted=1,'This manga has no text yet. To read it, use Scan all pages or Scan a box in the ⋯ menu. · '):''))+
+  rRecPill(mg,$('mRec'));const why=gvSay();$('mSt').textContent=(why?why+' · ':'')+(mg.idle?'Logging paused after 5 minutes with no activity, and those last 3 minutes were taken off. Press Resume to go on. · ':'')+(mg.ocrMsg?mg.ocrMsg+' · ':(!mg.pref.auto&&!mg.meta.mk&&(mg.hinted===undefined||mg.hinted===(mg.meta.page||0))?(mg.hinted=mg.meta.page||0,'This manga has no text yet. To read it, use Scan all pages or Scan a box in the ⋯ menu. · '):''))+
     `Page ${last+1} of ${mg.names.length}`+(pv?` · ${pv} page${pv===1?'':'s'} and ${mg.ch.toLocaleString()} characters this session`:'')+(sp?` · ${sp.toLocaleString()} per minute`:'')}
 function mCommit(final){if(!mg)return;rsNote(mg);const left=mg.sec-mg.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;mg.done+=m*60;
   ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh();opSave()}
@@ -458,7 +458,7 @@ async function mOpen1(id,sp,op){if(!sp&&!op)await posFresh();const m=(await mMet
   const pref=mPref(),wrap=document.createElement('div');wrap.id='mgr';wrap.className='rdrlike';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Manga reader');
   wrap.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="mRec"></button><button type="button" class="prim" id="mX" aria-label="${sp?vsLab():'Save your reading time and close the manga'}">${sp?vsLabH():'Save'}</button></span><b class="rttl">${esc(tagless(m.title||m.name))}</b>
     <span class="rtools">${rFsH('mFull','Fill the screen and hide the bars. Move the mouse to the top or bottom edge to see them again (F)')}<button type="button" class="rmore" aria-label="More reader options" title="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
-    <div class="rmenu" hidden>${rSegH('mScr','Pages',[['s','Scroll'],['f','Flip']],pref.scroll?'s':'f')}${rSegH('mTwo','At a time',[['1','One page'],['2','Two pages']],pref.two?'2':'1',pref.scroll)}${rSegH('mDir','Direction',[['r','Right to left'],['l','Left to right']],pref.rtl?'r':'l')}${rColH('mTh')}<button type="button" class="rsw" id="mAuto" role="switch" aria-checked="${!!pref.auto}" title="Find and read every speech bubble on each page"><span>Scan all pages</span><i aria-hidden="true"></i></button><button type="button" id="mOcrB" title="Drag a box around a speech bubble to read its text">Scan a box</button><label class="rmlink">Counts toward<select id="mLink" aria-label="Count reading time toward">${rLinkOpts(m)}</select></label></div></span></div>
+    <div class="rmenu" hidden>${rSegH('mScr','Pages',[['s','Scroll'],['f','Flip']],pref.scroll?'s':'f')}${rSegH('mTwo','At a time',[['1','One page'],['2','Two pages']],pref.two?'2':'1',pref.scroll)}${rSegH('mDir','Direction',[['r','Right to left'],['l','Left to right']],pref.rtl?'r':'l')}${rColH('mTh')}<button type="button" class="rsw" id="mAuto" role="switch" aria-checked="${!!pref.auto}" title="Find and read every speech bubble on each page"><span>Scan all pages</span><i aria-hidden="true"></i></button><div id="mGvW" class="rgv" hidden><button type="button" class="rsw" id="mGv" role="switch" aria-checked="${!!pref.gv}" aria-describedby="mGvT"><span>Read with Google</span><i aria-hidden="true"></i></button><small id="mGvT"></small></div><button type="button" id="mOcrB" title="Drag a box around a speech bubble to read its text">Scan a box</button><label class="rmlink">Counts toward<select id="mLink" aria-label="Count reading time toward">${rLinkOpts(m)}</select></label></div></span></div>
     <div class="mview" id="mView" tabindex="0"></div><div class="rst" id="mSt" role="status"></div><div class="mscan" id="mScan" hidden><span id="mScanT" role="status"></span><button type="button" id="mScanX" title="Stop scanning (Esc)">Done</button></div><button type="button" class="posjump" id="mJump" hidden></button>`;
   document.body.append(wrap);const z=await rUnzip(f.buf);if(op&&op.x){wrap.remove();return}mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:!!sp,last:Date.now(),seq:0,ocrMode:false,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};
   if(op)op.on=1,Object.assign(mg,{sec:op.sec,done:op.done,held:!!op.held,ch:op.ch||0,tp:op.tp||0,sid:op.sid,d0:op.d0,viewed:new Set(op.vw),counted:new Map(op.ct)});
@@ -466,7 +466,7 @@ async function mOpen1(id,sp,op){if(!sp&&!op)await posFresh();const m=(await mMet
   if(!m.fp){try{const n=mg.names,a=await z.get(n[0]),b=await z.get(n[n.length-1]),L=x=>x?(x.byteLength||x.length||0):0;m.fp='m'+fpHash(n.length+'|'+n.map(x=>x.split('/').pop()).join('/')+'|'+L(a)+'|'+L(b));mMetaPut(m).catch(()=>{})}catch(e){}}
   drvNote(m,mg.names.length);if(!m.cov)rdCover(z,mg.names[0]).then(c=>{if(c){m.cov=c;mMetaPut(m).catch(()=>{})}});
   {const P=posNewer(m,m.page||0);if(P&&P.p<mg.names.length){m.page=P.p;m.pt=P.t;posTip('mJump','Picked up on page '+(P.p+1)+', where you stopped on your other device.')}}
-  if((m.page||0)>=mg.names.length)m.page=0;mg.p0=op?op.p0||0:m.page||0;mShow();const v=$('mView');v.focus();
+  if((m.page||0)>=mg.names.length)m.page=0;mg.p0=op?op.p0||0:m.page||0;gvAsk();mShow();const v=$('mView');v.focus();
   if(op){wrap.classList.toggle('hb',!!op.hb);if(pref.scroll&&op.an&&m.page===op.p){mg.anc={i:op.an.i,o:op.an.o};mKeep()}}
   let drag=null,box=null,pan=null,mouse=false,flip=0;
   // With the mouse, a drag that starts on the picture moves the pages: sideways in the scrolling view, any way when zoomed in. One that starts
@@ -500,7 +500,8 @@ async function mOpen1(id,sp,op){if(!sp&&!op)await posFresh();const m=(await mMet
     if(live){mg.sec++;if(mg.sec-mg.done>=60+RHOLD)mCommit(false);rRecPill(mg,$('mRec'))}},1000);
   $('mX').onclick=mClose;rMenuBind(wrap);rTheme(wrap,'mTh');rSegBind('mTh',x=>rTheme(wrap,'mTh',x));$('mRec').onclick=()=>{if(mg.idle){mg.idle=false;mg.last=Date.now()}else mg.held=!mg.held;mStatus()};
   $('mOcrB').onclick=()=>mScan(!mg.ocrMode);$('mScanX').onclick=()=>mScan(false);
-  $('mAuto').onclick=()=>{mg.pref.auto=!mg.pref.auto;mPrefSet(mg.pref);$('mAuto').setAttribute('aria-checked',!!mg.pref.auto);if(mg.pref.auto){mg.ocrMsg=mDetP?'':'Getting ready to read pages. The first time this downloads about 130 MB, then it is saved in this browser.';mShow()}else{mg.q=[];mg.ocrMsg='';mStatus()}};
+  $('mAuto').onclick=()=>{mg.pref.auto=!mg.pref.auto;mPrefSet(mg.pref);$('mAuto').setAttribute('aria-checked',!!mg.pref.auto);if(mg.pref.auto){mg.ocrMsg=mDetP||gvUse()?'':'Getting ready to read pages. The first time this downloads about 130 MB, then it is saved in this browser.';mShow()}else{mg.q=[];mg.ocrMsg='';mStatus()}gvDraw()};
+  $('mGv').onclick=()=>gvSet(!mg.pref.gv);gvDraw();
   rSegBind('mScr',x=>{mg.pref.scroll=x==='s';mPrefSet(mg.pref);$('mTwo').hidden=mg.pref.scroll;mShow()});
   $('mFull').onclick=()=>mFocus();
   rSegBind('mTwo',x=>{mg.pref.two=x==='2';mPrefSet(mg.pref);mShow()});
@@ -552,11 +553,15 @@ function mDetMerge(found,W,H){
 const MAUTO=2;
 // The pages on screen go to the front of the line. Once they are read, the rest of the volume is read ahead from the current page while the
 // reader is open (on a phone only the next 5 pages, to save battery), so later pages already have text when they come up.
-function mQueue(list){const add=list.filter(i=>!(mg.meta.auto&&mg.meta.auto[mg.names[i]]>=MAUTO));mg.q=add.concat(mg.q.filter(i=>!add.includes(i)));if(!mg.qRun)mRunQ()}
-function mAhead(){const from=mg.meta.page||0,end=matchMedia('(pointer:coarse)').matches?Math.min(mg.names.length,from+6):mg.names.length;
+// With Google reading on, only the next 2 are, since each page counts toward the month's.
+function mQueue(list){mg.qa=Date.now();const add=list.filter(i=>!(mg.meta.auto&&mg.meta.auto[mg.names[i]]>=MAUTO));mg.q=add.concat(mg.q.filter(i=>!add.includes(i)));if(!mg.qRun)mRunQ()}
+function mAhead(){const from=mg.meta.page||0,end=gvUse()?Math.min(mg.names.length,gvEnd()+1):matchMedia('(pointer:coarse)').matches?Math.min(mg.names.length,from+6):mg.names.length;
   for(let j=from;j<end;j++){if(mHasMk(j))continue;if(!(mg.meta.auto&&mg.meta.auto[mg.names[j]]>=MAUTO))return j}return -1}
 async function mRunQ(){if(!mg)return;mg.qRun=true;const me=mg;
+  // This device hasn't heard yet whether Jeff turned Google reading on for you: wait a moment for that, rather than start the big download.
+  if(gvWant()&&ls.get(GV_K)===null&&gvP)await gvP;
   try{while(me===mg&&mg.pref.auto){if(!mg.q.length){const j=mAhead();if(j<0)break;mg.q.push(j)}const i=mg.q.shift(),nm=mg.names[i];if(mg.meta.auto&&mg.meta.auto[nm]>=MAUTO)continue;
+      if(gvUse()){const g=await gvRead(i);if(me!==mg)return;if(g)continue}
       const t0=performance.now(),img=new Image();img.src=await mUrl(i);await img.decode();mg.ocrMsg=`Finding text on page ${i+1}…`;mStatus();const boxes=await mDetect(img);if(me!==mg)return;
       mg.step='loading manga-ocr';const pipe=await mOcrLoad(),res=[];let k=0;mg.step='reading bubbles';const outs=new Array(boxes.length);let nx=0;
       const one=async()=>{while(nx<boxes.length){const j=nx++,b=boxes[j];if(me!==mg||!mg.pref.auto)return;mg.ocrMsg=`Reading page ${i+1}: ${++k} of ${boxes.length} bubbles`;mStatus();
@@ -570,6 +575,61 @@ async function mRunQ(){if(!mg)return;mg.qRun=true;const me=mg;
     if(me===mg)mStatus()}
   catch(e){console.error('Tsumiage page reading failed while '+(me.step||'starting'),e);if(me===mg){mg.ocrMsg=`Couldn't read the pages. It failed while ${mg.step||'starting'}: ${String((e&&e.message)||e).slice(0,160)}`;mStatus()}}
   finally{if(me===mg)mg.qRun=false}}
+
+// ---------- Read with Google (on for the students Jeff ticks; each can switch it off) ----------
+// A backup for manga with no .mokuro file. Scan all pages reads on this device; with this on, the page picture goes to Tsumiage's server
+// (cloudflare/tsumiage.js, /ocr), which asks Google Cloud Vision and sends back the text. The server holds the key, checks that Jeff turned this on
+// for the student, and keeps the limits: pages a month for each student, pages a day for everyone.
+// The switch shows only for people Jeff turned it on for, once the server has a key, and only on a manga with pages that have no text of their own.
+// For them it's on to begin with (pref.gv). A note says so before the first page is sent (gvTell), once per person (pref.gvs). Off stays off, also if Jeff unticks and ticks again.
+// Pages a .mokuro file has text for are never sent, and neither are pages that were read before. Only the pages on screen and the next two are.
+// Anything in the way (signed out, offline, a limit, no answer) and the page is read on this device as before, with the reason in the line under it.
+const GV_K=STORE+'-gv',GV_WAIT=700;let gvStop=0,gvWhy='',gvN=null,gvP=null; // gvN: [pages read this month, the month's limit]
+const gvHas=()=>ls.get(GV_K)==='1',gvWant=()=>!!(mg&&mg.pref.auto&&mg.pref.gv);
+const gvUse=()=>gvWant()&&gvHas()&&Date.now()>=gvStop;
+const gvEnd=()=>Math.min(mg.names.length-1,mSpread().slice(-1)[0]+2),gvNear=i=>i>=(mg.meta.page||0)&&i<=gvEnd();
+const gvBare=()=>mg.names.some((n,i)=>!mHasMk(i));
+const gvSay=()=>gvWhy&&gvWant()&&gvBare()?gvWhy+' Reading on this device instead.':'';
+function gvDraw(){const w=$('mGvW');if(!w||!mg)return;w.hidden=!(mg.pref.auto&&gvHas()&&gvBare());$('mGv').setAttribute('aria-checked',!!mg.pref.gv);
+  $('mGvT').textContent='Sends page pictures to Google. '+(gvN?`${Math.max(0,gvN[1]-gvN[0]).toLocaleString()} of ${gvN[1].toLocaleString()} pages left this month.`:'It can read a set number of pages a month.')}
+function gvSet(on){const n=$('mGvN');if(n&&!on)n.remove();mg.pref.gv=on;mPrefSet(mg.pref);gvStop=0;gvWhy='';mg.ocrMsg='';gvDraw();mStatus();if(on){const idx=mSpread();mQueue(idx.concat(mNextIdx(idx)).filter(i=>!mHasMk(i)))}}
+// Asked when a manga with pages without text opens: is this on for me, and how many pages are left?
+const gvAsk=()=>{gvP=Promise.race([gvAsk1(),new Promise(r=>setTimeout(r,6e3))])};
+async function gvAsk1(){if(!mg||!gvBare()||!everSigned()||!navigator.onLine)return;try{const was=gvHas(),j=await cloud('/status'),on=!!(j.google&&j.approved);ls.set(GV_K,on?'1':'0');gvN=on?[+j.used||0,+j.cap||0]:null;
+    const y=gvWhy;if(was&&!on)gvWhy="Google reading isn't on for your account.";else if(on&&/isn't on/.test(gvWhy))gvWhy='';if(mg){gvDraw();if(gvWhy!==y)mStatus()}}catch(e){}}
+// Reads page i with Google and saves its text. True when that's done, or when you've moved on and the page isn't needed now. False: read it on this device.
+async function gvRead(i){const me=mg,id=me.meta.id,nm=me.names[i];
+  // Turning pages quickly sends nothing until you stop on one.
+  while(mg===me&&Date.now()-me.qa<GV_WAIT)await new Promise(r=>setTimeout(r,100));if(mg!==me||!gvUse()||!gvNear(i)||mHasMk(i))return mg===me&&gvUse();
+  if(!navigator.onLine){gvOff("You're offline.",15e3);return false}
+  if(!me.pref.gvs){await gvTell(me);if(mg!==me||!gvUse()||!gvNear(i))return mg===me&&gvUse()}
+  const t0=performance.now();me.ocrMsg=`Reading page ${i+1} with Google…`;mStatus();let j;
+  try{const img=new Image();img.src=await mUrl(i);await img.decode();const W=img.naturalWidth,H=img.naturalHeight,k=Math.min(1,2400/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);if(mg!==me)return true;
+    j=await cloud('/ocr',{method:'POST',body:JSON.stringify({img:c.toDataURL('image/jpeg',.85).split(',')[1]}),...(window.AbortSignal&&AbortSignal.timeout?{signal:AbortSignal.timeout(3e4)}:{})})}
+  catch(e){const m=String((e&&e.message)||'');if(mg!==me)return true;
+    if(e&&e.auth)gvOff('Sign in with Google to use Google reading.',6e4);
+    else if(/^429 cap/.test(m)){if(gvN)gvN[0]=gvN[1];gvOff("This month's Google pages are used up.",36e5)}
+    else if(/^429 day/.test(m))gvOff('Google reading is full for today.',36e5);
+    else if(/^403/.test(m)){ls.set(GV_K,'0');gvOff("Google reading isn't on for your account.",36e5)}
+    else gvOff(navigator.onLine?"Google didn't answer.":"You're offline.",6e4);
+    gvDraw();return false}
+  gvWhy='';if(j.cap!=null)gvN=[+j.used||0,+j.cap];
+  const N=x=>Math.max(0,Math.min(1,+x||0)),out=(Array.isArray(j.boxes)?j.boxes:[]).map(b=>{const L=(Array.isArray(b.L)?b.L:[]).map(l=>({x:N(l.x),y:N(l.y),w:N(l.w),h:N(l.h),t:mClean(String(l.t||''))})).filter(l=>l.t&&l.w&&l.h);
+    return{x:N(b.x),y:N(b.y),w:N(b.w),h:N(b.h),v:!!b.v,t:L.map(l=>l.t).join('\n'),fs:N(b.fs)||.02,L,a:1,g:1}}).filter(b=>b.t);
+  // The page was read, so its text is kept even if the manga was closed while it was on its way.
+  const m=mg&&mg.meta.id===id?mg.meta:(await mMetaAll()).find(x=>x.id===id);if(!m)return true;
+  (m.ocr=m.ocr||{})[nm]=(m.ocr[nm]||[]).filter(x=>!x.a).concat(out);(m.auto=m.auto||{})[nm]=MAUTO;await mMetaPut(m).catch(()=>{});if(!mg||mg.meta!==m)return true;
+  mRedraw(i);mCount(i);gvDraw();mg.ocrMsg=`Read page ${i+1} with Google in ${Math.max(1,Math.round((performance.now()-t0)/1000))} s`;mStatus();return true}
+// The note before the first page goes to Google, with Turn off. Nothing is sent until it's answered or has been on screen for 5 seconds, and it stays up until it's tapped.
+async function gvTell(me){let n=$('mGvN'),go=false;const w=$('mgr');if(!w)return;
+  if(!n){n=document.createElement('div');n.id='mGvN';n.className='mscan mgvn';n.setAttribute('role','status');
+    n.innerHTML='<span>Pages with no text are sent to Google to be read. You can turn this off here or in the ⋯ menu.</span><span class="mgvb"><button type="button">Turn off</button><button type="button" class="prim">OK</button></span>';w.append(n)}
+  const [off,yes]=n.querySelectorAll('button'),end=()=>{go=true;n.remove();if(mg===me)$('mView').focus({preventScroll:true})};
+  yes.onclick=end;off.onclick=()=>{end();if(mg===me){me.pref.gvs=true;gvSet(false)}};
+  for(let t=0;t<50&&!go&&mg===me&&me.pref.gv&&me.pref.auto;)await new Promise(r=>setTimeout(r,100)),document.visibilityState==='visible'&&!document.querySelector('.svnote')&&t++; // a saved-time note from the last manga can lie over it
+  if(mg===me&&(go||me.pref.gv&&me.pref.auto)){me.pref.gvs=true;mPrefSet(me.pref)}}
+function gvOff(why,ms){gvWhy=why;gvStop=Date.now()+ms}
 const mClean=t=>t.replace(/\s+/g,'').replace(/…/g,'...').replace(/[・.]{2,}/g,m=>'.'.repeat(m.length)).replace(/[!-~]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0xFEE0));
 
 // Pages picked as separate images are packed into an uncompressed zip, so they are stored and read the same way as a CBZ.
