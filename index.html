@@ -1741,7 +1741,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 463</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 464</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2549,6 +2549,15 @@ function nmMerge(q,all,near){const w=new Map(near.map(h=>[h.wid+h.y,h]));all=all
     // A game goes under a manga, show or film that's just as close: one piece is the manga before a game of it.
     if(h.gm&&i>=0)out.forEach((a,j)=>{if(a.y!=='Game'&&a.n>=h.n)i=Math.max(i,j+1)});i<0?out.push(h):out.splice(i,0,h)}
   let k=out.length;while(k&&!out[k-1].n)k--;out.splice(k,0,...fo);return out}
+// Under All, the closest names come first, and titles that are just as close keep the order they had. A source that gives only the
+// Japanese title can't be compared with an English or romaji search, so a title another source matched counts there too: with
+// attack on titan, 進撃の巨人 1 is as close as Attack on Titan 1. A podcast, or a film, show or book from another country, never counts as
+// the very name (totoro is となりのトトロ before a podcast called totoro), and neither does a longer title than one that matched
+// (berserk is ベルセルク before ベルセルク 黄金時代篇). Among titles just as close, games come after the rest, then other countries.
+function nmClose(q,all,near){const far=h=>h.fo||h.wid&&!h.jp,cap=h=>h.y==='Podcast'||far(h)&&h.y!=='Game',T=[],J=[];
+  for(const h of all.concat(near))if(h.n>2&&h.y!=='Podcast'&&NM_JA.test(h.t)){const k=nmKey(h.t);T.push(k);if(!far(h))J.push(k)}
+  const n=h=>{const k=nmKey(h.t),m=Math.max(h.n||0,h.alt?gmScore(q,[h.alt]):0);if(m>2||T.some(t=>k===t||t.length>2&&k.startsWith(t)&&k.length===t.length+1))return cap(h)||(h.wid||h.id)&&J.some(t=>t.length>2&&t!==k&&k.includes(t))?2:3;return T.some(t=>t.length>1&&k.includes(t))?2:m};
+  return all.map((h,i)=>[n(h),far(h)?2:h.y==='Game'?1:0,i,h]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]||a[2]-b[2]).map(x=>x[3])}
 // ---------- games ----------
 // Games are looked up in two places at once. Wikidata's full search, limited to games, looks at every name and short name a game has
 // (BotW, RDR2). Wikipedia's search-box lookup knows other ways to write a name and forgives a missing or extra space (Silk Song,
@@ -2663,7 +2672,7 @@ function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'
     const seen=new Set();all=all.filter(h=>{const k=(h.t||'').replace(/\s+/g,'')+'|'+(h.isbn||h.src);if(seen.has(k))return false;seen.add(k);return true});
     // Japanese titles first, then titles that contain the words searched for, then the rest, keeping each source's own order.
     const qw=q.toLowerCase().split(/\s+/).filter(w=>w.length>2);const sc=h=>(JPS.test(h.t||'')?2:0)+(qw.some(w=>(h.t||'').toLowerCase().includes(w))?1:0);
-    all=all.map((h,i)=>[h,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(x=>x[0]);if(!yt)all=f==='game'?gmMerge(q,gm,near,all):nmMerge(q,all,near);
+    all=all.map((h,i)=>[h,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(x=>x[0]);if(!yt)all=f==='game'?gmMerge(q,gm,near,all):nmMerge(q,all,near);if(!yt&&f==='all')all=nmClose(q,all,near);
     hits=all.filter(h=>f==='all'||(ATYOK[f]||[]).includes(h.y));
     show(`<p class="mute small">Nothing found${f==='all'?'':' under '+ATY.find(x=>x[0]===f)[1]}. ${!JPS.test(q)?'Try the Japanese title':f==='all'?'Check the spelling':'Try All'}, or add it yourself.</p>`)};
   sh.el.querySelector('#lq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)}};
