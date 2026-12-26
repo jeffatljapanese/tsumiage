@@ -189,7 +189,7 @@ let wkPick=null;
 const wGoalV=()=>{const h=wGoalH();return h?String(Math.round(h*100)/100):''};
 function goal(){const g=dGoal();$('gMin').value=g||'';goalDay();
   const W=week(),wh=wGoalH(),wg=wh*60;$('wGoal').value=wGoalV();{const n=$('wGoalN');n.hidden=st.wgoal!=null||!wh;n.textContent=n.hidden?'':'The weekly goal is five days of your daily goal, so two days off are fine. You can type your own.'}
-  $('wkBar').hidden=!wg;$('wkBar').innerHTML=wg?`<div class="lab"><span>This week</span><span>${hm(W.mins)} of ${hm(wg)}</span></div><div class="trk"><div class="fill" data-w="${Math.min(100,W.mins/wg*100)}" style="background:#4ade80"></div></div>`:'';
+  $('wkBar').hidden=!wg;$('wkBar').innerHTML=wg?`<div class="lab"><span>${+st.rgoal?'Study time this week':'This week'}</span><span>${hm(W.mins)} of ${hm(wg)}</span></div><div class="trk"><div class="fill" data-w="${Math.min(100,W.mins/wg*100)}" style="background:#4ade80"></div></div>`:'';
 }
 const wkDay=()=>{const tk=key(today());if(wkPick&&(wkPick[1]!==tk||wkPick[0]>=tk||wkPick[0]<monday(today())))wkPick=null;return wkPick?wkPick[0]:tk};
 function goalDay(){const g=dGoal(),tk=key(today()),dk=wkDay(),past=dk!==tk,v=dayV(dk),mn=v[0]+v[1]+v[2],wd=parse(dk).toLocaleDateString('en-US',{weekday:'long'});

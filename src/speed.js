@@ -8,7 +8,7 @@ const RS_SPD=300,RS_CAP={b:1000,m:600},rsHid=t=>(st.rsHide||[]).includes(t||'Unt
 // Save the reader's running totals into this session's row. Rows start once a session has a minute of reading and some characters or pages.
 function rsNote(o){if(!o||!o.sid||!o.meta)return;const rows=st.rs=st.rs||[],sec=Math.round(o.sec||0),ch=Math.round(o.chs!=null?o.chs:(o.ch||0)),pg=o.viewed?o.viewed.size:Math.round(o.pgA||0),tp=o.viewed?(o.tp||0):0;
   let r=rows.find(x=>x[0]===o.sid);if(!r){if(sec<RS_MIN||!(ch||pg))return;r=[o.sid,o.d0||key(today()),'',o.sid[0],0,0,0,0];rows.push(r)}
-  const nv=[o.sid,r[1],String(o.meta.link||o.meta.title||o.meta.name||'').slice(0,120),r[3],sec,ch,pg,tp];if(JSON.stringify(nv)===JSON.stringify(r))return;r.splice(0,8,...nv);save()}
+  const nv=[o.sid,r[1],String(o.meta.link||o.meta.title||o.meta.name||'').slice(0,120),r[3],sec,ch,pg,tp];if(JSON.stringify(nv)===JSON.stringify(r))return;r.splice(0,8,...nv);save();rgDraw()}
 // A session counts toward speed if it ran a minute and has characters. Manga needs text on most pages, or pages that weren't scanned would drag it down.
 const rsFast=r=>(+r[4]||0)>0&&(+r[5]||0)/((+r[4])/60)>(RS_CAP[r[3]]||RS_CAP.b);
 const rsOk=r=>(+r[4]||0)>=RS_SPD&&(+r[5]||0)>0&&!rsFast(r)&&(r[3]!=='m'||!r[6]||r[7]/r[6]>=.6)&&!rsHid(r[2]);

@@ -105,7 +105,7 @@ input:focus{border-color:var(--pur)}
 .trk .tgt{position:absolute;top:-4px;width:2px;height:18px;background:#fff;border-radius:1px}
 .goals{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
 .goals label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
-.goals input{width:72px;min-height:38px;text-align:right;font-weight:700;color:var(--ink)}
+.goals input{width:72px;min-height:38px;text-align:right;font-weight:700;color:var(--ink)}.goals .gwide{width:104px}
 /* timer */
 .seg{display:grid;grid-template-columns:1fr 1fr 1.35fr;background:#0a0a0a;border:1px solid var(--line2);border-radius:10px;padding:4px;gap:4px}
 .seg button{border:0;min-height:40px;border-radius:7px;font-size:14px;white-space:nowrap;color:var(--mute);padding:0 6px}
@@ -1237,8 +1237,9 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
         <div class="week" id="week" role="group" aria-label="This week, day by day"></div>
         <p class="gkinds" id="gKinds" aria-live="polite"></p>
         <div class="bar" id="wkBar"></div>
+        <div class="bar" id="rdBar" hidden></div>
         <button type="button" class="textbtn glink" id="gEdit" aria-expanded="false" aria-controls="gBox">Goals</button>
-        <div class="goals" id="gBox" hidden><label>Daily goal <input id="gMin" inputmode="numeric" placeholder="Off"> min</label><label>Weekly goal <input id="wGoal" inputmode="decimal" placeholder="Off"> hours</label><label>Monthly goal <input id="mGoal" inputmode="decimal" placeholder="Off"> hours</label><label>Yearly goal <input id="yGoal" inputmode="decimal" placeholder="Off"> hours</label><p class="mute small" id="wGoalN" style="margin:0;flex-basis:100%" hidden></p></div>
+        <div class="goals" id="gBox" hidden><label>Daily goal <input id="gMin" inputmode="numeric" placeholder="Off"> min</label><label>Weekly goal <input id="wGoal" inputmode="decimal" placeholder="Off"> hours</label><label>Monthly goal <input id="mGoal" inputmode="decimal" placeholder="Off"> hours</label><label>Yearly goal <input id="yGoal" inputmode="decimal" placeholder="Off"> hours</label><label>Weekly reading <input id="rGoal" class="gwide" inputmode="numeric" placeholder="Off"> characters</label><p class="mute small" id="wGoalN" style="margin:0;flex-basis:100%" hidden></p><p class="mute small" id="rGoalN" style="margin:0;flex-basis:100%"></p></div>
         <div id="myBars"></div>
       </div>
     </section>
@@ -1741,7 +1742,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 467</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 468</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2041,7 +2042,7 @@ let wkPick=null;
 const wGoalV=()=>{const h=wGoalH();return h?String(Math.round(h*100)/100):''};
 function goal(){const g=dGoal();$('gMin').value=g||'';goalDay();
   const W=week(),wh=wGoalH(),wg=wh*60;$('wGoal').value=wGoalV();{const n=$('wGoalN');n.hidden=st.wgoal!=null||!wh;n.textContent=n.hidden?'':'The weekly goal is five days of your daily goal, so two days off are fine. You can type your own.'}
-  $('wkBar').hidden=!wg;$('wkBar').innerHTML=wg?`<div class="lab"><span>This week</span><span>${hm(W.mins)} of ${hm(wg)}</span></div><div class="trk"><div class="fill" data-w="${Math.min(100,W.mins/wg*100)}" style="background:#4ade80"></div></div>`:'';
+  $('wkBar').hidden=!wg;$('wkBar').innerHTML=wg?`<div class="lab"><span>${+st.rgoal?'Study time this week':'This week'}</span><span>${hm(W.mins)} of ${hm(wg)}</span></div><div class="trk"><div class="fill" data-w="${Math.min(100,W.mins/wg*100)}" style="background:#4ade80"></div></div>`:'';
 }
 const wkDay=()=>{const tk=key(today());if(wkPick&&(wkPick[1]!==tk||wkPick[0]>=tk||wkPick[0]<monday(today())))wkPick=null;return wkPick?wkPick[0]:tk};
 function goalDay(){const g=dGoal(),tk=key(today()),dk=wkDay(),past=dk!==tk,v=dayV(dk),mn=v[0]+v[1]+v[2],wd=parse(dk).toLocaleDateString('en-US',{weekday:'long'});
@@ -11177,11 +11178,27 @@ function myDraw(){const t=today(),box=$('myBars');if(!box)return;$('mGoal').valu
 function goalIn(id,k,max){$(id).onchange=()=>{const raw=$(id).value.trim(),v=parseFloat(raw);if(!raw||v===0){st[k]=null;refresh()}else if(v>0&&v<=max){st[k]=Math.round(v*4)/4;refresh()}else $(id).value=st[k]||''}}
 goalIn('mGoal','mgoal',744);goalIn('yGoal','ygoal',8784);
 
+// ---------- Today: weekly reading goal (characters, off when blank) ----------
+// With it on, the weekly time bar above says "Study time this week" (goal in main.js), so the two are easy to tell apart.
+// Counts the characters in this week's reader sessions (st.rs, speed.js): books and manga read here, and days brought in from ttsu and mokuro.
+// mokuro's older lumps ('|o') hold a whole volume on one day, so they'd fill a week that wasn't read in; they're left out.
+const rgCh=(a,b)=>(st.rs||[]).reduce((p,r)=>p+(r[1]>=a&&(!b||r[1]<b)&&!String(r[0]).endsWith('|o')?+r[5]||0:0),0);
+// A usual week, to help pick a number: the 4 weeks before this one, or fewer for someone who started since. Two figures are enough.
+function rgUsual(){const m0=monday(today()),f=(st.rs||[]).reduce((p,r)=>+r[5]>0&&r[1]<p&&!String(r[0]).endsWith('|o')?r[1]:p,m0);if(f>=m0)return 0;
+  let n=0,d=parse(m0);do{d.setDate(d.getDate()-7);n++}while(n<4&&key(d)>f);const v=rgCh(key(d),m0)/n;if(!(v>=1))return 0;const e=10**Math.max(0,Math.floor(Math.log10(v))-1);return Math.round(v/e)*e}
+function rgDraw(){const box=$('rdBar'),g=+st.rgoal||0;if(!box)return;if(document.activeElement!==$('rGoal'))$('rGoal').value=g?g.toLocaleString('en-US'):'';
+  const u=rgUsual();$('rGoalN').textContent='Weekly reading counts characters in the books and manga you read here. Manga pages with no text don\u2019t count.'+(u?` Lately you read about ${u.toLocaleString('en-US')} a week.`:'');
+  box.hidden=!g;if(!g){box.innerHTML='';return}const c=rgCh(monday(today()));
+  box.innerHTML=`<div class="lab"><span>Characters this week${c>=g?' · Done':''}</span><span>${c.toLocaleString('en-US')} of ${g.toLocaleString('en-US')}</span></div><div class="trk"><div class="fill" style="width:${Math.min(100,c/g*100).toFixed(1)}%;background:#4ade80"></div></div>`}
+// 10,000, 10000 and 10k all work, and so do full-width digits from a Japanese keyboard.
+$('rGoal').onchange=()=>{const el=$('rGoal'),raw=el.value.normalize('NFKC').replace(/[,、\s]/g,'').toLowerCase(),m=raw.match(/^(\d+(?:\.\d+)?)(k)?$/),v=m?Math.round(+m[1]*(m[2]?1000:1)):NaN;
+  if(!raw||v===0)st.rgoal=null;else if(v>0&&v<=5e6)st.rgoal=v;refresh();el.value=st.rgoal?st.rgoal.toLocaleString('en-US'):''};
+
 // ---------- Settings: sessions as CSV ----------
 $('exSess').onclick=()=>{const rows=ssNorm(st.ss).map(x=>[x[1],x[2]?ssClock(x[2]):'',SS_CAT[x[3]],x[4],x[5],x[6],x[9]]);
   dl(`tsumiage-sessions-${stamp()}.csv`,csvOut([['Date','Start','Activity','Minutes','Title','Source','Counts toward'],...rows]),'text/csv');say('exSt',rows.length?'Sessions downloaded.':'No sessions yet. The file has just the headings.')};
 
-function insRefresh(){myDraw();msDraw();if(!$('p-charts').hidden)inDraw();if(!$('p-hist').hidden)histDraw()}
+function insRefresh(){myDraw();rgDraw();msDraw();if(!$('p-charts').hidden)inDraw();if(!$('p-hist').hidden)histDraw()}
 // ---------- Recap picture ----------
 // A card for a week, month, year or all time, drawn on this device in the app's current colors. The student picks
 // the big number and what else shows, then saves it, copies it or shares it (Discord, messages). Nothing is uploaded.
@@ -11343,7 +11360,7 @@ const tHist=()=>{const b=document.querySelector('#subnav [data-sub=hist]');retur
 const TOUR=[
   {tab:'today',sel:'.nav [data-tab="today"]',h:'Today 今日',x:'Today shows your study time for today and this week, next to the goals you set. It is also where you add time you studied outside the app.'},
   {tab:'today',sel:['#p-today .ringwrap','#gSub'],h:'Your day',x:'The ring is today\'s study time toward your daily goal. The line that reads like "1:00 to go today" says how much is left.'},
-  {tab:'today',sel:['#week','#wkBar','#gEdit','#myBars'],h:'Your week and goals',x:'The squares are this week, Monday to Sunday, and the bar is your weekly goal. Goals is where you set or turn off a daily, weekly, monthly or yearly goal.'},
+  {tab:'today',sel:['#week','#wkBar','#rdBar','#gEdit','#myBars'],h:'Your week and goals',x:'The squares are this week, Monday to Sunday, and the bar is your weekly goal. Goals is where you set or turn off a daily, weekly, monthly or yearly goal.'},
   {tab:'today',sel:['#tmFold','#manFold'],h:'Timer and Add time',x:'Most of what you do in Tsumiage is counted for you, like reading, watching and reviewing cards. Timer and Add time are for study you do outside the app, like a show on TV or a paper book.'},
   {tab:'study',sel:'.nav [data-tab="study"]',h:'Study 勉強',x:()=>'Study holds your practice: '+(tKana()?'kana, ':'')+'flashcards, grammar, shadowing and JLPT practice tests. Each one has its own tab inside.'},
   {tab:'study',sel:'#subnav',h:'Study sections',x:()=>(tKana()?'Kana teaches hiragana and katakana, and it stays here until you can read both. ':'')+'SRS is your flashcards for words and kanji. Grammar has conjugation practice and drills that follow Genki. Shadowing plays a line of audio for you to repeat out loud. JLPT has a timed practice test each month and keeps your scores.'},
@@ -11769,7 +11786,7 @@ const RS_SPD=300,RS_CAP={b:1000,m:600},rsHid=t=>(st.rsHide||[]).includes(t||'Unt
 // Save the reader's running totals into this session's row. Rows start once a session has a minute of reading and some characters or pages.
 function rsNote(o){if(!o||!o.sid||!o.meta)return;const rows=st.rs=st.rs||[],sec=Math.round(o.sec||0),ch=Math.round(o.chs!=null?o.chs:(o.ch||0)),pg=o.viewed?o.viewed.size:Math.round(o.pgA||0),tp=o.viewed?(o.tp||0):0;
   let r=rows.find(x=>x[0]===o.sid);if(!r){if(sec<RS_MIN||!(ch||pg))return;r=[o.sid,o.d0||key(today()),'',o.sid[0],0,0,0,0];rows.push(r)}
-  const nv=[o.sid,r[1],String(o.meta.link||o.meta.title||o.meta.name||'').slice(0,120),r[3],sec,ch,pg,tp];if(JSON.stringify(nv)===JSON.stringify(r))return;r.splice(0,8,...nv);save()}
+  const nv=[o.sid,r[1],String(o.meta.link||o.meta.title||o.meta.name||'').slice(0,120),r[3],sec,ch,pg,tp];if(JSON.stringify(nv)===JSON.stringify(r))return;r.splice(0,8,...nv);save();rgDraw()}
 // A session counts toward speed if it ran a minute and has characters. Manga needs text on most pages, or pages that weren't scanned would drag it down.
 const rsFast=r=>(+r[4]||0)>0&&(+r[5]||0)/((+r[4])/60)>(RS_CAP[r[3]]||RS_CAP.b);
 const rsOk=r=>(+r[4]||0)>=RS_SPD&&(+r[5]||0)>0&&!rsFast(r)&&(r[3]!=='m'||!r[6]||r[7]/r[6]>=.6)&&!rsHid(r[2]);
@@ -11839,7 +11856,7 @@ setTimeout(rsBackfill,2000);
 // To change a word, edit JAL below. Keys are the English text exactly as shown.
 const JAL={'Your year':'1年のまとめ','Google Drive':'Googleドライブ','This device':'この端末','Time counts toward Reading.':'時間は読書に記録されます。','Time counts toward Listening.':'時間は聴解に記録されます。','day streak':'日連続','Not signed in':'未ログイン','Reconnect':'再接続','Saved':'保存済み','Saving…':'保存中…','Tap to reconnect':'タップして再接続','Offline':'オフライン',
  'Today':'今日','Progress':'成長','Library':'作品','Charts':'グラフ',
- 'Daily goal':'1日の目標','This week':'今週','Daily goal met':'今日の目標達成','No daily goal':'1日の目標なし','Nothing logged yet today':'今日はまだ記録なし','Clear':'クリア','min':'分','Weekly goal':'週の目標','hours':'時間',
+ 'Daily goal':'1日の目標','This week':'今週','Daily goal met':'今日の目標達成','No daily goal':'1日の目標なし','Nothing logged yet today':'今日はまだ記録なし','Clear':'クリア','min':'分','Weekly goal':'週の目標','hours':'時間','Weekly reading':'週の読書','characters':'文字','Study time this week':'今週の学習時間','Characters this week':'今週の文字数','Characters this week · Done':'今週の文字数・達成',
  'Monday':'月曜日','Tuesday':'火曜日','Wednesday':'水曜日','Thursday':'木曜日','Friday':'金曜日','Saturday':'土曜日','Sunday':'日曜日',
  'Timer':'タイマー','Listening':'リスニング','Reading':'リーディング','SRS & Grammar':'SRS・文法','SRS and Grammar':'SRS・文法',
  'Start it when your episode, chapter or reviews begin.':'エピソードや章、復習を始めたらスタート。','Start':'スタート','Continue':'続ける','Show more':'もっと見る','Pause':'一時停止','Resume':'再開','Stop and save':'止めて保存','Paused.':'一時停止中。','Running. It keeps counting if your screen locks.':'計測中。画面がロックされても止まりません。',
@@ -11855,7 +11872,7 @@ const JAL={'Your year':'1年のまとめ','Google Drive':'Googleドライブ','T
  'Time':'時間','Titles':'作品','Copy for Discord':'Discord用にコピー','Titles finished by month':'月別の完了作品','Pages finished by month':'月別のページ数',
  'Past year':'過去1年','Last 90 days':'過去90日','Hours by month':'月別の時間','Days by month':'月別の日数','By weekday':'曜日別','Mix by month':'月別の内訳','Words by month':'月別の単語','Reading speed':'読書速度','Characters by month':'月別の文字数','By year':'年別','All time':'全期間','Total hours':'合計時間','Immersion':'イマージョン','SRS and Grammar ':'SRS・文法',
  'Acquired':'習得','Change goal':'目標を変更','Done':'完了','Update my known words and kanji':'知っている単語と漢字を更新','Go to Today':'今日へ','Your averages start with your first log':'最初の記録から平均が出ます','Time a session or add minutes on Today, and this fills in.':'今日のページで時間を記録すると、ここに表示されます。'};
-const JA_RE=[[/^of (\S+) today$/,'目標 $1'],[/^(\S+) to go today$/,'今日あと $1'],[/^(\S+) under goal on (\w+day)$/,(m,t,d)=>JAL[d]+'：目標に'+t+'届かず'],[/^Daily goal met on (\w+day)$/,(m,d)=>JAL[d]+'：目標達成'],[/^Nothing logged on (\w+day)$/,(m,d)=>JAL[d]+'：記録なし'],[/^longest: (\d+) days?$/,'最長 $1日'],[/^This week · (\d+) of 7 days$/,'今週 · 7日中$1日'],[/^(\d+:\d\d) of (\d+:\d\d)$/,'$1 / $2']];
+const JA_RE=[[/^of (\S+) today$/,'目標 $1'],[/^(\S+) to go today$/,'今日あと $1'],[/^(\S+) under goal on (\w+day)$/,(m,t,d)=>JAL[d]+'：目標に'+t+'届かず'],[/^Daily goal met on (\w+day)$/,(m,d)=>JAL[d]+'：目標達成'],[/^Nothing logged on (\w+day)$/,(m,d)=>JAL[d]+'：記録なし'],[/^longest: (\d+) days?$/,'最長 $1日'],[/^This week · (\d+) of 7 days$/,'今週 · 7日中$1日'],[/^(\d+:\d\d) of (\d+:\d\d)$/,'$1 / $2'],[/^([\d,]+) of ([\d,]+)$/,'$1 / $2']];
 const jaOrig=new WeakMap();let jaObs=null;
 const jaOn=()=>{try{return localStorage.getItem(STORE+'-ja')==='1'}catch(e){return false}};
 function jaText(n){const raw=jaOrig.has(n)?jaOrig.get(n):n.nodeValue,t=raw.trim();if(!t)return;let out=JAL[t];
@@ -12722,7 +12739,7 @@ async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
   else{id=await newSheet();freshSheet=true;ls.del(K.base)}
   ls.set(K.sid,id);sheetChecked=true;return id}
 
-const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rcp','srs','ui','mine','gset','steam','stp'];
+const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rgoal','rcp','srs','ui','mine','gset','steam','stp'];
 // Things other parts of the app keep in this browser's storage (places, checkmarks, reader and menu settings), synced on the sheet's
 // Profile tab as dev:<name> rows. Objects merge entry by entry, so a place saved on the phone and a checkmark made on the tablet both survive.
 // keep: fields that stay on each device (Game text's port belongs to that computer's text hooker, and its lines to that session).

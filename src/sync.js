@@ -122,7 +122,7 @@ async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
   else{id=await newSheet();freshSheet=true;ls.del(K.base)}
   ls.set(K.sid,id);sheetChecked=true;return id}
 
-const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rcp','srs','ui','mine','gset','steam','stp'];
+const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rgoal','rcp','srs','ui','mine','gset','steam','stp'];
 // Things other parts of the app keep in this browser's storage (places, checkmarks, reader and menu settings), synced on the sheet's
 // Profile tab as dev:<name> rows. Objects merge entry by entry, so a place saved on the phone and a checkmark made on the tablet both survive.
 // keep: fields that stay on each device (Game text's port belongs to that computer's text hooker, and its lines to that session).

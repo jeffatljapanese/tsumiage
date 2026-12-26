@@ -54,8 +54,24 @@ function myDraw(){const t=today(),box=$('myBars');if(!box)return;$('mGoal').valu
 function goalIn(id,k,max){$(id).onchange=()=>{const raw=$(id).value.trim(),v=parseFloat(raw);if(!raw||v===0){st[k]=null;refresh()}else if(v>0&&v<=max){st[k]=Math.round(v*4)/4;refresh()}else $(id).value=st[k]||''}}
 goalIn('mGoal','mgoal',744);goalIn('yGoal','ygoal',8784);
 
+// ---------- Today: weekly reading goal (characters, off when blank) ----------
+// With it on, the weekly time bar above says "Study time this week" (goal in main.js), so the two are easy to tell apart.
+// Counts the characters in this week's reader sessions (st.rs, speed.js): books and manga read here, and days brought in from ttsu and mokuro.
+// mokuro's older lumps ('|o') hold a whole volume on one day, so they'd fill a week that wasn't read in; they're left out.
+const rgCh=(a,b)=>(st.rs||[]).reduce((p,r)=>p+(r[1]>=a&&(!b||r[1]<b)&&!String(r[0]).endsWith('|o')?+r[5]||0:0),0);
+// A usual week, to help pick a number: the 4 weeks before this one, or fewer for someone who started since. Two figures are enough.
+function rgUsual(){const m0=monday(today()),f=(st.rs||[]).reduce((p,r)=>+r[5]>0&&r[1]<p&&!String(r[0]).endsWith('|o')?r[1]:p,m0);if(f>=m0)return 0;
+  let n=0,d=parse(m0);do{d.setDate(d.getDate()-7);n++}while(n<4&&key(d)>f);const v=rgCh(key(d),m0)/n;if(!(v>=1))return 0;const e=10**Math.max(0,Math.floor(Math.log10(v))-1);return Math.round(v/e)*e}
+function rgDraw(){const box=$('rdBar'),g=+st.rgoal||0;if(!box)return;if(document.activeElement!==$('rGoal'))$('rGoal').value=g?g.toLocaleString('en-US'):'';
+  const u=rgUsual();$('rGoalN').textContent='Weekly reading counts characters in the books and manga you read here. Manga pages with no text don\u2019t count.'+(u?` Lately you read about ${u.toLocaleString('en-US')} a week.`:'');
+  box.hidden=!g;if(!g){box.innerHTML='';return}const c=rgCh(monday(today()));
+  box.innerHTML=`<div class="lab"><span>Characters this week${c>=g?' · Done':''}</span><span>${c.toLocaleString('en-US')} of ${g.toLocaleString('en-US')}</span></div><div class="trk"><div class="fill" style="width:${Math.min(100,c/g*100).toFixed(1)}%;background:#4ade80"></div></div>`}
+// 10,000, 10000 and 10k all work, and so do full-width digits from a Japanese keyboard.
+$('rGoal').onchange=()=>{const el=$('rGoal'),raw=el.value.normalize('NFKC').replace(/[,、\s]/g,'').toLowerCase(),m=raw.match(/^(\d+(?:\.\d+)?)(k)?$/),v=m?Math.round(+m[1]*(m[2]?1000:1)):NaN;
+  if(!raw||v===0)st.rgoal=null;else if(v>0&&v<=5e6)st.rgoal=v;refresh();el.value=st.rgoal?st.rgoal.toLocaleString('en-US'):''};
+
 // ---------- Settings: sessions as CSV ----------
 $('exSess').onclick=()=>{const rows=ssNorm(st.ss).map(x=>[x[1],x[2]?ssClock(x[2]):'',SS_CAT[x[3]],x[4],x[5],x[6],x[9]]);
   dl(`tsumiage-sessions-${stamp()}.csv`,csvOut([['Date','Start','Activity','Minutes','Title','Source','Counts toward'],...rows]),'text/csv');say('exSt',rows.length?'Sessions downloaded.':'No sessions yet. The file has just the headings.')};
 
-function insRefresh(){myDraw();msDraw();if(!$('p-charts').hidden)inDraw();if(!$('p-hist').hidden)histDraw()}
+function insRefresh(){myDraw();rgDraw();msDraw();if(!$('p-charts').hidden)inDraw();if(!$('p-hist').hidden)histDraw()}
