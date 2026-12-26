@@ -123,7 +123,7 @@ async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
   else{id=await newSheet();freshSheet=true;ls.del(K.base)}
   ls.set(K.sid,id);sheetChecked=true;return id}
 
-const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wr','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','lbr','lbv','mgoal','ygoal','rgoal','rcp','srs','ui','mine','gset','steam','stp'];
+const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wr','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','say','lbr','lbv','mgoal','ygoal','rgoal','rcp','srs','ui','mine','gset','steam','stp'];
 // Things other parts of the app keep in this browser's storage (places, checkmarks, reader and menu settings), synced on the sheet's
 // Profile tab as dev:<name> rows. Objects merge entry by entry, so a place saved on the phone and a checkmark made on the tablet both survive.
 // keep: fields that stay on each device (Game text's port belongs to that computer's text hooker, and its lines to that session).
@@ -320,6 +320,8 @@ const addUp=(x,y,z)=>{x=+x||0;y=+y||0;return z==null?Math.max(x,y):Math.max(0,x+
 // The shadowing list (st.shd): words and sentences one by one, the times added up. One taken off the list on either device stays off.
 function mergeShd(l,b,r){const it=(x,y,z)=>{const o=Object.assign({},y,x,{l:Math.max(x.l||0,y.l||0),n:addUp(x.n,y.n,z&&z.n)});if(x.ls||y.ls)o.ls=Math.max(x.ls||0,y.ls||0);return o},f=(k,key)=>mergeList((l||{})[k],(b||{})[k],(r||{})[k],key,it);
   return{w:f('w',x=>x.w+'|'+(x.r||'')),s:f('s',x=>String(x.id))}}
+// Say it (st.say). p: a phrase said on both devices keeps the one further along. me: the student's details, one at a time.
+function mergeSay(l,b,r){return merge3(l,b,r,(x,y,z,k)=>k==='p'?merge3(x,z,y,(m,n)=>!m||!n?m||n:m[0]!==n[0]?(m[0]>n[0]?m:n):m[1]>=n[1]?m:n):k==='me'?merge3(x,z,y,mine3):x||y)}
 const mergeSet=(l,b,r)=>merge3(l,b,r,mine3),mergeHist=(l,b,r)=>mergeList(l,b,r,x=>x[0],mine3).sort((x,y)=>x[0]<y[0]?-1:1);
 // A session changed on both (one sitting picked up again on the other device): its minutes add up, from the earlier start to the later end.
 function ssBoth(x,y,z){const o=x.slice();o[4]=addUp(x[4],y[4],z&&z[4]);o[2]=x[2]&&y[2]?Math.min(x[2],y[2]):x[2]||y[2];o[8]=Math.max(x[8],y[8]);if(z)[1,3,5,6,9].forEach(i=>{if(x[i]===z[i])o[i]=y[i]});return o}
@@ -346,7 +348,7 @@ function mergeTitles(l,b,r,mins){const J=JSON.stringify,find=(a,t)=>(a||[]).find
 function mergeTl(l,b,r){const sum=a=>{const o={};(a||[]).forEach(e=>{const k=e[0]+'|'+e[1];o[k]=(o[k]||0)+e[2]});return o},x=sum(l),z=sum(b),out=(r||[]).map(e=>e.slice());
   for(const k of new Set([...Object.keys(x),...Object.keys(z)])){let d=(x[k]||0)-(z[k]||0);const i=k.indexOf('|'),day=k.slice(0,i),t=k.slice(i+1);if(d>0)out.push([day,t,d]);
     else for(let j=out.length-1;j>=0&&d<0;j--)if(out[j][0]===day&&out[j][1]===t){const n=Math.min(-d,out[j][2]);out[j][2]-=n;d+=n}}return out.filter(e=>e[2]>0)}
-const PMERGE={tl:mergeTl,gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:mergeShd,wH:mergeHist,kH:mergeHist,
+const PMERGE={tl:mergeTl,gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:mergeShd,say:mergeSay,wH:mergeHist,kH:mergeHist,
   mock:(l,b,r)=>mergeList(l,b,r,x=>JSON.stringify([x.d,x.lv,x.s]),mine3),            // practice test results
   bd:(l,b,r)=>merge3(l,b,r,(x,y)=>!x||!y?x||y:x<y?x:y),                              // badges: the first day it was earned
   wr:(l,b,r)=>merge3(l,b,r,(x,y)=>!x||!y?x||y:x<y?x:y),                              // months and years already offered: the first day

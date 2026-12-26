@@ -80,7 +80,7 @@ async function shSents(){const d=shD();if(!d.w.length&&!d.s.length)return{items:
   return{items,note:items.length?'':'Tatoeba has no recorded sentences with your shadowing words yet. Add more words, or add a sentence with the mic button on a Tatoeba example.'}}
 
 // ----- The Shadowing tab -----
-function shPanel(){const d=shD(),wn=$('shWn'),sn=$('shSn'),l=$('shList');if(!wn)return;
+function shPanel(){siPanel();const d=shD(),wn=$('shWn'),sn=$('shSn'),l=$('shList');if(!wn)return;
   wn.textContent=d.w.length?`${d.w.length} added`:'None yet';sn.textContent=d.s.length?`i+1 · ${d.s.length} added`:'i+1, with your words';
   $('shWords').disabled=!d.w.length;$('shSents').disabled=!d.w.length&&!d.s.length;
   l.innerHTML=(d.w.length?`<div class="shchips" lang="ja">${d.w.map((x,i)=>`<span class="shchip">${esc(x.w)}${x.r?`<small>${esc(x.r)}</small>`:''}<button type="button" data-rmw="${i}" aria-label="Remove ${esc(x.w)}">×</button></span>`).join('')}</div>`:'')+
@@ -103,7 +103,7 @@ function shOpen(o){if(sh)shClose();const el=document.createElement('div');el.cla
   $('shL').onclick=()=>{shAc();const was=sh.playing==='m';shStopAll();if(was)shUi();else shListen()};$('shR').onclick=()=>{shAc();shRec()};
   $('shB').onclick=()=>shMove(-1);$('shF').onclick=()=>shMove(1);
   el.addEventListener('pointerdown',()=>{if(sh)sh.last=Date.now()});
-  sh.kd=e=>{if(!sh||document.querySelector('.lscrim'))return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();shClose()}else if(e.key==='ArrowRight')shMove(1);else if(e.key==='ArrowLeft')shMove(-1)};
+  sh.kd=e=>{if(!sh||document.querySelector('.lscrim'))return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();shClose()}else if(sh.kind==='p')siKey(e);else if(e.key==='ArrowRight')shMove(1);else if(e.key==='ArrowLeft')shMove(-1)};
   document.addEventListener('keydown',sh.kd,true);
   sh.tick=setInterval(()=>{if(!sh)return;const now=Date.now();if(document.visibilityState==='visible'&&(now-sh.last<90e3||sh.rec||sh.playing)){sh.ms+=1000;if(sh.ms-sh.cm*6e4>=12e4)shCommit(false)}
     const s=Math.floor(sh.ms/1000);$('shT').textContent=Math.floor(s/60)+':'+pad(s%60)},1000);
@@ -112,14 +112,15 @@ function shOpen(o){if(sh)shClose();const el=document.createElement('div');el.cla
 function shCommit(final){if(!sh)return;const left=sh.ms-sh.cm*6e4,m=Math.floor(left/6e4)+(final&&left%6e4>=3e4?1:0);if(m<1)return;sh.cm+=m;
   ssLog(1,m,{src:'Shadowing'});refresh()}
 function shClose(){if(!sh)return;shStopAll();shCommit(true);clearInterval(sh.tick);document.removeEventListener('keydown',sh.kd,true);sh.takes.forEach(t=>t&&URL.revokeObjectURL(t.url));
-  try{if(sh.ac)sh.ac.close()}catch(e){}const n=sh.done.size,el=sh.el;sh=null;el.remove();shPanel();if(n)banner(`You shadowed ${n} ${n===1?'item':'items'}.`)}
+  try{if(sh.ac)sh.ac.close()}catch(e){}const n=sh.done.size,el=sh.el,p=sh.kind==='p';sh=null;el.remove();shPanel();if(n&&!p)banner(`You shadowed ${n} ${n===1?'item':'items'}.`)}
 async function shLoad(){const tok=++sh.tok;sh.items=[];sh.takes=[];sh.heard=[];sh.i=0;sh.done=new Set();sh.note='';
+  if(sh.kind==='p'){shWire();siStart();return}
   if(sh.kind==='w'){Object.assign(sh,shWords());shDraw();return}
   $('shN').textContent='Sentences';$('shC').innerHTML='<p class="mute">Finding i+1 sentences for your words…</p>';shWire();shUi();
   try{const r=await shSents();if(!sh||tok!==sh.tok)return;sh.items=r.items;sh.note=r.note}
   catch(e){if(!sh||tok!==sh.tok)return;sh.note="Tatoeba didn't answer. Check your connection and try again."}
   shDraw()}
-function shWire(){const c=$('shC');c.onclick=e=>{const en=e.target.closest('.tbe');if(en){en.classList.toggle('on');return}
+function shWire(){const c=$('shC');c.onclick=e=>{const own=e.target.closest('[data-siown]');if(own){if(!sh.rec&&!sh.wait)siChange(own.dataset.siown);return}const en=e.target.closest('.tbe');if(en){en.classList.toggle('on');return}
   if(e.target.closest('[data-shrm]')){shRemove();return}
   if(e.target.closest('[data-shmore]')){shStopAll();shLoad();return}if(e.target.closest('[data-shend]'))shClose()}}
 // Takes the current word or added sentence off the list, and out of this session.
@@ -127,7 +128,7 @@ function shRemove(){const it=sh.items[sh.i];if(!it)return;shStopAll();const d=sh
   if(it.k==='w'){const i=shWi(it.w,it.rr);if(i>=0)d.w.splice(i,1)}else if(it.add){const i=d.s.findIndex(x=>String(x.id)===String(it.id));if(i>=0)d.s.splice(i,1)}
   save();const t=sh.takes[sh.i];if(t)URL.revokeObjectURL(t.url);sh.items.splice(sh.i,1);sh.takes.splice(sh.i,1);sh.heard.splice(sh.i,1);
   sh.done=new Set([...sh.done].filter(x=>x!==sh.i).map(x=>x>sh.i?x-1:x));banner('Taken off your shadowing list.');shDraw()}
-function shDraw(){if(!sh)return;const c=$('shC'),S=sh.kind==='s';shWire();
+function shDraw(){if(!sh)return;if(sh.kind==='p'){siDraw();return}const c=$('shC'),S=sh.kind==='s';shWire();
   if(!sh.items.length){$('shN').textContent=S?'Sentences':'Words';
     c.innerHTML=sh.note==='empty'?`<div class="srvdone"><b>Nothing to shadow yet</b><p class="mute">Add words with ${SH_MIC_I} on a word card or in a word's popup.${S?' Then this finds sentences where your word is the only new word (i+1). You can also add a sentence with '+SH_MIC_I+' on a Tatoeba example.':''}</p><div class="srsrow" style="justify-content:center"><button type="button" data-shend>Close</button></div></div>`
       :`<p class="mute">${esc(sh.note||'Nothing to shadow here yet.')}</p>`+(S&&/answer/.test(sh.note)?'<button type="button" data-shmore>Try again</button>':'');shUi();return}
@@ -142,10 +143,10 @@ function shDraw(){if(!sh)return;const c=$('shC'),S=sh.kind==='s';shWire();
   const rm=it.k==='w'||it.add?'<button type="button" class="lnk shrm" data-shrm>Remove from shadowing</button>':'';
   c.innerHTML=big+en+ip+`<div class="shmeter" aria-hidden="true"><i id="shM"></i></div><div class="shhd" id="shH" aria-live="polite"></div><p class="shmsg" id="shS" aria-live="polite"></p>`+cr+rm;
   shMsg();sttDraw();shUi()}
-function shMsg(t){const s=$('shS');if(!s)return;if(t){s.textContent=t;return}const it=sh.items[sh.i];
+function shMsg(t){if(sh&&sh.kind==='p'){siMsg(t);return}const s=$('shS');if(!s)return;if(t){s.textContent=t;return}const it=sh.items[sh.i];
   s.textContent=sh.takes[sh.i]?(sttBase()&&!sttSigned()?'Sign in with Google under Sync to see which parts matched. ':'')+'Record again as often as you like.':'Listen, then tap Record. It plays once more, then it\'s your turn.';
   if(it&&!it.au&&!shVoiceOk())s.textContent="This device has no Japanese voice, so words can't play here. Sentences use people's recordings and still work."}
-function shUi(){if(!sh)return;const has=sh.i<sh.items.length&&sh.items.length>0,busy=!!(sh.rec||sh.wait);
+function shUi(){if(!sh)return;if(sh.kind==='p'){siUi();return}const has=sh.i<sh.items.length&&sh.items.length>0,busy=!!(sh.rec||sh.wait);
   $('shL').disabled=!has||busy;$('shL').textContent=sh.playing==='m'?'■ Stop':'▶ Listen';const mt=$('shM');if(mt)mt.parentNode.classList.toggle('on',!!sh.rec);
   $('shR').disabled=!has||!!sh.wait;$('shR').textContent=sh.rec?'■ Stop':'● Record';$('shR').classList.toggle('shon',!!sh.rec);
   $('shB').disabled=sh.i<=0||busy;$('shF').disabled=!has||busy}
@@ -194,7 +195,7 @@ async function shMic(){const md=navigator.mediaDevices;
 async function shRec(){if(!sh)return;if(sh.rec){shRecEnd();return}if(sh.wait)return;const i=sh.i,it=sh.items[i];if(!it)return;shStopAll();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){shMsg("This browser can't record. Try Chrome, Edge, Firefox or Safari.");return}
   sh.wait=true;shUi();const live=()=>sh&&sh.wait&&sh.i===i;
-  shMsg('Listen…');const d=await shModel(it);if(!live())return;
+  const cold=it.m==='r'&&sh.face===0;if(!cold)shMsg('Listen…');const d=cold?5:await shModel(it);if(!live())return;
   const stream=await shMic();if(!stream){if(sh){sh.wait=false;shUi()}return}
   if(!live()){stream.getTracks().forEach(t=>t.stop());return}
   shBeep();await new Promise(r=>setTimeout(r,200));if(!live()){stream.getTracks().forEach(t=>t.stop());return}
@@ -231,7 +232,7 @@ async function shTake(r,mr){const b=new Blob(r.parts,{type:mr.mimeType||(r.parts
   const old=sh.takes[r.i];if(old)URL.revokeObjectURL(old.url);
   sh.takes[r.i]={url:URL.createObjectURL(b),buf,gain:pk>.01?Math.min(6,Math.max(1,.8/pk)):1};
   if(pk>=0&&pk<.01){if(sh.i===r.i){shUi();shMsg('The recording came out silent, so the microphone may be muted or the wrong one. Check your browser\'s microphone setting for this site, then tap Record again.')}return}
-  sh.done.add(r.i);shMark(sh.items[r.i]);if(sttOn()&&buf)sttCheck(r.i,buf);if(sh.i===r.i){shUi();shMsg()}}
+  sh.done.add(r.i);shMark(sh.items[r.i]);if(sttOn()&&buf)sttCheck(r.i,buf);if(sh.i===r.i){shUi();shMsg();siTook()}}
 
 // ----- Check: each take written out by speech-to-text, with the parts that match the sentence in green -----
 // Automatic for signed-in students. Each take is made into a small WAV file and sent to the Cloudflare Worker in
@@ -306,7 +307,7 @@ function sttHtml(segs,t,f){const at=f?t.indexOf(f):-1;let p=0;
   return segs.map(g=>{const a=p;p+=g.s.length;let x=esc(g.s);if(!g.bad&&g.k)x=`<span class="shok">${x}</span>`;return at>=0&&a<at+f.length&&p>at?`<b class="shtg">${x}</b>`:x}).join('')}
 // After a take: the sentence's parts that matched turn green (the target word too, which is plain when it didn't), with one
 // short line under it, and what was heard when something didn't match.
-function sttDraw(){if(!sh)return;const box=$('shH'),J=$('shJ');if(!box)return;const it=sh.items[sh.i],h=sh.heard[sh.i];
+function sttDraw(){if(!sh)return;const box=$('shH'),J=$('shJ'),sp=sh.kind==='p';if(!box)return;const it=sh.items[sh.i],h=sh.heard[sh.i];
   if(J&&J.dataset.o!=null&&!(h&&h.ms)){J.innerHTML=J.dataset.o;delete J.dataset.o}
   if(!h||!it){box.innerHTML='';return}
   if(h.wait){box.innerHTML='<p class="mute small">Checking…</p>';return}
@@ -314,4 +315,4 @@ function sttDraw(){if(!sh)return;const box=$('shH'),J=$('shJ');if(!box)return;co
   if(!h.text||!h.ms){box.innerHTML='<p class="mute small">Couldn\'t make out words in that recording. Try again a little closer to the microphone.</p>';return}
   if(J){if(J.dataset.o==null)J.dataset.o=J.innerHTML;J.innerHTML=sttHtml(h.ms,it.j,it.k==='s'?it.f:'')}
   const all=h.ok>=h.n&&!h.extra;
-  box.innerHTML=`<p class="small">${h.ok>=h.n?'It all matched.':`${h.ok} of ${h.n} sounds matched.`}</p>`+(all?'':`<p class="mute small">Heard: <span lang="ja">${esc(h.text)}</span></p>`)}
+  box.innerHTML=(sp&&!all?`<p lang="ja">${sttHtml(h.ms,it.j,'')}</p>`:'')+`<p class="small">${h.ok>=h.n?'It all matched.':`${h.ok} of ${h.n} sounds matched.`}</p>`+(all?'':`<p class="mute small">Heard: <span lang="ja">${esc(h.text)}</span></p>`)}
