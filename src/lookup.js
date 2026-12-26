@@ -180,14 +180,14 @@ const dPosTxt=p=>[...new Set(p.split(',').map(x=>/^v5/.test(x)?'u-verb':DPOS[x])
 const dMeaning=v=>v.senses.slice(0,3).map((s,i)=>(v.senses.length>1?(i+1)+'. ':'')+s[2]).join(' ');
 
 // Text from the tapped character onward, skipping furigana, as a list of [node, offset] so the word can be marked.
-function dPoint(x,y){let n,o;if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(!p)return null;n=p.offsetNode;o=p.offset}
-  else if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(!r)return null;n=r.startContainer;o=r.startOffset}else return null;
+function dPoint(x,y,D=document){let n,o;if(D.caretPositionFromPoint){const p=D.caretPositionFromPoint(x,y);if(!p)return null;n=p.offsetNode;o=p.offset}
+  else if(D.caretRangeFromPoint){const r=D.caretRangeFromPoint(x,y);if(!r)return null;n=r.startContainer;o=r.startOffset}else return null;
   if(!n||n.nodeType!==3||n.parentElement.closest('rt,rp'))return null;
   // The caret lands between characters; use the character under the pointer.
   if(o>=n.nodeValue.length)o=n.nodeValue.length-1;if(o<0)return null;
-  try{const r=document.createRange();r.setStart(n,o);r.setEnd(n,o+1);const b=r.getBoundingClientRect();if(b.width&&!(x>=b.left-2&&x<=b.right+2&&y>=b.top-2&&y<=b.bottom+2)){if(o>0){r.setStart(n,o-1);r.setEnd(n,o);const c=r.getBoundingClientRect();if(x>=c.left-2&&x<=c.right+2&&y>=c.top-2&&y<=c.bottom+2)o--;else return null}else return null}}catch(e){}
+  try{const r=D.createRange();r.setStart(n,o);r.setEnd(n,o+1);const b=r.getBoundingClientRect();if(b.width&&!(x>=b.left-2&&x<=b.right+2&&y>=b.top-2&&y<=b.bottom+2)){if(o>0){r.setStart(n,o-1);r.setEnd(n,o);const c=r.getBoundingClientRect();if(x>=c.left-2&&x<=c.right+2&&y>=c.top-2&&y<=c.bottom+2)o--;else return null}else return null}}catch(e){}
   const zone=n.parentElement.closest(DZONE);if(!zone)return null;const blk=n.parentElement.closest(zone.id==='rTxt'?'p,div,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,figcaption':'p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,.mblk,.ytsub,.srvs,.tslook')||zone;
-  const map=[];let full='',i0=-1;const w=document.createTreeWalker(blk,NodeFilter.SHOW_TEXT,{acceptNode:t=>t.parentElement.closest('rt,rp')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const map=[];let full='',i0=-1;const w=D.createTreeWalker(blk,NodeFilter.SHOW_TEXT,{acceptNode:t=>t.parentElement.closest('rt,rp')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   while(w.nextNode()){const t=w.currentNode;if(t.parentElement.closest('.srvsp,.srvi1'))continue;if(t===n)i0=full.length+o;for(let i=0;i<t.nodeValue.length;i++){map.push([t,i]);full+=t.nodeValue[i]}}
   return i0<0?null:dCut({full,all:map,blk},i0)}
 // The same spot, starting from character i of its block instead.
@@ -240,15 +240,15 @@ async function trTap(el,ctx,draw){const put=r=>{if(!el.isConnected||el._fix&&!r.
 function dRoom(el,ctx){if(!ctx||ctx.x==null)return;const H=innerHeight;if(ctx.avoid||dSee()||el._see)return dPlace(el,ctx);if(el.classList.contains('sheet'))return;
   if(el._up){el.style.top='auto';el.style.bottom=Math.round(H-ctx.y+16)+'px';el.style.maxHeight=`min(70vh,520px,${Math.max(120,Math.round(ctx.y-24))}px)`}
   else el.style.maxHeight=`min(70vh,520px,${Math.max(120,Math.round(H-8-(parseFloat(el.style.top)||0)))}px)`}
-let dPop=null,dLast=null;
+let dPop=null,dLast=null,dHW=null;
 // A sheet opened from the popup (a kanji's page, Edit card) lies over it. The popup is set aside while the sheet is open, so taps, Escape and
 // Back act on the sheet. When the sheet closes, the function this gives back brings the popup back as it was, with its cards' news.
 const dPk=[];
 function dPark(el){const re=()=>{if(el.isConnected&&el._draw)el._draw()};if(!el||dPop!==el)return el?re:null;const p={el,l:dLast};dPk.push(p);dPop=null;dLast=null;
   return ()=>{const i=dPk.indexOf(p);if(i<0)return;dPk.splice(i,1);if(!el.isConnected)return;if(dPop)dClose();dPop=el;dLast=p.l;if(el._mk)el._mk();re();if(yt||sc)dShield()}}
-function dMark(p,len){try{const mb=mMb(p.map[0][0]);dUnlook();if(mb||window.CSS&&CSS.highlights&&window.Highlight){const r=document.createRange(),e=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(e[0],e[1]+1);if(mb){mLook={mb,r};mOvPut(mb)}else CSS.highlights.set('tslook',new Highlight(r))}}catch(e){}}
+function dMark(p,len){try{const mb=mMb(p.map[0][0]);dUnlook();const D=p.map[0][0].ownerDocument||document,V=D.defaultView||window;if(mb||V.CSS&&V.CSS.highlights&&V.Highlight){const r=D.createRange(),e=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(e[0],e[1]+1);if(mb){mLook={mb,r};mOvPut(mb)}else{V.CSS.highlights.set('tslook',new V.Highlight(r));dHW=V}}}catch(e){}}
 const dUnlook=()=>{if(mLook){mOvPut(mLook.mb);mLook=null}};
-function dClose(){dUnlook();if(dPop){if(dPop._off)dPop._off();dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}
+function dClose(){dUnlook();if(dPop){if(dPop._off)dPop._off();dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}try{if(dHW&&dHW!==window&&!dHW.closed)dHW.CSS.highlights.delete('tslook')}catch(e){}
   // The cover over a video stays a moment, so the rest of the tap that closed the popup doesn't reach the video.
   document.querySelectorAll('.dshield').forEach(s=>setTimeout(()=>{if(!dPop)s.remove()},400))}
 // A click on the video lets go of selected subtitle text, like a click anywhere else on the page. YouTube's frame keeps the click to itself,
@@ -317,7 +317,7 @@ function dSrc(p){try{const b=p&&p.blk.closest&&p.blk.closest('.srvs');if(b)retur
 // On a phone with the video at the top, the popup already opens at the bottom of the screen, away from the line.
 function dSubBox(el,x){const b=el.getBoundingClientRect(),Z=dSee();return (Z?Z.W:innerWidth)<640&&(Z?dSeeAt(Z,b).bottom<Z.H*.4:b.bottom<innerHeight*.4)?null:{left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,x}}
 function dOn(){try{return localStorage.getItem(STORE+'-look')!=='0'}catch(e){return true}}
-function dAt(x,y,ev){return dGo(dPoint(x,y),x,y,ev&&ev.type==='click')}
+function dAt(x,y,ev,D){return dGo(dPoint(x,y,D),x,y,ev&&ev.type==='click')}
 async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const w=await dWord(p);if(w&&w.i!==p.i)p=dCut(p,w.i);const key0=p.map[0];if(dLast&&dLast.n===key0[0]&&dLast.o===key0[1]&&dPop)return true;
   dLast={n:key0[0],o:key0[1]};let res=null;try{res=await dLookup(p.txt)}catch(e){banner("The dictionary couldn't load. Check your connection and try again.",true);return true}
   if(w&&w.no&&res&&res.len<w.len)res=null;
@@ -332,7 +332,7 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub'))scPause();
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(p),p:snAt(p),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)});{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(p),p:snAt(p),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)},p.blk.ownerDocument!==document?p.blk.ownerDocument.body:undefined);{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // A popup opened by holding Shift and pointing is only a peek: it closes by itself once the mouse has left both the word and the popup.
 // The wait starts over while the mouse is on its way to the popup. A click inside the popup keeps it open like a clicked one.
 // (The YouTube line has its own version of this, ytPopWatch, which also starts the video again.)
@@ -346,6 +346,8 @@ document.addEventListener('mousemove',e=>dPeekAt(e.clientX,e.clientY),{passive:t
 document.addEventListener('mouseout',e=>{if(!e.relatedTarget&&dPop&&dPop._pk)dPeekAt(-999,-999)});
 // Taps: capture first, so the manga reader's page turn doesn't also happen. A tap off a word closes the popup.
 document.addEventListener('click',e=>{
+  // A popup open in the floating game window closes, and the click still does what it was for here.
+  if(dPop&&dPop.ownerDocument!==document){dClose();dLast=null}
   // While Fix text is open, a tap on the page doesn't turn it or throw away what's typed.
   if(dPop&&dPop._fix&&!dPop.contains(e.target)&&e.target.closest&&e.target.closest('#mView')){e.stopPropagation();e.preventDefault();return}
   if(dPop&&!dPop.contains(e.target)&&!(e.detail&&downAt&&dPop.contains(downAt))){const z=e.target.closest&&e.target.closest(DZONE);dClose();dLast=null;if((!z||!dOn())&&!(e.target.closest&&e.target.closest('#srv .srvbar,#srv .srvf,.lscrim'))){e.stopPropagation();e.preventDefault();return}}

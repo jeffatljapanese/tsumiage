@@ -77,7 +77,7 @@ function dBeside(el,A,y,W,H){const m=10,ph=W<640;if(ph)el.classList.add('tight')
 function dSee(){const V=window.visualViewport;return V&&V.scale>1.01?{s:V.scale,x:V.offsetLeft,y:V.offsetTop,W:V.width*V.scale,H:V.height*V.scale}:null}
 const dSeeAt=(Z,b)=>({left:(b.left-Z.x)*Z.s,right:(b.right-Z.x)*Z.s,top:(b.top-Z.y)*Z.s,bottom:(b.bottom-Z.y)*Z.s,width:b.width*Z.s,x:b.x==null?null:(b.x-Z.x)*Z.s});
 // Puts the popup in its place: beside the bubble or subtitle line, at the bottom of a phone's screen, or by the pointer.
-function dPlace(el,ctx){if(!ctx||ctx.x==null)return;const Z=dSee(),S=el.style,W=Z?Z.W:innerWidth,H=Z?Z.H:innerHeight,x=Z?(ctx.x-Z.x)*Z.s:ctx.x,y=Z?(ctx.y-Z.y)*Z.s:ctx.y;
+function dPlace(el,ctx){if(!ctx||ctx.x==null)return;const V=el.ownerDocument.defaultView||window,Z=V===window?dSee():null,S=el.style,W=Z?Z.W:V.innerWidth,H=Z?Z.H:V.innerHeight,x=Z?(ctx.x-Z.x)*Z.s:ctx.x,y=Z?(ctx.y-Z.y)*Z.s:ctx.y;
   if(el._see)Object.assign(S,{transform:'',transformOrigin:'',left:'',right:'',top:'',bottom:'',width:''});el._up=false;
   if(ctx.avoid)dBeside(el,Z?dSeeAt(Z,ctx.avoid):ctx.avoid,y,W,H);else if(W<640){el.classList.add('sheet');if(Z)Object.assign(S,{left:'0px',right:'auto',bottom:'0px',width:W+'px'})}else{const w=Math.min(420,W-16);S.maxHeight='';S.width=w+'px';const r=el.getBoundingClientRect();
     let L=x+12,Tp=y+16;if(L+w>W-8)L=Math.max(8,x-w-12);if(Tp+r.height>H-8){el._up=true;Tp=Math.max(8,y-r.height-16)}S.left=L+'px';S.top=Tp+'px'}
