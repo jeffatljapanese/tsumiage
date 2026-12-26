@@ -28,7 +28,7 @@ function tourStart(first){if(tourOn)return;let i=0;const back=document.querySele
   const spot=el.querySelector('.tspot'),card=el.querySelector('.tcard');let tgt=null;
   function end(){el.remove();removeEventListener('resize',place);removeEventListener('keydown',key,true);tourOn=null;try{localStorage.setItem(STORE+'-tour','1');localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();
     // The Study and Stats pages the tour opened don't become the ones those tabs open next time.
-    subs.forEach(([k,v])=>v==null?ls.del(k):ls.set(k,v));show(was);scrollTo(0,0);if(first)banner("You're all set. Good luck!")}
+    subs.forEach(([k,v])=>v==null?ls.del(k):ls.set(k,v));show(was);scrollTo(0,0);if(first)csGet().s?banner("You're all set. Good luck!"):dcjEnd()}
   const vis=t=>t&&!t.hidden&&t.getClientRects().length&&t.getBoundingClientRect().width>0&&t.checkVisibility();
   // Returns the things to light up. If none of them is on screen for this student, it points at the stop's tab button instead.
   function target(s){if(s.tab)show(s.tab);let t=[].concat(s.sel).flatMap(q=>[...document.querySelectorAll(q)]).filter(vis);
@@ -59,4 +59,4 @@ function tourStart(first){if(tourOn)return;let i=0;const back=document.querySele
 if($('tourGo'))$('tourGo').onclick=()=>tourStart();
 // The one-time offer on Today: shown after setup until the tour runs or the × hides it.
 function tourOfferDraw(){const o=$('tourOff');if(!o)return;let on=false;try{on=localStorage.getItem(STORE+'-touroffer')==='1'&&!localStorage.getItem(STORE+'-tour')}catch(e){}o.hidden=!on;try{csOfferDraw()}catch(e){}try{gdDraw()}catch(e){}}
-if($('tourOffGo')){$('tourOffGo').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();tourStart()};$('tourOffX').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw()};tourOfferDraw()}
+if($('tourOffGo')){$('tourOffGo').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();tourStart(true)};$('tourOffX').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw()};tourOfferDraw()}

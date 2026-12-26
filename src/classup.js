@@ -7,8 +7,12 @@
 // What's left stays one tap away: a line on Today until it's done or hidden, and Class setup at the bottom of Settings for good.
 // A wrong Yes gives nothing away: the folders are locked by their sharing in Google Drive, not here.
 // The folders are the class library and the ones Jeff adds in Settings > Your class. They come from Tsumiage's Worker, so no link is in this code.
-// What's done is kept in one small object that syncs (DEV cls in sync.js): s student, x line hidden, f:<id> a folder opened, and when each app was brought in, by its key below.
+// The Discord has one place for each person: a row here for his students, and the end of the tour for everyone else (dcjEnd). Never a reminder.
+// What's done is kept in one small object that syncs (DEV cls in sync.js): s student, x line hidden, d Join the Discord pressed, f:<id> a folder opened, and when each app was brought in, by its key below.
 const CSK=STORE+'-cls',csGet=()=>{try{return JSON.parse(localStorage.getItem(CSK))||{}}catch(e){return{}}};
+// Where Join the Discord goes. The Discord is private, and people get in through Jeff's Patreon. His students are on it already, so theirs opens the page
+// where Patreon connects Discord (its steps are named in the row: check them if Patreon changes that page). Everyone else gets his membership page.
+const DCJ={stu:'https://www.patreon.com/settings/apps',all:'https://www.patreon.com/cw/atljapanese/membership'};
 let csUp=null; // {draw} of the screen that's open. The folders draw it again when they come in (clLoad).
 function csPut(o){try{localStorage.setItem(CSK,JSON.stringify(Object.assign(csGet(),o)))}catch(e){}csOfferDraw()}
 
@@ -47,12 +51,13 @@ const csSigned=()=>everSigned()&&!!ls.get(K.sid);
 const csNoF=()=>csSigned()&&!clBusy&&!clErr&&!!clAt&&!csFolders().length;
 const csShOn=()=>!!(st.shc||{}).on;
 const csLeft=()=>{const s=csGet();return csSigned()?csFolders().filter(f=>!s['f:'+f.id]).length+(cloudOk()&&!csShOn()?1:0):1};
-const csAny=()=>{const s=csGet();return csShOn()||csFolders().some(f=>s['f:'+f.id])};
+const csAny=()=>{const s=csGet();return csShOn()||!!s.d||csFolders().some(f=>s['f:'+f.id])};
 // What's typed in the name box, kept while the screen draws itself again, and the line under the switches.
 let csNm=null,csSt='',csBusy=false;
+const csDisc=()=>`<ul class="cslist"><li><div><b>Join the Discord</b><small class="mute">On Patreon, press Discord, Connect, then Join server. Skip this if you're already in it.</small></div>${csGet().d?'<span class="csok" role="img" aria-label="Done">✓</span>':''}<a class="btnlink" href="${DCJ.stu}" target="_blank" rel="noopener" data-csd>Open</a></li></ul>`;
 function csHtml(){const s=csGet(),F=csFolders();
-  if(!csSigned())return'<p class="small csp">Sign in with Google to open the class folders and share your progress with me.</p><button type="button" class="cssign" data-css>Sign in with Google</button>';
-  return(csNoF()?'':'<h4 class="csh">Class folders</h4>'
+  if(!csSigned())return csDisc()+'<p class="small csp">Sign in with Google to open the class folders and share your progress with me.</p><button type="button" class="cssign" data-css>Sign in with Google</button>';
+  return csDisc()+(csNoF()?'':'<h4 class="csh">Class folders</h4>'
       +(!F.length?`<p class="mute small csp">${clErr&&!clBusy?"The folders didn't load. Check your connection and try again.":'Looking for the class folders…'}</p>`
       :`<p class="mute small csp">Open each one once. If Google says you need access, press Request access and I'll add you.</p><ul class="cslist">${F.map(f=>`<li><div><b>${esc(f.name)}</b>${f.lib?'<small class="mute">Books and manga</small>':''}</div>${s['f:'+f.id]?'<span class="csok" role="img" aria-label="Done">✓</span>':''}<a class="btnlink" href="https://drive.google.com/drive/folders/${esc(f.id)}" target="_blank" rel="noopener" data-csf="${esc(f.id)}">Open</a></li>`).join('')}</ul>`))
     +csShare()}
@@ -77,8 +82,9 @@ async function csName(i){csNm=i.value;const v=i.value.trim().slice(0,24),c=st.sh
 // Typing in the name box, for the sheet this screen is on.
 function csWire(el){el.addEventListener('input',e=>{if(e.target.id==='csN')csNm=e.target.value});el.addEventListener('change',e=>{if(e.target.id==='csN')csName(e.target)});csSt='';csNm=null}
 // Taps on the screen above. True if it was one of its own.
-function csTap(e,draw){const b=e.target.closest('[data-csf],[data-css],[data-csh]');if(!b)return false;
+function csTap(e,draw){const b=e.target.closest('[data-csf],[data-css],[data-csh],[data-csd]');if(!b)return false;
   if(b.dataset.csh)setTimeout(()=>csShDo(b.dataset.csh,b.checked,draw),0);
+  else if('csd' in b.dataset){csPut({d:Date.now()});setTimeout(draw,0)}
   else if(b.dataset.csf){csPut({s:1,['f:'+b.dataset.csf]:Date.now()});setTimeout(draw,0)}
   else csSign(b,draw);return true}
 async function csSign(b,draw){b.disabled=true;try{await requestToken(true);$('welcome').hidden=true;await sync();await clLoad(true)}catch(e){signErr(e)}draw()}
@@ -87,6 +93,9 @@ function csOpen(){if(!$('settings').hidden)closeSettings();
   const sh=lsheet('<div id="csBox"></div>',(e,close)=>{if(e.target.closest('[data-csim]')){close();return imOpen()}csTap(e,draw)},()=>{csUp=null;csOfferDraw()});
   function draw(){const el=sh.el.querySelector('#csBox');if(el)el.innerHTML=`<h3>Class setup<button class="x" data-close aria-label="Close">×</button></h3>${csHtml()}<p class="small" style="margin:14px 0 0"><button type="button" class="linkbtn" data-csim>Bring in from another app</button></p><div class="obnav"><button type="button" class="prim" data-close>Done</button></div>`}
   csWire(sh.el);csUp={draw};clLoad(true);draw()}
+// The end of the first tour for anyone who isn't his student: the good luck line and the Discord, once.
+function dcjEnd(){lsheet(`<h3>You're all set. Good luck!<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 14px">If you want to study with other people, you can join my Discord through Patreon.</p>
+  <div class="obnav"><button type="button" class="obskip" data-close>No thanks</button><a class="btnlink prim" href="${DCJ.all}" target="_blank" rel="noopener" data-dcj>Join the Discord</a></div>`,(e,close)=>{if(e.target.closest('[data-dcj]'))setTimeout(close,0)})}
 // The line on Today, one line at a time: the tour's offer goes first.
 function csOfferDraw(){const o=$('csOff');if(!o)return;const s=csGet();let on=false;try{on=!!s.s&&!s.x&&$('tourOff').hidden&&!csUp&&csLeft()>0}catch(e){}o.hidden=!on}
 $('csOffGo').onclick=()=>csOpen();$('csOffX').onclick=()=>{csPut({x:1});banner('Class setup is at the bottom of Settings if you need it.')};$('csGo').onclick=()=>csOpen();
