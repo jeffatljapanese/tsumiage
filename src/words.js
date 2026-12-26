@@ -46,7 +46,7 @@ async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old){c
 // sending right now is marked again once that sync is over.
 async function wcTakeBack(r){sKPC.n=-1;if(!r.sent&&!syncing){SR.revs.delete(r.id);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}return}
   r.undone=1;r.sent=0;await sPutRevs([r]);if(syncing){const t=setInterval(()=>{if(syncing)return;clearInterval(t);r.sent=0;sPutRevs([r]).catch(()=>{});srsChanged()},500)}}
-async function wcNew(v,ctx,sus){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',n:'',seq:v.seq||0,a:now,u:now,q:sQ0(),sus,x:0,wn:1};
+async function wcNew(v,ctx,sus){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',n:'',seq:v.seq||0,a:now,u:now,q:sQ0(),sus,x:0,wn:1,wl:dkIn(ctx)};
   SR.cards.set(c.id,c);await sPutCards([c]);srsChanged();return c}
 // A card made only by Acquired or Blacklist, and never studied, goes away again when the button is turned off,
 // so the word goes back to not being in your cards instead of turning up as a new card.
@@ -100,7 +100,7 @@ function dPartV(p){const v=dView({e:p.e,form:p.form}),x=p.sn?p.e[3][p.sn]:null;i
 // blacklisted) are left as they are, and so are お and ご.
 const dNeed=v=>!v.mk||v.mk.from?[]:v.mk.filter(p=>!/^[おご]$/.test(p.w)&&!cvSkip(p.e,p.w)).map(p=>({p,v:dPartV(p.b&&p.b!==p?p.b:p),own:dPartV(p)})).filter(x=>![x.v,x.own].some(y=>wcCard(y.seq,y.w)||srsFind(y.w,y.r)));
 // Adds them as cards with the same sentence and source as + Add, and marks the phrase itself acquired. Gives back what Undo needs.
-async function dAddParts(v,ctx){await SR.ready;const now=Date.now(),L=dNeed(v),cs=L.map(({p,v:x},i)=>({id:sId('c'),t:'',w:x.w,r:x.r,m:dMeaning(x),s:ctx&&ctx.sentence||'',f:p.w,src:ctx&&ctx.src||'',n:'',seq:x.seq||0,a:now+i,u:now,q:sQ0(),sus:0,x:0}));
+async function dAddParts(v,ctx){await SR.ready;const now=Date.now(),L=dNeed(v),cs=L.map(({p,v:x},i)=>({id:sId('c'),t:'',w:x.w,r:x.r,m:dMeaning(x),s:ctx&&ctx.sentence||'',f:p.w,src:ctx&&ctx.src||'',n:'',seq:x.seq||0,a:now+i,u:now,q:sQ0(),sus:0,x:0,wl:dkIn(ctx)}));
   if(!cs.length)return null;cs.forEach(c=>SR.cards.set(c.id,c));await sPutCards(cs);await snAdd(cs,ctx&&ctx.p);const had=new Set(SR.cards.keys());let ks=[];if(sPref().kf&&cs.some(c=>kjAny(c.w))){try{ks=await srsKanjiFor(cs)}catch(e){}}
   const kc=[...SR.cards.values()].filter(c=>!had.has(c.id)&&c.t==='k'&&ks.includes(c.w)),ph=await wcNew(v,ctx,2),w=cs.map(c=>c.w),j=w.length>1?w.slice(0,-1).join('、')+' and '+w[w.length-1]:w[0];
   return{ws:cs.map(c=>c.id),t:`Added ${j}. ${v.w} is acquired.${ks.length?` New kanji come first: ${ks.join('、')}.`:''}`,cs:[...cs,...kc,ph]}}
@@ -109,9 +109,12 @@ async function dUndoParts(u){const now=Date.now(),l=u.cs.map(c=>SR.cards.get(c.i
 // The deck a word went to, under the popup's buttons right after + Add (or Add parts), as a list to pick another from. For any other card it's under ⋯.
 // Genki and Quartet decks hold their book's own words, so they aren't in the list, except when the word already sits in one.
 const dkBook=k=>!!GKS[k]||k==='genki'||k==='quartet';
-// The deck a card is in by itself, with no wl: Vocab mining for a word from reading or watching, Added by you for one from the dictionary.
+// Every word you add from here starts in the mining deck. One from reading or watching is there by its source, and one from the Dictionary box, with
+// no source, is put there (wl). Added by you holds the dictionary words from before that, and shows only while it has some.
+const dkIn=ctx=>ctx&&ctx.src?'':'mined';
+// The deck a card is in by itself, with no wl.
 const dkOwn=c=>!c.src?'own':sMined(c)?'mined':'';
-function dkRow(cs,add){const c=cs[0],at=sDeckOf(c),off=new Set(sPref().dkx||[]),ks=sDeckBase().map(d=>d.k).filter(k=>k===at||!dkBook(k));for(const k of [dkOwn(c),at])if(k&&!ks.includes(k))ks.push(k);
+function dkRow(cs,add){const c=cs[0],at=sDeckOf(c),off=new Set(sPref().dkx||[]),ks=sDeckBase().map(d=>d.k).filter(k=>k===at||!dkBook(k));for(const k of [!c.src||sMined(c)?'mined':'',at])if(k&&!ks.includes(k))ks.push(k);
   return `<label class="dldk"><span>${add?'Added to':'Deck'}</span><select data-dk>${ks.map(k=>`<option value="${esc(k)}"${k===at?' selected':''}>${esc(sDeckName(k))}${off.has(k)?' (new cards off)':''}</option>`).join('')}<option value="+">New deck…</option></select></label>`}
 // Back in the deck it would be in by itself, a word has no wl again, as if it had never moved. Kanji cards follow their words.
 async function dkPut(cs,k){const now=Date.now();cs.forEach(c=>{c.wl=k===dkOwn(c)?'':k;c.u=now});await sPutCards(cs);srsChanged()}
@@ -183,7 +186,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     if(d==='unparts'){const u=undo;undo=null;busy=true;try{await dUndoParts(u)}finally{busy=false}note='Taken back.';draw();return dRoom(el,ctx)}
     if(d!=='more')undo=null;
     if(d==='more'){more=!more;draw();return dRoom(el,ctx)}
-    if(d==='add'){busy=true;try{just=(await srsAdd({w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',seq:v.seq,p:ctx&&ctx.p})).id}finally{busy=false}return dkSee()}
+    if(d==='add'){busy=true;try{just=(await srsAdd({w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',seq:v.seq,p:ctx&&ctx.p,wl:dkIn(ctx)})).id}finally{busy=false}return dkSee()}
     if(d==='acq'){await wcSus(c,v,ctx,2);note=wcStat(card(v))==='acq'?'Acquired: it stays out of your reviews.':'Back in your reviews.';return draw()}
     if(d==='bl'){await wcSus(c,v,ctx,3);note=wcStat(card(v))==='bl'?'Blacklisted: it won\'t be colored or reviewed.':'Taken off the blacklist.';return draw()}
     if(!c)return;

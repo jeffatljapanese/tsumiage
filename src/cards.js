@@ -24,7 +24,7 @@ const YCUS={nu:'next up first',due:'soonest due first',add:'newest first'};
 // The count line says what the tab's cards are, since Learning and Acquired don't explain themselves.
 const YCWH={due:' to review now',new:' not studied yet',lrn:' you just started or just forgot',acq:' you know, out of your reviews'};
 // Newest first, but a word list added in one go (its cards sit seconds apart) reads from its first word, not its last.
-function ycNewest(cs){const by=new Map(),at=new Map();for(const c of cs){const k=c.wl&&c.wl!==SME?c.wl:'';if(!k){at.set(c,{a:c.a,i:0});continue}by.has(k)?by.get(k).push(c):by.set(k,[c])}
+function ycNewest(cs){const by=new Map(),at=new Map();for(const c of cs){const k=c.wl&&c.wl!==SME&&c.wl!=='mined'?c.wl:'';if(!k){at.set(c,{a:c.a,i:0});continue}by.has(k)?by.get(k).push(c):by.set(k,[c])}
   let i=0;for(const g of by.values()){let b=null,l=0;for(const c of g.sort((p,q)=>p.a-q.a)){if(!b||c.a-l>36e5)b={a:0,i:++i};b.a=l=c.a;at.set(c,b)}}
   return cs.sort((p,q)=>{const x=at.get(p),y=at.get(q);return x===y?p.a-q.a:y.a-x.a||x.i-y.i})}
 const ycOn=(c,n=Date.now())=>!c.sus&&!(c.bur>n);
