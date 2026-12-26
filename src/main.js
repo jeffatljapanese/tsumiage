@@ -137,8 +137,10 @@ $('shareBtn').onclick=async()=>{const t=shareText();let ok=false;try{await navig
 let tick=null,tcat='1';const tEl=()=>st.timer||{acc:0,start:0,cat:tcat};
 const segs=[...document.querySelectorAll('.seg button[data-cat]')];function setCat(c){tcat=String(c);segs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.cat===tcat))}
 function tElapsed(){const t=tEl();return t.acc+(t.start?Date.now()-t.start:0)}
-function tShow(){const ms=tElapsed(),s=Math.floor(ms/1000),h=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;$('tClock').textContent=(h?h+':'+pad(mm):mm)+':'+pad(ss);
-  const t=tEl();$('timer').classList.toggle('run',!!t.start);if(t.start||ms){if(!tShow.o){$('tmFold').open=true;tShow.o=1}}else tShow.o=0;$('tGo').textContent=t.start?'Pause':ms?'Resume':'Start';$('tStop').disabled=!ms;setCat(t.cat);$('tHint').textContent=t.pod?(t.start?'Timing your podcast. It stops when the episode pauses.':'Podcast paused. Tap Save on the player to save its time.'):t.start?(t.t||t.n?'Timing '+(t.t||t.n)+'. ':'Running. ')+'It keeps counting if your screen locks.':ms?'Paused.':'Start it when your episode, chapter or reviews begin.'}
+// dn: the part of a podcast's time that's already saved (podBank).
+const tFull=()=>tElapsed()+(tEl().dn||0);
+function tShow(){const ms=tFull(),s=Math.floor(ms/1000),h=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;$('tClock').textContent=(h?h+':'+pad(mm):mm)+':'+pad(ss);
+  const t=tEl();$('timer').classList.toggle('run',!!t.start);if(t.start||ms){if(!tShow.o){$('tmFold').open=true;tShow.o=1}}else tShow.o=0;$('tGo').textContent=t.start?'Pause':ms?'Resume':'Start';$('tStop').disabled=!ms;setCat(t.cat);$('tHint').textContent=t.pod?(t.start?'Timing your podcast. It stops when the episode pauses.':t.dn?'Podcast paused. Its time is saved.':'Podcast paused.'):t.start?(t.t||t.n?'Timing '+(t.t||t.n)+'. ':'Running. ')+'It keeps counting if your screen locks.':ms?'Paused.':'Start it when your episode, chapter or reviews begin.'}
 function tLoop(){clearInterval(tick);if(tEl().start)tick=setInterval(tShow,1000);tShow();try{qsDraw()}catch(e){}try{outDraw()}catch(e){}}
 $('tGo').onclick=()=>{if(st.timer&&st.timer.pod&&pod){podToggle();return}const t=tEl();if(t.start){t.acc+=Date.now()-t.start;t.start=0}else t.start=Date.now();t.cat=tcat;st.timer=t;save();tLoop()};
 segs.forEach(b=>b.onclick=()=>{setCat(b.dataset.cat);if(st.timer){st.timer.cat=tcat;save()}});
@@ -147,7 +149,7 @@ segs.forEach(b=>b.onclick=()=>{setCat(b.dataset.cat);if(st.timer){st.timer.cat=t
 // nothing; closing the question saves the time with no title. tAfter runs once the time is saved (the top bar's Save uses it).
 let tAfter=null;
 const tNote=nm=>{const d=key(today());return(m,c,t,got)=>{const lk=t&&st.bc.some(b=>b.t===t&&!b.st)?t:'';savedNote({m,cat:c,to:lk,from:lk?'':nm,got,undo:()=>ssBack(d,c,m,lk)});outDraw()}};
-$('tStop').onclick=()=>{if(st.timer&&st.timer.pod&&pod){pod.a.pause();podSave();$('status').textContent='Saved your listening time.';return}
+$('tStop').onclick=()=>{if(podT()){tAfter=null;if(pod)pod.a.pause();podSave();$('status').textContent='Saved your listening time.';return}
   const t=tEl(),mins=Math.round(tElapsed()/60000),cat=+t.cat,L=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st);
   // Listening saved on Today gets the same note, for its row about how closely it was listened to.
   if(!tAfter&&cat===1&&mins>2)tAfter=tNote(t.n||t.t||'');
@@ -348,6 +350,6 @@ tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));
 $('subnav').onclick=e=>{const b=e.target.closest('[data-sub]');if(b)show(b.dataset.sub)};
 st=load();setDate(today());try{const t=localStorage.getItem(STORE+'-tab');if(t)show(t)}catch(e){}
 new ResizeObserver(draw).observe($('svg'));if($('svg2'))new ResizeObserver(drawAll).observe($('svg2'));
-try{podTimerFix()}catch(e){}quiet=true;refresh();quiet=false;tLoop();jaInit();
+quiet=true;refresh();quiet=false;try{podTimerFix()}catch(e){}tLoop();jaInit();
 /*SYNC*/
 }

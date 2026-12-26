@@ -11,9 +11,9 @@ const outCan=()=>!outNoPop&&'documentPictureInPicture' in window;
 const outHost=u=>{try{return new URL(u).hostname.replace(/^(www\d*|m)\./,'')}catch(e){return ''}};
 // The extension counts these sites itself, so the timer stays off there and the time isn't counted twice.
 const outExtSite=u=>/(^|\.)(youtube\.com|youtu\.be|netflix\.com|crunchyroll\.com|twitch\.tv)$/.test(outHost(u));
-const outOn=()=>!!(st.timer&&(st.timer.start||st.timer.acc));
+const outOn=()=>!!(st.timer&&(st.timer.start||st.timer.acc||st.timer.dn));
 const outMin=m=>m<60?m+' min':hm(m);
-function outClock(){const ms=st.timer?st.timer.acc+(st.timer.start?Date.now()-st.timer.start:0):0,s=Math.floor(ms/1000),h=Math.floor(s/3600);
+function outClock(){const ms=st.timer?tFull():0,s=Math.floor(ms/1000),h=Math.floor(s/3600);
   return (h?h+':'+pad(Math.floor(s%3600/60)):Math.floor(s/60))+':'+pad(s%60)}
 function outStart(u,cat,name){
   if(outOn()){banner(`Opened ${name}. Your timer was already running, so it keeps going.`);return}
@@ -41,7 +41,7 @@ function outSheet(u,cat,name){const was=outOn(),h=outHost(u),site=OUT_SITE[h]||h
     ()=>{clearInterval(tk);if(!opened&&!was&&st.timer===t){st.timer=null;save();tLoop()}});
   const draw=()=>{const x=st.timer;if(!x)return;recPill(sh.el.querySelector('#osRec'),{sec:Math.floor((x.acc+(x.start?Date.now()-x.start:0))/1000),on:!!x.start,verb:OUT_VERB[+x.cat]||'listening',to:OUT_CAT[+x.cat]||'Listening'})},tk=setInterval(draw,500);draw()}
 function outPause(){const t=st.timer;if(!t||t.pod)return;if(t.start){t.acc+=Date.now()-t.start;t.start=0}else t.start=Date.now();save();tLoop();outDraw()}
-function outSave(){if(!st.timer)return;const m=Math.round((st.timer.acc+(st.timer.start?Date.now()-st.timer.start:0))/60000),c=+st.timer.cat,nm=st.timer.n||st.timer.t||'';
+function outSave(){if(!st.timer)return;const m=Math.round(tFull()/60000),c=+st.timer.cat,nm=st.timer.n||st.timer.t||'';
   if(outWin)outMsg={m:m<1?'Nothing added':'Saved '+outMin(m),l:(OUT_CAT[c]||'Listening')+(nm?' · '+nm:''),until:Date.now()+2500};
   // The note comes once the time is saved, after the title question if the timer had no title.
   tAfter=tNote(nm);
@@ -79,7 +79,7 @@ const OUT_VERB=['study','listening','reading'];
 // The run bar sits under the header on every tab, Today too, and stays there while the page scrolls, so a student back from a PDF or another site can pause or save without looking for it.
 function runBar(){const bar=$('runBar');if(!bar)return;const t=st.timer;
   bar.hidden=!outOn()||!!(t.pod&&typeof pod!=='undefined'&&pod);if(bar.hidden)return;const c=+t.cat;
-  recPill($('runRec'),{sec:Math.floor((t.acc+(t.start?Date.now()-t.start:0))/1000),on:!!t.start,verb:OUT_VERB[c]||'listening',to:OUT_CAT[c]||'Listening'});
+  recPill($('runRec'),{sec:Math.floor(tFull()/1000),on:!!t.start,verb:OUT_VERB[c]||'listening',to:OUT_CAT[c]||'Listening'});
   $('runTxt').textContent=t.n||t.t||'';$('runPop').hidden=!outCan()||!!outWin||!!t.pod}
 setInterval(()=>{if(outOn()||outWin)outDraw()},500);
 {const top=document.querySelector('.top'),fit=()=>document.documentElement.style.setProperty('--toph',(top?top.offsetHeight:0)+'px');fit();if(top&&window.ResizeObserver)new ResizeObserver(fit).observe(top);else addEventListener('resize',fit)}

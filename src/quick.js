@@ -5,7 +5,7 @@
 // The first is the one main action; the others are quieter. No pop-up, nothing to dismiss.
 // Add time is the card below, so it gets no button up here.
 const QS_VERB=y=>y==='Manga'||y==='Novel'||y==='Graded reader'?'Keep reading':y==='Podcast'?'Keep listening':y==='Game'?'Keep playing':'Keep watching';
-const qsTimerOn=()=>!!(st.timer&&(st.timer.start||st.timer.acc));
+const qsTimerOn=()=>!!(st.timer&&(st.timer.start||st.timer.acc||st.timer.dn));
 // A title read in Tsumiage's reader on another device (its place syncs by file, with the file's name) but with no file here
 // and no copy in the Drive list: the tap says so and offers to add the file, rather than starting a timer.
 // The same check marks the title's card on the Titles tab. One volume only matches its own file (ベルセルク 04 isn't ベルセルク 41).

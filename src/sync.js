@@ -470,7 +470,7 @@ async function unsaved(){const out=[];await SR.ready;await mnLoad();const id=ls.
   add([...SR.cards.values()].filter(c=>(+c.u||0)>at(OKC)).length,'card');add([...SR.revs.values()].filter(r=>!r.sent).length,'review');
   add([...MN.w.values()].filter(r=>r.ns||ls.get(STORE+'-mntab')!==id).length,'mined word');add(await snUnsent(),'sentence');add(await clUnsent(),'recorded line');add(Object.values(mFxAll()).filter(f=>f.u>at(OKF)).length,'manga text fix'.replace('fix','correction'));
   let B={};try{B=JSON.parse(ls.get(SUBB+id)||'{}')||{}}catch(e){}add(Object.entries(subAll()).filter(([v,o])=>+o.at!==B[v]).length,'subtitle file');
-  if(st.timer)out.push('the timer that\'s running');return out}
+  if(st.timer&&(!st.timer.pod||st.timer.start||st.timer.acc>=6e4))out.push('the timer that\'s running');return out}
 const listed=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 // Saves what's here and waits until it's done, a minute at most.
 async function syncDone(){const end=Date.now()+60e3,nap=()=>new Promise(r=>setTimeout(r,150));clearTimeout(syncTimer);while(syncing&&Date.now()<end)await nap();
@@ -546,7 +546,7 @@ $('aOut').onclick=async()=>{const b=$('aOut');if(b.disabled)return;b.disabled=tr
   try{if(live()&&navigator.onLine)await syncDone();un=await unsaved();f=await filesHere()}catch(e){un=['your latest changes']}finally{b.disabled=false;b.textContent='Sign out'}
   const files=f?`\n\n${f===1?'The book or manga file':'The '+f+' book and manga files'} saved in this browser will be removed too. You'd add ${f===1?'it':'them'} again.`:'',
     con=[['-jx','Jiten'],['-wk','WaniKani']].filter(x=>ls.get(STORE+x[0])).map(x=>x[1]),more=files+(con.length?`\n\nYou'd connect ${listed(con)} again too.`:'');
-  if(!confirm(un.length?`Sign out and lose what isn't saved?\n\nNot in your Google Sheet yet: ${listed(un)}. If you sign out now, that's gone for good.\n\nTo keep it, press Cancel, then ${st.timer&&un.length===1?'save the timer':!navigator.onLine?'sign out once you\'re online':live()?'press Sync now':'press Reconnect to Google'}.${more}`
+  if(!confirm(un.length?`Sign out and lose what isn't saved?\n\nNot in your Google Sheet yet: ${listed(un)}. If you sign out now, that's gone for good.\n\nTo keep it, press Cancel, then ${un.length===1&&/^the timer/.test(un[0])?'save the timer':!navigator.onLine?'sign out once you\'re online':live()?'press Sync now':'press Reconnect to Google'}.${more}`
     :`Sign out?\n\nEverything is saved in your Google Sheet. This browser's copy will be cleared: your log, cards, reviews and mined words.${more}`))return;
   try{if(tok&&window.google&&!signOn&&!rkHas())google.accounts.oauth2.revoke(tok.t,()=>{})}catch(e){}
   wipeHere()};
@@ -593,7 +593,8 @@ addEventListener('online',()=>{rkWait=0;signReady();sync()});
 // When Google sign-in has run out, the first tap anywhere in the app reconnects, so other devices' changes come in.
 // Not a tap on the New version toast: its Refresh reloads the page, which would cut that sign-in off and ask again after the reload.
 let tapTry=0;document.addEventListener('click',e=>{if(!everSigned()||live()||rkP||tcWait||Date.now()-tapTry<60e3)return;if(e.target.closest('#sync,#aSync,#aSign,#rebar,#toast'))return;tapTry=Date.now();connect(false)},true);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&everSigned()&&tokenOk()&&localChanged()&&!syncing){clearTimeout(syncTimer);sync()}});
+function syncAway(){if(everSigned()&&tokenOk()&&localChanged()&&!syncing){clearTimeout(syncTimer);sync()}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')syncAway()});
 addEventListener('focus',()=>{if(everSigned()&&!syncing)sync()});
 setInterval(()=>{if(document.visibilityState==='visible'&&everSigned()&&(tokenOk()||rkHas())&&!syncing)sync()},120000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&everSigned())sync()});

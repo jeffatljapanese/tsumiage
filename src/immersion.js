@@ -372,7 +372,7 @@ let pod=null;
 // One audio element plays the whole session. A locked phone won't let a page start a new one, but it lets the one already playing go on to
 // the next episode. o.a: an element a tap has already started (podGo). o.go: hands-free, so one episode follows another, as chapters always do.
 function podPlay(id,i,link,o={}){const v=pc[id],x=imFind(id);if(!v||!v.eps[i])return;const e=v.eps[i],tt=podTitle(x),ty=x.k==='tdk'?'Graded reader':x.az?'Novel':'Podcast';
-  if(pod&&pod.e.g===e.g){podToggle();return}podClose();podTake();
+  if(pod&&pod.e.g===e.g){podToggle();return}podClose();if(podT()&&!podT().start)podSave();podTake();
   const bar=document.createElement('div');bar.id='podbar';bar.setAttribute('role','region');bar.setAttribute('aria-label','Podcast player');
   const show=v.n||x.t;const lg=lgNew(show,link!==undefined?link:(st.bc.find(b=>!b.st&&(b.t===tt||b.t===show))||{}).t);lg.aud=true;lg.src=ty==='Graded reader'?ty:'Podcast';
   // Top row: the timer, Save and where the time counts (the same group in every reader and player), then the episode. Bottom row: playing.
@@ -394,11 +394,11 @@ function podPlay(id,i,link,o={}){const v=pc[id],x=imFind(id);if(!v||!v.eps[i])re
   $('pbSeek').oninput=ev=>{a.currentTime=+ev.target.value};
   // The bar follows the episode again as soon as it's let go of.
   $('pbSeek').onpointerdown=()=>{P.drag=1;for(const k of ['pointerup','pointercancel'])addEventListener(k,()=>{P.drag=0},{once:true})};$('pbSeek').onchange=()=>{P.drag=0};
-  $('pbX').onclick=podClose;$('pbLink').onchange=ev=>{lgPick(lg,ev.target,tt,ty);const t=podT();if(t){t.t=lg.link||undefined;save();tShow()}};
+  $('pbX').onclick=podClose;$('pbLink').onchange=ev=>{lgPick(lg,ev.target,tt,ty);podRelink()};
   // Headphone buttons and the lock screen. They count as a sign that someone is listening.
   if('mediaSession' in navigator)for(const [k,f] of [['play',podResume],['pause',podPause],['seekbackward',by(-15)],['seekforward',by(30)],['nexttrack',P.go?()=>podNext(true):null]])
     try{navigator.mediaSession.setActionHandler(k,f&&(()=>{if(pod!==P)return;P.touch=Date.now();f()}))}catch(err){}
-  podSet(i,true);qsDraw()}
+  podLock(P);podSet(i,true);qsDraw()}
 // Puts an episode in the player, at the place it was left, and plays it if asked to.
 function podSet(i,play){const P=pod,{a,v}=P,e=P.e=v.eps[i];P.i=i;P.msg='';P.down=P.bad=P.stuck=0;clearTimeout(P.rt);P.rt=0;$('pbT').textContent=e.t;$('pbSeek').max=e.s||1;
   if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:e.t,artist:P.lg.name,artwork:v.art?[{src:v.art,sizes:'100x100'}]:[]})}catch(err){}
@@ -455,16 +455,17 @@ async function podGo(b){if(podGoing)return;const p=podPick();if(!p)return;if(nav
   finally{podGoing=false;if(b){b.disabled=false;b.removeAttribute('aria-busy')}qsDraw()}}
 function podSay(){if(!pod)return;const {a,lg}=pod;$('pbPlay').textContent=a.paused?'▶':'❚❚';$('pbPlay').setAttribute('aria-label',a.paused?'Play':'Pause');
   const s=$('pbSeek');if(!pod.drag)s.value=Math.floor(a.currentTime||0);
-  const t=podT();recPill($('pbRec'),{sec:t?Math.floor(tElapsed()/1000):0,on:!!(t&&t.start),verb:'listening',to:'Listening',off:!a.paused&&rdOpenNow()?'Counting as Reading in the book':!a.paused&&!podTimerFree()?(st.timer.start?'Your timer is running':'Your timer is paused'):!a.paused&&!podOn()?'Waiting':'Paused'});
+  const t=podT();recPill($('pbRec'),{sec:t?Math.floor(tFull()/1000):0,on:!!(t&&t.start),verb:'listening',to:'Listening',off:!a.paused&&rdOpenNow()?'Counting as Reading in the book':!a.paused&&!podTimerFree()?(st.timer.start?'Your timer is running':'Your timer is paused'):!a.paused&&!podOn()?'Waiting':t&&t.dn?'Paused, time saved':'Paused'});
   const w=pod.msg||(!a.paused&&!podOn()&&!a.ended?'Loading…':`${lgClock(Math.floor(a.currentTime||0))}${isFinite(a.duration)?' of '+lgClock(Math.floor(a.duration)):''}`);if($('pbSt').textContent!==w)$('pbSt').textContent=w}
 // A Tadoku book plays in Listen as Tadoku's own YouTube video of it (NPO多言語多読's channel), where the pages turn as it is
 // read. It plays in the YouTube player, so it counts as Listening, on phones too. A book with no video plays its recording instead.
 function tdkListen(id){const x=imFind(id);if(!x)return;if(x.yv){tdkPosSet(x.id,{l:Date.now()});ytOpen({v:x.yv},x.t);return}if(!x.au)return;pc[id]={n:x.t,by:'NPO多言語多読',art:TDK+x.cv,eps:[{t:x.t,u:TDK+x.au,g:'tdk:'+x.id,s:0,d:0}]};podPlay(id,0)}
 async function azListen(id,btn){const x=imFind(id);if(!x)return;try{const v=await podLoad(x);pc[id]=v;const P=epPos();let i=v.eps.findIndex(e=>!(P[e.g]||{}).done);podPlay(id,i<0?0:i)}catch(e){banner("The recording didn't load. Check your connection and try again.",true)}}
-function podClose(){if(!pod)return;clearInterval(pod.t);clearTimeout(pod.rt);pod.a.pause();if(pod.heard>=60)podLast();if(!pod.a.ended&&pod.a.currentTime)epPosSet(pod.e.g,{t:Math.floor(pod.a.currentTime)});podSave();pod.a.removeAttribute('src');pod.bar.remove();document.body.classList.remove('haspod');pod=null;qsDraw();if(!$('p-read').hidden&&(imPref().sec||'read')==='listen')imDrawListen()}
-addEventListener('pagehide',()=>{const t=pod&&podT();if(t&&t.start){t.seen=Date.now();t.shut=1;save()}if(yt)lgCommit(yt.lg,true)});
+function podClose(){if(!pod)return;clearInterval(pod.t);clearTimeout(pod.rt);pod.a.pause();if(pod.heard>=60)podLast();if(!pod.a.ended&&pod.a.currentTime)epPosSet(pod.e.g,{t:Math.floor(pod.a.currentTime)});podSave();if(pod.free)pod.free();pod.a.removeAttribute('src');pod.bar.remove();document.body.classList.remove('haspod');pod=null;qsDraw();if(!$('p-read').hidden&&(imPref().sec||'read')==='listen')imDrawListen()}
+addEventListener('pagehide',()=>{let t=pod&&podT();if(t){if(t.start){podHalt(t);podBank();t=podT()}if(t){t.shut=1;save()}}if(yt)lgCommit(yt.lg,true)});
 // Podcasts run the Today timer, so it shows while an episode plays. It goes by the clock, so it keeps counting if the screen locks,
-// and the time is saved to Listening (and the linked title) when the player closes or another episode starts.
+// and pausing saves the time to Listening (and the linked title), in whole minutes, so an episode can go on on another device. Every pause
+// adds to the same entry. The note with Undo comes once, when the player closes or another episode starts, for the whole session.
 // If the student's timer is running for something else, it's left alone and the podcast isn't counted twice. One that was left
 // paused is saved first (podTake), to the title it was timing, so the podcast's time counts.
 const podT=()=>st.timer&&st.timer.pod?st.timer:null;
@@ -474,19 +475,46 @@ function podTake(){const t=st.timer;if(podTimerFree()||t.start)return;const m=Ma
   ssLog(c,m,{t:nm,src:t.src||'Timer',link:t.t});const got=ssGot({},ssPut);tLoop();refresh();savedNote({m,cat:c,to:lk,from:lk?'':nm,got,undo:()=>ssBack(d,c,m,lk)});
   // The note sits above the player, clear of its buttons.
   setTimeout(noteLift)}
-function podSync(){if(!pod)return;const want=podOn()&&!rdOpenNow();let t=podT();
-  if(want){if(!podTimerFree())return;if(!t)t=st.timer={acc:0,start:0,cat:'1',pod:1};t.t=pod.lg.link||undefined;t.seen=Date.now();delete t.shut;
-    if(t.start){if(!pod.hb||Date.now()-pod.hb>15000){pod.hb=Date.now();save()}return}t.start=Date.now()}
-  else{if(!t||!t.start)return;t.acc+=Date.now()-t.start;t.start=0}
-  save();tLoop()}
-function podSave(){const t=podT();if(!t)return;const m=Math.round((t.acc+(t.start?Date.now()-t.start:0))/60000);st.timer=null;
-  const nm=(pod&&pod.lg&&pod.lg.name)||t.t||'',lk=t.t&&st.bc.some(b=>b.t===t.t&&!b.st)?t.t:'',d=key(today()),got={};
-  if(m>=1){ssLog(1,m,{t:nm,src:(pod&&pod.lg&&pod.lg.src)||'Podcast',link:t.t});ssGot(got,ssPut)}
-  tLoop();refresh();savedNote({m,cat:1,to:lk,from:lk?'':nm,got,undo:()=>ssBack(d,1,m,lk)})}
-// After the app was closed mid-episode, stop the timer where the episode was last heard playing and leave it paused to save.
+function podSync(){if(!pod)return;const want=podOn()&&!rdOpenNow(),d=key(today());let t=podT();
+  if(want){if(!podTimerFree())return;
+    // Past midnight: what was heard before it stays on the day it was heard.
+    if(t&&t.start&&t.d&&t.d!==d){podHalt(t);podBank();t=podT()}
+    if(!t)t=st.timer={acc:0,start:0,cat:'1',pod:1};t.t=pod.lg.link||undefined;t.nm=pod.lg.name;t.sr=pod.lg.src;t.seen=Date.now();delete t.shut;
+    if(t.start){if(!pod.hb||Date.now()-pod.hb>15000){pod.hb=Date.now();save()}return}t.d=d;t.start=Date.now()}
+  else{if(!t||!t.start)return;podHalt(t);podBank()}
+  save();tLoop();
+  // Paused from the lock screen or headphones: on to the sheet now, since a phone can freeze a page that's gone silent.
+  if(!want&&document.hidden)syncAway()}
+function podHalt(t){t.acc+=Date.now()-t.start;t.start=0;t.seen=Date.now()}
+// Moves the timer's whole minutes to Listening. end: the session is over, so what's left is rounded too. It keeps adding to the same entry
+// in History, unless that one ended over half an hour before or was changed there since. dn: what's saved so far. got: in which entries.
+function podBank(end){const t=podT();if(!t)return;const m=end?Math.round(t.acc/6e4):Math.floor(t.acc/6e4);if(m<1){if(end)t.acc=0;return}
+  t.acc=end?0:t.acc-m*6e4;t.dn=(t.dn||0)+m*6e4;const at=t.seen||Date.now(),d=t.d||key(new Date(at)),lk=podLk(t),s=(st.ss||[]).find(x=>x[0]===t.ls);
+  ssLog(1,m,{t:podNm(t),src:podSr(t),link:lk,d,end:at,id:s&&s[1]===d&&s[3]===1&&(s[9]||'')===lk&&at-s[8]<=SS_GAP?s[0]:undefined});
+  t.got=ssGot(t.got||{},ssPut);if(ssPut)t.ls=ssPut[0];if(!end)refresh()}
+const podNm=t=>t.nm||pod&&pod.lg.name||t.t||'',podSr=t=>t.sr||pod&&pod.lg.src||'Podcast',podLk=t=>t.t&&st.bc.some(b=>b.t===t.t&&!b.st)?t.t:'';
+// Another title picked in the player: the minutes already saved move to it.
+function podRelink(){const t=podT();if(!t)return;const was=t.t||'',got=t.got||{};t.t=pod.lg.link||undefined;
+  if(was!==(t.t||'')&&ssSum(got)){t.got={};delete t.ls;for(const id in got){const s=(st.ss||[]).find(x=>x[0]===id);if(!s)continue;const m=Math.min(got[id],s[4]),all=m===s[4],c=s[3],o={t:podNm(t),src:podSr(t),link:podLk(t),d:s[1],start:all?s[2]:0,end:s[8]};
+      ssTake({[id]:m});ssLog(c,m,o);ssGot(t.got,ssPut);if(ssPut)t.ls=ssPut[0]}refresh()}
+  else save();
+  tShow()}
+function podSave(more){const t=podT();if(!t)return;if(t.start)podHalt(t);podBank(true);st.timer=null;const got=t.got||{},lk=podLk(t);
+  tLoop();refresh();savedNote({m:ssSum(got),cat:1,to:lk,from:lk?'':podNm(t),more,got,undo:()=>{ssTake(got);refresh()}})}
+// The app was closed with the player open: the timer stops where the episode was last heard, and what wasn't saved yet goes to the day it was heard on.
 // If it was heard in the last 20 seconds and its tab didn't close, another tab is still playing it, so it's left alone and checked again.
-function podTimerFix(late){const t=podT();if(t&&t.start&&!t.shut&&!pod&&Date.now()-(t.seen||t.start)<20000){setTimeout(()=>{if(!pod&&podT())podTimerFix(true)},20000);return}
-  if(t&&t.start){t.acc+=Math.max(0,(t.seen||t.start)-t.start);t.start=0}if(t){delete t.pod;delete t.shut;if(late){save();tLoop()}}}
+// Paused in a tab that's still open (that tab holds a lock), it's left alone too.
+function podTimerFix(){const t=podT();if(!t||pod)return;const at=t.seen||t.start;
+  if(t.start&&!t.shut&&Date.now()-at<20000){setTimeout(podTimerFix,20000);return}
+  if(t.start){t.acc+=Math.max(0,at-t.start);t.start=0;t.shut=1}
+  if(t.shut||!navigator.locks)setTimeout(podLeft);else navigator.locks.request(PODL,{ifAvailable:true},l=>{if(l)podLeft()}).catch(podLeft)}
+// The same note as Save, for the whole session. On a later day it shows only if there was something left to save, and says where that went.
+function podLeft(){const t=podT();if(!t||pod||t.start)return;const now=key(today()),d=t.d||now,n=Math.round(t.acc/6e4);
+  if(!(n||t.dn)||d!==now&&!n){podBank(true);st.timer=null;save();tLoop();return}
+  podSave(d===now?'':`It counts for ${parse(d).toLocaleDateString('en-US',{weekday:'long'})}, when you listened.`)}
+// Held for as long as this tab has the player open. The browser lets go of it if the tab goes away.
+const PODL=STORE+'-pod';
+function podLock(P){if(navigator.locks)navigator.locks.request(PODL,()=>new Promise(ok=>{P.free=ok;if(pod!==P)ok()})).catch(()=>{})}
 
 // ---- Tadoku picture books, read on tadoku.org ----
 const TDK='https://tadoku.org/japanese/wp-content/uploads/';

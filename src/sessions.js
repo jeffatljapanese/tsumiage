@@ -29,6 +29,8 @@ function ssTrim(d,cat,amt){const a=st.ss||[];for(let i=a.length-1;i>=0&&amt>0;i-
 // Undo right after a reader or player saved: takes m minutes back off that day, its latest sessions of that kind, and the linked title.
 function ssBack(d,cat,m,link){m=Math.round(m);if(!(m>0))return;const r=dayRow(d);r[cat+1]=Math.max(0,(+r[cat+1]||0)-m);
   if(link&&st.bc.some(b=>b.t===link))ssUnlink([0,d,0,cat,m,'','',0,0,link]);ssTrim(d,cat,m);refresh()}
+// Undo for a save that went into more than one entry, or day: takes back what it added to each. got: {session id: minutes}.
+function ssTake(got){const L={got,now:{},gone:{}};for(const id in got)ssShift(L,id,0)}
 // How closely someone listened (the row on savedNote, reader.js). A save's minutes are kept by session: {session id: minutes} (ssGot).
 // ssLevel makes them count for f of the time listened, split over the sessions the way the time was, and keeps the day and the linked title in step.
 // It always works from the full time, so picking again never builds on the lower number, and 1 puts everything back. L: {got, now, gone}, kept with the note.
