@@ -218,19 +218,20 @@ async function mkInZip(z){const n=(z.names||[]).find(n=>/\.mokuro$/i.test(n)&&!/
 
 // A download's progress or problem shows under its title card at full width.
 function rdNote(row,msg){let n=row.querySelector('.rdnote');if(!n){n=document.createElement('div');n.className='rdnote';n.setAttribute('role','status');row.appendChild(n)}n.textContent=msg}
-async function rdOpen(id,btn){id=rdVolId(id);const row=btn&&btn.closest('.lni,.rdrow'),k=id.slice(0,1),key=id.slice(2);
+// wait: from the results of a finished volume. The download ends with a note, and never opens the volume by itself.
+async function rdOpen(id,btn,wait){id=rdVolId(id);const row=btn&&btn.closest('.lni,.rdrow'),k=id.slice(0,1),key=id.slice(2);
   if(k==='d'){const e=drvList().find(x=>x.i===key);if(!e)return;const list=await(e.k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),loc=list.find(m=>m.drv===e.i)||(e.f&&list.find(m=>!m.drv&&m.fp===e.f));
     // Already downloading: show how far it is, and let it carry on.
     if(drvDl.has(e.i)){drvDlSay(e.i,drvDl.get(e.i).msg);if(!row)banner(drvDl.get(e.i).msg);return}
     // A series ZIP (or a manga ZIP not opened here yet): its volumes, picked and downloaded one by one.
-    if(e.k==='m'&&(!loc||loc.vol)&&await rdSerOpen(e,row,curPanel(),list))return;
+    if(e.k==='m'&&(!loc||loc.vol)&&await rdSerOpen(e,row,wait?'-':curPanel(),list))return;
     // A .mokuro picked after the volume was downloaded: fetch it now so this copy gets its text.
     if(loc&&e.k==='m'&&e.mk&&!loc.mk&&tokenOk()){try{loc.mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}
     if(loc){loc.opened=Date.now();await(e.k==='b'?rMetaPut(loc):mMetaPut(loc)).catch(()=>{});e.k==='b'?rOpen(loc.id):mOpen(loc.id);return}
     // Already downloading: show how far it is, and let it carry on.
     if(drvDl.has(e.i)){drvDlSay(e.i,drvDl.get(e.i).msg);if(!row)banner(drvDl.get(e.i).msg);return}
     if(!tokenOk()){try{await requestToken(false)}catch(x){banner('Sign in with Google to download this from your Drive.',true);return}}
-    const from=curPanel(),open=async lid=>{if(e.k==='m'&&/#\d+$/.test(lid)){rdVolSheet(e,(await mMetaAll()).filter(m=>m.drv===e.i&&m.vol));return}e.k==='b'?rOpen(lid):mOpen(lid)};drvDl.set(e.i,{msg:'Downloading…'});
+    const from=wait?'-':curPanel(),open=async lid=>{if(e.k==='m'&&/#\d+$/.test(lid)){rdVolSheet(e,(await mMetaAll()).filter(m=>m.drv===e.i&&m.vol));return}e.k==='b'?rOpen(lid):mOpen(lid)};drvDl.set(e.i,{msg:'Downloading…'});
     try{const lid=await drvFetch(e,row);drvDl.delete(e.i);drvDlRows(e.i).forEach(r=>r.querySelectorAll('.rdnote').forEach(n=>n.remove()));
       // Still where you tapped Read, with nothing else open: it opens. Moved on: a note says it's ready.
       if(curPanel()===from&&!rd&&!mg&&!document.querySelector('.lscrim'))open(lid);else dlReady(tagless(e.n.replace(RD_EXT,''))+' is downloaded.',()=>open(lid))}

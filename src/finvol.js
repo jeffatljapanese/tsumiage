@@ -115,7 +115,28 @@ function fnGo(m,w,o,x,kind,had){const name=tagless(m.title||m.name||'').replace(
   const back=()=>{const f=(mv||old)&&!st.bc.some(b=>b.t===x.t)&&now(mv||old);if(f&&f[3]&&f[3].min){f[3].min=Math.max(0,f[3].min-o.m);x.min=Math.max(0,(x.min||0)-o.m)}ssBack(o.d,2,o.m,o.to)};
   // One file is the whole title: the shelf entry (or the title, after an Undo) has all its time.
   if(kind==='one')o.own=()=>{const f=(mv||old)&&now(mv||old);return f&&f[3]&&f[3].min||0};
-  fnShow(m,name,line,o,undo,back,!!x)}
+  fnShow(m,name,line,o,undo,back,!!x,fnNext(m,o.k,x))}
+// ----- The next volume, for a button on the results -----
+// Volume 5 after volume 4, from the files on this device, the volumes in the Drive list, or the same series ZIP. Same kind of file and the same series:
+// the name without its number, or the title card they share. {n, m: its details on this device, e: its Drive entry, v: its place in the ZIP}.
+// Null for a file with no number, when no file of the next number is here (a later one isn't offered in its place), and when it's finished already.
+async function fnNext(m,k,x){const n=fnNum(m);if(n==null)return null;const ml=await(k==='m'?mMetaAll():rMetaAll()).catch(()=>[]),is=z=>z!=null&&z>n&&z<=n+1,c=[],b=fnSame(fnBase(tagless(m.title||m.name||''))),
+    same=(name,link)=>b&&fnSame(fnBase(tagless(name||'')))===b||!!link&&link===m.link&&!isVolT(fnName(link)),dl=drvList();
+  if(m.vol){const e=dl.find(e=>e.i===m.drv);((e&&e.vt)||[]).forEach((t,j)=>{const z=fnNum(Object.assign({},m,{vol:j+1,title:t}));if(is(z))c.push({n:z,e,v:j+1,m:ml.find(o=>o.drv===e.i&&o.vol===j+1)})})}
+  for(const o of ml)if(o.id!==m.id&&!o.vol&&!/^(az|wp):/.test(o.id)&&is(fnNum(o))&&same(o.title||o.name,o.link))c.push({n:fnNum(o),m:o});
+  for(const e of dl){if(e.k!==k||e.i===m.drv||e.vt||!same(e.n,e.t))continue;const z=fnNum({title:tagless(e.n)});if(is(z))c.push({n:z,e,m:ml.find(o=>o.drv===e.i||e.f&&o.fp===e.f)})}
+  const o=c.sort((p,q)=>p.n-q.n||!q.m-!p.m).filter(o=>o.m||navigator.onLine)[0];if(!o)return null;
+  const y=x||{t:tagless(m.title||m.name||''),y:k==='m'?'Manga':'Novel'};return fnSibs(y,m).some(f=>fnNumOf(f[2])===o.n)?null:o}
+// The button beside Close. A volume that's here opens. One that's in Drive downloads first, with how far it is on the button, and then waits for another tap.
+// Closing the results while it downloads leaves the usual note that it's ready.
+function fnNextBtn(foot,nx,k,close){const b=document.createElement('button');b.type='button';b.className='prim fnnx';foot.append(b);foot.classList.add('two');foot.querySelector('[data-close]').classList.remove('prim');let busy=false,bad=false;
+  const say=()=>{const m=nx.m,P=m&&m.fp&&(st.pos||{})[m.fp],on=m&&(m.page||m.pos||m.sec||P&&P.p);b.innerHTML=m?`<span>${on?'Keep reading':'Start'} volume ${nx.n}</span>`:`<span>Download volume ${nx.n}</span>${bad?'<small>It stopped. Tap to try again.</small>':nx.e.z&&!nx.v?`<small>${mb(nx.e.z)}</small>`:''}`};
+  const wait=async()=>{busy=true;b.disabled=true;for(;;){const d=drvDl.get(nx.e.i);if(!d)break;const p=(d.msg.match(/\d+%/)||[])[0];b.innerHTML=`<span>Downloading volume ${nx.n}</span><small>${p||'Starting…'}</small>`;await new Promise(r=>setTimeout(r,300))}
+    busy=false;if(!b.isConnected)return;b.disabled=false;const l=await(k==='m'?mMetaAll():rMetaAll()).catch(()=>[]);nx.m=l.find(o=>o.drv===nx.e.i&&(!nx.v||o.vol===nx.v));bad=!nx.m;say();if(nx.m){const n=$('dlBar');if(n)n.hidden=true}};
+  say();if(!nx.m&&drvDl.has(nx.e.i))wait();
+  b.onclick=async()=>{if(busy)return;const m=nx.m;if(m){m.opened=Date.now();(k==='m'?mMetaPut(m):rMetaPut(m)).catch(()=>{});close();k==='m'?mOpen(m.id):rOpen(m.id);return}
+    busy=true;b.disabled=true;if(nx.v){const e=nx.e;e.keep=[...new Set([...(e.keep||[]),nx.v])].sort((p,q)=>p-q);save()}
+    const go=rdOpen('d:'+nx.e.i,null,true);for(let i=0;i<40&&!drvDl.has(nx.e.i)&&await Promise.race([go.then(()=>0),new Promise(r=>setTimeout(()=>r(1),250))]););wait()}}
 // ----- The results: a full screen with the time spent on this file and how much of it you knew at the start and know now -----
 // Time comes from the sessions kept for this file (their title is the file's name), so each volume of a series has its own.
 // A title that's one file also counts time added to it another way (own: the title's own minutes).
@@ -130,7 +151,7 @@ async function fnKnow(m,k){await cvReady();if(!cvHas())return null;const j=cvOf(
 // Resolves once the results are closed. The note about words ready to mine (mine.js) waits for it.
 let fnEnd=null;
 // o.own(): the title's own minutes, for a title that's one file.
-function fnShow(m,name,line,o,undo,back,can){document.querySelectorAll('.svnote').forEach(e=>e.remove());const t=x=>x>=60?hm(x)+' hr':x+' min',move=gWinOn('fanim')&&!calm;let left=o.m>0,done;
+function fnShow(m,name,line,o,undo,back,can,next){document.querySelectorAll('.svnote').forEach(e=>e.remove());const t=x=>x>=60?hm(x)+' hr':x+' min',move=gWinOn('fanim')&&!calm;let left=o.m>0,done;
   fnEnd=new Promise(z=>done=z);const r=lsheet(`<div class="rbody"><div class="sepic"><div class="sesun"></div>${coverHTML(name,m.cov)}</div>
     <h2 class="seh">Finished <span lang="ja">${esc(name)}</span></h2>
     <div class="sen"><div id="fnT" hidden><b></b><span></span></div><div id="fnK" hidden><b></b><span>of its words known</span></div></div>
@@ -147,6 +168,7 @@ function fnShow(m,name,line,o,undo,back,can){document.querySelectorAll('.svnote'
   // Numbers count up once, unless motion is off.
   const up=(b,to,fmt)=>{const again=b._to!==undefined;b._to=to;b.textContent=fmt(to);if(!move||again)return;const t0=performance.now();(function f(n){if(!b.isConnected||b._to!==to)return;const p=Math.min(1,Math.max(0,(n-t0)/1200));b.textContent=fmt(Math.round(to*(1-(1-p)**3)));if(p<1)requestAnimationFrame(f)})(t0)};
   function time(){const n=Math.round(fnMin(m,o.own&&o.own())),x=S('#fnT'),b=x.querySelector('b');x.hidden=!n;up(b,n,n>=60?hm:String);x.querySelector('span').textContent=n>=60?'hours':n===1?'minute':'minutes'}
+  if(next)next.then(nx=>{if(nx&&el.isConnected)fnNextBtn(S('.rfoot'),nx,o.k,()=>r.close())}).catch(()=>{});
   if(o.m>0&&o.met)o.met.then(h=>{if(h&&left&&el.isConnected){S('#fnM').innerHTML=h;S('#fnM').hidden=false}});
   time();fnKnow(m,o.k).then(k=>{if(!k||!el.isConnected)return;S('#fnK').hidden=false;up(S('#fnK b'),k.now,n=>n+'%');const g=S('#fnG');if(k.was==null)return;
     g.hidden=false;g.children[0].style.width=k.was+'%';g.children[1].style.width=k.now-k.was+'%';g.children[2].textContent=`${k.was}% at the start`;g.children[2].style.left=Math.min(82,Math.max(18,k.was))+'%'}).catch(()=>{});
