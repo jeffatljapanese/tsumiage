@@ -20,7 +20,7 @@ function lbTick(){try{lbLoad(false)}catch(e){}try{swDraw(false)}catch(e){}}
 async function lbLoad(force){if(lbBusy||!cloudOk()||!tokenOk()||!navigator.onLine)return;const c=st.shc||{};if(!c.on&&!c.lb&&!(await lbJeff()))return;
   if(!force&&Date.now()-lbAt<5*60e3)return;lbBusy=true;lbAt=Date.now();
   try{const j=await cloud('/board?today='+pshK(today()));lbOnNow=!!j.on;
-    lbData={on:!!j.on,total:+j.total||0,goal:+j.goal||0,tm:+j.tm||0,at:Date.now(),rows:(j.rows||[]).map(x=>[+x[0]||0,String(x[1]||''),+x[2]||0,+x[3]||0,x[4]?1:0])};ls.set(LBD_KEY,JSON.stringify(lbData))}
+    lbData={on:!!j.on,wait:j.wait?1:0,total:+j.total||0,goal:+j.goal||0,tm:+j.tm||0,at:Date.now(),rows:(j.rows||[]).map(x=>[+x[0]||0,String(x[1]||''),+x[2]||0,+x[3]||0,x[4]?1:0])};ls.set(LBD_KEY,JSON.stringify(lbData))}
   catch(e){console.warn('leaderboard',e)}
   lbBusy=false;lbDraw(true)}
 
@@ -36,6 +36,7 @@ async function lbDraw(noLoad){const card=$('lbCard');if(!card||!window.__syncRea
   setVals();if(card.hidden)return;
   if(!rank){}
   else if(!d)note='Loading…';
+  else if(d.wait)note="Jeff hasn't added you to the class yet.";
   else if(!d.on)note=jeff?'Turn it on in Settings, under Your class.':"You're on the list. Jeff hasn't turned on the class leaderboard yet.";
   else if(!d.rows.length)note=jeff?'No students have opted in yet. They turn it on in Settings > Sharing.':'Nobody is on the leaderboard yet.';
   else{const top=d.rows.slice(0,LB_TOP),me=d.rows.find(x=>x[4]);
@@ -67,4 +68,4 @@ $('lbOn').onchange=()=>{const on=$('lbOn').checked;$('lbOn').checked=!on;
     if(on){if(!c.on)throw{msg:'Share with Jeff first.'};c.lb=1}else c.lb=0;
     st.shc=c;save();try{await cardWrite(true)}catch(e){c.lb=on?0:1;st.shc=c;save();throw e}
     lbAt=0;try{await lbLoad(true)}catch(e){}},
-    on?'Adding you…':'Taking you off…',on?"You're on the class leaderboard.":"You're off the class leaderboard.")};
+    on?'Adding you…':'Taking you off…',on?()=>lbData&&lbData.wait?"You'll be on the leaderboard once Jeff adds you to the class.":"You're on the class leaderboard.":"You're off the class leaderboard.")};

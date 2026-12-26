@@ -100,6 +100,8 @@ const BOARD_TOP=10;
 async function classSetup(env){await env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS shares (email TEXT PRIMARY KEY, name TEXT, card TEXT, lb INTEGER, first TEXT, up TEXT)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS removed (email TEXT PRIMARY KEY, at TEXT)'),
+  // Who Jeff has added to the class. Until then someone who shares is on his list only: not on the leaderboard, not in the class goal.
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS added (email TEXT PRIMARY KEY, at TEXT)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)')])}
 async function boardOn(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='board'").first();return!!(r&&r.v==='1')}
 
@@ -112,7 +114,7 @@ async function libGet(env){const r=await env.DB.prepare("SELECT v FROM settings 
 const cleanF=a=>{const s=new Set();return(Array.isArray(a)?a:[]).filter(x=>x&&/^[\w-]{10,120}$/.test(String(x.id||''))&&!s.has(x.id)&&s.add(x.id)).slice(0,8).map(x=>({id:String(x.id),name:str(x.name,120).trim()}))};
 async function foldGet(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='folders'").first();try{return cleanF(JSON.parse((r&&r.v)||'[]'))}catch(e){return[]}}
 
-async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req.method;
+async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req.method,admins=list(env.ADMINS||TEACHER);
   if(p==='/share'){
     if(m==='PUT'){const b=await req.json().catch(()=>null);if(!b||typeof b!=='object'||JSON.stringify(b).length>40000)return J({err:'card'},400);
       const name=str(b.name,40).trim();if(!name)return J({err:'name'},400);
@@ -123,26 +125,28 @@ async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req
       await env.DB.prepare('INSERT INTO shares (email, name, card, lb, first, up) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name=excluded.name, card=excluded.card, lb=excluded.lb, up=excluded.up')
         .bind(email,name,JSON.stringify(c),c.lb,now,now).run();
       return J({ok:1})}
-    if(m==='DELETE'){await env.DB.batch([env.DB.prepare('DELETE FROM shares WHERE email=?').bind(email),env.DB.prepare('DELETE FROM students WHERE email=?').bind(email),env.DB.prepare('DELETE FROM removed WHERE email=?').bind(email)]);return J({ok:1})}
+    if(m==='DELETE'){await env.DB.batch([env.DB.prepare('DELETE FROM shares WHERE email=?').bind(email),env.DB.prepare('DELETE FROM added WHERE email=?').bind(email),env.DB.prepare('DELETE FROM students WHERE email=?').bind(email),env.DB.prepare('DELETE FROM removed WHERE email=?').bind(email)]);return J({ok:1})}
     if(m==='GET'){const r=await env.DB.prepare('SELECT up FROM shares WHERE email=?').bind(email).first();return J({on:!!r,up:r?r.up:''})}}
   if(p==='/class'){if(!admin)return J({err:'admin'},403);
     // g: Jeff turned on Google page reading for them, gn: the pages they've had read this month.
-    if(m==='GET'){const r=await env.DB.prepare('SELECT s.email, s.card, s.first, s.up, t.email AS g, COALESCE(u.n,0) AS gn FROM shares s LEFT JOIN students t ON t.email=s.email LEFT JOIN usage u ON u.email=s.email AND u.month=? ORDER BY s.name').bind(MONTH()).all();
-      return J({students:(r.results||[]).map(x=>{let c={};try{c=JSON.parse(x.card)}catch(e){}return{email:x.email,first:x.first,up:x.up,card:c,g:x.g?1:0,gn:x.gn}}),board:await boardOn(env),google:!!vKey(env)})}
+    if(m==='GET'){const r=await env.DB.prepare('SELECT s.email, s.card, s.first, s.up, a.email AS ok, t.email AS g, COALESCE(u.n,0) AS gn FROM shares s LEFT JOIN added a ON a.email=s.email LEFT JOIN students t ON t.email=s.email LEFT JOIN usage u ON u.email=s.email AND u.month=? ORDER BY s.name').bind(MONTH()).all();
+      return J({students:(r.results||[]).map(x=>{let c={};try{c=JSON.parse(x.card)}catch(e){}return{email:x.email,first:x.first,up:x.up,card:c,ok:x.ok||admins.includes(x.email)?1:0,g:x.g?1:0,gn:x.gn}}),board:await boardOn(env),google:!!vKey(env)})}
+    if(m==='POST'){const b=await req.json().catch(()=>({})),e=str(b&&b.add,200).toLowerCase();if(!e||!(await env.DB.prepare('SELECT 1 FROM shares WHERE email=?').bind(e).first()))return J({err:'email'},400);
+      await env.DB.prepare('INSERT OR IGNORE INTO added (email, at) VALUES (?, ?)').bind(e,new Date().toISOString()).run();return J({ok:1})}
     if(m==='DELETE'){const e=str(url.searchParams.get('email'),200).toLowerCase();if(!e)return J({err:'email'},400);
-      await env.DB.batch([env.DB.prepare('DELETE FROM shares WHERE email=?').bind(e),env.DB.prepare('DELETE FROM students WHERE email=?').bind(e),env.DB.prepare('INSERT OR REPLACE INTO removed (email, at) VALUES (?, ?)').bind(e,new Date().toISOString())]);return J({ok:1})}}
+      await env.DB.batch([env.DB.prepare('DELETE FROM added WHERE email=?').bind(e),env.DB.prepare('DELETE FROM shares WHERE email=?').bind(e),env.DB.prepare('DELETE FROM students WHERE email=?').bind(e),env.DB.prepare('INSERT OR REPLACE INTO removed (email, at) VALUES (?, ?)').bind(e,new Date().toISOString())]);return J({ok:1})}}
   if(p==='/board'){
     if(m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>({}));
       await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('board', ?)").bind(b&&b.on?'1':'0').run();return J({on:!!(b&&b.on)})}
     if(m==='GET'){const on=await boardOn(env),goal=await goalGet(env);const today=dayOf(url.searchParams.get('today'));
-      const r=await env.DB.prepare('SELECT email, card, lb FROM shares').all(),rows=[];let sum=0,mine=null;
-      for(const x of r.results||[]){let c={};try{c=JSON.parse(x.card)}catch(e){}const w=week(c,today);sum+=w.m;if(x.email===email)mine=x;if(!x.lb)continue;rows.push({r:0,n:c.lbn||String(c.n||'').split(/\s+/)[0]||'Student',d:w.d,m:w.m,me:x.email===email})}
+      const r=await env.DB.prepare('SELECT s.email, s.card, s.lb, a.email AS ok FROM shares s LEFT JOIN added a ON a.email=s.email').all(),rows=[];let sum=0,mine=null,wait=0;
+      for(const x of r.results||[]){if(!x.ok&&!admins.includes(x.email)){if(x.email===email)wait=1;continue}let c={};try{c=JSON.parse(x.card)}catch(e){}const w=week(c,today);sum+=w.m;if(x.email===email)mine=x;if(!x.lb)continue;rows.push({r:0,n:c.lbn||String(c.n||'').split(/\s+/)[0]||'Student',d:w.d,m:w.m,me:x.email===email})}
       rows.sort((a,b)=>b.d-a.d||b.m-a.m||a.n.localeCompare(b.n));rows.forEach((x,i)=>{const q=rows[i-1];x.r=q&&q.d===x.d&&q.m===x.m?q.r:i+1});
-      // The class goal bar counts everyone who shares, on the board or not, as one total in whole hours. Only students who share see it.
+      // The class goal bar counts everyone Jeff has added who shares, on the board or not, as one total in whole hours. Only students who share see it.
       const cg=admin||mine?{goal,tm:goal?Math.floor(sum/60)*60:0}:{goal:0,tm:0};
       // The ranking is only for students on it. They see the top 10 and their own spot. Only names, days and minutes leave the database.
       const see=on&&(admin||mine&&mine.lb),show=!see?[]:admin?rows:rows.filter((x,i)=>i<BOARD_TOP||x.me);
-      return J({on,today,total:see?rows.length:0,...cg,rows:show.map(x=>[x.r,x.n,x.d,x.m,x.me?1:0])})}}
+      return J({on,today,wait,total:see?rows.length:0,...cg,rows:show.map(x=>[x.r,x.n,x.d,x.m,x.me?1:0])})}}
   if(p==='/goal'&&m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>({})),h=Math.round(Math.max(0,Math.min(10000,+(b&&b.h)||0)));
     if(h)await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('goal', ?)").bind(String(h)).run();else await env.DB.prepare("DELETE FROM settings WHERE k='goal'").run();
     return J({goal:h})}

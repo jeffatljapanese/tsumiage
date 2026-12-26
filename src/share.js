@@ -42,7 +42,7 @@ async function pshDraw(){const box=$('pshSet');if(!box)return;const signed=everS
 function pshSay(t){$('pshSt').textContent=t||''}
 async function pshDo(f,busy,done){if(!tokenOk()){pshSay('Your Google sign-in expired. Reconnect to Google first.');return}
   const els=[...$('pshOn').querySelectorAll('button,input')];els.forEach(x=>x.disabled=true);pshSay(busy);
-  try{await f();pshSay(done)}catch(e){pshSay(pshErr(e))}
+  try{await f();pshSay(typeof done==='function'?done():done)}catch(e){pshSay(pshErr(e))}
   els.forEach(x=>x.disabled=false);pshDraw()}
 $('pshName').onchange=async()=>{const n=$('pshName').value.trim().slice(0,24),c=st.shc||{};if(!n||n===(c.n||''))return;c.n=n;st.shc=c;save();
   if(c.on&&tokenOk()){try{await cardWrite(true);if(c.lb){lbAt=0;lbLoad(true)}pshSay('Name updated.')}catch(e){pshSay(pshErr(e))}}pshDraw()};
@@ -64,7 +64,7 @@ function cardNorm(o){o=o&&typeof o==='object'?o:{};const c={};['stg','w','k','g'
   c.rec=(Array.isArray(o.rec)?o.rec:[]).filter(Array.isArray).map(r=>[String(r[0]),+r[1]||0,+r[2]||0,+r[3]||0]);
   c.now=(Array.isArray(o.now)?o.now:[]).filter(Array.isArray).map(r=>[String(r[0]),String(r[1]||''),+r[2]||0,+r[3]||0,String(r[4]||'')]);return c}
 async function swLoad(force){if(swBusy||!everSigned()||!tokenOk()||!navigator.onLine||!cloudOk()||!(await lbJeff()))return;if(!force&&Date.now()-swAt<5*60e3)return;swBusy=true;swAt=Date.now();swState('Updating…');
-  try{const j=await cloud('/class');swRows=(j.students||[]).map(x=>({e:String(x.email||''),f:String(x.first||''),c:cardNorm(x.card),g:!!x.g,gn:+x.gn||0}));swG=!!j.google;swUp=Date.now();
+  try{const j=await cloud('/class');swRows=(j.students||[]).map(x=>({e:String(x.email||''),f:String(x.first||''),c:cardNorm(x.card),ok:x.ok!==0,g:!!x.g,gn:+x.gn||0}));swG=!!j.google;swUp=Date.now();
     swSave();lbOnNow=!!j.board;swState('')}
   catch(e){swState(e&&e.auth?'Reconnect to Google to update.':"Couldn't update. Check your connection.")}
   swBusy=false;swDraw(true)}
@@ -72,18 +72,20 @@ const swSave=()=>ls.set(SW_KEY,JSON.stringify({r:swRows,at:swUp,g:swG}));
 function swState(t){if($('swSt'))$('swSt').textContent=t}
 const SW_COLS=[['n','Name'],['stg','Learning stage'],['w','Words'],['wk','This week'],['a30','Avg a day'],['sk','Streak'],['last','Last studied']];
 const swVal=(c,k)=>k==='wk'?c.wl+c.wr:k==='last'?c.last||'':k==='n'?(c.n||'').toLowerCase():c[k]||0;
+// Someone who shares but isn't in the class yet: they wait at the top of the list for one tap from Jeff.
+const swWait=x=>x.ok===false;
 const swNew=x=>x.f&&Date.now()-Date.parse(x.f)<7*864e5;
 function swDraw(noLoad){const card=$('swCard');if(!card)return;const signed=everSigned()&&cloudOk();
   if(!signed){card.hidden=true;return}
   lbJeff().then(j=>{card.hidden=!j;if(j&&!noLoad)swLoad(false)});if(card.hidden&&lbIsJeff!==true)return;
   const L=swRows;$('swEmpty').hidden=!!L.length;$('swFind').hidden=L.length<9;$('swTbl').hidden=!L.length;$('swExp').hidden=!L.length;
-  $('swSub').textContent=L.length?`${L.length} ${L.length===1?'student':'students'}`+(swUp?' · updated '+ago(swUp):''):'';
+  const nw=L.filter(swWait).length;$('swSub').textContent=L.length?`${L.length} ${L.length===1?'student':'students'}`+(nw?` · ${nw} waiting`:'')+(swUp?' · updated '+ago(swUp):''):'';
   const q=($('swFind').value||'').trim().toLowerCase();
   let rows=L.filter(x=>!q||x.c.n.toLowerCase().includes(q));
-  const dir=swSort==='n'?1:-1;rows.sort((a,b)=>{const x=swVal(a.c,swSort),y=swVal(b.c,swSort);return(x<y?-1:x>y?1:0)*dir});
+  const dir=swSort==='n'?1:-1;rows.sort((a,b)=>{const x=swVal(a.c,swSort),y=swVal(b.c,swSort);return swWait(b)-swWait(a)||(x<y?-1:x>y?1:0)*dir});
   const html=`<thead><tr>${SW_COLS.map(([k,l])=>`<th class="sw-${k}"><button type="button" data-sws="${k}" aria-pressed="${swSort===k}">${l}</button></th>`).join('')}</tr></thead><tbody>`+rows.map(x=>{const c=x.c,id=x.e;
     const nm=esc(c.n||'Someone'),quiet=!c.last||(today()-parse(c.last))/864e5>=4;
-    return`<tr class="swr${swOpen===id?' open':''}" data-swi="${esc(id)}" tabindex="0" aria-expanded="${swOpen===id}"><td class="sw-n"><b>${nm}</b>${swNew(x)?' <span class="swnew">New</span>':''}</td><td class="sw-stg">${esc(stgTxt(c))}</td><td class="sw-w">${c.w.toLocaleString()}</td><td class="sw-wk">${minTxt(c.wl+c.wr)}</td><td class="sw-a30">${minTxt(c.a30)}</td><td class="sw-sk">${c.sk?'🔥 '+c.sk:'0'}</td><td class="sw-last${quiet?' quiet':''}">${dayTxt(c.last)}</td></tr>`
+    return`<tr class="swr${swOpen===id?' open':''}" data-swi="${esc(id)}" tabindex="0" aria-expanded="${swOpen===id}"><td class="sw-n"><b>${nm}</b>${swWait(x)?` <button type="button" class="swadd" data-swadd="${esc(id)}" aria-label="Add ${nm} to the class">Add to class</button>`:swNew(x)?' <span class="swnew">New</span>':''}</td><td class="sw-stg">${esc(stgTxt(c))}</td><td class="sw-w">${c.w.toLocaleString()}</td><td class="sw-wk">${minTxt(c.wl+c.wr)}</td><td class="sw-a30">${minTxt(c.a30)}</td><td class="sw-sk">${c.sk?'🔥 '+c.sk:'0'}</td><td class="sw-last${quiet?' quiet':''}">${dayTxt(c.last)}</td></tr>`
       +(swOpen===id?`<tr class="swd"><td colspan="7">${swDetail(c)}${swG?`<label class="chkrow"><input type="checkbox" data-swg="${esc(id)}"${x.g?' checked':''}><span>Read manga pages with Google${x.gn?`<br><small class="mute">${x.gn} ${x.gn===1?'page':'pages'} this month</small>`:''}</span></label>`:''}<div class="acctbtns" style="margin-top:12px">${/^[\w-]+$/.test(c.sid)?`<a class="btnlink" href="https://docs.google.com/spreadsheets/d/${c.sid}/edit" target="_blank" rel="noopener">Open their log</a>`:''}<button type="button" data-swrm="${esc(id)}">Remove</button></div></td></tr>`:'')}).join('')+'</tbody>';
   // Only redrawn when something changed, so a row that has focus keeps it.
   if(html!==swHtml){$('swTbl').innerHTML=html;swHtml=html}}
@@ -98,6 +100,9 @@ function swDetail(c,self){const mx=Math.max(c.g||0,...(c.rec||[]).map(r=>r[1]+r[
     ${now?`<div class="small" style="margin-top:12px"><b>Reading and watching now</b></div><ul class="swnow small">${now}</ul>`:''}
     <div class="mute small" style="margin-top:8px">${c.fin} ${c.fin===1?'title':'titles'} finished · last studied ${dayTxt(c.last)}${self?'':c.whole?' · from their whole sheet':c.up?' · updated '+ago(Date.parse(c.up)):''}</div></div>`}
 $('swTbl').onclick=async e=>{const s=e.target.closest('[data-sws]');if(s){swSort=s.dataset.sws;swDraw(true);return}
+  const ad=e.target.closest('[data-swadd]');if(ad){const id=ad.dataset.swadd,x=swRows.find(r=>r.e===id);if(!x)return;ad.disabled=true;
+    try{await cloud('/class',{method:'POST',body:JSON.stringify({add:id})});x.ok=true;swSave();swState(`Added ${x.c.n||'this student'} to the class.`);lbAt=0;lbLoad(true)}
+    catch(err){swState(err&&err.auth?'Reconnect to Google first.':"Couldn't add them. Check your connection.")}swHtml='';swDraw(true);return}
   const rm=e.target.closest('[data-swrm]');if(rm){const id=rm.dataset.swrm,x=swRows.find(r=>r.e===id),nm=x&&x.c.n||'this student';
     if(!confirm(`Remove ${nm} from your list? Their summary is deleted. They come back only if they turn on Share with Jeff again.`))return;
     rm.disabled=true;try{await cloud('/class?email='+encodeURIComponent(id),{method:'DELETE'});swRows=swRows.filter(r=>r.e!==id);swSave();swOpen=null;swState('Removed '+nm+'.')}
