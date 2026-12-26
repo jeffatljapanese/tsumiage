@@ -260,7 +260,7 @@ let sv=null;
 function sHl(s,f,w){const e=esc(s);for(const x of [f,w])if(x&&s.includes(x)){const i=s.indexOf(x);return esc(s.slice(0,i))+'<b>'+esc(x)+'</b>'+esc(s.slice(i+x.length))}return e}
 function srsCommit(final){if(!sv)return;const left=sv.ms-sv.done*SMIN,m=Math.floor(left/SMIN)+(final&&left%SMIN>=30e3?1:0);if(m<1)return;sv.done+=m;
   ssLog(0,m,{src:'Word reviews'});refresh()}
-function srsClose(){if(!sv)return;dHush();jHush();lpDone(0);srsCommit(true);clearInterval(sv.tick);sTmOff();const sm=sv.done,sd=sv.d0;
+function srsClose(){if(!sv)return;dHush();jHush();vvG.clear();lpDone(0);srsCommit(true);clearInterval(sv.tick);sTmOff();const sm=sv.done,sd=sv.d0;
   // Like the other timers: on close, say how much time went to SRS and Grammar this session. Undo only while it's still the same day.
   savedNote({m:sm,cat:0,undo:sd===key(today())?()=>ssBack(sd,0,sm,''):null});document.removeEventListener('keydown',sv.kd,true);sv.el.remove();sv=null;dClose();srsChanged();fwReach().catch(()=>{})}
 // lim: how many cards this set holds (sBackSet), or 0 for everything due.
@@ -328,7 +328,10 @@ function sFront(c){const go=l=>{const w=sv.wait;sv.wait=0;sv.sx=snNext(c,l);sFro
 function sFront1(c){const x=sv.sx;$('srvF').inert=false;sv.el.classList.remove('back');const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
   $('srvC').innerHTML=`<div class="srvtags">${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c,x)}<div class="srvback" id="srvB" hidden></div>`;
   $('srvF').innerHTML=`<div class="srvfw"><button type="button" class="prim srvshow" id="srvS">Show answer</button>${sKnBtns(c)}</div>`;$('srvS').onclick=()=>sShow();$('srvK').onclick=()=>sKnown();if($('srvBl'))$('srvBl').onclick=sBlack;
-  setTimeout(async()=>{try{if(!sv||sv.card!==c)return;const up=(sv.pq?sv.pq.slice(0,5):sUpcoming(5)).filter(x=>x!==c);await Promise.all(up.map(snOf));if(sPref().tb&&sv&&sv.card===c)tbAhead([c,...up])}catch(e){}},50);
+  // The voices of this card and the next ones come first. Looking up example sentences downloads hundreds of dictionary pieces, and a voice asked for after
+  // those waited behind them, 5 seconds or more on a slow phone connection.
+  const vo=l=>sPref().au?vvAhead(l.filter(x=>x.t!=='k').map(x=>x.r||x.w)):0,v0=vo([c]);
+  setTimeout(async()=>{try{if(!sv||sv.card!==c)return;const up=(sv.pq?sv.pq.slice(0,5):sUpcoming(5)).filter(x=>x!==c),v1=vo(up);await Promise.all(up.map(snOf));await Promise.race([Promise.all([v0,v1]),new Promise(r=>setTimeout(r,4e3))]);if(sPref().tb&&sv&&sv.card===c)tbAhead([c,...up])}catch(e){}},50);
   if(x&&c.t!=='k')sSent(c,x,false);sTmGo(c)}
 // The card's sentence, redrawn once its words have been looked up: furigana over the kanji, and the i+1 tag.
 // On the front the card's own word has no furigana, so it doesn't give the answer away; it gets it when the answer shows.

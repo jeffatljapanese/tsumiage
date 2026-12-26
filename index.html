@@ -1798,7 +1798,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 484</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 485</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -4764,10 +4764,15 @@ let dDbP=null;const dMem=new Map(),dWait=new Map();let dMiss=0; // dMiss counts 
 function dDb(){return dDbP||(dDbP=new Promise((ok,no)=>{const r=indexedDB.open(DDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('b');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function dIdb(mode,fn){const db=await dDb();return new Promise((ok,no)=>{const t=db.transaction('b',mode),q=fn(t.objectStore('b'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
 function dIndex(list){const m=new Map();for(const e of list){const fs=new Set([...e[1].map(k=>k[0]),...e[2].map(r=>r[0])]);for(const f of fs){const k=dHira(f);let a=m.get(k);if(!a)m.set(k,a=[]);if(!a.includes(e))a.push(e)}}return m}
+// At most 8 pieces download at a time, the newest request first. Checking example sentences for the next review cards can ask for 300 at once, and on a phone
+// a word's voice, or a word you tap, then waited until nearly all of them were in.
+const dQ=[];let dQn=0;
+function dLine(f){return new Promise((ok,no)=>{dQ.push(()=>f().then(ok,no).finally(()=>{dQn--;dNextQ()}));dNextQ()})}
+function dNextQ(){while(dQn<8&&dQ.length){dQn++;dQ.pop()()}}
 // One shard: from memory, then this browser's saved copy, then the site.
 function dShard(i){if(dMem.has(i))return Promise.resolve(dMem.get(i));if(dWait.has(i))return dWait.get(i);
   const p=(async()=>{let list=null;try{const v=await dIdb('readonly',o=>o.get(i));if(v&&v.v===DVER)list=v.d}catch(e){}
-    if(!list){const r=await fetch('dict/b/'+String(i).padStart(3,'0')+'.json');if(!r.ok)throw new Error('dict '+r.status);list=await r.json();dIdb('readwrite',o=>o.put({v:DVER,d:list},i)).catch(()=>{})}
+    if(!list){list=await dLine(async()=>{const r=await fetch('dict/b/'+String(i).padStart(3,'0')+'.json');if(!r.ok)throw new Error('dict '+r.status);return r.json()});dIdb('readwrite',o=>o.put({v:DVER,d:list},i)).catch(()=>{})}
     const m=dIndex(list);dMem.set(i,m);if(dMem.size>160)dMem.delete(dMem.keys().next().value);dWait.delete(i);return m})();
   p.catch(()=>{dMiss++;dWait.delete(i)});dWait.set(i,p);return p}
 async function dGet(form){const m=await dShard(dBucket(dKey(form)));return m.get(dHira(form))||[]}
@@ -5031,9 +5036,20 @@ function wvPick(k){if(!vvSet||!vvSet.has(k))return '';const p=wvPref(),f=encodeU
 const vvUrl=k=>wvPick(k)||'audio/v/'+encodeURIComponent(k)+'.mp3';
 // Is there a recording for this reading? (Kana only, hiragana or katakana.)
 const vvHas=t=>{const k=vvKey(t);return !!(vvSet&&/^[ぁ-ゖゔー]+$/.test(k)&&vvSet.has(k))};
+// Recordings fetched ahead for the review cards coming up (about 4 KB each), so a word is already here when its card turns. Each one keeps the voice that was
+// picked for it. With Mix, a recording is used once and another pick is fetched for the next ▶. g: {p: the voice setting, u: address, b: the sound, q: its download}
+const vvG=new Map();
+async function vvAhead(ts){try{await Promise.all([vvLoad(),wvLoad()])}catch(e){}await Promise.all(ts.filter(vvHas).map(t=>{const k=vvKey(t),p=wvPref(),o=vvG.get(k);if(o&&o.p===p)return o.q;
+  const g={p,u:vvUrl(k),b:null};vvG.delete(k);vvG.set(k,g);if(vvG.size>16)vvG.delete(vvG.keys().next().value);
+  return g.q=fetch(g.u,{priority:'high'}).then(async r=>{if(!r.ok)throw 0;g.b=await r.blob()}).catch(()=>{if(vvG.get(k)===g)vvG.delete(k)})}))}
 // Plays the recording, or calls fall() when there is none or it can't play. Returns the Audio element when it plays.
+// One still on its way plays when it lands, unless something else has started or the card has changed (vvA). load() inside the tap lets Safari play it later.
 function vvPlay(t,fall){if(!vvHas(t)){fall&&fall();return null}try{if(vvA)vvA.pause();try{speechSynthesis.cancel()}catch(e){}
-  const a=vvA=new Audio(vvUrl(vvKey(t)));const p=a.play();if(p&&p.catch)p.catch(()=>{if(vvA===a)fall&&fall()});return a}catch(e){fall&&fall();return null}}
+  const k=vvKey(t),g=vvG.get(k),a=vvA=new Audio(),go=u=>{if(vvA!==a)return;a.src=u;const p=a.play();if(p&&p.catch)p.catch(()=>{if(vvA===a)fall&&fall()})};
+  if(!g||g.p!==wvPref()){go(vvUrl(k));return a}
+  const got=()=>{if(!g.b)return go(g.u);const u=URL.createObjectURL(g.b);a.onended=a.onerror=()=>URL.revokeObjectURL(u);go(u)};
+  if(g.p==='mix'){vvG.delete(k);if(sv)g.q.then(()=>{if(sv)vvAhead([t])})}
+  if(g.b)got();else{a.load();g.q.then(got)}return a}catch(e){fall&&fall();return null}}
 function dDevSay(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(dSpeak(t));u.lang='ja-JP';u.rate=.9;const v=typeof kBestVoice==='function'&&kBestVoice();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 // Waits for the list of recordings when it hasn't loaded yet, so an early tap still gets the VOICEVOX recording.
 let vvN=0;const dSay=t=>{clHush();const n=++vvN,go=()=>{if(n===vvN)vvPlay(t,()=>dDevSay(t))};if(vvSet)go();else{const p=vvLoad();p?p.then(go):dDevSay(t)}};
@@ -5743,7 +5759,7 @@ let sv=null;
 function sHl(s,f,w){const e=esc(s);for(const x of [f,w])if(x&&s.includes(x)){const i=s.indexOf(x);return esc(s.slice(0,i))+'<b>'+esc(x)+'</b>'+esc(s.slice(i+x.length))}return e}
 function srsCommit(final){if(!sv)return;const left=sv.ms-sv.done*SMIN,m=Math.floor(left/SMIN)+(final&&left%SMIN>=30e3?1:0);if(m<1)return;sv.done+=m;
   ssLog(0,m,{src:'Word reviews'});refresh()}
-function srsClose(){if(!sv)return;dHush();jHush();lpDone(0);srsCommit(true);clearInterval(sv.tick);sTmOff();const sm=sv.done,sd=sv.d0;
+function srsClose(){if(!sv)return;dHush();jHush();vvG.clear();lpDone(0);srsCommit(true);clearInterval(sv.tick);sTmOff();const sm=sv.done,sd=sv.d0;
   // Like the other timers: on close, say how much time went to SRS and Grammar this session. Undo only while it's still the same day.
   savedNote({m:sm,cat:0,undo:sd===key(today())?()=>ssBack(sd,0,sm,''):null});document.removeEventListener('keydown',sv.kd,true);sv.el.remove();sv=null;dClose();srsChanged();fwReach().catch(()=>{})}
 // lim: how many cards this set holds (sBackSet), or 0 for everything due.
@@ -5811,7 +5827,10 @@ function sFront(c){const go=l=>{const w=sv.wait;sv.wait=0;sv.sx=snNext(c,l);sFro
 function sFront1(c){const x=sv.sx;$('srvF').inert=false;sv.el.classList.remove('back');const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
   $('srvC').innerHTML=`<div class="srvtags">${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c,x)}<div class="srvback" id="srvB" hidden></div>`;
   $('srvF').innerHTML=`<div class="srvfw"><button type="button" class="prim srvshow" id="srvS">Show answer</button>${sKnBtns(c)}</div>`;$('srvS').onclick=()=>sShow();$('srvK').onclick=()=>sKnown();if($('srvBl'))$('srvBl').onclick=sBlack;
-  setTimeout(async()=>{try{if(!sv||sv.card!==c)return;const up=(sv.pq?sv.pq.slice(0,5):sUpcoming(5)).filter(x=>x!==c);await Promise.all(up.map(snOf));if(sPref().tb&&sv&&sv.card===c)tbAhead([c,...up])}catch(e){}},50);
+  // The voices of this card and the next ones come first. Looking up example sentences downloads hundreds of dictionary pieces, and a voice asked for after
+  // those waited behind them, 5 seconds or more on a slow phone connection.
+  const vo=l=>sPref().au?vvAhead(l.filter(x=>x.t!=='k').map(x=>x.r||x.w)):0,v0=vo([c]);
+  setTimeout(async()=>{try{if(!sv||sv.card!==c)return;const up=(sv.pq?sv.pq.slice(0,5):sUpcoming(5)).filter(x=>x!==c),v1=vo(up);await Promise.all(up.map(snOf));await Promise.race([Promise.all([v0,v1]),new Promise(r=>setTimeout(r,4e3))]);if(sPref().tb&&sv&&sv.card===c)tbAhead([c,...up])}catch(e){}},50);
   if(x&&c.t!=='k')sSent(c,x,false);sTmGo(c)}
 // The card's sentence, redrawn once its words have been looked up: furigana over the kanji, and the i+1 tag.
 // On the front the card's own word has no furigana, so it doesn't give the answer away; it gets it when the answer shows.
@@ -7586,7 +7605,7 @@ function clGet(id){if(!CL.get.has(id))CL.get.set(id,(async()=>{const l=await clT
     const q=encodeURIComponent(`name='${id.replace(/[^\w-]/g,'')}' and trashed=false`),r=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id,mimeType)&pageSize=1`),f=((r&&r.files)||[])[0];if(!f){CL.no.add(id);return null}
     const b=new Blob([await api(`${DRV}${f.id}?alt=media`,{blob:1})],{type:f.mimeType||'audio/webm'});await clTx('readwrite',o=>o.put({id,b}));return b})().catch(()=>null).finally(()=>CL.get.delete(id)));return CL.get.get(id)}
 // ▶ by a sentence. t is its text, for the computer voice.
-async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clGet(id);if(n!==CL.n)return;if(!b)return dSay(t);clHush();try{if(vvA)vvA.pause();speechSynthesis.cancel()}catch(e){}
+async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clGet(id);if(n!==CL.n)return;if(!b)return dSay(t);clHush();try{const v=vvA;vvA=null;if(v)v.pause();speechSynthesis.cancel()}catch(e){}
   const a=CL.a=new Audio(URL.createObjectURL(b)),off=()=>URL.revokeObjectURL(a.src);a.onended=off;try{await a.play()}catch(e){off();if(CL.a===a&&e.name!=='AbortError')dSay(t)}}
 const clHush=()=>{if(CL.a){CL.a.pause();CL.a=null}};
 

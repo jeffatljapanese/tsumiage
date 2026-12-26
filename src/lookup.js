@@ -12,10 +12,15 @@ let dDbP=null;const dMem=new Map(),dWait=new Map();let dMiss=0; // dMiss counts 
 function dDb(){return dDbP||(dDbP=new Promise((ok,no)=>{const r=indexedDB.open(DDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('b');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function dIdb(mode,fn){const db=await dDb();return new Promise((ok,no)=>{const t=db.transaction('b',mode),q=fn(t.objectStore('b'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
 function dIndex(list){const m=new Map();for(const e of list){const fs=new Set([...e[1].map(k=>k[0]),...e[2].map(r=>r[0])]);for(const f of fs){const k=dHira(f);let a=m.get(k);if(!a)m.set(k,a=[]);if(!a.includes(e))a.push(e)}}return m}
+// At most 8 pieces download at a time, the newest request first. Checking example sentences for the next review cards can ask for 300 at once, and on a phone
+// a word's voice, or a word you tap, then waited until nearly all of them were in.
+const dQ=[];let dQn=0;
+function dLine(f){return new Promise((ok,no)=>{dQ.push(()=>f().then(ok,no).finally(()=>{dQn--;dNextQ()}));dNextQ()})}
+function dNextQ(){while(dQn<8&&dQ.length){dQn++;dQ.pop()()}}
 // One shard: from memory, then this browser's saved copy, then the site.
 function dShard(i){if(dMem.has(i))return Promise.resolve(dMem.get(i));if(dWait.has(i))return dWait.get(i);
   const p=(async()=>{let list=null;try{const v=await dIdb('readonly',o=>o.get(i));if(v&&v.v===DVER)list=v.d}catch(e){}
-    if(!list){const r=await fetch('dict/b/'+String(i).padStart(3,'0')+'.json');if(!r.ok)throw new Error('dict '+r.status);list=await r.json();dIdb('readwrite',o=>o.put({v:DVER,d:list},i)).catch(()=>{})}
+    if(!list){list=await dLine(async()=>{const r=await fetch('dict/b/'+String(i).padStart(3,'0')+'.json');if(!r.ok)throw new Error('dict '+r.status);return r.json()});dIdb('readwrite',o=>o.put({v:DVER,d:list},i)).catch(()=>{})}
     const m=dIndex(list);dMem.set(i,m);if(dMem.size>160)dMem.delete(dMem.keys().next().value);dWait.delete(i);return m})();
   p.catch(()=>{dMiss++;dWait.delete(i)});dWait.set(i,p);return p}
 async function dGet(form){const m=await dShard(dBucket(dKey(form)));return m.get(dHira(form))||[]}
@@ -279,9 +284,20 @@ function wvPick(k){if(!vvSet||!vvSet.has(k))return '';const p=wvPref(),f=encodeU
 const vvUrl=k=>wvPick(k)||'audio/v/'+encodeURIComponent(k)+'.mp3';
 // Is there a recording for this reading? (Kana only, hiragana or katakana.)
 const vvHas=t=>{const k=vvKey(t);return !!(vvSet&&/^[ぁ-ゖゔー]+$/.test(k)&&vvSet.has(k))};
+// Recordings fetched ahead for the review cards coming up (about 4 KB each), so a word is already here when its card turns. Each one keeps the voice that was
+// picked for it. With Mix, a recording is used once and another pick is fetched for the next ▶. g: {p: the voice setting, u: address, b: the sound, q: its download}
+const vvG=new Map();
+async function vvAhead(ts){try{await Promise.all([vvLoad(),wvLoad()])}catch(e){}await Promise.all(ts.filter(vvHas).map(t=>{const k=vvKey(t),p=wvPref(),o=vvG.get(k);if(o&&o.p===p)return o.q;
+  const g={p,u:vvUrl(k),b:null};vvG.delete(k);vvG.set(k,g);if(vvG.size>16)vvG.delete(vvG.keys().next().value);
+  return g.q=fetch(g.u,{priority:'high'}).then(async r=>{if(!r.ok)throw 0;g.b=await r.blob()}).catch(()=>{if(vvG.get(k)===g)vvG.delete(k)})}))}
 // Plays the recording, or calls fall() when there is none or it can't play. Returns the Audio element when it plays.
+// One still on its way plays when it lands, unless something else has started or the card has changed (vvA). load() inside the tap lets Safari play it later.
 function vvPlay(t,fall){if(!vvHas(t)){fall&&fall();return null}try{if(vvA)vvA.pause();try{speechSynthesis.cancel()}catch(e){}
-  const a=vvA=new Audio(vvUrl(vvKey(t)));const p=a.play();if(p&&p.catch)p.catch(()=>{if(vvA===a)fall&&fall()});return a}catch(e){fall&&fall();return null}}
+  const k=vvKey(t),g=vvG.get(k),a=vvA=new Audio(),go=u=>{if(vvA!==a)return;a.src=u;const p=a.play();if(p&&p.catch)p.catch(()=>{if(vvA===a)fall&&fall()})};
+  if(!g||g.p!==wvPref()){go(vvUrl(k));return a}
+  const got=()=>{if(!g.b)return go(g.u);const u=URL.createObjectURL(g.b);a.onended=a.onerror=()=>URL.revokeObjectURL(u);go(u)};
+  if(g.p==='mix'){vvG.delete(k);if(sv)g.q.then(()=>{if(sv)vvAhead([t])})}
+  if(g.b)got();else{a.load();g.q.then(got)}return a}catch(e){fall&&fall();return null}}
 function dDevSay(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(dSpeak(t));u.lang='ja-JP';u.rate=.9;const v=typeof kBestVoice==='function'&&kBestVoice();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 // Waits for the list of recordings when it hasn't loaded yet, so an early tap still gets the VOICEVOX recording.
 let vvN=0;const dSay=t=>{clHush();const n=++vvN,go=()=>{if(n===vvN)vvPlay(t,()=>dDevSay(t))};if(vvSet)go();else{const p=vvLoad();p?p.then(go):dDevSay(t)}};

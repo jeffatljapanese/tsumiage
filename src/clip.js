@@ -29,7 +29,7 @@ function clGet(id){if(!CL.get.has(id))CL.get.set(id,(async()=>{const l=await clT
     const q=encodeURIComponent(`name='${id.replace(/[^\w-]/g,'')}' and trashed=false`),r=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id,mimeType)&pageSize=1`),f=((r&&r.files)||[])[0];if(!f){CL.no.add(id);return null}
     const b=new Blob([await api(`${DRV}${f.id}?alt=media`,{blob:1})],{type:f.mimeType||'audio/webm'});await clTx('readwrite',o=>o.put({id,b}));return b})().catch(()=>null).finally(()=>CL.get.delete(id)));return CL.get.get(id)}
 // ▶ by a sentence. t is its text, for the computer voice.
-async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clGet(id);if(n!==CL.n)return;if(!b)return dSay(t);clHush();try{if(vvA)vvA.pause();speechSynthesis.cancel()}catch(e){}
+async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clGet(id);if(n!==CL.n)return;if(!b)return dSay(t);clHush();try{const v=vvA;vvA=null;if(v)v.pause();speechSynthesis.cancel()}catch(e){}
   const a=CL.a=new Audio(URL.createObjectURL(b)),off=()=>URL.revokeObjectURL(a.src);a.onended=off;try{await a.play()}catch(e){off();if(CL.a===a&&e.name!=='AbortError')dSay(t)}}
 const clHush=()=>{if(CL.a){CL.a.pause();CL.a=null}};
 
