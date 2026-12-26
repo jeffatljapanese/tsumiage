@@ -69,7 +69,7 @@ async function csShDo(k,on,draw){if(csBusy)return;const nm=(csNm??$('csN')?.valu
   try{if(!tokenOk())await requestToken(false);if(nm)$('pshName').value=nm;
     if(k==='j'){if(on){await pshTo();lbAt=0;lbLoad(true);csPut({s:1})}else await pshStop()}
     else{const c=st.shc||{},was=c.lb;c.lb=on?1:0;st.shc=c;save();try{await cardWrite(true)}catch(e){c.lb=was;st.shc=c;save();throw e}lbAt=0;await lbLoad(true).catch(()=>{})}
-    lbMine=null;csSt=k==='j'?on?'Thanks! Shared.':'Stopped sharing. Your summary was deleted.':on?lbOnNow===false?"You're on the list. It shows up on Stats once I turn it on.":"You're on it. It's on Stats.":"You're off the leaderboard."}
+    lbMine=null;csSt=k==='j'?on?'Thanks! Shared.':'Stopped sharing. Your summary was deleted.':on?lbData&&lbData.wait?"You're on the list. It shows up on Stats once I add you to the class.":lbOnNow===false?"You're on the list. It shows up on Stats once I turn it on.":"You're on it. It's on Stats.":"You're off the leaderboard."}
   catch(e){csSt=pshErr(e)}
   csBusy=false;pshDraw();draw()}
 // The name was changed after sharing was on: it's sent on, as in Settings.
