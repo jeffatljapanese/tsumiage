@@ -234,24 +234,18 @@ $('gRsGo').onclick=gRsAsk;
 // Grammar was reset, here or on another device: its page shows that. A set or Conjugation that's open stays open.
 function grCleared(){if(gFsOn())return;gD=null;gS=null;if(gV.v==='drill'||gV.v==='conj')gV={v:'home'};grDraw()}
 
-// ---------- A right answer: a soft chime and a small pop ----------
-// The chime goes by Jingles (Settings > Theme, language and sound), the one switch for every jingle in the app: gWinOn('jing'). The pop has its own
-// switch in Settings > Kana and grammar. They're kept on this device, like the dictionary popup.
-// The chime is two short soft notes made in the browser (no sound file). The pop is the word "Right" growing in and the
+// ---------- A right answer: a jingle and a small pop ----------
+// The jingle is in jingle.js and goes by Jingles (Settings > Theme, language and sound), the one switch for every jingle in the app. The pop has its own
+// switch in Settings > Kana and grammar. They're kept on this device, like the dictionary popup. The pop is the word "Right" growing in and the
 // answer glowing green once. Phones set to reduce motion get no pop.
 const gWinOn=k=>{try{return localStorage.getItem(STORE+'-g'+k)!=='0'}catch(e){return true}};
-let gAC=null;
 // Each jingle had its own switch before. If any of them was off, Jingles starts off, so nothing plays that didn't before.
 try{if(localStorage.getItem(STORE+'-gjing')===null&&['snd','fsnd','rfan'].some(k=>localStorage.getItem(STORE+'-g'+k)==='0'))localStorage.setItem(STORE+'-gjing','0')}catch(e){}
-function gChime(notes){try{gAC=gAC||new (window.AudioContext||window.webkitAudioContext)();if(gAC.state==='suspended')gAC.resume();const t0=gAC.currentTime;
-  (notes||[[659.25,0],[987.77,.11]]).forEach(([f,at])=>{const o=gAC.createOscillator(),g=gAC.createGain();o.type='sine';o.frequency.value=f;
-    g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(.12,t0+at+.015);g.gain.exponentialRampToValueAtTime(.001,t0+at+.35);
-    o.connect(g).connect(gAC.destination);o.start(t0+at);o.stop(t0+at+.4)})}catch(e){}}
-function gWin(){if(gWinOn('jing'))gChime();if(!gWinOn('anim'))return;
+function gWin(){jingle('right');if(!gWinOn('anim'))return;
   gBody().querySelectorAll('.grres.ok,.grfill,.grch button.ok').forEach(el=>el.classList.add('grwin'))}
 // fAnim is the confetti on finishing a volume or a book (Settings > Books, manga and video).
 (()=>{[['jSet','jing'],['gAnim','anim'],['fAnim','fanim'],['bSet','bal']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
-  c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(k==='jing'){if(c.checked)gChime(FN_NOTES);else{seHush();bdHush()}}if(k==='bal'&&!c.checked)bdClear()}})})();
+  c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(k==='jing'){if(c.checked)jingle('book');else jHush()}if(k==='bal'&&!c.checked)bdClear()}})})();
 
 // ---------- Full screen ----------
 // Start on a drill set or on Conjugation fills the screen: the header, the tabs and the Study switcher hide, from the set's
@@ -260,7 +254,7 @@ function gWin(){if(gWinOn('jing'))gChime();if(!gWinOn('anim'))return;
 const gFsOn=()=>{const p=$('p-grammar');return !!p&&!p.hidden&&((gV.v==='drill'&&!!gD)||(gV.v==='conj'&&!!gS))};
 function gFsSync(){document.body.classList.toggle('grfs',gFsOn())}
 // Closes the set (its place is kept, see gPlacePut) or ends Conjugation, the same as its × button.
-function gFsEnd(){if(gV.v==='conj'){gS=null;gV={v:'home'}}else if(gD){const bk=gD.back;gD=null;gV=bk||{v:'home'}}else gV={v:'home'};grDraw();scrollTo(0,0)}
+function gFsEnd(){if(gV.v==='conj'){gS=null;gV={v:'home'}}else if(gD){gLesDone();const bk=gD.back;gD=null;gV=bk||{v:'home'}}else gV={v:'home'};grDraw();scrollTo(0,0)}
 
 // ---------- Pages ----------
 // The page each page's own Back (or Done) goes up to. The button (gUpB) and the browser's back (back.js) both read it here, so they
@@ -430,8 +424,10 @@ function gChoose(j){const D=gD;if(!D||D.pick!==null||D.k<0||D.k>=D.order.length)
 function gDrDone(ok){const D=gD,idx=D.order[D.k];D.ok=ok;if(!D.miss.has(idx))gSpace(D.items[idx],ok);if(ok&&!D.miss.has(idx))D.first++;if(!ok&&!D.miss.has(idx)){D.miss.add(idx);D.order.push(idx)}
   D.re=false;if(D.k+1<D.order.length)gPlacePut(D,D.k+1);else gFinish(D);save();D.tip='';grDraw();if(ok)gWin()}
 // The last sentence is answered: the set counts as done, and its place is cleared.
-function gFinish(D){const L=GL(),k=gKey(D);if(D.mix!=='due'){const T=D.mix==='les'?L.gx:D.mix==='rev'?L.gr:L.g,id=D.mix?D.ml:gPid(D.i),b=T[id];T[id]={d:key(today()),b:Math.max(b?b.b:0,D.first),n:D.items.length}}
-  if(GSET()[k])st.gset[k]={t:Date.now(),z:1}}
+// les: with this set, a Genki or Quartet lesson's grammar is done for the first time (gkGramOK in genki.js). Its jingle waits until the student moves on
+// from the last answer, so it doesn't meet the one for a right answer.
+function gFinish(D){const L=GL(),k=gKey(D),les=D.mix==='les'?D.ml:D.mix?0:GDRILLS[D.i].l,was=!les||gkGramOK(les);if(D.mix!=='due'){const T=D.mix==='les'?L.gx:D.mix==='rev'?L.gr:L.g,id=D.mix?D.ml:gPid(D.i),b=T[id];T[id]={d:key(today()),b:Math.max(b?b.b:0,D.first),n:D.items.length}}
+  D.les=!was&&gkGramOK(les);if(GSET()[k])st.gset[k]={t:Date.now(),z:1}}
 function gShowCh(){const D=gD;D.showCh=true;D.tip='';if(D.k>0){gPlacePut(D,D.k);save()}grDraw()}
 // What counts as typing the missing part: its kana, or with its kanji. Katakana typed as hiragana is fine.
 // じゃないです and くないです also take the ありません way of saying it.
@@ -448,7 +444,8 @@ function gDrType(){const D=gD;if(!D||D.pick!==null||D.k<0||D.k>=D.order.length)r
     if(v===snd&&snd!==gKana(it.a)){D.tip=`That's the sound. Type ${/を/.test(it.a)?'を as wo':/へ/.test(it.a)?'へ as he':'は as ha'}.`;grDraw();return}}
   D.pick='t';D.typed=v;gDrDone(ok.has(v))}
 function gDrFocus(){const i=$('grIn');if(i)i.focus({preventScroll:true});else{const b=gBody().querySelector('[data-gd=on]');if(b)b.focus({preventScroll:true})}}
-function gOn(){const D=gD;D.k++;D.pick=null;D.ch=null;D.showCh=false;D.typed='';D.tip='';D.tl=null;D.put=[];D.alt=false;grDraw();scrollTo(0,0)}
+const gLesDone=()=>{if(gD&&gD.les){gD.les=false;jingle('lesson')}};
+function gOn(){const D=gD;gLesDone();D.k++;D.pick=null;D.ch=null;D.showCh=false;D.typed='';D.tip='';D.tl=null;D.put=[];D.alt=false;grDraw();scrollTo(0,0)}
 
 function gNewItem(){const S=gS,it=gNext();if(!it){gV={v:'forms'};banner('Pick at least one form and one kind of word.');grDraw();return}
   S.wi=it[0];S.f=it[1];S.lastW=it[0];S.ans=gAnswers(GW[S.wi],S.f);S.done=false;S.typed='';S.ok=false;S.ranuki=false;S.t=Date.now();grDraw()}
@@ -475,7 +472,7 @@ function gCheck(){const S=gS;if(!S||S.done)return;const i=$('grIn'),raw=(i?i.val
     const bt=t.closest('[data-gbt]');if(bt&&gD&&gD.pick===null){gD.put=gD.put.filter(j=>j!==+bt.dataset.gbt);grDraw();return}
     const ch=t.closest('[data-gch]');if(ch){gChoose(+ch.dataset.gch);return}
     const gd=t.closest('[data-gd]');if(gd){const a=gd.dataset.gd;
-      if(a==='go'){const m=gd.dataset.gm;if(m){gD.mode=m;GL().dm=m;save()}gD.k=0;gD.t=Date.now();grDraw()}else if(a==='bchk')gBuildCheck();else if(a==='on')gOn();else if(a==='ch')gShowCh();else if(a==='quit'){const bk=gD.back;gD=null;go(bk||{v:'home'})}
+      if(a==='go'){const m=gd.dataset.gm;if(m){gD.mode=m;GL().dm=m;save()}gD.k=0;gD.t=Date.now();grDraw()}else if(a==='bchk')gBuildCheck();else if(a==='on')gOn();else if(a==='ch')gShowCh();else if(a==='quit'){gLesDone();const bk=gD.back;gD=null;go(bk||{v:'home'})}
       else if(a==='again'||a==='over')gOpen(gKey(gD),gD.back,gD.mode,true);else if(a==='next'){const bk=gD.back,md=gD.mode,np=gD.mix?-1:bk?gkNextIn(gD):gNextPoint();if(np>=0)gOpen(gPid(np),bk,md);else{gD=null;go(bk||{v:'home'})}}}});
   // Activity in a drill or in Conjugation keeps the timer going (see gTick).
   const gAct=()=>{if((gV.v==='drill'&&gD&&gD.k>=0&&gD.k<gD.order.length)||(gV.v==='conj'&&gS))gTick()};

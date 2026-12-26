@@ -260,7 +260,7 @@ let sv=null;
 function sHl(s,f,w){const e=esc(s);for(const x of [f,w])if(x&&s.includes(x)){const i=s.indexOf(x);return esc(s.slice(0,i))+'<b>'+esc(x)+'</b>'+esc(s.slice(i+x.length))}return e}
 function srsCommit(final){if(!sv)return;const left=sv.ms-sv.done*SMIN,m=Math.floor(left/SMIN)+(final&&left%SMIN>=30e3?1:0);if(m<1)return;sv.done+=m;
   ssLog(0,m,{src:'Word reviews'});refresh()}
-function srsClose(){if(!sv)return;dHush();seHush();srsCommit(true);clearInterval(sv.tick);sTmOff();const sm=sv.done,sd=sv.d0;
+function srsClose(){if(!sv)return;dHush();jHush();lpDone(0);srsCommit(true);clearInterval(sv.tick);sTmOff();const sm=sv.done,sd=sv.d0;
   // Like the other timers: on close, say how much time went to SRS and Grammar this session. Undo only while it's still the same day.
   savedNote({m:sm,cat:0,undo:sd===key(today())?()=>ssBack(sd,0,sm,''):null});document.removeEventListener('keydown',sv.kd,true);sv.el.remove();sv=null;dClose();srsChanged();fwReach().catch(()=>{})}
 // lim: how many cards this set holds (sBackSet), or 0 for everything due.
@@ -280,14 +280,14 @@ function srsReview(pq,lim){if(sv)return;const el=document.createElement('div');e
     if(e.key==='z'||e.key==='u')sUndo();
     // R plays the word again once the answer shows (on the front it would give the reading away).
     if((e.key==='r'||e.key==='R')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&sv.show){const b=$('srvB')&&$('srvB').querySelector('[data-say]');if(b){e.preventDefault();dSay(b.dataset.say)}}};document.addEventListener('keydown',sv.kd,true);
-  el.querySelector('.srvx').onclick=srsClose;$('srvU').onclick=sUndo;sSwipe($('srvC'));sNext()}
+  el.querySelector('.srvx').onclick=srsClose;$('srvU').onclick=sUndo;sSwipe($('srvC'));lpSnap();sNext()}
 // The next card of a set of 20: once 20 different cards have come up, only the ones still in learning come back, then the set ends (sv.full).
 function sSetNext(now){sv.full=false;const c=srsNextCard(now,true);if(!sv.lim||!c)return c;if(!sv.ids.has(c.id)&&sv.ids.size>=sv.lim){
     const l=sSetLeft(now).filter(x=>x.q.due<=now+20*SMIN).sort((a,b)=>a.q.due-b.q.due)[0];if(l)return l;sv.full=true;return null}
   sv.ids.add(c.id);return c}
 const sSetLeft=now=>[...sv.ids].map(i=>SR.cards.get(i)).filter(c=>c&&!c.x&&!c.sus&&!(c.bur>now)&&(c.q.st===1||c.q.st===3));
-function sNext(){if(!sv)return;dHush();dClose();sTmOff();const now=Date.now(),c=sv.pq?(sv.pq.shift()||null):sSetNext(now),k=srsCounts(now);sv.card=c;sv.show=false;sv.seen=now;sv.fz=Math.random();
-  sHead(k);
+function sNext(){if(!sv)return;dHush();jHush();dClose();sTmOff();const now=Date.now(),c=sv.pq?(sv.pq.shift()||null):sSetNext(now),k=srsCounts(now);sv.card=c;sv.show=false;sv.seen=now;sv.fz=Math.random();
+  sHead(k);if(!c&&(sv.pq||sv.full||!sv.n))lpDone(.2);
   if(!c&&sv.pq){$('srvC').innerHTML=`<div class="srvdone"><b>Done</b><p class="mute">You reviewed ${sv.n} card${sv.n===1?'':'s'} ahead.</p></div>`;
     $('srvF').innerHTML=`<button type="button" class="prim" id="srvEnd">Close</button>`;$('srvEnd').onclick=srsClose;return}
   if(!c&&sv.full){const n=k.rev+k.lrnDue+k.nw;$('srvC').innerHTML=`<div class="srvdone"><b>That's ${sv.lim} cards</b><p class="mute">${n.toLocaleString()} more ${n===1?'is':'are'} waiting. Stop here or keep going.</p></div>`;
@@ -430,7 +430,7 @@ function sEatClick(){const t0=Date.now(),f=e=>{document.removeEventListener('cli
 // Review ahead (sv.pq) answers count like any review, as in Anki: the card's schedule moves (an early review grows its
 // interval a little less, since less time has passed) and the answer goes in the review log, so Stats and sync see it.
 // It's marked ah, so it doesn't use up Reviews a day, which is for cards that are due. A miss comes back at the end of the set.
-async function sGrade(g){if(!sv||!sv.card||!sv.show||Date.now()<sv.hold)return;const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));if(!sv.pq){seSeen(c);if(sv.left<3)seWake()}
+async function sGrade(g){if(!sv||!sv.card||!sv.show||Date.now()<sv.hold)return;const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));if(!sv.pq){seSeen(c);if(sv.left<3)jWake('reviews');else if(c.q.st===0)jWake('lesson')}
   const r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:Math.min(120,Math.round((now-sv.seen)/1000)),sent:0};if(sv.pq)r.ah=1;
   c.q=fNext(c.q,g,now,sv.fz);if(sv.sx&&c.t!=='k')c.sn=snKey(sv.sx);c.u=now;SR.revs.set(r.id,r);sv.n++;sv.rv.push(r);$('srvU').disabled=false;$('srvF').onclick=null;
   // A note stays up at least 6 seconds, so answering the next card quickly doesn't take it away unread.
@@ -439,7 +439,7 @@ async function sGrade(g){if(!sv||!sv.card||!sv.show||Date.now()<sv.hold)return;c
   else if(g===1){const n=sMissBury(c,now);if(n)note(sBurNote(c,n))}
   sv.undo={before,r,again:!!(sv.pq&&g===1&&ycOn(c,now))};if(sv.undo.again)sv.pq.push(c);
   await sPutCards([c]);await sPutRevs([r]);srsChanged();const nx=sv&&(sv.pq?sv.pq[0]:srsNextCard(Date.now(),true));if(nx&&!snGot(nx))await snOf(nx).catch(()=>{});sNext()}
-async function sUndo(){if(!sv||!sv.undo)return;dHush();seHush();sv.full=false;const {before,r,known,again}=sv.undo;sv.undo=null;$('srvU').disabled=true;$('srvM').hidden=true;before.u=Date.now();SR.cards.set(before.id,before);
+async function sUndo(){if(!sv||!sv.undo)return;dHush();jHush();sv.full=false;const {before,r,known,again}=sv.undo;sv.undo=null;$('srvU').disabled=true;$('srvM').hidden=true;before.u=Date.now();SR.cards.set(before.id,before);
   if(known){if(sv.pq&&sv.card)sv.pq.unshift(sv.card);await sPutCards([before]);sv.kn=Math.max(0,sv.kn-1);srsChanged();
     sv.card=before;sv.show=false;sv.seen=Date.now();sHead(srsCounts());sFront(before);return}
   // In Review ahead, the card already showing goes back to the front of the set, and a miss's repeat comes off the end.
@@ -780,6 +780,11 @@ function lpRows(k){const m=new Map(),put=(l,on)=>{const v=m.get(l)||[0,0];v[1]++
   else{for(const c of sLive()){const l=sDeckOf(c)===k&&lpL(c);if(l&&c.sus!==3)put(l,lpOn(c))}
     if(g)for(const x of GKW){if(!m.has(x.l))continue;const c=g(x,null,c=>c.sus!==3);if(c&&!g(x,null,c=>sDeckOf(c)===k))put(x.l,!!g(x,null,lpOn))}}
   return[...m].sort((a,b)=>a[0]-b[0]).map(([l,v])=>[l,...v])}
+// A lesson's vocabulary is done when its bar above gets to 100%: every word started, or known already. The jingle for it plays once the reviews end or are
+// closed, never between two cards. lpSnap notes the lessons already done as reviews start, so a lesson counts once, on the day its last word was started.
+function lpFull(){const s=new Set();for(const k of lpDecks())for(const [l,a,n] of lpRows(k))if(a===n)s.add(k+' '+l);return s}
+function lpSnap(){const me=sv,go=()=>{if(sv===me&&!me.n&&!me.kn)me.les=lpFull()};if(GKW||![...lpDecks()].some(lpBook))go();else gkLoad().then(go).catch(()=>{})}
+function lpDone(wait){if(!sv||!sv.les||!sv.n&&!sv.kn)return;let any=false;for(const x of lpFull())if(!sv.les.has(x)){sv.les.add(x);any=true}if(any)jingle('lesson',wait)}
 // Rounded down, so 100% means every word; one started word is at least 1%.
 const lpPct=(a,n)=>a?Math.max(1,Math.floor(a/n*100)):0;
 function lpHtml(k){if(!GKW&&!gkErr&&lpBook(k)){gkLoad().catch(()=>{}).then(sDkDraw);return'<p class="mute small">Loading…</p>'}

@@ -1,12 +1,12 @@
 // ---------- Finishing a volume or a book in the readers ----------
-// Save on the last page: the results on a full screen, with confetti and a chime, and it's logged. One volume or one book moves to Finished with today's date. A volume of a
+// Save on the last page: the results on a full screen, with confetti and a jingle, and it's logged. One volume or one book moves to Finished with today's date. A volume of a
 // series adds one to the series, which stays in Reading until its last volume, and gets its own card on the Finished shelf. Save in the last few pages asks first, since many
 // volumes end with ads or credits. The reading time is saved the same as always, and each has its own Undo.
 // What has been finished is kept as {key: date}, so nothing counts twice. It syncs entry by entry (DEV in sync.js), so two devices agree.
 // A series volume's key is the series and the volume's number: the same volume counts once whichever file or device it's read from.
 // Anything else goes by the file's fingerprint, as reading places do. A series volume's date is followed by the name on its shelf card,
 // and by the series when the key isn't the series's, so the shelf and the series can be matched up again.
-const FNK=STORE+'-vfin',FN_KEEP=1000,FN_NOTES=[[523.25,0],[659.25,.13],[783.99,.26],[1046.5,.39]];
+const FNK=STORE+'-vfin',FN_KEEP=1000;
 const fnAll=()=>{try{return JSON.parse(localStorage.getItem(FNK)||'{}')||{}}catch(e){return{}}};
 // It has to fit in one cell of the sheet (45,000 characters, devStr in sync.js), so the oldest go first past that.
 function fnPut(o){const ks=Object.keys(o).sort((a,b)=>o[a]<o[b]?-1:1);let left=ks.length,len=JSON.stringify(o).length;for(const k of ks){if(left<=FN_KEEP&&len<=44000)break;len-=k.length+o[k].length+6;left--;delete o[k]}try{localStorage.setItem(FNK,JSON.stringify(o))}catch(e){}}
@@ -148,7 +148,7 @@ function fnShow(m,name,line,o,undo,back,can){document.querySelectorAll('.svnote'
   function time(){const n=Math.round(fnMin(m,o.own&&o.own())),x=S('#fnT'),b=x.querySelector('b');x.hidden=!n;up(b,n,n>=60?hm:String);x.querySelector('span').textContent=n>=60?'hours':n===1?'minute':'minutes'}
   time();fnKnow(m,o.k).then(k=>{if(!k||!el.isConnected)return;S('#fnK').hidden=false;up(S('#fnK b'),k.now,n=>n+'%');const g=S('#fnG');if(k.was==null)return;
     g.hidden=false;g.children[0].style.width=k.was+'%';g.children[1].style.width=k.now-k.was+'%';g.children[2].textContent=`${k.was}% at the start`;g.children[2].style.left=Math.min(82,Math.max(18,k.was))+'%'}).catch(()=>{});
-  if(gWinOn('jing'))gChime(FN_NOTES);if(move)setTimeout(()=>confetti(center(),140,1.6),30)}
+  jingle('book');if(move)setTimeout(()=>confetti(center(),140,1.6),30)}
 // Two devices can finish different volumes of one series before either syncs, or one can log time to the series while the other finishes
 // a volume. The title merge keeps one device's copy of it, so its count is worked out again here: the volumes added by hand
 // (merged the same way) plus the volumes on record from both.

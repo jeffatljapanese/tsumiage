@@ -1,7 +1,9 @@
 // Tsumiage service worker. Bump VERSION on every release so phones pick up the update.
-const VERSION = 'ts-2026-12-26-471';
+const VERSION = 'ts-2026-12-26-472';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'privacy.html',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
+  // The jingles (src/jingle.js)
+  'sfx/level-up-02.mp3', 'sfx/success-02.mp3', 'sfx/win-02.mp3', 'sfx/intro-01.mp3', 'sfx/win-01.mp3'];
 // cache:'reload' skips the browser's own short-term cache, so a new version never saves an older page.
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'}))))));
 self.addEventListener('activate', e => e.waitUntil(
