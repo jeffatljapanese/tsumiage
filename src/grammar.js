@@ -267,7 +267,7 @@ function gUp(){gV={v:gUpOf(gV)||'home'};grDraw();scrollTo(0,0)}
 
 // ---------- Drawing ----------
 const gBody=()=>$('grBody');
-function grDraw(){gFsSync();const p=$('p-grammar');if(!p||p.hidden)return;const v=gV.v;let h='';
+function grDraw(){gFsSync();try{gdDraw()}catch(e){}const p=$('p-grammar');if(!p||p.hidden)return;const v=gV.v;let h='';
   if(v==='home')h=gHome();else if(v==='conj')h=gConjView();else if(v==='forms')h=gFormsView();else if(v==='lessons')h=gLessonsView();else if(v==='drill')h=gDrillView();else if(v==='genki')h=gkListView();else if(v==='gk')h=gV.l>100?qkLessonView(gV.l):gkLessonView(gV.l);else if(v==='quartet')h=qkListView();else if(v==='gkm')h=gkMockView(gV.l);
   gBody().innerHTML=h;gBody().classList.toggle('grnofuri',!gCf().furi);
   if(v==='drill'&&gD&&gD.k>=0&&gD.k<gD.order.length)gDrFocus();

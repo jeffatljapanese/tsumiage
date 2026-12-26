@@ -289,7 +289,7 @@ const KINTRO=[
  ()=>`<h3 class="knh">Kana</h3><p class="kitop" lang="ja">ひらがな　カタカナ</p>
   <p>Hiragana and katakana, together called kana, are the two sound-based scripts of Japanese.</p>
   <p>This intro takes a few minutes: what kana are, where they came from, and how their sounds work. Then you learn them five at a time.</p>`,
- ()=>`<h3 class="knh">Three scripts in one sentence</h3>
+ ()=>`<h3 class="knh">Three Scripts in One Sentence</h3>
    <p>Japanese is unique among languages in that it uses three different scripts: kanji, hiragana and katakana. Many sentences mix all three.</p>
    <p>Here is a short example.</p>
    <p class="kisent" lang="ja">テレビを見ます。${kPlay('テレビを見ます')}</p><p class="mute">I watch television.</p>
@@ -300,14 +300,14 @@ const KINTRO=[
     <div><b lang="ja">見</b><span><i>kanji</i>: the stem of the verb, which carries the meaning "see, watch".</span></div>
     <div><b lang="ja">ます</b><span><i>hiragana</i>: the ending, which conjugates the verb.</span></div>
    </div>`,
- ()=>`<h3 class="knh">What each script does</h3>
+ ()=>`<h3 class="knh">What Each Script Does</h3>
   <div class="knparts">
    <div><b lang="ja">漢字</b><span><i>Kanji</i> carry meaning and sound. Nouns like <span lang="ja">山</span> (mountain), and the stems of verbs, like <span lang="ja">見</span> in <span lang="ja">見ます</span>.</span></div>
    <div><b lang="ja">ひらがな</b><span><i>Hiragana</i> carry sound only. Particles, word endings, and words usually not written in kanji, like <span lang="ja">いいえ</span> (no). Any word can be written in hiragana, so beginners read a lot of it.</span></div>
    <div><b lang="ja">カタカナ</b><span><i>Katakana</i> carry sound only. Loan words like <span lang="ja">カメラ</span> (camera), foreign names like <span lang="ja">アメリカ</span> (America), sound effects and emphasis.</span></div>
   </div>
   <p>Hiragana looks round. Katakana has straight lines and sharp corners.</p>`,
- ()=>`<h3 class="knh">Where kana came from</h3>
+ ()=>`<h3 class="knh">Where Kana Came From</h3>
   <p>Japan first borrowed kanji from China and used some of them just for their sounds. Over time, those kanji were simplified into kana.</p>
   <p><b>Hiragana</b> came from flowing, handwritten forms of whole kanji. Women at the imperial court wrote poetry and stories in it, like The Tale of Genji, and it was once called "women's hand." <span lang="ja">あ</span> comes from <span lang="ja">安</span>.</p>
   <p><b>Katakana</b> came from parts of kanji. Buddhist monks used it as shorthand, writing notes on how to read Chinese texts in Japanese. <span lang="ja">ア</span> comes from the left side of <span lang="ja">阿</span>.</p>`,
@@ -316,12 +316,12 @@ const KINTRO=[
   <p>Japanese has only five vowel sounds. English has well over a dozen. In romaji, each vowel always sounds the same.</p>
   <div class="knrows">${[['あ','a','"a" in father'],['い','i','"i" in machine'],['う','u','"oo" in food'],['え','e','"e" in egg'],['お','o','"o" in go']].map(([k,r,s])=>`<div class="knrow"><b lang="ja">${k}</b><div><span class="knr">${r}</span><br><span class="mute small">${s}</span></div>${kPlay(k)}</div>`).join('')}</div>
   <p>Keep each vowel short and steady. English vowels often slide into another sound at the end, like the "w" at the end of "go". Japanese vowels don't. There are no silent letters: sake is sa-ke. In everyday speech, i and u can go quiet between some consonants, like the u in <span lang="ja">です</span>. You'll hear it in the audio.</p>`,
- ()=>`<h3 class="knh">The chart</h3>
+ ()=>`<h3 class="knh">The Chart</h3>
   <p>Hiragana and katakana each have 46 basic kana, and they cover the same sounds. The chart is read like a Japanese book: top to bottom, starting from the right.</p>
   ${kChart()}
   <p>The first column on the right is the five vowels <span lang="ja">あいうえお</span>. Each column after it adds one consonant to the same five vowels: <span lang="ja">かきくけこ</span> is ka ki ku ke ko. You may also see the chart turned on its side, with the vowels across the top.</p>
   <p>The highlighted kana break the pattern: <span lang="ja">し</span> is shi, <span lang="ja">ち</span> is chi, <span lang="ja">つ</span> is tsu, <span lang="ja">ふ</span> is fu, <span lang="ja">を</span> is read o, and <span lang="ja">ん</span> (n) stands on its own.</p>`,
- ()=>`<h3 class="knh">How you'll learn them</h3>
+ ()=>`<h3 class="knh">How You'll Learn Them</h3>
   <p>One column of five at a time, each in four steps:</p>
   <ol class="knol"><li><b>Listen</b> to each sound and repeat it out loud.</li><li><b>Write</b> each kana in stroke order.</li><li><b>Drill</b> until each one comes to you within 2 seconds.</li><li><b>Read</b> words that use only kana you know.</li></ol>
   <p>First the hiragana column, then the same column in katakana, then both mixed. Two columns a day is a good pace.</p>

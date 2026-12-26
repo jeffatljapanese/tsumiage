@@ -11,7 +11,7 @@ const JAL={'Google Drive':'Googleドライブ','This device':'この端末','Tim
  "Which title was this time for?":'この時間はどの作品？','No specific title':'特になし','Now at':'今','Type 45, 1:30 or 1.5h':'45、1:30、1.5h のように入力',
  'Share your week':'今週を共有','Copies a short summary you can paste in Discord.':'Discordに貼れる短いまとめをコピーします。','Copy my week':'今週をコピー','Preview':'プレビュー',
  'Averages':'平均','7-day average':'7日間の平均','30-day average':'30日間の平均','Past year average':'過去1年の平均','All-time hours':'累計時間','Personal records':'自己ベスト',
- 'Stage':'段階','Learning stage':'学習段階','Focus at this stage':'この段階でやること','Known words':'知っている単語','Known kanji':'知っている漢字','I can read hiragana and katakana':'ひらがなとカタカナが読める','Show my pace to the next stage':'次の段階までのペースを表示',
+ 'Guides':'ガイド','Stage':'段階','Learning stage':'学習段階','Focus at this stage':'この段階でやること','Known words':'知っている単語','Known kanji':'知っている漢字','I can read hiragana and katakana':'ひらがなとカタカナが読める','Show my pace to the next stage':'次の段階までのペースを表示',
  'Fundamentals':'基礎','Beginner':'初級','Intermediate':'中級','Advanced':'上級','Fluent':'流暢','Native':'ネイティブ','Academic':'アカデミック',
  'Last month':'先月','Last year':'去年','Preview my week':'今週のプレビュー','Badges':'バッジ','Collection':'コレクション','Firsts':'はじめて','Day':'日付','Month':'月','Year only':'年だけ','Date unknown':'日付不明','Change date':'日付を変更','Finished on':'完了日','Add its time':'時間も追加',
  '+ Add a title':'＋作品を追加','+ Add':'＋追加','Reading and watching now':'途中の作品','Finished':'完了','Mark finished':'完了にする','Shelf':'本棚','Stats':'統計','Year':'年間','Group manga by series':'漫画をシリーズでまとめる',

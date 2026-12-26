@@ -1,4 +1,4 @@
-// ---------- Shadowing: listen, say it the same way, then hear the original and your take back to back ----------
+// ---------- Shadowing: listen, then record yourself saying it. The recording isn't played back (v260) ----------
 // Speaking stages 1 and 2. Students shadow only what they add: words (🎙 on a word card or in a word's popup) and sentences
 // (🎙 on a Tatoeba example). Words are read by the device's Japanese voice. Sentences are Tatoeba sentences recorded by
 // people (CC BY 2.0 FR, each recording credited to its speaker): the ones the student added, plus i+1 sentences picked at
@@ -152,7 +152,7 @@ function shUi(){if(!sh)return;const has=sh.i<sh.items.length&&sh.items.length>0,
 function shMove(d){if(!sh||sh.rec||sh.wait)return;const n=Math.max(0,Math.min(sh.items.length,sh.i+d));if(n===sh.i)return;shStopAll();sh.i=n;shDraw()}
 
 // ----- Sound: the original (a recording, or the device's Japanese voice), the microphone, and your take -----
-// The audio player is made during a tap, so phones let it play. Your take plays through it too, turned up if it came out quiet.
+// The audio player is made during a tap, so phones let it play. Your take isn't played back (v260): shPlayTake has no caller.
 function shAc(){if(!sh)return null;try{if(!sh.ac)sh.ac=new(window.AudioContext||window.webkitAudioContext)();if(sh.ac.state!=='running')sh.ac.resume().catch(()=>{})}catch(e){}return sh.ac||null}
 const shVoiceOk=()=>{try{const vs=speechSynthesis.getVoices();return !vs.length||vs.some(v=>/^ja/i.test(v.lang))}catch(e){return false}};
 // A word with a VOICEVOX recording plays the recording, like the dictionary's ▶; the device voice is only for words without one.
@@ -221,7 +221,7 @@ function shRecStart(stream,i,maxS){let mr;try{mr=new MediaRecorder(stream)}catch
 function shRecEnd(){if(!sh||!sh.rec)return;const r=sh.rec;sh.rec=null;try{if(r.src)r.src.disconnect()}catch(e){}
   try{if(r.mr.state!=='inactive')r.mr.stop();else r.stream.getTracks().forEach(t=>t.stop())}catch(e){r.stream.getTracks().forEach(t=>t.stop())}
   const m=$('shM');if(m)m.style.width='0';if(sh.stopM)sh.stopM();shUi();if(!r.drop)shMsg('…')}
-// Keeps the take, checks that the microphone picked something up, and plays the two back to back.
+// Keeps the take, checks that the microphone picked something up, and has it checked when the student is signed in.
 async function shTake(r,mr){const b=new Blob(r.parts,{type:mr.mimeType||(r.parts[0]&&r.parts[0].type)||'audio/webm'});
   if(!b.size||Date.now()-r.t0<400){shMsg('That was too short. Tap Record and try again.');return}
   let buf=null,pk=-1;const ac=shAc();

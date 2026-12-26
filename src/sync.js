@@ -129,7 +129,7 @@ const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wr','wH','kH','no
 // Kept on each device on purpose: Jingles, Badge alerts, the right answer animation and the finishing confetti, the subtitle bar's spot (screen size), sign-in, keys for other
 // sites (WaniKani, Jiten), caches, and which tab was open.
 const DEV={done:{k:'-done'},tdk:{k:'-tdk'},eps:{k:'-eps'},scene:{k:'-scene'},rdr:{k:'-rdr'},mgr:{k:'-mgr'},rth:{k:'-rth'},shadow:{k:'-shadow'},
-  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'},vfin:{k:'-vfin'},fan:{k:'-fan'},ytp:{k:'-ytp'}};
+  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},guides:{k:'-guides'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'},vfin:{k:'-vfin'},fan:{k:'-fan'},ytp:{k:'-ytp'}};
 const DEVN=Object.keys(DEV),PK=[...PROF,...DEVN.map(n=>'dev:'+n)],DEVK=new Map(DEVN.map(n=>[STORE+DEV[n].k,n]));
 const devIsObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function devGet(n){let raw=null;try{raw=localStorage.getItem(STORE+DEV[n].k)}catch(e){}if(raw==null)return null;let v=raw;
@@ -152,7 +152,7 @@ function devMerge(L,B,R){const P=x=>{try{return x===undefined?undefined:JSON.par
 // Settings read once when the app opens are picked up again after a sync brings in a change.
 function devApplied(ns){try{if(ns.includes('lib')&&typeof libMode!=='undefined'){const o=devGet('lib')||{};libMode=o.m==='fin'?'fin':'now';libGroup=o.g!==false}}catch(e){}
   try{if(ns.includes('aty')&&typeof atyPick!=='undefined')atyPick=devGet('aty')||'all'}catch(e){}
-  try{if(ns.includes('tour')||ns.includes('touroffer'))tourOfferDraw()}catch(e){}try{if(ns.includes('wkc'))wkShow()}catch(e){}}
+  try{if(ns.includes('tour')||ns.includes('touroffer'))tourOfferDraw();if(ns.includes('guides'))gdDraw()}catch(e){}try{if(ns.includes('wkc'))wkShow()}catch(e){}}
 // A change to any of them starts a sync, the same as a change to the log.
 for(const fn of ['setItem','removeItem']){const o=Storage.prototype[fn];Storage.prototype[fn]=function(k,...a){const r=o.call(this,k,...a);
   if(!devQuiet&&DEVK.has(k)&&window.__syncReady&&this===window.localStorage){clearTimeout(devT);devT=setTimeout(()=>{try{afterSave()}catch(e){}},1500)}return r}}

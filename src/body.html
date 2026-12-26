@@ -34,6 +34,7 @@
 </div>
 
 <section class="panel" id="p-today">
+  <div class="gdslot" data-gds="today" hidden></div>
   <div class="cols todayg">
     <nav class="qs a-qs" id="qs" aria-label="What to do next" hidden></nav>
     <p class="touroff a-qs2 small" id="tourOff" hidden><button type="button" class="linkbtn" id="tourOffGo">New here? Take a short tour</button><button type="button" class="x" id="tourOffX" aria-label="Hide the tour offer">×</button></p>
@@ -114,6 +115,7 @@
       <div class="bar" id="share"></div>
       <p id="pace" class="pace" hidden></p>
       <details class="shpv focus"><summary>Focus at this stage</summary><ul id="stTip"></ul></details>
+      <button type="button" class="gdgo" data-gd=""><b>Guides</b><span aria-hidden="true">›</span></button>
       <button type="button" class="glink stset" id="knSet">Edit counts in Settings ›</button>
     </section>
     <section class="card" id="wcCard" hidden>
@@ -146,14 +148,18 @@
   <div class="ltop"><h2>Immersion <span class="jp">多読多聴</span></h2></div>
   <div class="lseg" id="imSeg" role="tablist" aria-label="Immersion sections"><button type="button" role="tab" data-s="read" aria-selected="true"><b lang="ja">読む</b><span>Read</span></button><button type="button" role="tab" data-s="watch" aria-selected="false"><b lang="ja">視聴</b><span>Watch &amp; listen</span></button><button type="button" role="tab" data-s="listen" aria-selected="false" hidden><b lang="ja">聴く</b><span>Listen</span></button></div>
   <div id="im-read">
+    <div class="gdslot" data-gds="read" hidden></div>
     <div class="card imwp gmcard"><b>Game text</b><p class="mute small gmcardp">Lines from a game or visual novel, ready to look up. Works with YomiNinja on a computer.</p><div class="imwpf"><button type="button" class="prim" id="gmGo">Open</button></div></div>
     <div class="card imsec"><div class="imsech"><b>Free reading by level</b><span class="mute small">Time counts toward Reading</span></div><div id="im-read-lv"></div></div>
+    <p class="gdfoot small" data-gdf="read"></p>
   </div>
   <div id="im-watch" hidden>
+    <div class="gdslot" data-gds="watch" hidden></div>
     <div class="card imwp"><b>Play a video</b>
       <div class="imwpf"><input id="ytQ" type="url" placeholder="YouTube link" aria-label="YouTube link"><button type="button" class="prim" id="ytGo">Play</button></div>
       <div class="imwpf imwp2"><span class="mute small">Or play a file from this device</span><label class="btnl out">Video file<input type="file" id="scF" accept="video/*,.mkv,.mp4,.m4v,.webm,.mov" hidden></label></div></div>
     <div class="card imsec"><div class="imsech"><b>By level</b><span class="mute small">Time counts toward Listening</span></div><div id="im-watch-lv"></div></div>
+    <p class="gdfoot small" data-gdf="watch"></p>
   </div>
   <div id="im-listen" hidden>
     <div class="card imsec"><div class="imsech"><b>By level</b><span class="mute small">Tap a show to see its episodes, oldest first</span></div><div id="im-listen-lv"></div></div>
@@ -161,7 +167,9 @@
 </section>
 <section class="panel" id="p-grammar" hidden>
   <div class="ltop"><h2>Grammar <span class="jp">文法</span></h2></div>
+  <div class="gdslot" data-gds="grammar" hidden></div>
   <div class="stack" id="grBody"></div>
+  <p class="gdfoot small" data-gdf="grammar"></p>
 </section>
 <section class="panel" id="p-kana" hidden>
   <div class="ltop"><h2>Kana <span class="jp">かな</span></h2></div>
@@ -169,10 +177,11 @@
 </section>
 <div class="kndrill" id="knDrill" hidden role="dialog" aria-modal="true" aria-label="Kana drill"></div>
 <section class="panel" id="p-shadow" hidden>
+  <div class="gdslot" data-gds="shadow" hidden></div>
   <div class="stack">
     <section class="card">
       <h2>Shadowing <span class="jp">シャドーイング</span></h2>
-      <p class="mute small">Listen, say it the same way, then hear the original and your voice back to back.</p>
+      <p class="mute small">Listen to the audio, then record yourself saying it.</p>
       <div class="shstart"><button type="button" id="shWords"><b>Words</b><span id="shWn"></span></button><button type="button" id="shSents"><b>Sentences</b><span id="shSn"></span></button></div>
       <p class="mute small">Add words and sentences with the mic <span style="white-space:nowrap">button <svg class="shmici" width="15" height="15" viewBox="0 0 24 24" role="img" aria-label="the mic button"><rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21.5M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>.</span> When you're signed in, each recording is checked by Cloudflare's speech-to-text and isn't kept.</p>
     </section>
@@ -181,6 +190,7 @@
       <div id="shList"></div>
     </section>
   </div>
+  <p class="gdfoot small" data-gdf="shadow"></p>
 </section>
 <section class="panel" id="p-tests" hidden>
   <div class="stack">
@@ -200,6 +210,7 @@
   <div class="ycbb"><button type="button" data-yb="sus" id="ycBSus">Suspend</button><button type="button" data-yb="acq" id="ycBAcq">Acquire</button><button type="button" data-yb="move">Move</button><button type="button" data-yb="more" aria-label="More actions">More</button></div></div>
 <div class="ycundo" id="ycUndo" role="status" hidden><span></span><button type="button">Undo</button></div>
 <section class="panel" id="p-words" hidden>
+  <div class="gdslot" data-gds="srs" hidden></div>
   <div class="stack">
     <section class="card">
       <button type="button" class="prim srsgo" id="srsGo">Review</button>
@@ -241,6 +252,7 @@
       </div></details>
     </section>
   </div>
+  <p class="gdfoot small" data-gdf="srs"></p>
 </section>
 <section class="panel" id="p-hist" hidden>
   <section class="card">
@@ -658,7 +670,7 @@
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" class="linkbtn" data-gd="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></p>
     </section>
   </div>
 </div>
