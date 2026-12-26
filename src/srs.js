@@ -405,8 +405,9 @@ const sKnBtn='<button type="button" class="srvkn" id="srvK" title="Acquire: you 
 // Blacklist, like Jiten's: a word you never want to study (a name, a word from a bad subtitle). It leaves reviews, isn't counted
 // in your stats and isn't colored or suggested for mining (sus 3, as for words blacklisted in Jiten). Word cards only. Undo brings it back.
 const sKnBtns=c=>`<div class="srvkr">${sKnBtn}${c&&c.t!=='k'?'<button type="button" class="srvkn" id="srvBl" title="Blacklist: you never want to study this word. It leaves your reviews and your stats.">Blacklist</button>':''}</div>`;
-// A card's source shows only when it was mined from something you read or watched, not for Jiten or word list imports.
-const sMined=c=>!!(c&&c.src&&c.src!=='Jiten'&&!c.wl&&!/^Genki L\d/.test(c.src));
+// A card's source shows only when it was mined from something you read or watched, not for Jiten or word list imports. A mined word moved to
+// another deck keeps it: it has its sentence, and its source isn't the name of the list it's in.
+const sMined=c=>!!(c&&c.src&&c.src!=='Jiten'&&!/^(Genki L|Quartet I{1,2} L)\d/.test(c.src)&&(!c.wl||c.s&&c.wl!=='f:'+c.src));
 async function sKnown(bl){if(!sv||!sv.card)return;const c=sv.card,before=JSON.parse(JSON.stringify(c));c.sus=bl?3:2;c.u=Date.now();
   sv.undo={before,known:1};sv.kn++;$('srvU').disabled=false;$('srvF').onclick=null;await sPutCards([c]);srsChanged();sNext();
   if(!sv)return;const m=$('srvM');m.textContent=`${bl?'Blacklisted':'Acquired'} ${c.w}. Undo brings it back.`;m.hidden=false}

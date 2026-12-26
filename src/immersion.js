@@ -491,7 +491,8 @@ function ytPopWatch(){if(!yt||!dPop)return;const el=dPop;yt.subPop=el;yt.inPop=f
   el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&yt&&yt.subPop===el){yt.inPop=true;ytOutStop()}});
   el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&yt&&yt.subPop===el){yt.inPop=false;ytOut()}})}
 function ytOutStop(){if(yt&&yt.ot){clearTimeout(yt.ot);yt.ot=0}}
-function ytOut(){if(!yt)return;ytOutStop();yt.ot=setTimeout(()=>{if(!yt)return;yt.ot=0;if(yt.inSub||yt.inPop||document.querySelector('.lscrim'))return;
+function ytOut(){if(!yt)return;ytOutStop();yt.ot=setTimeout(()=>{if(!yt)return;yt.ot=0;// The popup's deck list opens past its edge, so picking from it isn't moving off the popup.
+  if(yt.inSub||yt.inPop||document.querySelector('.lscrim,.dlk [data-dk]:focus'))return;
   const go=yt.hp||yt.lp;if(dPop&&dPop===yt.subPop){dClose();dLast=null}yt.subPop=null;yt.inPop=false;yt.hp=yt.lp=false;if(go){try{yt.p.playVideo()}catch(e){}}},250)}
 function subUi(){const on=!!(yt&&yt.cues);['ytLines','ytSubPrev','ytSubRe','ytSubNext','ytLoop'].forEach(i=>$(i).hidden=!on);
   // With subtitles on, changing or removing them sits in one Subtitles menu; with none, Add subtitles is a plain button.
