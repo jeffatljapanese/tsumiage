@@ -131,41 +131,58 @@ function tbAuPlay(a,urls,o){o=o||{};let i=0,tok=0,t=0,fin=0;const k=urls[0],pref
     let p;try{p=a.play()}catch(e){skip();return}
     if(p&&p.catch)p.catch(e=>{if(my!==tok||fin)return;if(e&&e.name==='NotAllowedError'){quit();o.fail&&o.fail();return}skip()})};
   next();return()=>{quit();try{a.pause()}catch(e){}}}
-try{self.caches&&caches.delete('ts-tatoeba').catch(()=>{})}catch(e){}
-const tbMem=new Map(),tbRk=new Map(),tbWait=new Map(),TBC='ts-tatoeba-2',TBK=w=>'https://tsumiage.atljapanese.com/__tb/'+encodeURIComponent(w),TBDAY=30*864e5;
+try{self.caches&&['ts-tatoeba','ts-tatoeba-2'].forEach(k=>caches.delete(k).catch(()=>{}))}catch(e){}
+const tbMem=new Map(),tbRk=new Map(),tbWait=new Map(),TBC='ts-tatoeba-3',TBK=w=>'https://tsumiage.atljapanese.com/__tb/'+encodeURIComponent(w),TBDAY=30*864e5;
+// What's asked for is in quotes, so Tatoeba looks for the word as it's written; | is or. Without quotes it finds the word's characters anywhere in a sentence:
+// 574 sentences for びっしり, one of them with the word in it, and the app gets 40 of them at random.
+const tbAsk=l=>l.map(x=>'"'+x.replace(/["\\]/g,'')+'"').join(' | ');
 async function tbFetch(q){const j=await tbJson(`/v1/sentences?lang=jpn&q=${encodeURIComponent(q)}&sort=random&limit=40&trans:lang=eng&include=audios`,10000);
   return (j.data||[]).map(s=>{const tr=[].concat(...(s.translations||[]).map(t=>Array.isArray(t)?t:[t])).find(t=>t&&t.lang==='eng'),au=tbPickAu(s);
     return tr?{id:s.id,text:s.text,en:tr.text,audio:tbAuUrl(au),by:au&&au.author||'',lic:au&&au.license||''}:null}).filter(Boolean).filter(s=>s.text.length<120)}
-async function tbStored(w){try{if(!self.caches)return null;const c=await caches.open(TBC),r=await c.match(TBK(w));if(!r)return null;const o=await r.json();return o&&Date.now()-o.t<TBDAY?o.l:null}catch(e){return null}}
+async function tbStored(w){try{if(!self.caches)return null;const c=await caches.open(TBC),r=await c.match(TBK(w));if(!r)return null;const o=await r.json();return o&&Date.now()-o.t<(o.l.length?TBDAY:TBDAY/10)?o.l:null}catch(e){return null}}
 async function tbStore(w,l){try{if(!self.caches)return;const c=await caches.open(TBC);await c.put(TBK(w),new Response(JSON.stringify({t:Date.now(),l}),{headers:{'Content-Type':'application/json'}}))}catch(e){}}
 function tbGet(w){if(tbMem.has(w))return Promise.resolve(tbMem.get(w));if(tbWait.has(w))return tbWait.get(w);
   const p=(async()=>{let list=await tbStored(w);if(!list){list=await tbFetch(w);tbStore(w,list)}
     tbMem.set(w,list);return list})();
   tbWait.set(w,p);p.then(()=>tbWait.delete(w),()=>tbWait.delete(w));return p}
-// Tatoeba finds a word's characters anywhere in a sentence (仕事が生き甲斐です for 甲斐甲斐しい, 日本 for 本), so each sentence is checked before it's shown: the card's
-// word has to be in it, in any form, as a word of its own. This also goes for lists kept on the device from before the check.
+// A sentence can have the word's characters without having the word (日本 for 本, 生き甲斐 for 甲斐), so each one is checked before it's shown: the card's word has to
+// be in it, in any form, as a word of its own.
 // Where the word could be, going by its spelling alone: [start, length] of its longest form there (食べた for 食べる).
 function tbForm(w,e,t){let k=-1;for(let i=0;i<w.length;i++)if(kjAny(w[i])||/[々ヶァ-ヺー]/.test(w[i]))k=i;const h=w.slice(0,k+1)||w[0],out=[];
   for(let p=t.indexOf(h);p>=0;p=t.indexOf(h,p+1))for(let l=Math.min(t.length-p,w.length+8);l>=h.length;l--){const x=t.substr(p,l);if(l===1&&w.length>1&&!kjAny(x))break;if(x===w||dDeinflect(x).some(c=>c.w===w&&c.r.length&&(!e||dFits(e,c.t)))){out.push([p,l]);break}}
   return out}
 // Where it is, going by the split the word colors use. One kanji next to another kanji or a number is only that word when it's a suffix or a counter (健康的, 100円).
 // Otherwise the word has to start and end where the split has a cut (嫌い, which the split takes from 嫌う; 二人, cut as 二 + 人), or stand in a set phrase
-// (気になる) or after お (お土産). Null when it isn't there. When the dictionary can't be reached, or takes longer than ms, the spelling decides, as long as a word in kanji
+// (気になる) or after お (お土産). A word in hiragana alone counts only as the split reads it: おい isn't in においがする, nor あぶる in あぶれた. Null when it isn't there. When the dictionary can't be reached, or takes longer than ms, the spelling decides, as long as a word in kanji
 // alone has no other kanji touching it.
 async function tbAt(c,e,t,ms){const w=c.w,f=tbForm(w,e,t),miss=dMiss,kj=i=>kjAny(t[i]),num=i=>/[0-9０-９]/.test(t[i]||'');if(!f.length&&!e)return null;
   const ok=f.filter(([p,l])=>!(kj(p-1)&&kj(p)&&(l===1||l<3&&!/[ぁ-ん]$/.test(w)))&&!(kj(p+l)&&kj(p+l-1)&&l<3)&&!(num(p)&&num(p-1)));
   let ts=null;try{ts=await Promise.race([mnTok(t),new Promise(r=>setTimeout(()=>r(null),ms))])}catch(x){}if(!ts||dMiss!==miss)return ok[0]||null;
   const x=ts.find(([p,l,it],i)=>{const id=!!e&&it.e[0]===e[0],n=num(p-1),near=l===1&&kj(p)&&(n||kj(p-1)||kj(p+1));if(!id&&it.form!==w||mnPiece(t,ts,i)||l===1&&w.length>1&&!kj(p))return false;
     return !near||id&&it.form===w&&(n||[...dPos(it.e)].some(y=>/suf$|^ctr$/.test(y)))});if(x)return x.slice(0,2);
-  const cut=i=>!ts.some(([q,n])=>q<i&&q+n>i);return ok.find(([p,l])=>cut(p)&&cut(p+l)||ts.some(([q,n,it])=>q<=p&&q+n>=p+l&&(dPos(it.e).has('exp')||l>1&&q===p-1&&n===l+1&&/[おご御]/.test(t[q]))))||null}
+  const cut=i=>!ts.some(([q,n])=>q<i&&q+n>i);const kn=!/[^ぁ-んー]/.test(w);
+  return ok.find(([p,l])=>cut(p)&&cut(p+l)&&!(kn&&ts.some(([q,n])=>q===p&&n===l))||ts.some(([q,n,it])=>q<=p&&q+n>=p+l&&(!kn&&dPos(it.e).has('exp')||l>1&&q===p-1&&n===l+1&&/[おご御]/.test(t[q]))))||null}
+// The word's dictionary entry, or null when it takes longer than ms.
+const tbEn=(c,ms)=>Promise.race([sEntry(c).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),ms))]);
 // The sentences of a list that have it, with s.at set. Recorded and short ones are looked at first, the ones where the word touches another kanji last.
 // It stops at 12, or at 6 once 24 have been looked at, since each one downloads pieces of the dictionary.
-async function tbWith(list,c,end){let e=null;const left=()=>Math.max(50,end-Date.now());try{e=await Promise.race([sEntry(c),new Promise(r=>setTimeout(()=>r(null),left()/2))])}catch(x){}const far=s=>{const i=s.text.indexOf(c.w);return i>=0&&(kjAny(s.text[i-1])||kjAny(s.text[i+c.w.length]))&&kjAny(c.w)?1:0};
+async function tbWith(list,c,end){let e=null;const left=()=>Math.max(50,end-Date.now());e=await tbEn(c,left()/2);const far=s=>{const i=s.text.indexOf(c.w);return i>=0&&(kjAny(s.text[i-1])||kjAny(s.text[i+c.w.length]))&&kjAny(c.w)?1:0};
   const l=list.map(s=>[far(s),s]).sort((a,b)=>a[0]-b[0]||tbPre(a[1],b[1])).map(x=>x[1]),out=[];
   for(let i=0;i<l.length&&out.length<(i<24?12:6);i+=12){const at=await Promise.all(l.slice(i,i+12).map(s=>tbAt(c,e,s.text,left())));at.forEach((a,k)=>{if(a)out.push(Object.assign({},l[i+k],{at:a}))})}
   return out.slice(0,12)}
-// A word's sentences. Verbs and adjectives change their ending, so when none has it, the part that stays the same is searched too: 食べる → 食べ.
-async function tbFor(c,ms){const w=c.w,l0=await tbGet(w),end=Date.now()+ms,l=await tbWith(l0,c,end);if(l.length||w.length<2||!kjAny(w)||!/[ぁ-ん]$/.test(w))return l;return tbWith(await tbGet(w.replace(/[ぁ-ん]+$/,'')),c,Math.max(end,Date.now()+1500))}
+// A word's sentences: as the card writes it, then, when fewer than three have it, its other endings (tbStem), then, when none has it, its other spellings.
+async function tbFor(c,ms){const end=Date.now()+ms;let l=await tbWith(await tbGet(tbAsk([c.w])),c,end);
+  const more=async q=>{if(!q.length)return;let m;try{m=await tbWith(await tbGet(tbAsk(q)),c,Math.max(end,Date.now()+1500))}catch(e){if(l.length)return;throw e}l=l.concat(m.filter(s=>!l.some(x=>x.id===s.id))).slice(0,12)};
+  if(l.length>2)return l;const e=await tbEn(c,1000),w=c.w;
+  // One kanji is looked for with a particle after it, since most sentences with 学 have 学校 or 大学.
+  await more(w.length===1&&kjAny(w)?['が','を','は','に','の'].map(p=>w+p):[tbStem(w,e)].filter(Boolean));
+  // にこにこ for ニコニコ, からみつく for 絡みつく.
+  if(!l.length&&e)await more([...new Set([...e[1],...e[2]].map(f=>f[0]).filter(f=>f!==w&&f.length>1).slice(0,4).map(f=>tbStem(f,e)||f))]);
+  return l}
+// The part of a verb or adjective that doesn't change (食べる → 食べ, つまずく → つまず, 愛する → 愛), or '' when there's none. One hiragana alone (the な of なる) is in
+// nearly every sentence, so it isn't searched.
+function tbStem(w,e){if(w.length<2||!/[ぁ-ん]$/.test(w)||e&&![...dPos(e)].some(p=>/^(v[1-5kszn]|vs-|adj-i)/.test(p)))return '';
+  const h=/[^ぁ-ん][すく]る$|...[すく]る$/.test(w)?w.slice(0,-2):w.slice(0,-1);return h.length>1||kjAny(h)?h:''}
 const tbPre=(a,b)=>(b.audio?1:0)-(a.audio?1:0)||a.text.length-b.text.length;
 // Sentences for a card, best first (see ipRank). The order is kept for the session, so a card shows its sentence at once the next time.
 const tbRkW=new Map();
