@@ -1,6 +1,6 @@
 
 // ---------- Class leaderboard ----------
-// Students who share with Jeff can tick "Show me on the class leaderboard" in Settings > Sharing, with a name they pick.
+// Students who share with Jeff can tick "Show me on the class leaderboard" in Settings > Sharing. It shows the name they share with Jeff.
 // Tsumiage's Cloudflare Worker ranks them each time someone looks: days studied, then minutes, over the past 7 days.
 // It answers with the top 10 and the asker's own spot, and only names, days and minutes. Jeff turns the board on or off in Settings.
 // The class goal bar is apart from the ranking: every student who shares with Jeff counts toward it and sees it, as one total with no names.
@@ -61,14 +61,10 @@ $('lbOffB').onclick=()=>{if(confirm('Turn off the class leaderboard? Students st
 $('lbRe').onclick=async()=>{if(!tokenOk()){try{await connect(false)}catch(e){return}}await lbLoad(true)};
 
 // ----- Settings: the leaderboard tick, shown once sharing with Jeff is on -----
-function lbSetDraw(){const c=st.shc||{};$('lbOn').checked=!!c.lb;$('lbNameRow').hidden=!c.lb;
-  if(document.activeElement!==$('lbName'))$('lbName').value=c.lbn||lbFirst(c.n||$('pshName').value)}
+function lbSetDraw(){const c=st.shc||{};$('lbOn').checked=!!c.lb}
 $('lbOn').onchange=()=>{const on=$('lbOn').checked;$('lbOn').checked=!on;
-  const name=($('lbName').value.trim()||lbFirst($('pshName').value)).slice(0,24);
   pshDo(async()=>{const c=st.shc||{};
-    if(on){if(!name)throw{msg:'Type your name first.'};if(!c.on)throw{msg:'Share with Jeff first.'};c.lb=1;c.lbn=c.lbn||name}else c.lb=0;
+    if(on){if(!c.on)throw{msg:'Share with Jeff first.'};c.lb=1}else c.lb=0;
     st.shc=c;save();try{await cardWrite(true)}catch(e){c.lb=on?0:1;st.shc=c;save();throw e}
     lbAt=0;try{await lbLoad(true)}catch(e){}},
     on?'Adding you…':'Taking you off…',on?"You're on the class leaderboard.":"You're off the class leaderboard.")};
-$('lbName').onchange=async()=>{const n=$('lbName').value.trim().slice(0,24),c=st.shc||{};if(!n||n===(c.lbn||''))return;c.lbn=n;st.shc=c;save();
-  if(c.on&&tokenOk()){try{await cardWrite(true);lbAt=0;lbLoad(true);pshSay('Leaderboard name updated.')}catch(e){pshSay(pshErr(e))}}};

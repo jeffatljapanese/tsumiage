@@ -108,6 +108,10 @@ async function goalGet(env){const r=await env.DB.prepare("SELECT v FROM settings
 
 async function libGet(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='lib'").first();try{const o=JSON.parse((r&&r.v)||'null');return o&&o.id?{id:String(o.id),name:String(o.name||'')}:null}catch(e){return null}}
 
+// The folders new students open once while they set up (the Genki readers and such): [{id, name}], eight at most.
+const cleanF=a=>{const s=new Set();return(Array.isArray(a)?a:[]).filter(x=>x&&/^[\w-]{10,120}$/.test(String(x.id||''))&&!s.has(x.id)&&s.add(x.id)).slice(0,8).map(x=>({id:String(x.id),name:str(x.name,120).trim()}))};
+async function foldGet(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='folders'").first();try{return cleanF(JSON.parse((r&&r.v)||'[]'))}catch(e){return[]}}
+
 async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req.method;
   if(p==='/share'){
     if(m==='PUT'){const b=await req.json().catch(()=>null);if(!b||typeof b!=='object'||JSON.stringify(b).length>40000)return J({err:'card'},400);
@@ -144,8 +148,10 @@ async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req
     return J({goal:h})}
   // Jeff's class library: the Google Drive folder students open from Titles. Any signed-in student can read it; only the admin accounts set it.
   if(p==='/library'){
-    if(m==='GET')return J({lib:await libGet(env)});
-    if(m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>({})),id=str(b&&b.id,120).trim();
+    if(m==='GET')return J({lib:await libGet(env),folders:await foldGet(env)});
+    if(m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>({}));
+      if(b&&Array.isArray(b.folders)){const l=cleanF(b.folders);await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('folders', ?)").bind(JSON.stringify(l)).run();return J({folders:l})}
+      const id=str(b&&b.id,120).trim();
       if(!id){await env.DB.prepare("DELETE FROM settings WHERE k='lib'").run();return J({lib:null})}
       if(!/^[\w-]{10,120}$/.test(id))return J({err:'id'},400);const o={id,name:str(b.name,120).trim()};
       await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('lib', ?)").bind(JSON.stringify(o)).run();return J({lib:o})}}

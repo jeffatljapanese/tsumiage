@@ -73,45 +73,55 @@ function tlBack(d,v,dry){const was=dayV(d),ss=st.ss||[],by={};
   if(!dry)out.forEach(([t,m])=>ssUnlink([0,d,0,0,m,'','',0,0,t]));return out}
 function ttlApply(delta){const sel=$('fT');if(!sel||!sel.value)return null;const x=st.bc[+sel.value];if(!x)return null;
   if(delta>0){x.min=(x.min||0)+delta;tlAdd($('date').value,x.t,delta)}const pv=parseInt($('fTr').value,10);if(pv>=0)x.r=x.v?Math.min(x.v,pv):pv;$('fTr').value='';sel.value='';ttlShow();return x}
-// First-run setup for a brand-new student, after the welcome screen. One sheet, at most two steps:
-// 1. can they read hiragana and katakana, and a daily goal. "Not yet" (or no answer) ends setup here, so Today opens on Start kana;
-// 2. only after "Yes": what they're reading or watching now, known words and kanji, and a small link to bring in history from other apps (Settings > Account and data > Import).
+// First-run setup for a brand-new student, after the welcome screen. One sheet, one to three steps:
+// a. can they read hiragana and katakana, a daily goal, and whether they're one of Jeff's students. "Not yet" (or no answer) to kana leaves out step t, so Today opens on Start kana;
+// c. only for his students: Class setup (classup.js), with their study so far from other apps (after "Yes" to kana) and the class folders. It comes before t, since an import fills in t;
+// t. only after "Yes" to kana: what they're reading or watching now, known words and kanji, and a small link to bring in history from other apps (Settings > Account and data > Import).
 // Titles already finished can still be added on Titles, and imports stay in Settings. The tour doesn't start by itself: Today offers it once (tour.js).
 function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e){}if(st.days.length||st.words||st.kana||st.finished.length||st.bc.length)return;
   try{localStorage.setItem(STORE+'-setup','1');localStorage.setItem(STORE+'-touroffer','1')}catch(e){}
-  let step=1,kana=null,goal=st.goal||30,inSet=false;
-  const sh=lsheet('<div id="ob"></div>',(e,close)=>{const s=sh.el,b=e.target.closest('button');if(!b)return;
-    if(b.dataset.ob==='imp')return obImp();
+  // Steps: a, first questions; i, the import menu (can read kana); c, class setup (Jeff's students); t, titles and counts, only what the imports didn't bring.
+  let step='a',kana=null,goal=st.goal||30,stu=null,ask=null;const pick=new Set();
+  const need=()=>({t:!st.bc.some(x=>!x.st),w:!st.words&&!imCounted()});
+  const flow=()=>{const n=need();return['a',...(kana?['i']:[]),...(stu&&!(csNoF()&&!cloudOk())?['c']:[]),...(kana&&(step==='t'||n.t||n.w)?['t']:[])]},nth=()=>{const f=flow(),i=f.indexOf(step);return f.length>1?`Step ${i+1} of ${f.length}`:''},last=()=>flow().at(-1)===step;
+  const sh=lsheet('<div id="ob"></div>',(e,close)=>{const s=sh.el,b=e.target.closest('button');if(!e.target.closest('button,a,input'))return;if(step==='c'&&csTap(e,draw)||!b)return;
+    if(b.dataset.im){imTap(b,pick);return navDraw()}
     if(b.dataset.kana){kana=b.dataset.kana==='1';return draw()}
+    if(b.dataset.stu){stu=b.dataset.stu==='1';if(stu){csUp={draw};clLoad(true)}return draw()}
     if(b.dataset.g){goal=+b.dataset.g;s.querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
     if(b.id==='obAdd')return libAddSearch();
-    if(b.id==='obBack'){keep();step=1;return draw()}
-    if(b.id==='obNext'){keep();if(step===1&&kana===true){step=2;sh.el.querySelector('.lsheet').scrollTop=0;return draw()}
-      close();refresh();banner(st.bc.some(x=>!x.st)?'All set. Log your first study time below.':'All set. Add what you\'re reading or watching on the Titles tab anytime.');tourOfferDraw()}},()=>tourOfferDraw());
+    // The end: straight into the tour.
+    const end=()=>{close();try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();refresh();setTimeout(()=>tourStart(true),250)};
+    const go=d=>{keep();const n=flow()[flow().indexOf(step)+d];if(!n)return end();step=n;if(n==='t')ask=need();csUp=stu&&step!=='t'?{draw}:null;sh.el.querySelector('.lsheet').scrollTop=0;draw()};
+    if(b.id==='obBack')return go(-1);
+    if(b.id==='obNext'){if(step==='i'&&pick.size)return imRun(sh,pick,()=>{pick.clear();go(1)});go(1)}},
+    // Closing with × keeps what was answered, since setup doesn't open again. The tour's offer is then on Today.
+    ()=>{keep();csUp=null;refresh();tourOfferDraw()});
   const num=id=>{const i=sh.el.querySelector(id);return i?Math.max(0,parseInt(i.value.replace(/,/g,''),10)||0):null};
   // Save what's chosen or typed on the current step before moving on.
-  function keep(){if(step===1){if(kana!==null)st.kana=kana;st.goal=goal;refresh()}
-    if(step===2){const w=num('#suW'),j=num('#suJ');if(w){st.words=w;st.wH=snap(st.wH,w)}if(j){st.kanji=j;st.kH=snap(st.kH,j)}refresh()}}
-  function draw(){const el=sh.el.querySelector('#ob'),hd=(t,n)=>`<h3>${t}<button class="x" data-close aria-label="Close">×</button></h3>${n?`<p class="mute small" style="margin:-6px 0 10px">${n}</p>`:''}`,
-      nav=(lbl)=>`<div class="obnav">${step>1?'<button id="obBack">Back</button>':''}<button class="${/^Skip/.test(lbl)?'obskip':'prim'}" id="obNext">${lbl}</button></div>`;
-    if(step===1){el.innerHTML=hd('Welcome to Tsumiage',kana===true?'Step 1 of 2':'')+`<p class="mute small" style="margin:0 0 12px">These set your learning stage and daily goal. You can change them later in Settings and under Goals on Today.</p>
-      <b>Can you read hiragana and katakana?</b><div class="lopt" id="suK" style="margin:6px 0 14px"><button data-kana="1" aria-pressed="${kana===true}">Yes</button><button data-kana="0" aria-pressed="${kana===false}">Not yet</button></div>
-      <b style="display:block" id="suGh">Daily goal, in minutes</b><p class="mute small" style="margin:2px 0 6px">20 to 30 minutes a day is a good start. Two days off a week are fine.</p>
-      <div class="lopt" id="suG" role="group" aria-labelledby="suGh">${[15,20,30,45,60].map(n=>`<button data-g="${n}" aria-pressed="${n===goal}" aria-label="${n} minutes">${n}</button>`).join('')}</div>`+nav(kana===true?'Next':'Start')}
-    if(step===2){const now=st.bc.filter(x=>!x.st);el.innerHTML=hd('What are you reading or watching now?','Step 2 of 2')+`<p class="mute small" style="margin:0 0 10px">Add one to three titles so you can log time to them.</p>
-      ${now.length?`<ul class="oblist">${now.slice(0,8).map(x=>`<li>${esc(x.t)} <span class="mute small">· ${esc(tyl(x.y))}</span></li>`).join('')}${now.length>8?`<li class="mute small">and ${now.length-8} more</li>`:''}</ul>`:''}
-      <button id="obAdd" style="width:100%">${now.length?'Add another':'Add a title'}</button>
-      <b style="display:block;margin-top:16px">About how many words and kanji do you know?</b><p class="mute small" style="margin:2px 0 6px">Your Jiten profile shows both. Not sure? Leave them blank.</p>
-      <div class="lform2"><label>Known words<input id="suW" inputmode="numeric" placeholder="0" value="${st.words||''}"></label><label>Known kanji<input id="suJ" inputmode="numeric" placeholder="0" value="${st.kanji||''}"></label></div>
-      <p class="small" style="margin:12px 0 0"><button type="button" class="linkbtn obimp" data-ob="imp">Bring in from Jiten or other apps</button></p>`+nav(now.length||st.words||st.kanji?'Done':'Skip for now');
-      el.querySelectorAll('#suW,#suJ').forEach(i=>i.oninput=()=>{const b=el.querySelector('#obNext'),go=now.length||[...el.querySelectorAll('#suW,#suJ')].some(x=>x.value.trim());b.textContent=go?'Done':'Skip for now';b.className=go?'prim':'obskip'})}}
-  // Import: hide this sheet, open Settings on Import, and come back here when Settings closes.
-  function obImp(){keep();$('obRet').hidden=false;sh.el.hidden=true;inSet=true;setGo('impDet');$('impSec').scrollIntoView({block:'start'})}
-  new MutationObserver(()=>{if(inSet&&$('settings').hidden&&document.body.contains(sh.el)){inSet=false;$('obRet').hidden=true;sh.el.hidden=false;draw()}}).observe($('settings'),{attributes:true,attributeFilter:['hidden']});
-  // Titles added from step 2 (or by an import) redraw the list.
-  new MutationObserver(()=>{if(step===2&&!sh.el.hidden&&document.body.contains(sh.el))draw()}).observe($('lnow'),{childList:true});
+  function keep(){if(step==='a'){if(kana!==null)st.kana=kana;st.goal=goal;if(stu!==null)csPut({s:stu?1:0});refresh()}
+    if(step==='t'){const w=num('#suW'),j=num('#suJ');if(w){st.words=w;st.wH=snap(st.wH,w)}if(j){st.kanji=j;st.kH=snap(st.kH,j)}refresh()}}
+  // The main button says Skip while there's nothing on the step to keep.
+  const nextTxt=()=>step==='i'?pick.size?`Next: ${IMN[IMA.map(x=>x[0]).find(k=>pick.has(k))]}`:'Skip':step==='c'?csAny()?'Next':'Skip':step==='t'?st.bc.some(x=>!x.st)&&ask.t||num('#suW')||num('#suJ')?'Next':'Skip':'Next';
+  function navDraw(){const b=sh.el.querySelector('#obNext');if(!b)return;b.textContent=nextTxt();b.className=/^Skip/.test(b.textContent)?'obskip':'prim'}
+  csWire(sh.el);
+  function draw(){const el=sh.el.querySelector('#ob'),n=nth(),hd=t=>`<h3>${t}<button class="x" data-close aria-label="Close">×</button></h3>${n?`<p class="mute small" style="margin:-6px 0 10px">${n}</p>`:''}`,
+      nav=`<div class="obnav">${step!=='a'?'<button id="obBack">Back</button>':''}<button class="prim" id="obNext"></button></div>`;
+    if(step==='a')el.innerHTML=hd('Welcome to Tsumiage')+`<b>Can you read hiragana and katakana?</b><div class="lopt" id="suK" style="margin:6px 0 14px"><button data-kana="1" aria-pressed="${kana===true}">Yes</button><button data-kana="0" aria-pressed="${kana===false}">Not yet</button></div>
+      <b style="display:block" id="suGh">How many minutes a day do you want to study?</b><p class="mute small" style="margin:2px 0 6px">20 to 30 is enough to start.</p>
+      <div class="lopt" id="suG" role="group" aria-labelledby="suGh">${[15,20,30,45,60].map(n=>`<button data-g="${n}" aria-pressed="${n===goal}" aria-label="${n} minutes">${n}</button>`).join('')}</div>
+      <b style="display:block;margin-top:16px">Are you an ATLJapanese or PDXJapanese student?</b><div class="lopt" id="suS" style="margin:6px 0 0"><button data-stu="1" aria-pressed="${stu===true}">Yes</button><button data-stu="0" aria-pressed="${stu===false}">No</button></div>`+nav;
+    if(step==='i')el.innerHTML=hd('What do you want to bring in?')+`<p class="mute small" style="margin:0 0 10px">Tick everything you use.</p>`+imMenu(pick)+nav;
+    if(step==='c')el.innerHTML=hd('Class setup')+csHtml()+nav;
+    if(step==='t'){const now=st.bc.filter(x=>!x.st),W=n=>`${ask.t?`<b style="display:block;margin-top:16px">${n}</b>`:''}<p class="mute small" style="margin:2px 0 6px">Leave these blank if you're not sure.</p>
+      <div class="lform2"><label>Words<input id="suW" data-nofocus inputmode="numeric" placeholder="0" value="${st.words||''}"></label><label>Kanji<input id="suJ" data-nofocus inputmode="numeric" placeholder="0" value="${st.kanji||''}"></label></div>`,Q='About how many words and kanji do you know?';
+      el.innerHTML=hd(ask.t?'What are you reading or watching now?':Q)+(ask.t?`${now.length?`<ul class="oblist">${now.slice(0,8).map(x=>`<li>${esc(x.t)} <span class="mute small">· ${esc(tyl(x.y))}</span></li>`).join('')}${now.length>8?`<li class="mute small">and ${now.length-8} more</li>`:''}</ul>`:''}
+      <button id="obAdd" style="width:100%">${now.length?'Add another':'Add a title'}</button>`:'')+(ask.w?W(Q):'')+nav;
+      el.querySelectorAll('#suW,#suJ').forEach(i=>i.oninput=navDraw)}
+    navDraw()}
+  // Titles added from step t redraw the list.
+  new MutationObserver(()=>{if(step==='t'&&!sh.el.hidden&&document.body.contains(sh.el))draw()}).observe($('lnow'),{childList:true});
   draw()}
-$('obRetB').onclick=()=>closeSettings();
 // Rough hours from before Tsumiage (Settings > Account and data > Import). Counts toward all-time hours and Hours badges only.
 $('preH').onchange=()=>{st.pre=Math.max(0,parseInt($('preH').value.replace(/,/g,''),10)||0);$('preH').value=st.pre||'';refresh()};
 $('fT').onchange=()=>{$('fTr').value='';ttlShow()};

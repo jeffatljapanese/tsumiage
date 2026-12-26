@@ -25,11 +25,11 @@ function clTake(sid,p){const sp=spRead(p),f=sp&&sp.k==='f'&&sc&&sc.kind==='f'&&s
   CL.q=CL.q.then(async()=>{const has=await snTx('a','readonly',o=>o.get(sid));if(!has||has.au)return;const b=await clRec(f,sp.t,sp.e);if(!b)return;
     const id=sId('v');await clTx('readwrite',o=>o.put({id,b,n:1}));await snAu(sid,id);syncSoon()}).catch(e=>console.warn('line audio',e)).then(()=>{if(CL.ac)CL.ac.suspend().catch(()=>{})})}
 // A clip, from this device or from your Drive. null when neither has it.
-function clGet(id){if(!CL.get.has(id))CL.get.set(id,(async()=>{const l=await clTx('readonly',o=>o.get(id));if(l)return l.b;if(CL.no.has(id)||!everSigned()||!tokenOk()||!navigator.onLine)return null;
+function clipGet(id){if(!CL.get.has(id))CL.get.set(id,(async()=>{const l=await clTx('readonly',o=>o.get(id));if(l)return l.b;if(CL.no.has(id)||!everSigned()||!tokenOk()||!navigator.onLine)return null;
     const q=encodeURIComponent(`name='${id.replace(/[^\w-]/g,'')}' and trashed=false`),r=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id,mimeType)&pageSize=1`),f=((r&&r.files)||[])[0];if(!f){CL.no.add(id);return null}
     const b=new Blob([await api(`${DRV}${f.id}?alt=media`,{blob:1})],{type:f.mimeType||'audio/webm'});await clTx('readwrite',o=>o.put({id,b}));return b})().catch(()=>null).finally(()=>CL.get.delete(id)));return CL.get.get(id)}
 // ▶ by a sentence. t is its text, for the computer voice.
-async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clGet(id);if(n!==CL.n)return;if(!b)return dSay(t);clHush();try{const v=vvA;vvA=null;if(v)v.pause();speechSynthesis.cancel()}catch(e){}
+async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clipGet(id);if(n!==CL.n)return;if(!b)return dSay(t);clHush();try{const v=vvA;vvA=null;if(v)v.pause();speechSynthesis.cancel()}catch(e){}
   const a=CL.a=new Audio(URL.createObjectURL(b)),off=()=>URL.revokeObjectURL(a.src);a.onended=off;try{await a.play()}catch(e){off();if(CL.a===a&&e.name!=='AbortError')dSay(t)}}
 const clHush=()=>{if(CL.a){CL.a.pause();CL.a=null}};
 
@@ -46,7 +46,7 @@ async function clTrash(){const q=encodeURIComponent(`mimeType='${CLDIR}' and tra
   for(const f of(r&&r.files)||[])await api(DRV+f.id,{method:'PATCH',body:JSON.stringify({trashed:true})})}
 const clUnsent=async()=>{try{return(await clTx('readonly',o=>o.getAll())||[]).filter(c=>c.n).length}catch(e){return 0}};
 // For a backup (every clip your sentences have, six at a time from Drive when this device lacks them), and back from one.
-async function clAll(a){const ids=[...new Set(a.map(r=>r.au).filter(Boolean))],out=[];const one=async()=>{for(let id;id=ids.pop();){const b=await clGet(id);if(b)out.push({id,t:b.type,b:await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)})})}};
+async function clAll(a){const ids=[...new Set(a.map(r=>r.au).filter(Boolean))],out=[];const one=async()=>{for(let id;id=ids.pop();){const b=await clipGet(id);if(b)out.push({id,t:b.type,b:await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)})})}};
   await Promise.all([1,2,3,4,5,6].map(one));return out}
-async function clBack(l){for(const c of Array.isArray(l)?l:[])try{if(!c||!/^[\w-]+$/.test(c.id)||!/^audio\/\w+$/.test(c.t)||await clGet(c.id))continue;
+async function clBack(l){for(const c of Array.isArray(l)?l:[])try{if(!c||!/^[\w-]+$/.test(c.id)||!/^audio\/\w+$/.test(c.t)||await clipGet(c.id))continue;
     await clTx('readwrite',o=>o.put({id:c.id,b:new Blob([Uint8Array.from(atob(c.b),x=>x.charCodeAt(0))],{type:c.t}),n:1}))}catch(e){}}

@@ -229,7 +229,7 @@ details.focus{margin:6px 0 0;font-size:14px}.focus ul{margin:6px 0 0;padding-lef
 .ttl select{width:100%;margin-top:6px}.ttlp{display:flex;align-items:center;gap:8px;margin-top:8px}.ttlp input{width:90px}
 body.ja .jp,body.ja .nav button span{display:none}
 .lform2 label[hidden],.nav button[hidden],#recCard[hidden],#ttlRow[hidden],#ttlP[hidden]{display:none!important}
-.lopt#suG,.lopt#suK{flex-direction:row;flex-wrap:wrap}.lopt#suG button,.lopt#suK button{flex:1;min-width:64px;min-height:44px;text-align:center}
+.lopt#suG,.lopt#suK,.lopt#suS{flex-direction:row;flex-wrap:wrap}.lopt#suG button,.lopt#suK button,.lopt#suS button{flex:1;min-width:64px;min-height:44px;text-align:center}
 /* header art is for the themed looks only */.sky{display:none}
 #impDet>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}#impDet>summary h3{margin:0}#impDet>summary::before{align-self:center}#impDet>summary::-webkit-details-marker{display:none}#impDet>summary::before{content:"▸ ";color:var(--pur)}#impDet[open]>summary::before{content:"▾ "}
 .undobar{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;background:#262b45;border:1px solid var(--pur);border-radius:10px;padding:10px 12px 10px 16px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.5)}.undobar[hidden]{display:none}
@@ -350,8 +350,10 @@ body.haspod{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
 .obnav .obskip{flex:2;border:0;background:transparent;color:var(--mute);font-weight:400;text-decoration:underline;text-underline-offset:3px}
 .lopt#suG button{min-width:0;padding:0;min-height:48px;font-size:16px}
 label.obh{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);margin:0 0 8px}
+.csh{margin:16px 0 0;font-size:15px}.csp{margin:2px 0 4px}.cslist{list-style:none;margin:0;padding:0}.cslist li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.cslist li:first-child{border-top:0}.csdim{opacity:.55}.chkrow span>small{display:block;font-size:13px}.imgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.imgrid button{text-align:left;padding:9px 12px;min-height:56px;line-height:1.3}.imgrid b{display:block;font-weight:600}.imgrid small{display:block;font-size:12.5px;font-weight:400;color:var(--mute)}.imgrid button{position:relative}.imgrid button[aria-pressed=true]::after{content:'✓';position:absolute;top:7px;right:10px;color:var(--pur);font-weight:700}#sfAcct:has(>#impSec.one)>*:not(#impSec),#settings:has(#impSec.one) .sarea:not(#sfAcct),#settings:has(#impSec.one) .setfoot,#impSec.one>#impDet>summary{display:none!important}
+.cslist li>div{flex:1;min-width:0}.cslist b{display:block;font-weight:600;overflow-wrap:anywhere}.cslist small{display:block;font-size:13px;line-height:1.35}.cslist button,.cslist .btnlink{flex:none;min-height:44px;min-width:86px;justify-content:center;padding:0 14px;font-size:15px;font-weight:500}.csok{flex:none;color:var(--ver);font-weight:700}.cssign{width:100%;min-height:44px;margin-top:6px}#cfList{margin:0 0 8px}#impSec.one #impDet>p,#impSec.one #impDet>label,#impSec.one .srcs{display:none}
 .oblist{margin:0 0 12px;padding-left:20px}.oblist li{margin:4px 0}
-.obret{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--soft2,rgba(127,127,127,.12));border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.obret{position:sticky;top:0;z-index:3;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px}
 .lvols{list-style:none;padding:0;margin:0 0 6px;max-height:200px;overflow:auto}.lvols li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .lcovs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:10px}.lcovs button{border:0;padding:0;min-height:0;background:none;text-align:left}
 .rebar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#3a2a06;color:#fde68a;padding:8px 16px;font-size:14px;text-align:center}.rebar button{min-height:36px;background:var(--amb);border-color:var(--amb);color:#2a1c00;font-weight:700}
@@ -987,7 +989,7 @@ ruby{ruby-align:center}#rdr ruby{ruby-align:space-around}
 .grcredit{text-align:center}
 @media(max-width:360px){.nav button span{font-size:11px;letter-spacing:-.01em}.nav button b{font-size:13px}}
 /* ---------- Calmer screens (v133): one main button per screen, one selected style, setup tucked behind rows ---------- */
-html:root body .lseg button[aria-selected=true],html:root body .tabs button[aria-pressed=true],html:root body .seg button[aria-pressed=true],html:root body .knsteps button.on,html:root body .lopt button[aria-pressed=true],html:root body .lchips button[aria-pressed=true]{background:var(--soft2,rgba(255,255,255,.1))!important;border-color:transparent!important;color:var(--ink)!important;box-shadow:inset 0 -3px 0 var(--acc,var(--pur))!important;font-weight:700}
+html:root body .lseg button[aria-selected=true],html:root body .tabs button[aria-pressed=true],html:root body .seg button[aria-pressed=true],html:root body .knsteps button.on,html:root body .lopt button[aria-pressed=true],html:root body .imgrid button[aria-pressed=true],html:root body .lchips button[aria-pressed=true]{background:var(--soft2,rgba(255,255,255,.1))!important;border-color:transparent!important;color:var(--ink)!important;box-shadow:inset 0 -3px 0 var(--acc,var(--pur))!important;font-weight:700}
 html:root body .lseg button[aria-selected=true] .jp{color:var(--jp,var(--pur))!important}
 html:root body .knsteps button.on{border-radius:3px}
 html:root body .out,html:root body label.btnl.out{background:transparent!important;color:var(--acc,var(--pur))!important;border:1px solid var(--acc,var(--pur))!important}
@@ -1303,6 +1305,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
   <div class="cols todayg">
     <nav class="qs a-qs" id="qs" aria-label="What to do next" hidden></nav>
     <p class="touroff a-qs2 small" id="tourOff" hidden><button type="button" class="linkbtn" id="tourOffGo">New here? Take a short tour</button><button type="button" class="x" id="tourOffX" aria-label="Hide the tour offer">×</button></p>
+    <p class="touroff a-qs2 small" id="csOff" hidden><button type="button" class="linkbtn" id="csOffGo">Finish class setup</button><button type="button" class="x" id="csOffX" aria-label="Hide class setup">×</button></p>
     <section class="card hero a-hero">
       <div class="ringwrap">
         <svg viewBox="0 0 176 176" aria-hidden="true"><circle cx="88" cy="88" r="76" fill="none" stroke="#262626" stroke-width="14"/><circle id="ring" cx="88" cy="88" r="76" fill="none" stroke="#4ade80" stroke-width="14" stroke-linecap="round" stroke-dasharray="477.5" stroke-dashoffset="477.5" transform="rotate(-90 88 88)" style="transition:stroke-dashoffset .7s"/></svg>
@@ -1595,11 +1598,11 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     <small>ATLJAPANESE</small>
     <h2>Tsumiage</h2>
     <p id="wNote" class="small" role="status" hidden></p>
-    <p>Track your listening, reading and SRS time, your learning stage, and what you're watching and reading.</p>
-    <p class="mute small">Sign in with Google to save your log to a sheet in your own Google Drive. It syncs across your phone and laptop.</p>
+    <p>Flashcards, grammar, reading and listening in one place.</p>
+    <p class="mute small">Sign in to save your progress to your Google Drive and use it on all your devices.</p>
     <button type="button" id="wSign" class="go">Sign in with Google</button>
     <button type="button" id="wLocal" class="plain">Use without signing in</button>
-    <p class="mute small" style="margin:10px 0 0">Without signing in, your log stays on this device only. You can sign in later.</p>
+    <p class="mute small" style="margin:10px 0 0">If you don't sign in, it stays on this device. You can sign in later.</p>
     <p class="mute small" style="margin:10px 0 0">Tsumiage is made by <a href="https://atljapanese.com" style="color:var(--pur)">ATLJapanese</a>. <a href="about.html" style="color:var(--pur)">About</a> · <a href="privacy.html" style="color:var(--pur)">Privacy</a></p>
   </div>
 </div>
@@ -1716,19 +1719,18 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
       <p class="mute small" style="margin:0 0 10px">Let your teacher follow your study. Nothing is shared until you turn it on.</p>
       <p id="pshOff" class="mute small" style="margin:0">Sign in with Google to share your progress.</p>
       <div id="pshOn" hidden>
-        <label class="obh" for="pshName">Your name, as Jeff will see it</label>
-        <input id="pshName" autocomplete="name" maxlength="40" placeholder="First name">
+        <label class="obh" for="pshName">Your name</label>
+        <input id="pshName" autocomplete="name" maxlength="24" placeholder="First name">
         <label class="chkrow"><input type="checkbox" id="pshJeff"><span>Share with Jeff, your teacher</span></label>
         <p class="mute small" style="margin:0 0 8px">Jeff sees your progress summary and can open your whole log, every day and every title, without changing it. Your hours count toward the class goal, when there is one. Other students see only the total.</p>
         <div id="lbTick" hidden>
           <label class="chkrow"><input type="checkbox" id="lbOn"><span>Show me on the class leaderboard</span></label>
-          <p class="mute small" style="margin:0 0 8px">Ranks days studied, then minutes, over the past 7 days. Other students see only your leaderboard name, days and minutes.</p>
-          <div id="lbNameRow" class="lbname" hidden><label class="obh" for="lbName">Leaderboard name</label><input id="lbName" maxlength="24" autocomplete="nickname" placeholder="A name or nickname"></div>
+          <p class="mute small" style="margin:0 0 8px">Ranks days studied, then minutes, over the past 7 days. Other students see only your name, days and minutes.</p>
         </div>
         <p id="pshWho" class="small" style="margin:10px 0 0"></p>
         <p id="pshSt" class="mute small" style="margin:4px 0 0" role="status"></p>
         <details class="pshwhat"><summary>What Jeff sees</summary>
-          <p class="mute small" style="margin:8px 0">Your name, stage, known words and kanji, daily goal, streak, this week's listening, reading and SRS time, your 30-day average and all-time hours, your study time on each of the last 14 days, what's in Reading and watching now with your progress, how many titles you've finished, when you last studied, and whether you're on the class leaderboard with your leaderboard name. Jeff can also open your whole log. The summary is kept on Tsumiage's server, run on Cloudflare, and it's deleted the moment you stop sharing. Here it is right now:</p>
+          <p class="mute small" style="margin:8px 0">Your name, stage, known words and kanji, daily goal, streak, this week's listening, reading and SRS time, your 30-day average and all-time hours, your study time on each of the last 14 days, what's in Reading and watching now with your progress, how many titles you've finished, when you last studied, and whether you're on the class leaderboard. Jeff can also open your whole log. The summary is kept on Tsumiage's server, run on Cloudflare, and it's deleted the moment you stop sharing. Here it is right now:</p>
           <div id="pshPrev" class="pshprev"></div>
         </details>
       </div>
@@ -1752,6 +1754,10 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
       <h4 class="ssub">Class library</h4>
       <p id="clSetNote" class="mute small" style="margin:0 0 8px"></p>
       <div class="acctbtns"><button type="button" id="clPick">Choose a folder</button><button type="button" id="clClear" hidden>Remove</button><span id="clSt" class="mute small" role="status" style="align-self:center"></span></div>
+      <h4 class="ssub">Folders for class setup</h4>
+      <p class="mute small" style="margin:0 0 8px">Students open these once when they set up, like the Genki readers. You can change the name they see. The class library is on that list already. Share each folder with your students in Google Drive too.</p>
+      <ul class="cslist" id="cfList" hidden></ul>
+      <div class="acctbtns"><button type="button" id="cfPick">Add folders</button><span id="cfSt" class="mute small" role="status" style="align-self:center"></span></div>
     </section>
     </details>
     <details class="setfold sarea" id="sfAcct"><summary><span><h3>Account and data</h3><small class="sval"></small></span></summary>
@@ -1777,7 +1783,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
       </details>
     </section>
         <section class="imp sset" id="impSec">
-        <div class="obret" id="obRet" hidden><span class="small">Done here? Go back to finish setting up.</span><button type="button" id="obRetB" class="prim">Back to setup</button></div>
+        <div class="obret" id="obRet" hidden><span class="small" id="obRetT"></span><button type="button" id="obRetB" class="prim">Done</button></div>
         <details id="impDet" class="setfold"><summary><span>Import<small>History from another app</small></span></summary>
         <p class="mute small" style="margin:0 0 10px">Bring in history you tracked somewhere else when you start using the app. After that, log here. Imports can go in any order. They only fill in days you haven't logged unless you check Replace.</p>
         <label class="obh">Rough hours from before Tsumiage<input id="preH" inputmode="numeric" placeholder="0"></label>
@@ -1797,7 +1803,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
           </div>
           <p id="jxSt" class="mute small"></p>
           <h4 class="ih" style="margin-top:18px">Or import a backup file</h4>
-          <p class="mute small" style="margin:0 0 8px">Use this once to bring in your past review time and counts. After that, update your known words and kanji in Settings &gt; Level and path, or connect Jiten above so they update by themselves.</p>
+          <p class="mute small" style="margin:0 0 8px">Use this once to bring in your cards with their schedules, your known words and kanji, and your past review time. After that, update your known words and kanji in Settings &gt; Level and path, or connect Jiten above so they update by themselves.</p>
         </div>
         <ol><li>On jiten.moe, go to Settings → Vocabulary.</li><li>Choose Export, then Complete Backup. When it asks whether to include word readings, say yes so your kanji can be counted.</li><li>Choose the .json file it downloads here.</li></ol>
         <input type="file" id="impFile" accept=".json,application/json" aria-label="Jiten backup file">
@@ -1834,7 +1840,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 492</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 493</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -1899,7 +1905,8 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
           <div id="wkBox"></div><p id="wkAuto" class="mute small" hidden></p>
         </div>
         <div class="ipan" data-src="jpdb" hidden>
-          <ol><li>On jpdb.io, open Settings and scroll to the export section near the bottom.</li><li>Export your reviews as a .json file and choose it here.</li><li>Use this once to bring in your history. After that, update your known words and kanji in Settings &gt; Level and path.</li><li>JPDB doesn't record how long reviews take, so time is estimated from the number of reviews each day. Kanji are counted from the words you know, so a kanji counts once a known word uses it.</li></ol>
+          <ol><li>On jpdb.io, open Settings and scroll down to the export section.</li><li>Export your reviews as a .json file and choose it here.</li></ol>
+          <p class="mute small">Due dates are worked out from your reviews, so they won't match JPDB exactly. The file doesn't say which words you blacklisted or marked never forget.</p>
           <input type="file" id="jpFile" accept=".json,application/json" aria-label="JPDB review export">
           <div id="jpBox"></div>
         </div>
@@ -1936,7 +1943,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" class="linkbtn" data-gd="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gd="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></p>
     </section>
   </div>
 </div>
@@ -2235,45 +2242,55 @@ function tlBack(d,v,dry){const was=dayV(d),ss=st.ss||[],by={};
   if(!dry)out.forEach(([t,m])=>ssUnlink([0,d,0,0,m,'','',0,0,t]));return out}
 function ttlApply(delta){const sel=$('fT');if(!sel||!sel.value)return null;const x=st.bc[+sel.value];if(!x)return null;
   if(delta>0){x.min=(x.min||0)+delta;tlAdd($('date').value,x.t,delta)}const pv=parseInt($('fTr').value,10);if(pv>=0)x.r=x.v?Math.min(x.v,pv):pv;$('fTr').value='';sel.value='';ttlShow();return x}
-// First-run setup for a brand-new student, after the welcome screen. One sheet, at most two steps:
-// 1. can they read hiragana and katakana, and a daily goal. "Not yet" (or no answer) ends setup here, so Today opens on Start kana;
-// 2. only after "Yes": what they're reading or watching now, known words and kanji, and a small link to bring in history from other apps (Settings > Account and data > Import).
+// First-run setup for a brand-new student, after the welcome screen. One sheet, one to three steps:
+// a. can they read hiragana and katakana, a daily goal, and whether they're one of Jeff's students. "Not yet" (or no answer) to kana leaves out step t, so Today opens on Start kana;
+// c. only for his students: Class setup (classup.js), with their study so far from other apps (after "Yes" to kana) and the class folders. It comes before t, since an import fills in t;
+// t. only after "Yes" to kana: what they're reading or watching now, known words and kanji, and a small link to bring in history from other apps (Settings > Account and data > Import).
 // Titles already finished can still be added on Titles, and imports stay in Settings. The tour doesn't start by itself: Today offers it once (tour.js).
 function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e){}if(st.days.length||st.words||st.kana||st.finished.length||st.bc.length)return;
   try{localStorage.setItem(STORE+'-setup','1');localStorage.setItem(STORE+'-touroffer','1')}catch(e){}
-  let step=1,kana=null,goal=st.goal||30,inSet=false;
-  const sh=lsheet('<div id="ob"></div>',(e,close)=>{const s=sh.el,b=e.target.closest('button');if(!b)return;
-    if(b.dataset.ob==='imp')return obImp();
+  // Steps: a, first questions; i, the import menu (can read kana); c, class setup (Jeff's students); t, titles and counts, only what the imports didn't bring.
+  let step='a',kana=null,goal=st.goal||30,stu=null,ask=null;const pick=new Set();
+  const need=()=>({t:!st.bc.some(x=>!x.st),w:!st.words&&!imCounted()});
+  const flow=()=>{const n=need();return['a',...(kana?['i']:[]),...(stu&&!(csNoF()&&!cloudOk())?['c']:[]),...(kana&&(step==='t'||n.t||n.w)?['t']:[])]},nth=()=>{const f=flow(),i=f.indexOf(step);return f.length>1?`Step ${i+1} of ${f.length}`:''},last=()=>flow().at(-1)===step;
+  const sh=lsheet('<div id="ob"></div>',(e,close)=>{const s=sh.el,b=e.target.closest('button');if(!e.target.closest('button,a,input'))return;if(step==='c'&&csTap(e,draw)||!b)return;
+    if(b.dataset.im){imTap(b,pick);return navDraw()}
     if(b.dataset.kana){kana=b.dataset.kana==='1';return draw()}
+    if(b.dataset.stu){stu=b.dataset.stu==='1';if(stu){csUp={draw};clLoad(true)}return draw()}
     if(b.dataset.g){goal=+b.dataset.g;s.querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
     if(b.id==='obAdd')return libAddSearch();
-    if(b.id==='obBack'){keep();step=1;return draw()}
-    if(b.id==='obNext'){keep();if(step===1&&kana===true){step=2;sh.el.querySelector('.lsheet').scrollTop=0;return draw()}
-      close();refresh();banner(st.bc.some(x=>!x.st)?'All set. Log your first study time below.':'All set. Add what you\'re reading or watching on the Titles tab anytime.');tourOfferDraw()}},()=>tourOfferDraw());
+    // The end: straight into the tour.
+    const end=()=>{close();try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();refresh();setTimeout(()=>tourStart(true),250)};
+    const go=d=>{keep();const n=flow()[flow().indexOf(step)+d];if(!n)return end();step=n;if(n==='t')ask=need();csUp=stu&&step!=='t'?{draw}:null;sh.el.querySelector('.lsheet').scrollTop=0;draw()};
+    if(b.id==='obBack')return go(-1);
+    if(b.id==='obNext'){if(step==='i'&&pick.size)return imRun(sh,pick,()=>{pick.clear();go(1)});go(1)}},
+    // Closing with × keeps what was answered, since setup doesn't open again. The tour's offer is then on Today.
+    ()=>{keep();csUp=null;refresh();tourOfferDraw()});
   const num=id=>{const i=sh.el.querySelector(id);return i?Math.max(0,parseInt(i.value.replace(/,/g,''),10)||0):null};
   // Save what's chosen or typed on the current step before moving on.
-  function keep(){if(step===1){if(kana!==null)st.kana=kana;st.goal=goal;refresh()}
-    if(step===2){const w=num('#suW'),j=num('#suJ');if(w){st.words=w;st.wH=snap(st.wH,w)}if(j){st.kanji=j;st.kH=snap(st.kH,j)}refresh()}}
-  function draw(){const el=sh.el.querySelector('#ob'),hd=(t,n)=>`<h3>${t}<button class="x" data-close aria-label="Close">×</button></h3>${n?`<p class="mute small" style="margin:-6px 0 10px">${n}</p>`:''}`,
-      nav=(lbl)=>`<div class="obnav">${step>1?'<button id="obBack">Back</button>':''}<button class="${/^Skip/.test(lbl)?'obskip':'prim'}" id="obNext">${lbl}</button></div>`;
-    if(step===1){el.innerHTML=hd('Welcome to Tsumiage',kana===true?'Step 1 of 2':'')+`<p class="mute small" style="margin:0 0 12px">These set your learning stage and daily goal. You can change them later in Settings and under Goals on Today.</p>
-      <b>Can you read hiragana and katakana?</b><div class="lopt" id="suK" style="margin:6px 0 14px"><button data-kana="1" aria-pressed="${kana===true}">Yes</button><button data-kana="0" aria-pressed="${kana===false}">Not yet</button></div>
-      <b style="display:block" id="suGh">Daily goal, in minutes</b><p class="mute small" style="margin:2px 0 6px">20 to 30 minutes a day is a good start. Two days off a week are fine.</p>
-      <div class="lopt" id="suG" role="group" aria-labelledby="suGh">${[15,20,30,45,60].map(n=>`<button data-g="${n}" aria-pressed="${n===goal}" aria-label="${n} minutes">${n}</button>`).join('')}</div>`+nav(kana===true?'Next':'Start')}
-    if(step===2){const now=st.bc.filter(x=>!x.st);el.innerHTML=hd('What are you reading or watching now?','Step 2 of 2')+`<p class="mute small" style="margin:0 0 10px">Add one to three titles so you can log time to them.</p>
-      ${now.length?`<ul class="oblist">${now.slice(0,8).map(x=>`<li>${esc(x.t)} <span class="mute small">· ${esc(tyl(x.y))}</span></li>`).join('')}${now.length>8?`<li class="mute small">and ${now.length-8} more</li>`:''}</ul>`:''}
-      <button id="obAdd" style="width:100%">${now.length?'Add another':'Add a title'}</button>
-      <b style="display:block;margin-top:16px">About how many words and kanji do you know?</b><p class="mute small" style="margin:2px 0 6px">Your Jiten profile shows both. Not sure? Leave them blank.</p>
-      <div class="lform2"><label>Known words<input id="suW" inputmode="numeric" placeholder="0" value="${st.words||''}"></label><label>Known kanji<input id="suJ" inputmode="numeric" placeholder="0" value="${st.kanji||''}"></label></div>
-      <p class="small" style="margin:12px 0 0"><button type="button" class="linkbtn obimp" data-ob="imp">Bring in from Jiten or other apps</button></p>`+nav(now.length||st.words||st.kanji?'Done':'Skip for now');
-      el.querySelectorAll('#suW,#suJ').forEach(i=>i.oninput=()=>{const b=el.querySelector('#obNext'),go=now.length||[...el.querySelectorAll('#suW,#suJ')].some(x=>x.value.trim());b.textContent=go?'Done':'Skip for now';b.className=go?'prim':'obskip'})}}
-  // Import: hide this sheet, open Settings on Import, and come back here when Settings closes.
-  function obImp(){keep();$('obRet').hidden=false;sh.el.hidden=true;inSet=true;setGo('impDet');$('impSec').scrollIntoView({block:'start'})}
-  new MutationObserver(()=>{if(inSet&&$('settings').hidden&&document.body.contains(sh.el)){inSet=false;$('obRet').hidden=true;sh.el.hidden=false;draw()}}).observe($('settings'),{attributes:true,attributeFilter:['hidden']});
-  // Titles added from step 2 (or by an import) redraw the list.
-  new MutationObserver(()=>{if(step===2&&!sh.el.hidden&&document.body.contains(sh.el))draw()}).observe($('lnow'),{childList:true});
+  function keep(){if(step==='a'){if(kana!==null)st.kana=kana;st.goal=goal;if(stu!==null)csPut({s:stu?1:0});refresh()}
+    if(step==='t'){const w=num('#suW'),j=num('#suJ');if(w){st.words=w;st.wH=snap(st.wH,w)}if(j){st.kanji=j;st.kH=snap(st.kH,j)}refresh()}}
+  // The main button says Skip while there's nothing on the step to keep.
+  const nextTxt=()=>step==='i'?pick.size?`Next: ${IMN[IMA.map(x=>x[0]).find(k=>pick.has(k))]}`:'Skip':step==='c'?csAny()?'Next':'Skip':step==='t'?st.bc.some(x=>!x.st)&&ask.t||num('#suW')||num('#suJ')?'Next':'Skip':'Next';
+  function navDraw(){const b=sh.el.querySelector('#obNext');if(!b)return;b.textContent=nextTxt();b.className=/^Skip/.test(b.textContent)?'obskip':'prim'}
+  csWire(sh.el);
+  function draw(){const el=sh.el.querySelector('#ob'),n=nth(),hd=t=>`<h3>${t}<button class="x" data-close aria-label="Close">×</button></h3>${n?`<p class="mute small" style="margin:-6px 0 10px">${n}</p>`:''}`,
+      nav=`<div class="obnav">${step!=='a'?'<button id="obBack">Back</button>':''}<button class="prim" id="obNext"></button></div>`;
+    if(step==='a')el.innerHTML=hd('Welcome to Tsumiage')+`<b>Can you read hiragana and katakana?</b><div class="lopt" id="suK" style="margin:6px 0 14px"><button data-kana="1" aria-pressed="${kana===true}">Yes</button><button data-kana="0" aria-pressed="${kana===false}">Not yet</button></div>
+      <b style="display:block" id="suGh">How many minutes a day do you want to study?</b><p class="mute small" style="margin:2px 0 6px">20 to 30 is enough to start.</p>
+      <div class="lopt" id="suG" role="group" aria-labelledby="suGh">${[15,20,30,45,60].map(n=>`<button data-g="${n}" aria-pressed="${n===goal}" aria-label="${n} minutes">${n}</button>`).join('')}</div>
+      <b style="display:block;margin-top:16px">Are you an ATLJapanese or PDXJapanese student?</b><div class="lopt" id="suS" style="margin:6px 0 0"><button data-stu="1" aria-pressed="${stu===true}">Yes</button><button data-stu="0" aria-pressed="${stu===false}">No</button></div>`+nav;
+    if(step==='i')el.innerHTML=hd('What do you want to bring in?')+`<p class="mute small" style="margin:0 0 10px">Tick everything you use.</p>`+imMenu(pick)+nav;
+    if(step==='c')el.innerHTML=hd('Class setup')+csHtml()+nav;
+    if(step==='t'){const now=st.bc.filter(x=>!x.st),W=n=>`${ask.t?`<b style="display:block;margin-top:16px">${n}</b>`:''}<p class="mute small" style="margin:2px 0 6px">Leave these blank if you're not sure.</p>
+      <div class="lform2"><label>Words<input id="suW" data-nofocus inputmode="numeric" placeholder="0" value="${st.words||''}"></label><label>Kanji<input id="suJ" data-nofocus inputmode="numeric" placeholder="0" value="${st.kanji||''}"></label></div>`,Q='About how many words and kanji do you know?';
+      el.innerHTML=hd(ask.t?'What are you reading or watching now?':Q)+(ask.t?`${now.length?`<ul class="oblist">${now.slice(0,8).map(x=>`<li>${esc(x.t)} <span class="mute small">· ${esc(tyl(x.y))}</span></li>`).join('')}${now.length>8?`<li class="mute small">and ${now.length-8} more</li>`:''}</ul>`:''}
+      <button id="obAdd" style="width:100%">${now.length?'Add another':'Add a title'}</button>`:'')+(ask.w?W(Q):'')+nav;
+      el.querySelectorAll('#suW,#suJ').forEach(i=>i.oninput=navDraw)}
+    navDraw()}
+  // Titles added from step t redraw the list.
+  new MutationObserver(()=>{if(step==='t'&&!sh.el.hidden&&document.body.contains(sh.el))draw()}).observe($('lnow'),{childList:true});
   draw()}
-$('obRetB').onclick=()=>closeSettings();
 // Rough hours from before Tsumiage (Settings > Account and data > Import). Counts toward all-time hours and Hours badges only.
 $('preH').onchange=()=>{st.pre=Math.max(0,parseInt($('preH').value.replace(/,/g,''),10)||0);$('preH').value=st.pre||'';refresh()};
 $('fT').onchange=()=>{$('fTr').value='';ttlShow()};
@@ -3991,24 +4008,39 @@ const rdFileRow=()=>`<div id="lfiles"><p class="mute small" style="margin:16px 0
 // Runs a file row button; true if it was one. The chooser opens in the same tap, which phones need.
 function rdFileGo(t,close){if(!t||!/^af(Lib|Drv|Dev)$/.test(t.id))return false;close();if(t.id==='afDrv')drvPick();else if(t.id==='afDev')rDevPick();else{const c=clGet();if(c)drvPick({parent:c.id})}return true}
 // Jeff picks the folder in Settings. Tsumiage's Worker keeps it, so every student's app gets it after they sign in.
-const CL_KEY=STORE+'-clib';let clAt=0,clBusy=false;
+const CL_KEY=STORE+'-clib';let clAt=0,clBusy=false,clErr=false;
+// The folders new students open once in Class setup (classup.js), like the Genki readers. Kept and fetched with the class library.
+const CF_KEY=STORE+'-cfold',CF_MAX=8,cfClean=a=>(Array.isArray(a)?a:[]).filter(x=>x&&/^[\w-]{10,120}$/.test(x.id)).slice(0,CF_MAX).map(x=>({id:x.id,name:String(x.name||'Folder').slice(0,120)}));
+function cfGet(){try{return cfClean(JSON.parse(localStorage.getItem(CF_KEY)))}catch(e){return[]}}
+function cfPut(a){try{const l=cfClean(a);l.length?localStorage.setItem(CF_KEY,JSON.stringify(l)):localStorage.removeItem(CF_KEY)}catch(e){}}
 function clGet(){try{const o=JSON.parse(localStorage.getItem(CL_KEY));return o&&o.id?o:null}catch(e){return null}}
 function clPut(o){try{if(o&&o.id)localStorage.setItem(CL_KEY,JSON.stringify({id:o.id,name:o.name||''}));else localStorage.removeItem(CL_KEY)}catch(e){}}
 function clDraw(){clSetDraw()}
 async function clLoad(force){let ok=false;try{ok=cloudOk()&&tokenOk()}catch(e){}if(clBusy||!ok||!navigator.onLine)return;if(!force&&Date.now()-clAt<10*60e3)return;clBusy=true;clAt=Date.now();
-  try{const j=await cloud('/library');clPut(j.lib)}catch(e){if(!(e&&e.auth))clAt=0}clBusy=false;clDraw()}
+  try{const j=await cloud('/library');clPut(j.lib);cfPut(j.folders);clErr=false}catch(e){clErr=true;if(!(e&&e.auth))clAt=0}clBusy=false;clDraw();try{if(csUp)csUp.draw();csOfferDraw()}catch(e){}}
 // Settings > Your class (Jeff only, with the class leaderboard).
 function clSetDraw(){if(!$('clSetNote'))return;setVals();const c=clGet();$('clClear').hidden=!c;$('clPick').textContent=c?'Choose another folder':'Choose a folder';
   $('clSetNote').textContent=c?`Students see Class library under + Add, which opens ${c.name?'"'+c.name+'"':'your folder'}. Share the folder with each student in Google Drive too, since the app only opens what they can see.`
-    :'Choose the Google Drive folder with books and manga for your students. They see it under + Add. Share the folder with each student in Google Drive too.'}
+    :'Choose the Google Drive folder with books and manga for your students. They see it under + Add. Share the folder with each student in Google Drive too.';
+  cfDraw()}
+function cfDraw(){const l=cfGet(),u=$('cfList');u.hidden=!l.length;u.innerHTML=l.map(f=>`<li><input data-cfn="${esc(f.id)}" value="${esc(f.name)}" maxlength="60" aria-label="Name students see" style="flex:1;min-width:0"><button type="button" data-cfx="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">Remove</button></li>`).join('');$('cfPick').disabled=l.length>=CF_MAX}
+function cfSay(t){$('cfSt').textContent=t||''}
+async function cfSet(l){cfSay('Saving…');try{const j=await cloud('/library',{method:'POST',body:JSON.stringify({folders:cfClean(l)})});if(!Array.isArray(j.folders))throw new Error('old');cfPut(j.folders);cfSay('Saved')}
+  catch(e){cfSay(e&&e.auth?'Your Google sign-in expired. Try again.':"Couldn't save it. Check your connection and try again.")}cfDraw()}
+$('cfList').onclick=e=>{const b=e.target.closest('[data-cfx]');if(b)cfSet(cfGet().filter(f=>f.id!==b.dataset.cfx))};
+// The name students see can be changed. The folder in Google Drive keeps its own.
+$('cfList').onchange=e=>{const i=e.target.closest('[data-cfn]'),n=i&&i.value.trim();if(!i)return;if(n)cfSet(cfGet().map(f=>f.id===i.dataset.cfn?{id:f.id,name:n}:f));else cfDraw()};
+$('cfPick').onclick=()=>folderPick('Choose folders for class setup',true,cfSay,l=>cfSet([...cfGet(),...l.filter(f=>!cfGet().some(x=>x.id===f.id))]));
 function clSay(t){$('clSt').textContent=t||''}
 async function clSet(o){clSay('Saving…');try{const j=await cloud('/library',{method:'POST',body:JSON.stringify(o||{})});clPut(j.lib);clAt=Date.now();clSay(j.lib?'Saved. Students see it the next time they open Titles.':'Removed.')}
   catch(e){clSay(e&&e.auth?'Your Google sign-in expired. Try again.':"Couldn't save it. Check your connection and try again.")}clDraw()}
-$('clPick').onclick=async()=>{if(!tokenOk()){try{await requestToken(false)}catch(e){signErr(e);return}}
-  try{await loadPicker();const P=window.google.picker;
-    new P.PickerBuilder().addView(new P.DocsView(P.ViewId.FOLDERS).setSelectFolderEnabled(true).setMode(P.DocsViewMode.LIST)).setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP).setTitle('Choose the class library folder')
-      .setCallback(d=>{if(d[P.Response.ACTION]!==P.Action.PICKED)return;const f=(d[P.Response.DOCUMENTS]||[])[0];if(f)clSet({id:f[P.Document.ID],name:String(f[P.Document.NAME]||'').slice(0,120)})}).build().setVisible(true)}
-  catch(e){clSay("Google's file picker didn't open. Check your connection and try again.")}};
+// Google's own folder chooser, for one folder or several.
+async function folderPick(title,many,say,then){if(!tokenOk()){try{await requestToken(false)}catch(e){signErr(e);return}}
+  try{await loadPicker();const P=window.google.picker,b=new P.PickerBuilder().addView(new P.DocsView(P.ViewId.FOLDERS).setSelectFolderEnabled(true).setMode(P.DocsViewMode.LIST)).setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP).setTitle(title);
+    if(many)b.enableFeature(P.Feature.MULTISELECT_ENABLED);
+    b.setCallback(d=>{if(d[P.Response.ACTION]!==P.Action.PICKED)return;const l=(d[P.Response.DOCUMENTS]||[]).map(f=>({id:f[P.Document.ID],name:String(f[P.Document.NAME]||'').slice(0,120)}));if(l.length)then(l)}).build().setVisible(true)}
+  catch(e){say("Google's file picker didn't open. Check your connection and try again.")}}
+$('clPick').onclick=()=>folderPick('Choose the class library folder',false,clSay,l=>clSet(l[0]));
 $('clClear').onclick=()=>{if(confirm('Remove the class library? Students stop seeing the row on Titles. The folder stays in your Google Drive.'))clSet(null)};
 
 
@@ -5641,8 +5673,10 @@ const SLS=[1,10],SRS_RL=[10];
 const sPref=()=>{sApplyW();return Object.assign({nw:10,ret:.9,kf:1,an:1,tb:1,kp:1,au:1,tm:1,mx:0,lc:8,no:'after'},st.srs||{})};
 // Decks: each word card belongs to one deck, from where it came: a word list, Jiten, mined from reading or watching, or added by hand.
 // Decks only decide which new cards come up and in what order; every card you've started stays in your reviews.
-const sDeckOf=c=>c.wl||(c.src==='Jiten'?'jiten':/^Genki L\d/.test(c.src||'')?'genki':c.src?'mined':'own');
-const SDKN={first:'First kanji',genki1:'Genki I',genki2:'Genki II',genki:'Genki',quartet:'Quartet',jiten:'From Jiten',mined:'Mined from reading and watching',own:'Added by you'};
+// Cards brought in from another flashcard app.
+const sImpd=c=>c.src==='Jiten'||c.src==='JPDB';
+const sDeckOf=c=>c.wl||(c.src==='Jiten'?'jiten':c.src==='JPDB'?'jpdb':/^Genki L\d/.test(c.src||'')?'genki':c.src?'mined':'own');
+const SDKN={first:'First kanji',genki1:'Genki I',genki2:'Genki II',genki:'Genki',quartet:'Quartet',jiten:'From Jiten',jpdb:'From JPDB',mined:'Mined from reading and watching',own:'Added by you'};
 // The name deck (key me): every account has it, at the top of the deck list until the student moves it, even with no cards,
 // so priority words have a place to go. It's named from the first name on the Google sign-in ("Jeff's deck"), saved as the
 // deck's name so it syncs and can be renamed; before a sign-in it's "My deck". Cards go in with c.wl='me', like a word list.
@@ -5735,6 +5769,9 @@ SR.ready=(async()=>{try{(await sIdb('cards','readonly',o=>o.getAll())||[]).forEa
 const sId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const sLive=()=>[...SR.cards.values()].filter(c=>!c.x);
 function srsFind(w,r){for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&c.w===w&&(c.r===r||!r))return c;return null}
+// The same, for words from another app: a kana word can come with its reading, or without one, on either side.
+const sRk=(w,r)=>w+'|'+dHira(r||w);
+function sFindIn(w,r){const c=srsFind(w,r);if(c)return c;const k=sRk(w,r);let no=null;for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&c.w===w){if(sRk(w,c.r)===k)return c;if(!c.r)no=c}return no}
 function sFindK(k){for(const c of SR.cards.values())if(!c.x&&c.t==='k'&&c.w===k)return c;return null}
 const sKMap=()=>{const m=new Map();for(const c of SR.cards.values())if(!c.x&&c.t==='k')m.set(c.w,c);return m};
 // A new card waits until each kanji card it builds on is open: out of learning and first studied 3 or more days ago
@@ -6018,7 +6055,7 @@ const sKnBtn='<button type="button" class="srvkn" id="srvK" title="Acquire: you 
 const sKnBtns=c=>`<div class="srvkr">${sKnBtn}${c&&c.t!=='k'?'<button type="button" class="srvkn" id="srvBl" title="Blacklist: you never want to study this word. It leaves your reviews and your stats.">Blacklist</button>':''}</div>`;
 // A card's source shows only when it was mined from something you read or watched, not for Jiten or word list imports. A mined word moved to
 // another deck keeps it: it has its sentence, and its source isn't the name of the list it's in.
-const sMined=c=>!!(c&&c.src&&c.src!=='Jiten'&&!/^(Genki L|First kanji L|Quartet I{1,2} L)\d/.test(c.src)&&(!c.wl||c.s&&c.wl!=='f:'+c.src));
+const sMined=c=>!!(c&&c.src&&!sImpd(c)&&!/^(Genki L|First kanji L|Quartet I{1,2} L)\d/.test(c.src)&&(!c.wl||c.s&&c.wl!=='f:'+c.src));
 async function sKnown(bl){if(!sv||!sv.card)return;const c=sv.card,before=JSON.parse(JSON.stringify(c));c.sus=bl?3:2;c.u=Date.now();
   sv.undo={before,known:1};sv.kn++;$('srvU').disabled=false;$('srvF').onclick=null;await sPutCards([c]);srsChanged();sNext();
   if(!sv)return;const m=$('srvM');m.textContent=`${bl?'Blacklisted':'Acquired'} ${c.w}. Undo brings it back.`;m.hidden=false}
@@ -6100,7 +6137,7 @@ function sMnHtml(ks,open){const l=ks.map(k=>[k,((sFindK(k)||{}).n||'').trim()]).
 function sMnTog(b){const l=b.nextElementSibling,o=l.hidden;l.hidden=!o;b.setAttribute('aria-expanded',o);if(o)l.scrollIntoView({block:'nearest'})}
 // A kanji card edited from the review screen: the word card behind it shows the note as it is now.
 function sMnRe(){const m=sv&&sv.el.querySelector('.srvmn'),b=m&&m.querySelector('[data-mnb]');if(m)m.innerHTML=sMnHtml([...m.dataset.mn],b&&b.getAttribute('aria-expanded')==='true')}
-function sBackWire(b,c,inReview){const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp){const au=sp.dataset.au;if(au)clGet(au);sp.onclick=e=>{e.stopPropagation();au?clPlay(au,sp.dataset.say):dSay(sp.dataset.say)}}
+function sBackWire(b,c,inReview){const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp){const au=sp.dataset.au;if(au)clipGet(au);sp.onclick=e=>{e.stopPropagation();au?clPlay(au,sp.dataset.say):dSay(sp.dataset.say)}}
   const tr=b.parentElement&&b.parentElement.querySelector('.sntr');if(tr)tr.onclick=e=>{e.stopPropagation();sTrGo(tr,!e.detail)};
   b.onclick=e=>{const mb=e.target.closest('[data-mnb]');if(mb){sMnTog(mb);return}const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
     if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k'){sFill(b,c);const kj=b.querySelector('.srvkj');if(kj&&!KJD)kjLoad().then(()=>{if(!kj.isConnected)return;const ks=[...kj.querySelectorAll('[data-kj]')].map(x=>x.dataset.kj);kj.innerHTML='<span class="mute small">Kanji</span> '+sKjRows(ks)}).catch(()=>{})}
@@ -6252,12 +6289,12 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
 // A card's review history, newest first, with its schedule. Shown in the edit sheet.
 function sHist(c){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.values()].filter(r=>r.c===c.id&&!r.undone).sort((a,b)=>b.t-a.t),q=c.q,dt=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
   // Jiten reviews come in with the backup. A card brought over before they were kept says so, with how to add them.
-  const nj=rs.filter(r=>r.jt).length,jt=nj?`<p class="mute small">${nj===rs.length?'All':`${nj} of`} these ${nj===1&&rs.length===1?'is':'are'} from Jiten.</p>`
+  const im=rs.filter(r=>r.jt),nj=im.length,ap=[...new Set(im.map(r=>r.jp?'JPDB':'Jiten'))].join(' and '),jt=nj?`<p class="mute small">${nj===rs.length?'All':`${nj} of`} these ${nj===1&&rs.length===1?'is':'are'} from ${ap}.</p>`
     :(c.src==='Jiten'||c.jw)&&q.reps>rs.length?`<p class="mute small">${(q.reps-rs.length).toLocaleString()} review${q.reps-rs.length===1?' was':'s were'} done in Jiten. To see them here, bring in your Jiten backup again under Settings, Account and data, Import, Jiten. Your cards keep their schedules.</p>`:'';
   const f=q.st===2||q.S?`<div class="sehf"><div><span>Next review</span><b>${q.st===0?'Not yet':dt(sBackAt(c))}</b></div><div><span>Stability</span><b>${q.S?Math.round(q.S*10)/10+' days':'Not yet'}</b></div><div><span>Difficulty</span><b>${q.D?Math.round(q.D*10)/10+' of 10':'Not yet'}</b></div><div><span>First studied</span><b>${q.first?dt(q.first):'Not here'}</b></div></div>
     <p class="mute small">Stability is about how long you'd remember it with a 90% chance. Difficulty goes up when you forget it and down when it's easy.</p>`:'';
   return `<details class="srsmore sehist"><summary>Review history${rs.length?` (${rs.length})`:''}</summary>${f}
-    ${rs.length?`<table class="sehtab"><tr><th>Date</th><th>Answer</th><th>Time</th></tr>${rs.slice(0,100).map(r=>`<tr><td>${dt(r.t)}</td><td class="g${r.g}">${L[r.g-1]||''}</td><td>${r.d?r.d+'s':''}${r.jt?' <span class="mute small">Jiten</span>':''}</td></tr>`).join('')}</table>${rs.length>100?`<p class="mute small">Showing the latest 100 of ${rs.length}.</p>`:''}`:'<p class="mute small">No reviews here yet.</p>'}${jt}</details>`}
+    ${rs.length?`<table class="sehtab"><tr><th>Date</th><th>Answer</th><th>Time</th></tr>${rs.slice(0,100).map(r=>`<tr><td>${dt(r.t)}</td><td class="g${r.g}">${L[r.g-1]||''}</td><td>${r.d?r.d+'s':''}${r.jt?` <span class="mute small">${r.jp?'JPDB':'Jiten'}</span>`:''}</td></tr>`).join('')}</table>${rs.length>100?`<p class="mute small">Showing the latest 100 of ${rs.length}.</p>`:''}`:'<p class="mute small">No reviews here yet.</p>'}${jt}</details>`}
 
 // After Edit card, the review screen keeps the sentence it was showing, or the next one if that's gone.
 async function sSentAgain(c){const l=await snOf(c);if(!sv||sv.card!==c)return;const o=sv.sx,x=o&&l.find(y=>y.ids.some(i=>o.ids.some(j=>j[0]===i[0])))||snNext(c,l),b=$('srvC').querySelector('.snbox');if(b)b.remove();sv.sx=x;
@@ -6306,11 +6343,13 @@ async function srsJiten(j,say){await SR.ready;const cards=Array.isArray(j.cards)
       res.same++;return false}c.q=q;dated.push(c);c.sus=sus;c.u=now;return true};
   // Each review done in Jiten goes into the card's history, marked jt, and syncs on the Reviews tab like any other review. Ids come from the card,
   // the time and the answer, so the same backup brought in twice adds nothing twice.
-  const revs=[],rid=new Set(),logs=(c,x)=>{for(const l of (Array.isArray(x.l)?x.l:[])){const t=sJt(l.dt),g=+l.r;if(!t||!(g>=1&&g<=4))continue;
+  // Jiten can hold reviews it took over from JPDB. Ones that also came in here from JPDB's own file are left out.
+  const jpd=sRevAt(r=>r.jp);
+  const revs=[],rid=new Set(),logs=(c,x)=>{for(const l of (Array.isArray(x.l)?x.l:[])){const t=sJt(l.dt),g=+l.r;if(!t||!(g>=1&&g<=4)||jpd.has(c.id+Math.round(t/1000)))continue;
     let id='j'+c.id+'.'+t+'.'+g;while(rid.has(id))id+='+';rid.add(id);const st=l.s==null?-1:+l.s;
     revs.push({id,c:c.id,w:c.w,t,g,st:st>=0&&st<=3?st:-1,d:Math.min(120,Math.round((+l.d||0)/1000)),jt:1,sent:0})}};
   for(const x of cards||[]){if(!x)continue;if(+x.s===4)res.black++;let w=typeof x.t==='string'?x.t.trim():'',r=typeof x.k==='string'?x.k.trim():'';
-    if(!w){const e=ids.get(+x.w),f=e&&dJitenForm(e,+x.r||0);if(!f){res.noText++;continue}w=f.w;r=f.r;res.byId++}let c=srsFind(w,r);
+    if(!w){const e=ids.get(+x.w),f=e&&dJitenForm(e,+x.r||0);if(!f){res.noText++;continue}w=f.w;r=f.r;res.byId++}let c=sFindIn(w,r);
     if(c){if(take(c,x)){put.push(c);res.upd++}}
     else{c={id:sId('c'),t:'',w,r,m:'',s:'',f:'',src:'Jiten',n:'',seq:+x.w||0,a:sJt(x.ca)||now,u:now,q:sQ0(),sus:0,x:0,jw:+x.w||0};take(c,x);SR.cards.set(c.id,c);put.push(c);res.add++}
     logs(c,x);
@@ -6341,6 +6380,38 @@ async function srsJiten(j,say){await SR.ready;const cards=Array.isArray(j.cards)
   srsChanged();
   const need=put.filter(c=>c.t!=='k'&&!c.m);if(need.length)srsMeanings(need,say).catch(()=>{});
   return res}
+// The reviews already here, by card and second, to tell when the same review comes in from two apps.
+function sRevAt(f){const s=new Set();for(const r of SR.revs.values())if(!r.undone&&f(r))s.add(r.c+Math.round(r.t/1000));return s}
+// JPDB import: words and kanji from JPDB's review export (reviews.json). The file has each card's reviews and no schedule, so the reviews are
+// played back through FSRS to work out where each card stands now. The same steps as Jiten's own JPDB import, so dates won't match JPDB's exactly.
+// JPDB's word ids are JMdict ids, like Jiten's. Its grades: nothing, something (or fail) = Again; hard = Hard; okay (or pass) = Good;
+// easy, and known (marked as known the first time it came up) = Easy. Never forget brings a word in as Acquired.
+const JPG={nothing:1,something:1,fail:1,forgot:1,unknown:1,again:1,hard:2,okay:3,ok:3,good:3,pass:3,easy:4,known:4,'never-forget':5};
+function sJpq(rv){const q=sQ0();let m=null;for(const r of rv){const g=Math.min(4,r.g);if(q.st===2&&g===1)q.lap++;m=fStep(m?Object.assign({},q,m):q,q.last&&m?(r.t-q.last)/SDAY:0,g);
+    Object.assign(q,m);q.v=FSRS_V;if(!q.first)q.first=r.t;q.last=r.t;q.reps++;q.st=g===1?(q.st>=2?3:1):2}
+  if(q.st===2){q.ivl=fIvl(q);q.due=sDayDue(q.last,q.ivl);q.r=sPref().ret}else if(q.st)q.due=q.last+SRS_RL[0]*SMIN;return q}
+// What's in the file: one entry per word and kanji, with its reviews oldest first. The Japanese to English cards count first;
+// a word or kanji studied only the other way round comes in from there.
+function sJpRead(j){const out=[],seen=new Set(),arr=k=>Array.isArray(j[k])?j[k]:[],one=(x,k)=>{if(!x)return;const w=String((k?x.character||x.kanji||x.spelling:x.spelling)||'').trim(),r=k?'':String(x.reading||'').trim();if(!w)return;
+    const rv=(Array.isArray(x.reviews)?x.reviews:[]).map(l=>({t:sJt(l&&l.timestamp),g:JPG[String(l&&l.grade||'').toLowerCase()]||0})).filter(l=>l.t&&l.g).sort((a,b)=>a.t-b.t),id=k?'k'+w:sRk(w,r);
+    if(!rv.length||seen.has(id))return;seen.add(id);out.push({k,w,r,vid:+x.vid||0,rv})};
+  arr('cards_vocabulary_jp_en').forEach(x=>one(x,0));arr('cards_vocabulary_en_jp').forEach(x=>one(x,0));arr('cards_kanji_char_keyword').forEach(x=>one(x,1));arr('cards_kanji_keyword_char').forEach(x=>one(x,1));return out}
+async function srsJpdb(j,say){await SR.ready;const list=sJpRead(j),now=Date.now(),put=[],revs=[],res={add:0,upd:0,same:0,kan:0,acq:0,logs:0};if(!list.length)return res;
+  if(list.some(x=>x.k))try{await kjLoad()}catch(e){}
+  const by=new Map(),no=new Map(),any=new Map(),at=sRevAt(()=>true),key=x=>x.k?'k'+x.w:sRk(x.w,x.r);
+  for(const c of sLive()){const k=c.t==='k'?'k'+c.w:sRk(c.w,c.r);if(!by.has(k))by.set(k,c);if(c.t!=='k'){if(!c.r)no.set(c.w,c);if(!any.has(c.w))any.set(c.w,c)}}
+  let n=0;for(const x of list){if(!(++n%400)){if(say)say(`Working out your schedule: ${n.toLocaleString()} of ${list.length.toLocaleString()} cards.`);await new Promise(r=>setTimeout(r,0))}
+    let c=by.get(key(x))||(x.k?null:x.r?no.get(x.w):any.get(x.w))||null;const old=!!c,d=x.k&&KJD&&KJD[x.w]||null;
+    if(!c){const an=d&&d[9]||'';c={id:sId(x.k?'k':'c'),t:x.k?'k':'',w:x.w,r:x.k?(d?kjRead(x.w):''):x.r,m:d?d[7]||'':'',s:'',f:'',src:'JPDB',n:'',seq:x.vid,a:x.rv[0].t,u:now,q:sQ0(),sus:0,x:0};if(x.k){c.p=d?kjParts(x.w).join(''):'';c.an=an?an.join('|'):''}
+      SR.cards.set(c.id,c);by.set(key(x),c)}
+    // A card already here keeps its schedule unless JPDB has the newer review.
+    const last=x.rv[x.rv.length-1];if(old&&last.t<=(c.q.last||0))res.same++;
+    else{c.q=sJpq(x.rv);if(last.g===5){c.sus=2;res.acq++}c.u=now;put.push(c);x.k?res.kan++:old?res.upd++:res.add++}
+    // Reviews go into the card's history and sync like any other. The id comes from the card, the time and the answer, so the same file twice adds nothing twice.
+    let st=0;for(const l of x.rv){const g=Math.min(4,l.g),id='p'+c.id+'.'+l.t+'.'+g;if(!at.has(c.id+Math.round(l.t/1000))){at.add(c.id+Math.round(l.t/1000));revs.push({id,c:c.id,w:c.w,t:l.t,g,st,d:0,jt:1,jp:1,sent:0})}st=g===1?(st>=2?3:1):2}}
+  await sPutCards(put);res.logs=revs.length;revs.forEach(r=>SR.revs.set(r.id,r));if(revs.length&&say)say(`Adding ${revs.length.toLocaleString()} reviews to your card histories…`);
+  for(let i=0;i<revs.length;i+=5000)await sPutRevs(revs.slice(i,i+5000));srsChanged();
+  const need=put.filter(c=>c.t!=='k'&&!c.m);if(need.length)srsMeanings(need,say).catch(()=>{});return res}
 // Fills in meanings from the dictionary, a few words at a time, saving as it goes.
 // Words the dictionary has no entry for are listed on this device (per dictionary version), so opening the app
 // doesn't look them up again every time.
@@ -6358,7 +6429,7 @@ async function srsMeanings(list,say){let done=0,batch=[];const miss=[];const one
 async function srsKanjiFix(){const ks=sLive().filter(c=>c.t==='k');if(!ks.length)return true;try{await kjLoad()}catch(e){return false}
   const inWords=new Set(sLive().filter(c=>c.t!=='k').flatMap(c=>[...c.w])),put=[],now=Date.now();
   for(const c of ks){const x=KJD[c.w];if(!x)continue;const an=x[9]?x[9].join('|'):'';let ch=false;
-    if(c.src!=='Jiten'&&c.q.st===0&&!c.q.reps&&!kjTeach(c.w)&&!inWords.has(c.w)){c.x=1;ch=true}
+    if(!sImpd(c)&&c.q.st===0&&!c.q.reps&&!kjTeach(c.w)&&!inWords.has(c.w)){c.x=1;ch=true}
     else{if(c.an!==an){c.an=an;ch=true}const p=kjParts(c.w).join('');if(c.p!==p){c.p=p;ch=true}}
     if(ch){c.u=now;put.push(c)}}
   if(put.length){await sPutCards(put);srsChanged()}return true}
@@ -6366,7 +6437,7 @@ let sJfill=0;
 // Clean-up jobs wait until the first screen is up and the phone is idle. The kanji clean-up runs once per kanji data version.
 const sIdle=f=>setTimeout(()=>'requestIdleCallback' in window?requestIdleCallback(f,{timeout:10000}):f(),3000);
 function srsJitenWire(){if(!sJfill){sJfill=1;SR.ready.then(()=>sIdle(()=>{const KF=STORE+'-kfix';if(localStorage.getItem(KF)!==String(KJV))srsKanjiFix().then(ok=>{if(ok)try{localStorage.setItem(KF,String(KJV))}catch(e){}}).catch(()=>{});
-  const miss=sMissGet(),need=sLive().filter(c=>c.t!=='k'&&!c.m&&c.src==='Jiten'&&!miss.has(c.id));if(need.length)srsMeanings(need).catch(()=>{})}))}const f=$('srsJf');if(!f)return;const out=$('srsJs'),say=t=>{out.classList.remove('err');out.textContent=t};
+  const miss=sMissGet(),need=sLive().filter(c=>c.t!=='k'&&!c.m&&sImpd(c)&&!miss.has(c.id));if(need.length)srsMeanings(need).catch(()=>{})}))}const f=$('srsJf');if(!f)return;const out=$('srsJs'),say=t=>{out.classList.remove('err');out.textContent=t};
   f.onchange=async()=>{const file=f.files[0];if(!file)return;say('Reading the backup…');
     try{const j=JSON.parse(await file.text()),r=await srsJiten(j,say);if($('srsJk')&&$('srsJk').checked){say('Marking the kanji in words you know…');try{r.kk=await srsKanjiKnown()}catch(e){}}
       const parts=[r.add&&`${r.add.toLocaleString()} new word cards`,r.upd&&`${r.upd.toLocaleString()} word cards updated`,r.kan&&`${r.kan.toLocaleString()} kanji cards`,r.sent&&`${r.sent.toLocaleString()} of your sentences`,r.notes&&`${r.notes.toLocaleString()} notes`,r.logs&&`${r.logs.toLocaleString()} Jiten reviews into your card histories`,r.kk&&`${r.kk.toLocaleString()} kanji from words you know marked as known`].filter(Boolean);
@@ -6380,10 +6451,10 @@ function srsJitenWire(){if(!sJfill){sJfill=1;SR.ready.then(()=>sIdle(()=>{const 
 // Lessons inside a book deck: each with a bar and a percentage, opened by a tap on the deck's name. No decks of their own, so nothing more to set.
 // A word counts once it has been started, or is known already (acquired). It's out of the lesson's whole word list, and a card from any deck
 // counts for it, because a word the student has elsewhere gets no second card. Blacklisted and deleted words are left out; kanji cards aren't counted.
-const LPS=/^(?:Genki|First kanji|Quartet I{1,2}) L(\d+)$/,lpL=c=>{const m=c.t==='k'||c.src==='Jiten'?null:LPS.exec(c.src||'');return m?+m[1]:0},lpOn=c=>c.sus===2||c.q.st!==0||c.q.reps>0,lpOpen=new Set(),
+const LPS=/^(?:Genki|First kanji|Quartet I{1,2}) L(\d+)$/,lpL=c=>{const m=c.t==='k'||sImpd(c)?null:LPS.exec(c.src||'');return m?+m[1]:0},lpOn=c=>c.sus===2||c.q.st!==0||c.q.reps>0,lpOpen=new Set(),
   lpBook=k=>gkHas(k)||k==='genki'; // decks whose words are in dict/starter.json
 // Only book decks: a lesson word moved to the name deck, or in a file of the student's own, doesn't give that deck lessons.
-function lpDecks(){const s=new Set(Object.keys(GKS).filter(gkHas));for(const c of sLive())if(lpL(c)){const k=sDeckOf(c);if(k!==SME&&k!=='own'&&k!=='mined'&&k!=='jiten'&&!k.startsWith('f:'))s.add(k)}return s}
+function lpDecks(){const s=new Set(Object.keys(GKS).filter(gkHas));for(const c of sLive())if(lpL(c)){const k=sDeckOf(c);if(k!==SME&&k!=='own'&&k!=='mined'&&k!=='jiten'&&k!=='jpdb'&&!k.startsWith('f:'))s.add(k)}return s}
 // [lesson, words started, words] for each lesson of a deck. A starter deck goes by its word list. In a list added by hand, a lesson is the words
 // that were added, with the ones that already had a card in another deck.
 function lpRows(k){const m=new Map(),put=(l,on)=>{const v=m.get(l)||[0,0];v[1]++;if(on)v[0]++;m.set(l,v)},g=GKW&&lpBook(k)?gkMatch():null;
@@ -6549,12 +6620,12 @@ async function srsSync(id){await SR.ready;const t0=Date.now();
     await api(`${SHEETS}/${id}/values:batchClear`,{method:'POST',body:JSON.stringify({ranges:[`Words!A${rows.length+2}:AB`]})})}
   // Reviews: read the rows added since last time, then add this device's new ones at the end.
   const newR=[];rv.forEach(x=>{if(!x[0])return;const k=String(x[0]),l=SR.revs.get(k);if(l){if(+x[7]){if(!l.undone||!l.sent){l.undone=1;l.sent=1;newR.push(l)}}else if(!l.sent&&!l.undone){l.sent=1;newR.push(l)}return}
-    const o={id:k,c:String(x[1]||''),w:String(x[2]||''),t:sMs(x[3]),g:+x[4]||0,st:SSTN.indexOf(String(x[5])),d:+x[6]||0,undone:+x[7]?1:0,sent:1};if(x[8]==='Jiten')o.jt=1;else if(x[8]==='Review ahead')o.ah=1;if(o.st<0&&!(o.jt&&(x[5]===''||x[5]==null)))o.st=0;SR.revs.set(k,o);newR.push(o)});
+    const o={id:k,c:String(x[1]||''),w:String(x[2]||''),t:sMs(x[3]),g:+x[4]||0,st:SSTN.indexOf(String(x[5])),d:+x[6]||0,undone:+x[7]?1:0,sent:1};if(x[8]==='Jiten')o.jt=1;else if(x[8]==='JPDB')o.jt=o.jp=1;else if(x[8]==='Review ahead')o.ah=1;if(o.st<0&&!(o.jt&&(x[5]===''||x[5]==null)))o.st=0;SR.revs.set(k,o);newR.push(o)});
   ls.set(SK2.rows+id,String(from+rv.length));gkSoon();
   const out=[...SR.revs.values()].filter(x=>!x.sent).sort((a,b)=>a.t-b.t);
   // Sent 5,000 at a time, so a big Jiten history goes in pieces and a piece that went stays marked as sent.
   for(let i=0;i<out.length;i+=5000){const part=out.slice(i,i+5000);
-    await api(`${SHEETS}/${id}/values/Reviews!A1:I:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(x=>[x.id,x.c,x.w,sIso(x.t),x.g,x.st>=0?SSTN[x.st]||'new':'',x.d||0,x.undone?1:'',x.jt?'Jiten':x.ah?'Review ahead':''])})});
+    await api(`${SHEETS}/${id}/values/Reviews!A1:I:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(x=>[x.id,x.c,x.w,sIso(x.t),x.g,x.st>=0?SSTN[x.st]||'new':'',x.d||0,x.undone?1:'',x.jt?x.jp?'JPDB':'Jiten':x.ah?'Review ahead':''])})});
     part.forEach(x=>{x.sent=1});await sPutRevs(part);newR.push(...part)}
   if(newR.length)await sPutRevs(newR);if(jtMove)ls.set(SJT,id);ls.set(OKC,String(t0));if(got.length||newR.length){sPaceC=null;srsChanged()}}
 // ---------- Your cards: the card browser (v225) ----------
@@ -7265,7 +7336,7 @@ async function mnHint(box,it,v,full,ctx){if(!mnPref().on||!box)return;await mnLo
 }
 async function mnMaster(rec,v,ctx){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:v?v.w:rec.w,r:v?v.r:rec.r,m:v?dMeaning(v):rec.m,s:ctx&&ctx.sentence||rec.s||'',f:ctx&&ctx.f||rec.f||'',src:ctx&&ctx.src||rec.src||'',n:'',seq:rec.id||0,a:now,u:now,q:sQ0(),sus:2,x:0};
   SR.cards.set(c.id,c);await sPutCards([c]);banner(`Marked ${c.w} as acquired.`);srsChanged()}
-function mnAddedToday(){const t0=sMid(Date.now());let n=0;for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&!c.sus&&c.a>=t0&&c.src!=='Jiten'&&!c.id.startsWith('cg-'))n++;return n}
+function mnAddedToday(){const t0=sMid(Date.now());let n=0;for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&!c.sus&&c.a>=t0&&!sImpd(c)&&!c.id.startsWith('cg-'))n++;return n}
 
 // Words page: the words ready to add, most met first; words that use kanji you know come before others met as often.
 // Each shows its Jiten number, and a tag when it has a kanji that's in none of your cards. No tag while mnFloor stands in for your word list,
@@ -7710,11 +7781,11 @@ function clTake(sid,p){const sp=spRead(p),f=sp&&sp.k==='f'&&sc&&sc.kind==='f'&&s
   CL.q=CL.q.then(async()=>{const has=await snTx('a','readonly',o=>o.get(sid));if(!has||has.au)return;const b=await clRec(f,sp.t,sp.e);if(!b)return;
     const id=sId('v');await clTx('readwrite',o=>o.put({id,b,n:1}));await snAu(sid,id);syncSoon()}).catch(e=>console.warn('line audio',e)).then(()=>{if(CL.ac)CL.ac.suspend().catch(()=>{})})}
 // A clip, from this device or from your Drive. null when neither has it.
-function clGet(id){if(!CL.get.has(id))CL.get.set(id,(async()=>{const l=await clTx('readonly',o=>o.get(id));if(l)return l.b;if(CL.no.has(id)||!everSigned()||!tokenOk()||!navigator.onLine)return null;
+function clipGet(id){if(!CL.get.has(id))CL.get.set(id,(async()=>{const l=await clTx('readonly',o=>o.get(id));if(l)return l.b;if(CL.no.has(id)||!everSigned()||!tokenOk()||!navigator.onLine)return null;
     const q=encodeURIComponent(`name='${id.replace(/[^\w-]/g,'')}' and trashed=false`),r=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id,mimeType)&pageSize=1`),f=((r&&r.files)||[])[0];if(!f){CL.no.add(id);return null}
     const b=new Blob([await api(`${DRV}${f.id}?alt=media`,{blob:1})],{type:f.mimeType||'audio/webm'});await clTx('readwrite',o=>o.put({id,b}));return b})().catch(()=>null).finally(()=>CL.get.delete(id)));return CL.get.get(id)}
 // ▶ by a sentence. t is its text, for the computer voice.
-async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clGet(id);if(n!==CL.n)return;if(!b)return dSay(t);clHush();try{const v=vvA;vvA=null;if(v)v.pause();speechSynthesis.cancel()}catch(e){}
+async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clipGet(id);if(n!==CL.n)return;if(!b)return dSay(t);clHush();try{const v=vvA;vvA=null;if(v)v.pause();speechSynthesis.cancel()}catch(e){}
   const a=CL.a=new Audio(URL.createObjectURL(b)),off=()=>URL.revokeObjectURL(a.src);a.onended=off;try{await a.play()}catch(e){off();if(CL.a===a&&e.name!=='AbortError')dSay(t)}}
 const clHush=()=>{if(CL.a){CL.a.pause();CL.a=null}};
 
@@ -7731,9 +7802,9 @@ async function clTrash(){const q=encodeURIComponent(`mimeType='${CLDIR}' and tra
   for(const f of(r&&r.files)||[])await api(DRV+f.id,{method:'PATCH',body:JSON.stringify({trashed:true})})}
 const clUnsent=async()=>{try{return(await clTx('readonly',o=>o.getAll())||[]).filter(c=>c.n).length}catch(e){return 0}};
 // For a backup (every clip your sentences have, six at a time from Drive when this device lacks them), and back from one.
-async function clAll(a){const ids=[...new Set(a.map(r=>r.au).filter(Boolean))],out=[];const one=async()=>{for(let id;id=ids.pop();){const b=await clGet(id);if(b)out.push({id,t:b.type,b:await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)})})}};
+async function clAll(a){const ids=[...new Set(a.map(r=>r.au).filter(Boolean))],out=[];const one=async()=>{for(let id;id=ids.pop();){const b=await clipGet(id);if(b)out.push({id,t:b.type,b:await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)})})}};
   await Promise.all([1,2,3,4,5,6].map(one));return out}
-async function clBack(l){for(const c of Array.isArray(l)?l:[])try{if(!c||!/^[\w-]+$/.test(c.id)||!/^audio\/\w+$/.test(c.t)||await clGet(c.id))continue;
+async function clBack(l){for(const c of Array.isArray(l)?l:[])try{if(!c||!/^[\w-]+$/.test(c.id)||!/^audio\/\w+$/.test(c.t)||await clipGet(c.id))continue;
     await clTx('readwrite',o=>o.put({id:c.id,b:new Blob([Uint8Array.from(atob(c.b),x=>x.charCodeAt(0))],{type:c.t}),n:1}))}catch(e){}}
 // ---------- Word colors and the study popup ----------
 // Like Jiten Reader: in the book reader, manga text and subtitle lines, each word is colored by where it stands in your cards
@@ -12221,34 +12292,33 @@ function flOpen(){const sh=lsheet(`<h3>Add finished titles<button class="x" data
 const tSigned=()=>{try{return everSigned()&&!!ls.get(K.sid)}catch(e){return false}};
 const tKana=()=>{const b=document.querySelector('#subnav [data-sub=kana]');return !!b&&!b.dataset.off};
 const tHist=()=>{const b=document.querySelector('#subnav [data-sub=hist]');return !!b&&!b.dataset.off};
+// The starter decks new cards are coming from, for the stop on cards.
+const tDecks=()=>{try{const o=sPref().dkx||[];return Object.keys(GKS).filter(k=>gkHas(k)&&!o.includes(k)&&(!GKW||gkLeft(k).length)).map(k=>SDKN[k])}catch(e){return[]}};
+const tCards=()=>{const d=tDecks();try{if(gkKana())return`Your first deck, ${SDKN[gkKana()]}, starts once you can read kana.`}catch(e){}
+  return d.length?`New cards come from ${d.slice(0,2).join(', then ')}. You can turn those off under Decks.`:'You can choose where new cards come from under Decks.'};
+// Nine stops, one idea each: what each area is for and where things live, not how to work them (the screens should show that themselves) and no study advice.
+// A new feature gets a stop only if a beginner needs it in the first week.
 const TOUR=[
-  {tab:'today',sel:'.nav [data-tab="today"]',h:'Today 今日',x:'Today shows your study time for today and this week, next to the goals you set. It is also where you add time you studied outside the app.'},
-  {tab:'today',sel:['#p-today .ringwrap','#gSub'],h:'Your day',x:'The ring is today\'s study time toward your daily goal. The line that reads like "1:00 to go today" says how much is left.'},
-  {tab:'today',sel:['#week','#wkBar','#rdBar','#gEdit','#myBars'],h:'Your week and goals',x:'The squares are this week, Monday to Sunday, and the bar is your weekly goal. Goals is where you set or turn off a daily, weekly, monthly or yearly goal.'},
-  {tab:'today',sel:['#tmFold','#manFold'],h:'Timer and Add time',x:'Most of what you do in Tsumiage is counted for you, like reading, watching and reviewing cards. Timer and Add time are for study you do outside the app, like a show on TV or a paper book.'},
-  {tab:'study',sel:'.nav [data-tab="study"]',h:'Study 勉強',x:()=>'Study holds your practice: '+(tKana()?'kana, ':'')+'flashcards, grammar, shadowing and JLPT practice tests. Each one has its own tab inside.'},
-  {tab:'study',sel:'#subnav',h:'Study sections',x:()=>(tKana()?'Kana teaches hiragana and katakana, and it stays here until you can read both. ':'')+'SRS is your flashcards for words and kanji. Grammar has conjugation practice and drills that follow Genki. Shadowing plays a line of audio for you to repeat out loud. JLPT has a timed practice test each month and keeps your scores.'},
-  {tab:'words',sel:'#p-words .stack>section:first-child',h:'SRS 復習',x:'Your cards come from words you look up while you read or watch in Tsumiage, and each card keeps the sentence it came from. Ready to mine, below, lists words you have seen 3 times in immersion, which are the ones worth a card. A Jiten deck can come in from Settings.'},
-  {tab:'read',sel:'.nav [data-tab="read"]',h:'Immersion 多読多聴',x:'Immersion is where you read and watch in Japanese inside Tsumiage. Any word can be looked up, and the time counts toward your goal by itself.'},
-  {tab:'read',sel:'#imSeg',h:'Read and Watch & listen',x:'Read holds free reading sorted by level. Watch & listen holds YouTube, video files and podcasts, also sorted by level.'},
-  {tab:'read',fit:1,sel:['#im-read .imsech','#im-read-lv > details.imlvl > summary'],h:'Free reading by level',x:'This is free reading material sorted from N5 to N1, with your level open first.'},
-  {tab:'library',sel:'.nav [data-tab="library"]',h:'Titles 作品',x:'Titles is your shelf for everything you read, watch and play, in Tsumiage or anywhere else. + Add searches for a book, manga, show, movie, game or YouTube channel to log time to. Under the search, Or read a file opens one in Tsumiage: EPUB books, and manga as CBZ, ZIP or page images, with a .mokuro file if you have one.'},
-  {tab:'library',sel:'#lmode',h:'Now and Finished',x:'Now holds what you are in the middle of. A title with a file has a Read button that opens it. Finished holds what you have completed, with the date you finished.'},
-  {tab:'stats',sel:'.nav [data-tab="stats"]',h:'Stats 記録',x:'Stats shows how far you have come. It only shows numbers. Anything you can change, like your level, lives in Settings.'},
-  {tab:'stats',sel:'#subnav',h:'Stats sections',x:()=>'Progress has your learning stage, numbers about your SRS cards, JLPT scores and badges. Time has your daily averages, reading speed and charts. Recap holds a short story of each month and year, ready to share.'+(tHist()?' History lists each study session.':'')},
-  {sel:['#sync','#dictBtn','#gear'],h:'Dictionary and Settings',x:()=>'The book button opens the dictionary. The gear opens Settings, which holds your level, your theme, card limits, backups, imports from Jiten and other apps, and this tour at the bottom.'+(tSigned()?' The sync button saves your log to your Google sheet.':' Signing in with Google, also in Settings, keeps your log on all your devices.')}];
+  {tab:'today',sel:'#qs',h:'Start here',x:()=>'The first button is always the next thing to do.'+(tKana()?" For now, that's kana.":'')},
+  {tab:'today',sel:['#tmFold','#manFold'],h:'Your study time',x:'Study in the app is counted for you. Use Timer or Add time for anything else, like a paper book.'},
+  {tab:'words',sel:'#subnav',h:'Study 勉強',x:()=>(tKana()?'Kana is hiragana and katakana. ':'')+'SRS is your flashcards. Grammar follows Genki, then Quartet. Shadowing is speaking practice. JLPT has practice tests and your scores.'},
+  {tab:'words',sel:'#p-words .stack>section:first-child',h:'Your cards 復習',x:()=>'SRS brings a word back right before you forget it. '+tCards()},
+  {tab:'read',sel:'#imSeg',h:'Immersion 多読多聴',x:'Free stories, articles, YouTube and podcasts, sorted by level. N6 is the easiest.'},
+  {tab:'read',sel:'#dictBtn',h:'Dictionary 辞書',x:'Look up a word from any page. You can also tap words in books, manga and subtitles.'},
+  {tab:'library',sel:['#libAdd','#lmode','#lnow .lempty'],h:'Titles 作品',x:()=>'What you read, watch and play. Press +\u00a0Add to find a title or open your own book or manga.'+(clGet()?' The class library is there too.':'')},
+  {tab:'stats',sel:'#subnav',h:'Stats 記録',x:()=>'Your stage, badges and charts, and a recap of each month.'},
+  {sel:['#sync','#gear'],h:'Settings 設定',x:()=>(tSigned()?'':'Sign in here to save your progress to your Google Drive. ')+(csGet().s&&!csShOn()?'You can share your progress with me here too. ':'')+'This tour is at the bottom if you want to see it again.'}];
 let tourOn=null;
-function tourStart(){if(tourOn)return;let i=0;const back=document.querySelector('.panel:not([hidden])'),was=back?back.id.slice(2):'today';
+function tourStart(first){if(tourOn)return;let i=0;const back=document.querySelector('.panel:not([hidden])'),was=back?back.id.slice(2):'today',subs=Object.keys(GRP).map(g=>[STORE+'-sub-'+g,ls.get(STORE+'-sub-'+g)]);
   try{if(!$('settings').hidden)closeSettings()}catch(e){}
   const el=document.createElement('div');el.className='tour';el.innerHTML='<div class="tspot" aria-hidden="true"></div><div class="tcard" role="dialog" aria-modal="true" aria-labelledby="tH" aria-describedby="tX"></div>';document.body.append(el);
   const spot=el.querySelector('.tspot'),card=el.querySelector('.tcard');let tgt=null;
-  function end(){el.remove();removeEventListener('resize',place);removeEventListener('keydown',key,true);tourOn=null;try{localStorage.setItem(STORE+'-tour','1');localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();show(was);scrollTo(0,0)}
+  function end(){el.remove();removeEventListener('resize',place);removeEventListener('keydown',key,true);tourOn=null;try{localStorage.setItem(STORE+'-tour','1');localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();
+    // The Study and Stats pages the tour opened don't become the ones those tabs open next time.
+    subs.forEach(([k,v])=>v==null?ls.del(k):ls.set(k,v));show(was);scrollTo(0,0);if(first)banner("You're all set. Good luck!")}
   const vis=t=>t&&!t.hidden&&t.getClientRects().length&&t.getBoundingClientRect().width>0&&t.checkVisibility();
   // Returns the things to light up. If none of them is on screen for this student, it points at the stop's tab button instead.
   function target(s){if(s.tab)show(s.tab);let t=[].concat(s.sel).flatMap(q=>[...document.querySelectorAll(q)]).filter(vis);
-    // A list stop (like the levels) lights only as many items as fit in under half the screen, so the card has room next to it.
-    const h=a=>{const rs=a.map(x=>x.getBoundingClientRect());return Math.max(...rs.map(r=>r.bottom))-Math.min(...rs.map(r=>r.top))};
-    if(s.fit)while(t.length>1&&h(t)>innerHeight*.4)t.pop();
     if(!t.length){const nb=s.tab?document.querySelector(`.nav [data-tab="${s.tab}"]`):null;t=nb?[nb]:[]}return t.length?t:null}
   function box(){const rs=tgt.map(t=>t.getBoundingClientRect());const l=Math.min(...rs.map(r=>r.left)),t=Math.min(...rs.map(r=>r.top)),r=Math.max(...rs.map(r=>r.right)),b=Math.max(...rs.map(r=>r.bottom));return{left:l,top:t,right:r,bottom:b,width:r-l,height:b-t}}
   const inTop=()=>tgt.some(t=>t.closest('.top')),inNav=()=>tgt.some(t=>t.closest('.nav'));
@@ -12275,8 +12345,100 @@ function tourStart(){if(tourOn)return;let i=0;const back=document.querySelector(
   addEventListener('resize',place);addEventListener('keydown',key,true);tourOn={end};go(0)}
 if($('tourGo'))$('tourGo').onclick=()=>tourStart();
 // The one-time offer on Today: shown after setup until the tour runs or the × hides it.
-function tourOfferDraw(){const o=$('tourOff');if(!o)return;let on=false;try{on=localStorage.getItem(STORE+'-touroffer')==='1'&&!localStorage.getItem(STORE+'-tour')}catch(e){}o.hidden=!on;try{gdDraw()}catch(e){}}
+function tourOfferDraw(){const o=$('tourOff');if(!o)return;let on=false;try{on=localStorage.getItem(STORE+'-touroffer')==='1'&&!localStorage.getItem(STORE+'-tour')}catch(e){}o.hidden=!on;try{csOfferDraw()}catch(e){}try{gdDraw()}catch(e){}}
 if($('tourOffGo')){$('tourOffGo').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();tourStart()};$('tourOffX').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw()};tourOfferDraw()}
+// ---------- Import menu and class setup ----------
+// The import menu: tick every app you used, then go through them one at a time in Settings > Import, each on its own with a bar to go on to the next.
+// First-run setup shows it to anyone who can read kana, and Class setup has a button for it.
+// Class setup is for Jeff's own students. Setup asks "Are you an ATLJapanese or PDXJapanese student?" After a Yes, one screen has the class folders in
+// Google Drive, to open once so Drive knows them, and the switches to share with Jeff and join the leaderboard (the same as Settings > Sharing, both off
+// until they're ticked). Every part can be skipped. The words on that screen are Jeff's own, so "I" and "me" are Jeff.
+// What's left stays one tap away: a line on Today until it's done or hidden, and Class setup at the bottom of Settings for good.
+// A wrong Yes gives nothing away: the folders are locked by their sharing in Google Drive, not here.
+// The folders are the class library and the ones Jeff adds in Settings > Your class. They come from Tsumiage's Worker, so no link is in this code.
+// What's done is kept in one small object that syncs (DEV cls in sync.js): s student, x line hidden, f:<id> a folder opened, and when each app was brought in, by its key below.
+const CSK=STORE+'-cls',csGet=()=>{try{return JSON.parse(localStorage.getItem(CSK))||{}}catch(e){return{}}};
+let csUp=null; // {draw} of the screen that's open. The folders draw it again when they come in (clLoad).
+function csPut(o){try{localStorage.setItem(CSK,JSON.stringify(Object.assign(csGet(),o)))}catch(e){}csOfferDraw()}
+
+// ----- the import menu -----
+// In the order they're gone through: whole time logs first, so the apps after them know the time is already in, then flashcards, then titles.
+const IMA=[['csv','Spreadsheet','Your time'],['toggl','Toggl','Your time'],['jiten','Jiten','Cards, reviews and time'],['jpdb','JPDB','Cards, reviews and time'],['anki','Anki','Review time'],['wk','WaniKani','Word and kanji counts'],
+  ['nat','Natively','Titles and time'],['anilist','AniList','Titles'],['mal','MyAnimeList','Titles'],['gr','Goodreads','Titles'],['ttsu','ttsu','Reading time and speed'],['mokuro','mokuro','Reading time and speed']],IMN=Object.fromEntries(IMA.map(x=>[x[0],x[1]]));
+// How the menu shows them: what his students use most comes first.
+const IMO=['jiten','jpdb','anki','wk','nat','anilist','mal','gr','csv','toggl','ttsu','mokuro'],IMT=new Set(['jiten','jpdb','anki','nat','ttsu','mokuro']);
+// Something came in from an app (called where each import ends).
+function csDone(k){csPut({[k]:Date.now()})}
+// A whole time log came in, so the time in the other apps is most likely in it already: their time boxes start unticked.
+const imTimed=()=>{const s=csGet();return s.csv?'csv':s.toggl?'toggl':''};
+// Cards or counts came in from an app that knows them, so nobody is asked how many words they know.
+const imCounted=()=>{const s=csGet();return!!(s.jiten||s.jpdb||s.wk)};
+const imMenu=pick=>{const s=csGet();return`<div class="imgrid">${IMO.map(k=>{const x=IMA.find(a=>a[0]===k);return`<button type="button" data-im="${k}" aria-pressed="${pick.has(k)}"><b>${x[1]}</b><small>${s[k]?'Already in':x[2]}</small></button>`}).join('')}</div>`};
+function imTap(b,pick){const k=b.dataset.im;pick.has(k)?pick.delete(k):pick.add(k);b.setAttribute('aria-pressed',pick.has(k))}
+// Goes through the ticked apps over a hidden sheet, one app's steps at a time. The sheet comes back at the end, or when Settings is closed.
+let imNext=null;
+function imRun(sh,pick,back){const l=IMA.map(x=>x[0]).filter(k=>pick.has(k));let i=0;if(!l.length)return back();
+  const go=()=>{const k=l[i],b=document.querySelector(`.srcs [data-src="${k}"]`),t=imTimed();if(b)b.click();
+    $('obRetT').innerHTML=`<b>${l.length>1?`${i+1} of ${l.length}: `:''}${IMN[k]}</b>${t&&t!==k&&IMT.has(k)?`<br>Your ${t==='csv'?'spreadsheet':'Toggl'} time is already in, so ${k==='anki'?'skip this one if it covers your Anki time':'the time box starts unticked'}.`:''}`;
+    $('obRetB').textContent=i<l.length-1?'Next: '+IMN[l[i+1]]:'Done';setGo('impDet');$('impSec').scrollIntoView({block:'start'})};
+  imNext=()=>{if(++i<l.length)go();else closeSettings()};
+  $('impSec').classList.add('one');$('obRet').hidden=false;sh.el.hidden=true;go();
+  const m=new MutationObserver(()=>{if(!$('settings').hidden)return;m.disconnect();imNext=null;$('obRet').hidden=true;$('impSec').classList.remove('one');if(document.body.contains(sh.el)){sh.el.hidden=false;back()}});m.observe($('settings'),{attributes:true,attributeFilter:['hidden']})}
+$('obRetB').onclick=()=>imNext?imNext():closeSettings();
+// The menu on its own, from Class setup.
+function imOpen(){const pick=new Set(),sh=lsheet('<div id="imBox"></div>',e=>{const b=e.target.closest('[data-im],#imGo');if(!b)return;if(b.id==='imGo')imRun(sh,pick,()=>sh.close());else{imTap(b,pick);sh.el.querySelector('#imGo').disabled=!pick.size}});
+  sh.el.querySelector('#imBox').innerHTML=`<h3>What do you want to bring in?<button class="x" data-close aria-label="Close">×</button></h3>${imMenu(pick)}<div class="obnav"><button type="button" class="prim" id="imGo" disabled>Next</button></div>`}
+
+// ----- class setup -----
+const csFolders=()=>{const l=clGet(),f=cfGet().filter(x=>!l||x.id!==l.id);return[...(l?[{id:l.id,name:'Class library',lib:1}]:[]),...f]};
+const csSigned=()=>everSigned()&&!!ls.get(K.sid);
+// Signed in, asked, and Jeff has no folders set: that part isn't shown.
+const csNoF=()=>csSigned()&&!clBusy&&!clErr&&!!clAt&&!csFolders().length;
+const csShOn=()=>!!(st.shc||{}).on;
+const csLeft=()=>{const s=csGet();return csSigned()?csFolders().filter(f=>!s['f:'+f.id]).length+(cloudOk()&&!csShOn()?1:0):1};
+const csAny=()=>{const s=csGet();return csShOn()||csFolders().some(f=>s['f:'+f.id])};
+// What's typed in the name box, kept while the screen draws itself again, and the line under the switches.
+let csNm=null,csSt='',csBusy=false;
+function csHtml(){const s=csGet(),F=csFolders();
+  if(!csSigned())return'<p class="small csp">Sign in with Google to open the class folders and share your progress with me.</p><button type="button" class="cssign" data-css>Sign in with Google</button>';
+  return(csNoF()?'':'<h4 class="csh">Class folders</h4>'
+      +(!F.length?`<p class="mute small csp">${clErr&&!clBusy?"The folders didn't load. Check your connection and try again.":'Looking for the class folders…'}</p>`
+      :`<p class="mute small csp">Open each one once. If Google says you need access, press Request access and I'll add you.</p><ul class="cslist">${F.map(f=>`<li><div><b>${esc(f.name)}</b>${f.lib?'<small class="mute">Books and manga</small>':''}</div>${s['f:'+f.id]?'<span class="csok" role="img" aria-label="Done">✓</span>':''}<a class="btnlink" href="https://drive.google.com/drive/folders/${esc(f.id)}" target="_blank" rel="noopener" data-csf="${esc(f.id)}">Open</a></li>`).join('')}</ul>`))
+    +csShare()}
+// Sharing with Jeff and the leaderboard: the switches from Settings > Sharing (share.js, board.js), on this screen.
+function csShare(){if(!cloudOk())return'';const c=st.shc||{},on=!!c.on,nm=csNm??(c.n||(st.dc&&st.dc.n)||''),dis=csBusy?' disabled':'';
+  return`<h4 class="csh">Share with me</h4>
+    <label class="obh" for="csN" style="margin-top:6px">Your name</label><input id="csN" data-nofocus autocomplete="name" maxlength="24" placeholder="First name" value="${esc(nm)}"${dis}>
+    <label class="chkrow"><input type="checkbox" data-csh="j"${on?' checked':''}${dis}><span>Share my progress<small class="mute">I'll see your stats and your whole log.</small></span></label>
+    <label class="chkrow${on?'':' csdim'}"><input type="checkbox" data-csh="l"${on&&c.lb?' checked':''}${on?dis:' disabled'}><span>Join the class leaderboard<small class="mute">${on?'Other students see your name, days and minutes.':'You need to share your progress first.'}</small></span></label>
+    <p class="small csp" role="status">${esc(csSt)}</p>`}
+// A switch was tapped. It goes through the same code as Settings, which reads the name from the box there.
+async function csShDo(k,on,draw){if(csBusy)return;const nm=(csNm??$('csN')?.value??'').trim().slice(0,24);if(on&&!nm){csSt='Type your name first.';draw();$('csN')&&$('csN').focus();return}
+  csBusy=true;csSt=on?'Just a second…':'Turning it off…';draw();
+  try{if(!tokenOk())await requestToken(false);if(nm)$('pshName').value=nm;
+    if(k==='j'){if(on){await pshTo();lbAt=0;lbLoad(true);csPut({s:1})}else await pshStop()}
+    else{const c=st.shc||{},was=c.lb;c.lb=on?1:0;st.shc=c;save();try{await cardWrite(true)}catch(e){c.lb=was;st.shc=c;save();throw e}lbAt=0;await lbLoad(true).catch(()=>{})}
+    lbMine=null;csSt=k==='j'?on?'Thanks! Shared.':'Stopped sharing. Your summary was deleted.':on?lbOnNow===false?"You're on the list. It shows up on Stats once I turn it on.":"You're on it. It's on Stats.":"You're off the leaderboard."}
+  catch(e){csSt=pshErr(e)}
+  csBusy=false;pshDraw();draw()}
+// The name was changed after sharing was on: it's sent on, as in Settings.
+async function csName(i){csNm=i.value;const v=i.value.trim().slice(0,24),c=st.shc||{};if(!c.on||!v||v===c.n)return;c.n=v;st.shc=c;save();pshDraw();try{await cardWrite(true);if(c.lb){lbAt=0;lbLoad(true)}}catch(e){}}
+// Typing in the name box, for the sheet this screen is on.
+function csWire(el){el.addEventListener('input',e=>{if(e.target.id==='csN')csNm=e.target.value});el.addEventListener('change',e=>{if(e.target.id==='csN')csName(e.target)});csSt='';csNm=null}
+// Taps on the screen above. True if it was one of its own.
+function csTap(e,draw){const b=e.target.closest('[data-csf],[data-css],[data-csh]');if(!b)return false;
+  if(b.dataset.csh)setTimeout(()=>csShDo(b.dataset.csh,b.checked,draw),0);
+  else if(b.dataset.csf){csPut({s:1,['f:'+b.dataset.csf]:Date.now()});setTimeout(draw,0)}
+  else csSign(b,draw);return true}
+async function csSign(b,draw){b.disabled=true;try{await requestToken(true);$('welcome').hidden=true;await sync();await clLoad(true)}catch(e){signErr(e)}draw()}
+// The same screen on its own, from Today or from the bottom of Settings.
+function csOpen(){if(!$('settings').hidden)closeSettings();
+  const sh=lsheet('<div id="csBox"></div>',(e,close)=>{if(e.target.closest('[data-csim]')){close();return imOpen()}csTap(e,draw)},()=>{csUp=null;csOfferDraw()});
+  function draw(){const el=sh.el.querySelector('#csBox');if(el)el.innerHTML=`<h3>Class setup<button class="x" data-close aria-label="Close">×</button></h3>${csHtml()}<p class="small" style="margin:14px 0 0"><button type="button" class="linkbtn" data-csim>Bring in from another app</button></p><div class="obnav"><button type="button" class="prim" data-close>Done</button></div>`}
+  csWire(sh.el);csUp={draw};clLoad(true);draw()}
+// The line on Today, one line at a time: the tour's offer goes first.
+function csOfferDraw(){const o=$('csOff');if(!o)return;const s=csGet();let on=false;try{on=!!s.s&&!s.x&&$('tourOff').hidden&&!csUp&&csLeft()>0}catch(e){}o.hidden=!on}
+$('csOffGo').onclick=()=>csOpen();$('csOffX').onclick=()=>{csPut({x:1});banner('Class setup is at the bottom of Settings if you need it.')};$('csGo').onclick=()=>csOpen();
 const GDT=[{"id":"srs","t":"Using SRS","m":1,"h":"<p>A Spaced Repetition System (SRS) is a set of flashcards that brings each word back just before you forget it. It's one of the best-supported methods for long-term retention (Nakata, 2015).</p><p>SRS supports your immersion. It helps you remember a word until you see how it's used in reading and listening.</p><h4>Daily Reviews</h4><ul><li>Limit reviews to 20-30 minutes a day.</li><li>Do your reviews before new cards. If you're short on time, skip the new cards.</li><li>Learn 5-10 new cards a day. If reviews pile up, lower the number in <b>Review settings</b>.</li><li>Review early in the day if you can.</li></ul><h4>Grading</h4><ul><li><b>Again:</b> You didn't know it.</li><li><b>Hard:</b> You knew the meaning but not the reading, or you were close.</li><li><b>Good:</b> You knew the meaning and the reading.</li><li><b>Easy:</b> You knew it right away.</li></ul><p>Don't use Hard as a fail button. If you didn't know the word, press Again. The grade on the timer is only a suggestion.</p><h4>Words You Keep Forgetting</h4><ul><li>Tap the kanji to check its parts, then write a mnemonic in its notes.</li><li>Tap the microphone to add the word to <b>Shadowing</b>, and say it out loud.</li></ul>"},{"id":"kanji","t":"Memorizing Kanji","m":1,"h":"<p>Kanji are made of smaller parts called components. Once you know the common ones, new kanji are easier to remember.</p><p>This guide uses the word keyword. A keyword is the short English meaning you use for a kanji, like \"wait\" for <span lang=\"ja\">待</span>.</p><h4>Step 1: Learn the Components</h4><ul><li><span lang=\"ja\">氵</span> (water) is in <span lang=\"ja\">海</span> (ocean), <span lang=\"ja\">湖</span> (lake) and <span lang=\"ja\">洗</span> (wash).</li><li>Tap any kanji in the app to see its parts and stroke order.</li></ul><h4>Step 2: Make a Mnemonic</h4><ul><li>A mnemonic is a short story that uses the components and the keyword. It's best to make up your own.</li><li><span lang=\"ja\">待</span> (wait) = <span lang=\"ja\">彳</span> + <span lang=\"ja\">寺</span> (temple): A person is at a temple, waiting patiently.</li><li><span lang=\"ja\">明</span> (bright) = <span lang=\"ja\">日</span> (sun) + <span lang=\"ja\">月</span> (moon): The sun and moon together make the world bright.</li><li>Write it under <b>Edit kanji card</b>, in <b>Notes</b>. Improve it the next time the kanji comes up in review.</li></ul><h4>Step 3: Write It (Optional)</h4><ul><li>Writing isn't a necessary skill, but it helps some learners remember kanji.</li><li>Follow the stroke order.</li><li>Write short sentences instead of single kanji, like <span lang=\"ja\">水を飲みます。</span></li></ul><h4>Step 4: Learn It Through Words</h4><ul><li>Never learn readings apart from words. Tie each reading to a word you're studying, like the anchor word on the kanji card.</li></ul>"},{"id":"daily","t":"Daily Workflow","m":2,"h":"<p>This is a sample routine for SRS, grammar and immersion. It takes one to two hours. The daily habit is what matters.</p><h4>SRS: 20-30 Minutes</h4><ul><li>Do your reviews first, then your new cards.</li></ul><h4>Grammar: 20-30 Minutes</h4><ul><li>Study one Genki grammar point at a time. Read the explanation and say the examples out loud.</li><li>Do the textbook exercises and check your answers.</li><li>Do the drill for the same point under <b>Genki chapters</b>.</li><li>Practice verb and adjective forms with <b>Conjugation</b>.</li><li>Write a few sentences of your own. Send them to me if you want them checked.</li></ul><h4>Immersion: 30-60 Minutes</h4><ul><li>Split the time between reading and listening.</li><li>If that's too much, start with 20-30 minutes.</li></ul><h4>Output (Optional)</h4><ul><li>Shadow a few words and sentences. You can start on day one if you're comfortable with pronunciation.</li></ul><p>If you're short on time, do 15 minutes of SRS and 15 minutes of immersion. If you study outside the app, log it with <b>Add time</b> on <b>Today</b>.</p><h4>After Each Lesson</h4><ul><li>Watch the dialogue video, read the two graded readers, and do the workbook listening and reading.</li><li>Plan on 2-3 weeks for each chapter of Genki I and 3-4 weeks for each chapter of Genki II.</li><li>Take a mock N5 after Genki I and a mock N4 after Genki II.</li></ul>"},{"id":"mind","t":"Learning Philosophy","m":1,"h":"<p>My teaching follows four precepts. They come from research on language acquisition and from my own experience learning and teaching Japanese. Come back to them when you feel stuck or frustrated.</p><h4>1. Immerse as Much as Possible</h4><p>Read and listen to Japanese every day. Stephen Krashen describes the best input as comprehensible, compelling, rich and abundant. Use your commute, chores and games as time for Japanese.</p><h4>2. Don't Be Too Harsh on Yourself</h4><p>Progress isn't linear, and forgetting is normal. Krashen's affective filter hypothesis says that anxiety and self-consciousness block acquisition, even when the input is at the right level.</p><h4>3. Level Up Gradually</h4><p>Start with graded readers and slow podcasts. Then try native manga, then anime with Japanese subtitles, then anime without them. Output also comes over time. Start with shadowing, then journaling, then conversation.</p><h4>4. Use SRS Wisely</h4><p>Words you've already seen while reading or watching are easier to remember, so make cards from them when you can. If SRS feels like a burden, do fewer new cards. Immersion comes first.</p>"},{"id":"listen","t":"Listening Immersion","m":1,"h":"<p>Listening is one of the most challenging skills to develop in Japanese, but you can start right away. It doesn't require kanji.</p><h4>Why It's Difficult</h4><ul><li>There are no pauses between words. Finding where one word ends and the next begins is often harder than the vocabulary (Field, 2003).</li><li>The verb comes at the end, so you have to remember the whole sentence.</li><li>Words get shortened. <span lang=\"ja\">食べてしまった</span> becomes <span lang=\"ja\">食べちゃった</span>.</li></ul><h4>Choosing Material</h4><ul><li>Choose material where you know about 95-98% of the words (Webb &amp; Rodgers, 2009). Start at your level or one below it.</li><li>Stay with one show or channel. The same words come up again, so each episode gets easier (Rodgers &amp; Webb, 2011).</li><li>Use Japanese subtitles, not English. Use them to check what you heard.</li></ul><h4>Background Listening</h4><p>Background listening means playing Japanese while you do something else. It works best with material you already understand. For podcasts, use <b>Hands-free listening</b> on <b>Today</b>.</p><h4>Intensive Listening</h4><p>Intensive listening means focused work on a short clip. Watch it without subtitles, then with Japanese subtitles, then line by line, then without subtitles again. To do this in the app, open a video file and choose <b>Scene loop</b>.</p><p>Do both kinds. Start with 10 minutes a day and build up.</p>"},{"id":"read","t":"Reading Immersion","m":2,"h":"<p>The only way to get better at reading is to read. Your first book will be the hardest. Once you finish it, reading gets easier.</p><h4>Choosing Material</h4><ul><li>Start with graded readers. Then try children's books, manga and light novels.</li><li>To read comfortably, you need to know about 98% of the words (Hu &amp; Nation, 2000). In <b>Titles</b>, tap the percentage on a book to see which words to learn first.</li><li>Choose something you enjoy. If a book bores you, drop it.</li></ul><h4>Close Reading (<span lang=\"ja\">精読</span>)</h4><p>Close reading means reading slowly and looking up what you don't know. It's most useful for beginners and for difficult texts. If you're stuck on a sentence, find the topic or subject and its verb. If it's still unclear, move on.</p><h4>Extensive Reading (<span lang=\"ja\">多読</span>)</h4><p>Extensive reading means reading a lot of easy material without stopping often. Only look up a word if you can't follow the sentence without it. Studies show that it improves reading ability (Nakanishi, 2015). It works best along with close reading and vocab study.</p><h4>Reading Every Day</h4><ul><li>Read every day, even if it's only 10-15 minutes.</li><li>Set a small goal. Even one page a day adds up. You can set a weekly goal under <b>Goals</b> on <b>Today</b>.</li><li>Use <b>Translate</b> as a last resort. Try it on a single phrase before a whole passage.</li></ul>"},{"id":"mine","t":"Vocab Mining","m":1,"h":"<p>Mining means making cards from words you find in your own reading and listening. Start once you know about 1,000-3,000 common words. Until then, use the <b>First kanji</b> and <b>Genki</b> decks.</p><h4>Words to Mine</h4><ul><li>Words you've seen at least three times. The app lists these under <b>Ready to mine</b>.</li><li>Common words. The lower the number next to a word, the more common it is.</li><li>Words that use kanji or readings you already know.</li></ul><h4>Words to Skip</h4><ul><li>Rare words, proper nouns, and formal or archaic words.</li><li>Grammar. Study it with your textbook.</li><li>Words you can already understand, like <span lang=\"ja\">ホテル</span>, <span lang=\"ja\">取り出す</span> and <span lang=\"ja\">〜的</span>. Press <b>Acquire</b> to count them as known.</li></ul><p>Be careful with Japanese-made English. <span lang=\"ja\">コンセント</span> means an electrical outlet, so it's worth a card.</p><h4>Add Context</h4><p>Press <b>+ Add</b> where you found the word, so the card keeps the sentence. <span lang=\"ja\">夜の街をぶらぶら歩くのが好きだ。</span> shows you how <span lang=\"ja\">ぶらぶら</span> is used.</p><h4>Keep It Sustainable</h4><p>Mine 5-10 new words a day. If you spend too much time on reviews, you're not getting enough input.</p>"},{"id":"speak","t":"Speaking","m":1,"h":"<p>You can start shadowing on day one if you're comfortable with pronunciation.</p><p>Conversation takes longer. Most people aren't ready to speak with native speakers until they're using a third-year textbook and know several thousand words. Until then, listen for several hours a week and work toward 5,000 words.</p><h4>In Tsumiage</h4><ol><li><b>Word shadowing.</b> Tap the microphone on a card to add the word to <b>Shadowing</b>. Work on clear pronunciation first, then speed.</li><li><b>Sentence shadowing.</b> Move on to full sentences.</li><li><b>Say it.</b> Read the English and say the phrase in Japanese from memory.</li></ol><p>A few minutes a day is enough.</p><h4>Outside the App</h4><ol start=\"4\"><li><b>Short composition.</b> Make your own sentences with grammar and words you know, out loud or in writing.</li><li><b>Long composition.</b> Keep a journal. Have a native speaker or me correct it.</li><li><b>In-person listening.</b> Go to a language exchange or meetup, even if you mostly listen.</li><li><b>Focused conversation.</b> Practice with an exchange partner or a paid conversation partner.</li></ol>"}];
 // ---------- Guides ----------
 // Jeff's study guides, shortened from his Discord. The text lives in src/guides/*.md and build.py turns it into GDT, in reading order.
@@ -12835,7 +12997,7 @@ $('impGo').onclick=async()=>{const w=$('impW').checked&&impWords,k=$('impK').che
   let cr=null;if(c){const say=x=>$('impStatus').textContent=x;say('Adding your cards…');try{cr=await srsJiten(impJ,say)}catch(e){say("The cards couldn't be added. Try again.");return}
     if($('impCk').checked){say('Marking the kanji in words you know…');try{cr.kk=await srsKanjiKnown()}catch(e){}}}
   const res=t?mergeDays(impTimeRows().map(([d,m])=>[d,[m,null,null]]),$('impRep').checked):null;
-  if(w){st.words=impWords;st.wH=impHist||snap(st.wH,impWords)}if(k){st.kanji=impKanji;st.kH=impKHist||snap(st.kH,impKanji)}refresh();
+  if(w){st.words=impWords;st.wH=impHist||snap(st.wH,impWords)}if(k){st.kanji=impKanji;st.kH=impKHist||snap(st.kH,impKanji)}refresh();csDone('jiten');
   $('impStatus').textContent='Done: '+[cr&&`${(cr.add+cr.upd).toLocaleString()} cards added or updated in Study > SRS`+(cr.same?` (${cr.same.toLocaleString()} already up to date)`:''),cr&&cr.kk&&`${cr.kk.toLocaleString()} kanji from words you know marked as known`,w&&'known words updated',k&&'kanji updated',res&&doneMsg(res)].filter(Boolean).join(', ')+'.'+(cr?' '+sRetMsg(cr):'');confetti($('impGo').getBoundingClientRect(),40,1);impSummary()};
 // ---------- more imports: spreadsheet, AniList, MyAnimeList, WaniKani, JPDB, Anki ----------
 document.querySelectorAll('.srcs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.srcs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('.ipan').forEach(p=>p.hidden=p.dataset.src!==b.dataset.src)});
@@ -12937,7 +13099,7 @@ function csvSum(){const r=csvRows();if(!r)return;const{rows,bad,badT,cols}=r;
   const t=k=>rows.reduce((p,[,v])=>p+(v[k]||0),0)/60;const parts=[['SRS and Grammar',0],['Listening',1],['Reading',2]].filter(([,k])=>cols[k]>=0).map(([n,k])=>`${n} ${t(k).toFixed(1)} h`);
   say('csvSum',`${live.length} days from ${fmtD(live[0][0])} to ${fmtD(live[live.length-1][0])}. ${parts.join(', ')}.`+(bad?` ${bad} rows had a date it couldn't read and will be skipped.`:'')+(badT?` ${badT} time cells couldn't be read and count as 0.`:'')+' '+netMsg(rows,$('csvRep').checked));$('csvGo').disabled=false}
 ['csvD','csvS','csvL','csvR','csvU','csvO','csvRep'].forEach(id=>$(id).onchange=csvSum);
-$('csvGo').onclick=()=>{const r=csvRows();if(!r)return;const res=mergeDays(r.rows,$('csvRep').checked);refresh();say('csvStatus','Done: '+doneMsg(res)+'.');confetti($('csvGo').getBoundingClientRect(),40,1)};
+$('csvGo').onclick=()=>{const r=csvRows();if(!r)return;const res=mergeDays(r.rows,$('csvRep').checked);refresh();csDone('csv');say('csvStatus','Done: '+doneMsg(res)+'.');confetti($('csvGo').getBoundingClientRect(),40,1)};
 
 // ----- titles from AniList / MyAnimeList -----
 const norm=s=>String(s||'').toLowerCase().normalize('NFKC').replace(/[\s\-_:・!?.,'"“”「」『』（）()〜~]/g,'');
@@ -12964,7 +13126,7 @@ function titleList(box,src,items,note){const have=new Set([...st.finished.map(f=
   {let n=0;upd.forEach(([x,f])=>{const m=f[3]||{};let ch=false;Object.entries(x.m).forEach(([k,v])=>{if(v&&!m[k]){m[k]=v;ch=true}});if(m.c)delete m.nc;if(ch){f[3]=m;n++}});if(n){refresh();box.querySelector('[data-k=updmsg]').textContent=`Added levels, pages and covers to ${n} ${n===1?'title':'titles'} already in your log.`}}
   box.querySelector('[data-k=go]').onclick=e=>{const pick=boxes.filter(c=>c.checked&&!c.disabled).map(c=>all[+c.dataset.i]);if(!pick.length){box.querySelector('[data-k=st]').textContent='Nothing checked.';return}
     let nf_=0,nc=0;pick.flatMap(x=>x.vols?x.vols.filter(v=>!v.dup):[x]).forEach(x=>{if(x.st==='done'){const m=x.m||{};st.finished.push([x.d||'',x.y,x.t,...(Object.keys(m).length?[m]:[])]);nf_++}else{const m=x.m||{},b={t:x.t,y:x.y,v:x.v,r:Math.min(x.r,x.v)};if(x.u&&x.u!==defU(x.y))b.u=x.u;if(m.c)b.c=m.c;if(m.lv)b.lv=m.lv;if(m.s)b.s=m.s;st.bc.push(b);nc++}x.dup=true});
-    pick.forEach(x=>x.dup=true);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);refresh();
+    pick.forEach(x=>x.dup=true);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);refresh();csDone({al:'anilist'}[src]||src);
     boxes.forEach(c=>{const x=all[+c.dataset.i];if(x.dup){c.checked=false;c.disabled=true}});
     box.querySelector('[data-k=st]').textContent=`Added ${nf_} finished${nc?` and ${nc} in progress`:''}. They're in 作品.`;confetti(e.target.getBoundingClientRect(),50,1.2)}}
 const AQ='query($u:String,$t:MediaType){MediaListCollection(userName:$u,type:$t){lists{entries{status progress progressVolumes completedAt{year month day} media{format episodes volumes countryOfOrigin title{native romaji english} coverImage{large}}}}}}';
@@ -13028,15 +13190,15 @@ $('wkGet').onclick=async()=>{const tok=$('wkTok').value.trim(),box=$('wkBox');if
       <label class="chk"><input type="checkbox" id="wkW"${vc>(st.words||0)?' checked':''}><span>Set my known words to ${nf(vc)}${st.words?` (now ${nf(st.words)}). If you also use Jiten, your Jiten count is usually the better one.`:''}</span></label>
       <div class="row"><button type="button" id="wkGo">Update my numbers</button><span id="wkSt" class="mute small"></span></div>`;
     $('wkGo').onclick=()=>{const k=$('wkK').checked,w=$('wkW').checked;if(!k&&!w){say('wkSt','Nothing checked.');return}
-      setCounts(w?vc:null,k?kc:null,w?cumHist(vo.map(day),vc):null,k?cumHist(ka.map(day),kc):null);wkcSet({k,w,at:Date.now()});wkShow();refresh();say('wkSt','Updated.');confetti($('wkGo').getBoundingClientRect(),40,1)}}
+      setCounts(w?vc:null,k?kc:null,w?cumHist(vo.map(day),vc):null,k?cumHist(ka.map(day),kc):null);wkcSet({k,w,at:Date.now()});wkShow();refresh();csDone('wk');say('wkSt','Updated.');confetti($('wkGo').getBoundingClientRect(),40,1)}}
   catch(e){box.innerHTML=`<p class="err">${{tok:"WaniKani didn't accept that token. Copy it again from Settings → API Tokens.",rate:'WaniKani is busy. Wait a minute and try again.',net:"Couldn't reach WaniKani. Check your connection."}[e.message]||'Something went wrong. Try again in a minute.'}</p>`}
   $('wkGet').disabled=false};
 
 // ----- JPDB -----
 const JFAIL=new Set(['nothing','something','fail','forgot','unknown','again']);
 const KANJI=/[㐀-䶿一-鿿豈-﫿]/g;
-let jp=null;
-$('jpFile').onchange=async()=>{const f=$('jpFile').files[0],box=$('jpBox');jp=null;if(!f){box.innerHTML='';return}box.innerHTML='<p class="mute">Reading file…</p>';
+let jp=null,jpJ=null;
+$('jpFile').onchange=async()=>{const f=$('jpFile').files[0],box=$('jpBox');jp=jpJ=null;if(!f){box.innerHTML='';return}box.innerHTML='<p class="mute">Reading file…</p>';
   try{const j=JSON.parse(await f.text());const keys=Object.keys(j).filter(k=>/^cards_/.test(k)&&Array.isArray(j[k]));if(!keys.length)throw 0;
     const per={},words=new Map();let n=0;const ts=v=>{v=+v;return v<1e12?v*1000:v};
     keys.forEach(k=>j[k].forEach(c=>{const rv=(c.reviews||[]).filter(r=>r&&r.timestamp).sort((a,b)=>ts(a.timestamp)-ts(b.timestamp));
@@ -13046,19 +13208,24 @@ $('jpFile').onchange=async()=>{const f=$('jpFile').files[0],box=$('jpBox');jp=nu
     if(!n)throw 0;const known=[...words.values()].filter(w=>w.first&&!JFAIL.has(w.grade));
     const kf=new Map();known.forEach(w=>(w.sp.match(KANJI)||[]).forEach(ch=>{if(!kf.has(ch)||w.first<kf.get(ch))kf.set(ch,w.first)}));
     jp={per,n,words:known.length,wh:cumHist(known.map(w=>w.first),known.length),kanji:kf.size,kh:cumHist([...kf.values()],kf.size)};
+    jpJ=j;const cs=sJpRead(j),cw=cs.filter(x=>!x.k).length,ck=cs.length-cw,cn=[cw&&`${nf(cw)} word${cw===1?'':'s'}`,ck&&`${nf(ck)} kanji`].filter(Boolean).join(' and ');
     const days=Object.keys(per).sort();
     box.innerHTML=`<p class="mute small" style="margin-top:12px">Found ${nf(n)} reviews on ${nf(days.length)} days, from ${fmtD(days[0])} to ${fmtD(days[days.length-1])}. Known words: ${nf(jp.words)}. Kanji in those words: ${nf(jp.kanji)}.</p>
+      ${cn?`<label class="chk"><input type="checkbox" id="jpC" checked><span>Add my JPDB cards to Study &gt; SRS with their reviews: ${cn}</span></label>
+      <label class="chk"><input type="checkbox" id="jpCk" checked><span>Count the kanji in words I already know as known, so they don't get kanji cards to learn first</span></label>`:''}
       <div class="maps"><label>Seconds per review<input id="jpSec" type="number" min="2" max="60" step="1" value="10" inputmode="numeric"></label></div>
-      <label class="chk"><input type="checkbox" id="jpT" checked><span id="jpTl"></span></label>
+      <label class="chk"><input type="checkbox" id="jpT"${imTimed()?'':' checked'}><span id="jpTl"></span></label>
       <label class="chk"><input type="checkbox" id="jpRep"><span>Replace SRS time I already logged on those days. Leave this off if your logged time also includes grammar study.</span></label>
       <label class="chk"><input type="checkbox" id="jpW"${jp.words>(st.words||0)?' checked':''}><span>Set my known words to ${nf(jp.words)}${st.words?` (now ${nf(st.words)})`:''}</span></label>
       <label class="chk"><input type="checkbox" id="jpK"${jp.kanji>(st.kanji||0)?' checked':''}><span>Set my kanji to ${nf(jp.kanji)}${st.kanji?` (now ${nf(st.kanji)})`:''}</span></label>
       <div class="row"><button type="button" id="jpGo">Import into my log</button><span id="jpSt" class="mute small"></span></div>`;
     const lbl=()=>{const s=Math.min(60,Math.max(2,+$('jpSec').value||10));$('jpTl').textContent=`Add review time to SRS and Grammar: about ${(n*s/3600).toFixed(1)} hours at ${s} seconds per review. Most people take 6 to 15 seconds. `+netMsg(Object.entries(jp.per).map(([d,c])=>[d,[c*s/60,null,null]]).filter(([,v])=>v[0]>=.5),$('jpRep').checked)};$('jpSec').oninput=lbl;$('jpRep').onchange=lbl;lbl();
-    $('jpGo').onclick=()=>{const s=Math.min(60,Math.max(2,+$('jpSec').value||10)),t=$('jpT').checked,w=$('jpW').checked,k=$('jpK').checked;if(!t&&!w&&!k){say('jpSt','Nothing checked.');return}
+    $('jpGo').onclick=async()=>{const s=Math.min(60,Math.max(2,+$('jpSec').value||10)),t=$('jpT').checked,w=$('jpW').checked,k=$('jpK').checked,c=$('jpC')&&$('jpC').checked,ck=c&&$('jpCk').checked;if(!t&&!w&&!k&&!c){say('jpSt','Nothing checked.');return}
+      const told=x=>{if($('jpSt'))$('jpSt').textContent=x};let cr=null,kk=0;$('jpGo').disabled=true;
+      if(c){told('Adding your cards…');try{cr=await srsJpdb(jpJ,told);if(ck){told('Marking the kanji in words you know…');kk=await srsKanjiKnown().catch(()=>0)}}catch(e){console.warn('jpdb',e);told("The cards couldn't be added. Try again.");$('jpGo').disabled=false;return}}
       let res=null;if(t)res=mergeDays(Object.entries(jp.per).map(([d,c])=>[d,[c*s/60,null,null]]).filter(([,v])=>v[0]>=.5),$('jpRep').checked);
-      setCounts(w?jp.words:null,k?jp.kanji:null,w?jp.wh:null,k?jp.kh:null);refresh();
-      say('jpSt','Done'+(res?': '+doneMsg(res):'')+(w||k?(res?', ':': ')+[w&&'known words',k&&'kanji'].filter(Boolean).join(' and ')+' updated':'')+'.');confetti($('jpGo').getBoundingClientRect(),40,1)}}
+      setCounts(w?jp.words:null,k?jp.kanji:null,w?jp.wh:null,k?jp.kh:null);refresh();csDone('jpdb');$('jpGo').disabled=false;
+      told('Done: '+[cr&&`${nf(cr.add+cr.upd+cr.kan)} cards added or updated in Study > SRS`+(cr.same?` (${nf(cr.same)} already up to date)`:''),kk&&`${nf(kk)} kanji from words you know marked as known`,w&&'known words updated',k&&'kanji updated',res&&doneMsg(res)].filter(Boolean).join(', ')+'.');confetti($('jpGo').getBoundingClientRect(),40,1)}}
   catch(e){box.innerHTML='<p class="err">That doesn\'t look like a JPDB review export. On jpdb.io, export your reviews as JSON from Settings and choose that file.</p>'}};
 
 // ----- Anki via AnkiConnect -----
@@ -13078,7 +13245,7 @@ $('akGo').onclick=async()=>{const box=$('akBox');box.innerHTML='<p class="mute">
           <label class="chk"><input type="checkbox" id="akRep"><span>Replace SRS time I already logged on those days. Leave this off if your logged time also includes grammar study.</span></label>
           <div class="row"><button type="button" id="akImp">Import into my log</button><span id="akSt" class="mute small"></span></div><p id="akNet" class="mute small"></p>`;
         const akRows=()=>days.map(d=>[d,[ms[d]/60000,null,null]]).filter(([,v])=>v[0]>=.5);$('akRep').onchange=()=>say('akNet',netMsg(akRows(),$('akRep').checked));$('akRep').onchange();
-        $('akImp').onclick=()=>{const r=mergeDays(akRows(),$('akRep').checked);refresh();say('akSt','Done: '+doneMsg(r)+'.');confetti($('akImp').getBoundingClientRect(),40,1)}}
+        $('akImp').onclick=()=>{const r=mergeDays(akRows(),$('akRep').checked);refresh();csDone('anki');say('akSt','Done: '+doneMsg(r)+'.');confetti($('akImp').getBoundingClientRect(),40,1)}}
       catch(e){res.innerHTML=`<p class="err">${esc(akErr(e))}</p>`}$('akRead').disabled=false}}
   catch(e){box.innerHTML=`<p class="err">${esc(akErr(e))}</p>`}finally{$('akGo').disabled=false}};
 
@@ -13101,7 +13268,7 @@ async function jxPull(manual){const c=jxGet();if(!c||jxBusy)return;jxBusy=true;i
   catch(e){if(e.message==='key'){jxSet(null);jxShow(jxErr(e),true)}else if(manual)jxShow(jxErr(e),true)}
   jxBusy=false}
 $('jxGo').onclick=async()=>{const k=$('jxKey').value.trim();if(!k){$('jxKey').focus();return}$('jxGo').disabled=true;say('jxSt','Connecting…');
-  try{const me=await jx('auth/me',k);const u=me&&(me.userName||me.username);if(!u)throw new Error('fail');jxSet({k,u});$('jxKey').value='';await jxPull(true)}
+  try{const me=await jx('auth/me',k);const u=me&&(me.userName||me.username);if(!u)throw new Error('fail');jxSet({k,u});$('jxKey').value='';await jxPull(true);csDone('jiten')}
   catch(e){jxShow(jxErr(e),true)}$('jxGo').disabled=false};
 $('jxNow').onclick=()=>jxPull(true);
 $('jxOut').onclick=()=>{jxSet(null);jxShow('Disconnected. To fully remove access, delete the key on jiten.moe too.')};
@@ -13129,7 +13296,7 @@ $('tgFile').onchange=async()=>{const f=$('tgFile').files[0];tg=null;$('tgBox').i
 function tgRows(){const per={};$('tgBox').querySelectorAll('[data-tg]').forEach(s=>{if(s.value==='')return;const c=+s.value,g=tg[+s.dataset.tg];Object.entries(g.days).forEach(([d,m])=>{(per[d]=per[d]||[0,0,0])[c]+=m})});
   const t0=key(today());return Object.keys(per).filter(d=>d<=t0).sort().map(d=>[d,per[d].map(m=>m>=.5?m:null)])}
 function tgSum(){const rows=tgRows();say('tgNet',rows.length?netMsg(rows,$('tgRep').checked):'Pick at least one project to add.')}
-function tgGo(){const rows=tgRows();if(!rows.length){say('tgSt','Nothing picked.');return}const res=mergeDays(rows,$('tgRep').checked);refresh();say('tgSt','Done: '+doneMsg(res)+'.');tgSum();confetti($('tgGo').getBoundingClientRect(),40,1)}
+function tgGo(){const rows=tgRows();if(!rows.length){say('tgSt','Nothing picked.');return}const res=mergeDays(rows,$('tgRep').checked);refresh();csDone('toggl');say('tgSt','Done: '+doneMsg(res)+'.');tgSum();confetti($('tgGo').getBoundingClientRect(),40,1)}
 // ----- Your data: backup and CSV downloads, restore from a backup -----
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const csvQ=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -13197,7 +13364,7 @@ const nDate=s=>/^\d{4}-\d{2}-\d{2}/.test(s||'')?s.slice(0,10):null;
 $('natFile').onchange=async()=>{const fs=[...$('natFile').files];nat=null;['natTime','natLib'].forEach(id=>$(id).hidden=true);say('natSt','');if(!fs.length){say('natPrev','');return}
   const got={},skipped=[];for(const f of fs){try{const o=csvObjs(await f.text()),k=natKind(o.h);if(k)got[k]=o.rows;else skipped.push(f.name)}catch(e){skipped.push(f.name)}}
   const ks=Object.keys(got);if(!ks.length){say('natPrev',"These don't look like Natively data files. Use the files from Settings → Data Download (not the Key Files).",true);return}
-  nat=got;say('natPrev','Read '+ks.map(k=>`${got[k].length} ${NAMES[k]}`).join(', ')+'.'+(skipped.length?` Skipped ${skipped.length} ${skipped.length===1?'file':'files'} that aren't data files, like the Key Files.`:''));natTime();natTitles()};
+  nat=got;say('natPrev','Read '+ks.map(k=>`${got[k].length} ${NAMES[k]}`).join(', ')+'.'+(skipped.length?` Skipped ${skipped.length} ${skipped.length===1?'file':'files'} that aren't data files, like the Key Files.`:''));['natL','natR'].forEach(id=>$(id).checked=!imTimed());natTime();natTitles()};
 function natTimeRows(){if(!nat)return null;const L={},R={};let lN=0,rM=0,rP=0,auto=0;const add=(o,d,m)=>{if(d&&m>0)o[d]=(o[d]||0)+m};
   const mp=Math.max(.05,+$('natMp').value||.4),bp=Math.max(.1,+$('natBp').value||2);
   if(nat.eps)nat.eps.forEach(x=>add(L,nDate(x['Session Date']),+x['Minutes Watched']||0));
@@ -13217,7 +13384,7 @@ function natTime(){const r=natTimeRows();if(!r)return;const h=o=>Object.values(o
 ['natMp','natBp'].forEach(id=>$(id).oninput=natTime);['natL','natR','natRep'].forEach(id=>$(id).onchange=natTime);
 $('natGo').onclick=()=>{const r=natTimeRows();if(!r)return;const l=$('natL').checked&&!$('natL').parentElement.hidden,rd=$('natR').checked&&!$('natR').parentElement.hidden;if(!l&&!rd){say('natSt','Nothing checked.');return}
   const rows=r.rows.map(([d,v])=>[d,[null,l?v[1]:null,rd?v[2]:null]]).filter(([,v])=>(v[1]||0)>=.5||(v[2]||0)>=.5);
-  const res=mergeDays(rows,$('natRep').checked);refresh();say('natSt','Done: '+doneMsg(res)+'.');confetti($('natGo').getBoundingClientRect(),40,1)};
+  const res=mergeDays(rows,$('natRep').checked);refresh();csDone('nat');say('natSt','Done: '+doneMsg(res)+'.');confetti($('natGo').getBoundingClientRect(),40,1)};
 function natTitles(){if(!nat)return;const items=[],bySer=true,ser={};
   const bookType=t=>t==='manga'?'Manga':t==='graded_reader'?'Graded reader':'Novel',gbc=i=>i?amz(i):null;
   (nat.books||[]).forEach(x=>{const st_=x.Status==='finished'?'done':x.Status==='in_progress'?'cur':null;if(!st_)return;const y=bookType(x['Book Type']),title=x['Book Title'].replace(/\s+$/,''),pages=+x['My Total Page Count']||+x['Book Page Count']||0;
@@ -13306,7 +13473,7 @@ function ttNet(){const bad=tt.files.some(f=>!f.dev);$('ttGo').disabled=bad;if(ba
   if(p.dup)s+=` ${dd(p.dup)} matched another device exactly and ${p.dup===1?'counts':'count'} once.`;say('ttNet',s)}
 async function ttGo(){if(!tt||tt.files.some(f=>!f.dev))return;const p=ttPlan(tt.add),dm=new Map(st.days.map(r=>[r[0],r]));
   p.delta.forEach((v,d)=>{let r=dm.get(d);if(!r){if(v<=0)return;r=[d,0,0,0,0,0];st.days.push(r);dm.set(d,r)}r[3]=Math.max(0,(+r[3]||0)+v)});
-  st.rs=p.rs;refresh();const rows=p.rs.filter(r=>ttParse(r[0])).length;say('ttSt',`Done. ${rows} book ${rows===1?'day':'days'} from ttsu are in Reading speed in Stats > Time`+(p.delta.size?`, and ${(Math.abs(p.mins)/60).toFixed(1)} hours were ${p.mins>=0?'added to':'taken off'} your log.`:'.'));$('ttGo').disabled=true}
+  st.rs=p.rs;refresh();csDone('ttsu');const rows=p.rs.filter(r=>ttParse(r[0])).length;say('ttSt',`Done. ${rows} book ${rows===1?'day':'days'} from ttsu are in Reading speed in Stats > Time`+(p.delta.size?`, and ${(Math.abs(p.mins)/60).toFixed(1)} hours were ${p.mins>=0?'added to':'taken off'} your log.`:'.'));$('ttGo').disabled=true}
 $('ttFile').onchange=async()=>{const fs=[...$('ttFile').files],box=$('ttBox');tt=null;if(!fs.length){box.innerHTML='';return}box.innerHTML='<p class="mute">Reading…</p>';
   try{if(typeof posFresh==='function')await posFresh()}catch(e){}
   const known=[...ttDevs().keys()],used=new Set(known),files=[],skip=[];
@@ -13317,7 +13484,7 @@ $('ttFile').onchange=async()=>{const fs=[...$('ttFile').files],box=$('ttBox');tt
     let dev='';if(!known.length){let i=files.length+1;while(used.has('Device '+i))i++;dev='Device '+i;used.add(dev)}files.push({name:f.name,recs,dev})}
   const map=new Map();files.forEach(f=>f.recs.forEach(x=>{if(!map.has(x.t))map.set(x.t,ttMatch(x.t))}));
   if(!files.length){box.innerHTML=skip.join('');return}
-  tt={files,map,add:true};ttShow();if(skip.length)box.insertAdjacentHTML('afterbegin',skip.join(''))};
+  tt={files,map,add:!imTimed()};ttShow();if(skip.length)box.insertAdjacentHTML('afterbegin',skip.join(''))};
 
 // ----- mokuro reader statistics -----
 // mokuro reader (reader.mokuro.app) keeps no stats file to download. With Google Drive turned on in its Cloud page, each sync writes a mokuro-reader folder:
@@ -13431,7 +13598,7 @@ function mkNet(){if($('mkOL'))$('mkOL').hidden=!mk.add;const p=mkPlan(),h=Math.a
   say('mkNet',s)}
 function mkGo(){if(!mk)return;const p=mkPlan(),dm=new Map(st.days.map(r=>[r[0],r]));
   p.delta.forEach((v,d)=>{let r=dm.get(d);if(!r){if(v<=0)return;r=[d,0,0,0,0,0];st.days.push(r);dm.set(d,r)}r[3]=Math.max(0,(+r[3]||0)+v)});
-  st.rs=p.rs;refresh();const vols=new Set(mk.rows.map(x=>x.v)).size;
+  st.rs=p.rs;refresh();csDone('mokuro');const vols=new Set(mk.rows.map(x=>x.v)).size;
   say('mkSt',`Done. ${vols} mokuro ${vols===1?'volume':'volumes'} with ${mk.rows.reduce((q,x)=>q+x.ch,0).toLocaleString()} characters ${vols===1?'is':'are'} in Reading speed in Stats > Time`+(p.delta.size?`, and ${(Math.abs(p.mins)/60).toFixed(1)} hours were ${p.mins>=0?'added to':'taken off'} your log.`:'.'));$('mkGo').disabled=true;mkHeld.clear();mkHeldSave();mkHeldNote()}
 // Files picked so far, so volume-data.json and the history files can be picked one folder at a time and read together.
 const mkHeld=new Map();
@@ -13448,7 +13615,7 @@ async function mkLoad(add){add.forEach(it=>{if(!mkHeld.has(it.key))mkHeld.set(it
   if(!acc.vd&&!acc.segs){box.innerHTML=`<p class="err">${items.length===1?esc(items[0].name)+" doesn't have mokuro stats in it":"These files don't have mokuro stats in them"}. Use volume-data.json and the files in the history folder, from the mokuro-reader folder in your Google Drive.</p>`;return}
   const rows=mkDays(acc);if(!rows.length){box.innerHTML='<p class="err">These mokuro files have no reading time or characters in them yet.</p>';return}
   const raw=new Map(),map=new Map();rows.forEach(x=>{if(raw.has(x.v))return;const r=acc.vols.get(x.v);if(!r)return;const t=mkTitle(r)||'mokuro volume';raw.set(x.v,t);map.set(x.v,mkName(r,t))});
-  mk={rows,raw,map,vd:acc.vd,segs:acc.segs,add:true,addO:true};mkShow()}
+  mk={rows,raw,map,vd:acc.vd,segs:acc.segs,add:!imTimed(),addO:!imTimed()};mkShow()}
 $('mkFile').onchange=()=>{const fs=[...$('mkFile').files];if(!fs.length)return;mkLoad(fs.map(f=>({key:'f:'+f.name+'|'+f.size+'|'+f.lastModified,name:f.name,buf:()=>f.arrayBuffer()})));$('mkFile').value=''};
 // Google's picker: pick the mokuro-reader folder (the app then looks inside it), or the files themselves.
 $('mkPick').onclick=async()=>{if(!everSigned()){say('mkPickSt','Sign in with Google first (Settings), then choose from your Drive.');return}
@@ -13657,7 +13824,7 @@ const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wr','wH','kH','no
 // Kept on each device on purpose: Jingles, Badge alerts, the right answer animation and the finishing confetti, the subtitle bar's spot (screen size), sign-in, keys for other
 // sites (WaniKani, Jiten), caches, and which tab was open.
 const DEV={done:{k:'-done'},tdk:{k:'-tdk'},eps:{k:'-eps'},scene:{k:'-scene'},rdr:{k:'-rdr'},mgr:{k:'-mgr'},rth:{k:'-rth'},shadow:{k:'-shadow'},
-  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},guides:{k:'-guides'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'},vfin:{k:'-vfin'},fan:{k:'-fan'},ytp:{k:'-ytp'}};
+  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},cls:{k:'-cls'},guides:{k:'-guides'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'},vfin:{k:'-vfin'},fan:{k:'-fan'},ytp:{k:'-ytp'}};
 const DEVN=Object.keys(DEV),PK=[...PROF,...DEVN.map(n=>'dev:'+n)],DEVK=new Map(DEVN.map(n=>[STORE+DEV[n].k,n]));
 const devIsObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function devGet(n){let raw=null;try{raw=localStorage.getItem(STORE+DEV[n].k)}catch(e){}if(raw==null)return null;let v=raw;
@@ -13680,7 +13847,7 @@ function devMerge(L,B,R){const P=x=>{try{return x===undefined?undefined:JSON.par
 // Settings read once when the app opens are picked up again after a sync brings in a change.
 function devApplied(ns){try{if(ns.includes('lib')&&typeof libMode!=='undefined'){const o=devGet('lib')||{};libMode=o.m==='fin'?'fin':'now';libGroup=o.g!==false}}catch(e){}
   try{if(ns.includes('aty')&&typeof atyPick!=='undefined')atyPick=devGet('aty')||'all'}catch(e){}
-  try{if(ns.includes('tour')||ns.includes('touroffer'))tourOfferDraw();if(ns.includes('guides'))gdDraw()}catch(e){}try{if(ns.includes('wkc'))wkShow()}catch(e){}}
+  try{if(ns.includes('tour')||ns.includes('touroffer')||ns.includes('cls'))tourOfferDraw();if(ns.includes('guides'))gdDraw()}catch(e){}try{if(ns.includes('wkc'))wkShow()}catch(e){}}
 // A change to any of them starts a sync, the same as a change to the log.
 for(const fn of ['setItem','removeItem']){const o=Storage.prototype[fn];Storage.prototype[fn]=function(k,...a){const r=o.call(this,k,...a);
   if(!devQuiet&&DEVK.has(k)&&window.__syncReady&&this===window.localStorage){clearTimeout(devT);devT=setTimeout(()=>{try{afterSave()}catch(e){}},1500)}return r}}
@@ -13944,7 +14111,7 @@ function setSync(state,txt){syncState=state;const b=$('sync');if(!b)return;
 // so they don't go into its sheet unseen.
 async function oldHere(id){const was=(ls.get(SK2.tab)||'').split('|')[0];if(!was||was===id)return;await SR.ready;await mnLoad();const n=sLive().length,m=MN.w.size;if(!n&&!m)return;
   if(!confirm(`This browser still has ${cnt(n,'card')} and ${cnt(m,'mined word')} from an account that signed out here before.\n\nOK: remove them from this browser. What that account saved stays in its own sheet.\n\nCancel: add them to the account you just signed in to.`))return;
-  await wipeDb('tsumiage-srs');await wipeDb('tsumiage-mine');await wipeDb('tsumiage-sent');await wipeDb('tsumiage-vid');const keep=new Set([STORE,WHO,...Object.values(K),...['-setup','-touroffer','-devid',...Object.values(UIK)].map(k=>STORE+k)]);
+  await wipeDb('tsumiage-srs');await wipeDb('tsumiage-mine');await wipeDb('tsumiage-sent');await wipeDb('tsumiage-vid');const keep=new Set([STORE,WHO,...Object.values(K),...['-setup','-touroffer','-cls','-devid',...Object.values(UIK)].map(k=>STORE+k)]);
   wipeLs(k=>keep.has(k));location.reload();return new Promise(()=>{})}
 const cnt=(n,w)=>n.toLocaleString()+' '+w+(n===1?'':'s');
 // ---------- Reset ----------
@@ -14149,7 +14316,7 @@ function cardOf(s){const m=new Map();(s.days||[]).forEach(r=>{if(+r[1]||+r[2]||+
   return{n:'',stg:stageOf(s),path:s.noPath?'off':'on',w:+s.words||0,k:+s.kanji||0,g:+s.goal||0,sk:sk.cur,best:sk.best,
     wl:sum(wk,x=>x.lis),wr:sum(wk,x=>x.read),ws:sum(wk,x=>x.srs),a30:Math.round(sum(a30,x=>x.lis+x.read+x.srs)/Math.max(1,a30.length)),
     h:Math.round((sum(ser,x=>x.lis+x.read+x.srs)/60+preOf(s))*10)/10,last:ks.length?ks[ks.length-1]:'',fin:(s.finished||[]).length,lb:0,lbn:'',rec,now}}
-const myCard=()=>{const c=st.shc||{};return Object.assign(cardOf(st),{n:c.n||'',lb:c.lb?1:0,lbn:c.lb?String(c.lbn||''):'',sid:ls.get(K.sid)||''})};
+const myCard=()=>{const c=st.shc||{};return Object.assign(cardOf(st),{n:c.n||'',lb:c.lb?1:0,lbn:c.lb?String(c.n||'').slice(0,24):'',sid:ls.get(K.sid)||''})};
 
 // ----- sending your summary -----
 const cloudOk=()=>!!cloudBase();
@@ -14157,12 +14324,12 @@ async function cardWrite(force,start){const c=st.shc;if(!c||!c.on||!c.n||!cloudO
   await cloud('/share',{method:'PUT',body:JSON.stringify({name:c.n,card:v,start:start?1:0})});ls.set(PSH_KEY,h)}
 // Runs after each sync.
 async function cardSync(){try{await cardWrite(false)}catch(e){if(e&&e.auth&&!tokenOk())throw e;console.warn('progress summary',e)}try{lbTick()}catch(e){}}
-async function pshTo(){const c=st.shc||{};const n=$('pshName').value.trim().slice(0,40)||c.n;if(!n)throw{msg:'Type your name first, so Jeff knows whose progress it is.'};
+async function pshTo(){const c=st.shc||{};const n=$('pshName').value.trim().slice(0,24)||c.n;if(!n)throw{msg:'Type your name first, so Jeff knows whose progress it is.'};
   c.n=n;c.on=1;st.shc=c;save();
   try{await cardWrite(true,true);await tchSheet(true)}catch(e){c.on=0;st.shc=c;save();throw e}}
 async function pshStop(){const c=st.shc||{};
   // Stopping deletes your summary from the Worker at once, takes you off the leaderboard and ends Jeff's view of your log.
-  await cloud('/share',{method:'DELETE'});await tchSheet(false);st.shc={n:c.n,lbn:c.lbn};ls.del(PSH_KEY);save()}
+  await cloud('/share',{method:'DELETE'});await tchSheet(false);st.shc={n:c.n};ls.del(PSH_KEY);save()}
 function pshErr(e){if(e&&e.msg)return e.msg;if(e&&e.auth)return'Your Google sign-in expired. Reconnect and try again.';
   return"Couldn't change sharing. Check your connection and try again."}
 
@@ -14177,8 +14344,8 @@ async function pshDo(f,busy,done){if(!tokenOk()){pshSay('Your Google sign-in exp
   const els=[...$('pshOn').querySelectorAll('button,input')];els.forEach(x=>x.disabled=true);pshSay(busy);
   try{await f();pshSay(done)}catch(e){pshSay(pshErr(e))}
   els.forEach(x=>x.disabled=false);pshDraw()}
-$('pshName').onchange=async()=>{const n=$('pshName').value.trim().slice(0,40),c=st.shc||{};if(!n||n===(c.n||''))return;c.n=n;st.shc=c;save();
-  if(c.on&&tokenOk()){try{await cardWrite(true);pshSay('Name updated.')}catch(e){pshSay(pshErr(e))}}pshDraw()};
+$('pshName').onchange=async()=>{const n=$('pshName').value.trim().slice(0,24),c=st.shc||{};if(!n||n===(c.n||''))return;c.n=n;st.shc=c;save();
+  if(c.on&&tokenOk()){try{await cardWrite(true);if(c.lb){lbAt=0;lbLoad(true)}pshSay('Name updated.')}catch(e){pshSay(pshErr(e))}}pshDraw()};
 $('pshJeff').onchange=()=>{const on=$('pshJeff').checked;$('pshJeff').checked=!on;
   // One switch for Jeff: the summary and the whole log go together. Off also takes you off the leaderboard.
   pshDo(async()=>{if(on){await pshTo();lbAt=0;lbLoad(true)}else await pshStop();lbMine=null;try{lbDraw(true)}catch(e){}},
@@ -14259,7 +14426,7 @@ $('swExp').onclick=async()=>{if(!tokenOk()){try{await connect(false)}catch(e){re
   b.disabled=false};
 
 // ---------- Class leaderboard ----------
-// Students who share with Jeff can tick "Show me on the class leaderboard" in Settings > Sharing, with a name they pick.
+// Students who share with Jeff can tick "Show me on the class leaderboard" in Settings > Sharing. It shows the name they share with Jeff.
 // Tsumiage's Cloudflare Worker ranks them each time someone looks: days studied, then minutes, over the past 7 days.
 // It answers with the top 10 and the asker's own spot, and only names, days and minutes. Jeff turns the board on or off in Settings.
 // The class goal bar is apart from the ranking: every student who shares with Jeff counts toward it and sees it, as one total with no names.
@@ -14320,17 +14487,13 @@ $('lbOffB').onclick=()=>{if(confirm('Turn off the class leaderboard? Students st
 $('lbRe').onclick=async()=>{if(!tokenOk()){try{await connect(false)}catch(e){return}}await lbLoad(true)};
 
 // ----- Settings: the leaderboard tick, shown once sharing with Jeff is on -----
-function lbSetDraw(){const c=st.shc||{};$('lbOn').checked=!!c.lb;$('lbNameRow').hidden=!c.lb;
-  if(document.activeElement!==$('lbName'))$('lbName').value=c.lbn||lbFirst(c.n||$('pshName').value)}
+function lbSetDraw(){const c=st.shc||{};$('lbOn').checked=!!c.lb}
 $('lbOn').onchange=()=>{const on=$('lbOn').checked;$('lbOn').checked=!on;
-  const name=($('lbName').value.trim()||lbFirst($('pshName').value)).slice(0,24);
   pshDo(async()=>{const c=st.shc||{};
-    if(on){if(!name)throw{msg:'Type your name first.'};if(!c.on)throw{msg:'Share with Jeff first.'};c.lb=1;c.lbn=c.lbn||name}else c.lb=0;
+    if(on){if(!c.on)throw{msg:'Share with Jeff first.'};c.lb=1}else c.lb=0;
     st.shc=c;save();try{await cardWrite(true)}catch(e){c.lb=on?0:1;st.shc=c;save();throw e}
     lbAt=0;try{await lbLoad(true)}catch(e){}},
     on?'Adding you…':'Taking you off…',on?"You're on the class leaderboard.":"You're off the class leaderboard.")};
-$('lbName').onchange=async()=>{const n=$('lbName').value.trim().slice(0,24),c=st.shc||{};if(!n||n===(c.lbn||''))return;c.lbn=n;st.shc=c;save();
-  if(c.on&&tokenOk()){try{await cardWrite(true);lbAt=0;lbLoad(true);pshSay('Leaderboard name updated.')}catch(e){pshSay(pshErr(e))}}};
 
 }
 </script>

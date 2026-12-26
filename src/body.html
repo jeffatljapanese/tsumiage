@@ -38,6 +38,7 @@
   <div class="cols todayg">
     <nav class="qs a-qs" id="qs" aria-label="What to do next" hidden></nav>
     <p class="touroff a-qs2 small" id="tourOff" hidden><button type="button" class="linkbtn" id="tourOffGo">New here? Take a short tour</button><button type="button" class="x" id="tourOffX" aria-label="Hide the tour offer">×</button></p>
+    <p class="touroff a-qs2 small" id="csOff" hidden><button type="button" class="linkbtn" id="csOffGo">Finish class setup</button><button type="button" class="x" id="csOffX" aria-label="Hide class setup">×</button></p>
     <section class="card hero a-hero">
       <div class="ringwrap">
         <svg viewBox="0 0 176 176" aria-hidden="true"><circle cx="88" cy="88" r="76" fill="none" stroke="#262626" stroke-width="14"/><circle id="ring" cx="88" cy="88" r="76" fill="none" stroke="#4ade80" stroke-width="14" stroke-linecap="round" stroke-dasharray="477.5" stroke-dashoffset="477.5" transform="rotate(-90 88 88)" style="transition:stroke-dashoffset .7s"/></svg>
@@ -330,11 +331,11 @@
     <small>ATLJAPANESE</small>
     <h2>Tsumiage</h2>
     <p id="wNote" class="small" role="status" hidden></p>
-    <p>Track your listening, reading and SRS time, your learning stage, and what you're watching and reading.</p>
-    <p class="mute small">Sign in with Google to save your log to a sheet in your own Google Drive. It syncs across your phone and laptop.</p>
+    <p>Flashcards, grammar, reading and listening in one place.</p>
+    <p class="mute small">Sign in to save your progress to your Google Drive and use it on all your devices.</p>
     <button type="button" id="wSign" class="go">Sign in with Google</button>
     <button type="button" id="wLocal" class="plain">Use without signing in</button>
-    <p class="mute small" style="margin:10px 0 0">Without signing in, your log stays on this device only. You can sign in later.</p>
+    <p class="mute small" style="margin:10px 0 0">If you don't sign in, it stays on this device. You can sign in later.</p>
     <p class="mute small" style="margin:10px 0 0">Tsumiage is made by <a href="https://atljapanese.com" style="color:var(--pur)">ATLJapanese</a>. <a href="about.html" style="color:var(--pur)">About</a> · <a href="privacy.html" style="color:var(--pur)">Privacy</a></p>
   </div>
 </div>
@@ -451,19 +452,18 @@
       <p class="mute small" style="margin:0 0 10px">Let your teacher follow your study. Nothing is shared until you turn it on.</p>
       <p id="pshOff" class="mute small" style="margin:0">Sign in with Google to share your progress.</p>
       <div id="pshOn" hidden>
-        <label class="obh" for="pshName">Your name, as Jeff will see it</label>
-        <input id="pshName" autocomplete="name" maxlength="40" placeholder="First name">
+        <label class="obh" for="pshName">Your name</label>
+        <input id="pshName" autocomplete="name" maxlength="24" placeholder="First name">
         <label class="chkrow"><input type="checkbox" id="pshJeff"><span>Share with Jeff, your teacher</span></label>
         <p class="mute small" style="margin:0 0 8px">Jeff sees your progress summary and can open your whole log, every day and every title, without changing it. Your hours count toward the class goal, when there is one. Other students see only the total.</p>
         <div id="lbTick" hidden>
           <label class="chkrow"><input type="checkbox" id="lbOn"><span>Show me on the class leaderboard</span></label>
-          <p class="mute small" style="margin:0 0 8px">Ranks days studied, then minutes, over the past 7 days. Other students see only your leaderboard name, days and minutes.</p>
-          <div id="lbNameRow" class="lbname" hidden><label class="obh" for="lbName">Leaderboard name</label><input id="lbName" maxlength="24" autocomplete="nickname" placeholder="A name or nickname"></div>
+          <p class="mute small" style="margin:0 0 8px">Ranks days studied, then minutes, over the past 7 days. Other students see only your name, days and minutes.</p>
         </div>
         <p id="pshWho" class="small" style="margin:10px 0 0"></p>
         <p id="pshSt" class="mute small" style="margin:4px 0 0" role="status"></p>
         <details class="pshwhat"><summary>What Jeff sees</summary>
-          <p class="mute small" style="margin:8px 0">Your name, stage, known words and kanji, daily goal, streak, this week's listening, reading and SRS time, your 30-day average and all-time hours, your study time on each of the last 14 days, what's in Reading and watching now with your progress, how many titles you've finished, when you last studied, and whether you're on the class leaderboard with your leaderboard name. Jeff can also open your whole log. The summary is kept on Tsumiage's server, run on Cloudflare, and it's deleted the moment you stop sharing. Here it is right now:</p>
+          <p class="mute small" style="margin:8px 0">Your name, stage, known words and kanji, daily goal, streak, this week's listening, reading and SRS time, your 30-day average and all-time hours, your study time on each of the last 14 days, what's in Reading and watching now with your progress, how many titles you've finished, when you last studied, and whether you're on the class leaderboard. Jeff can also open your whole log. The summary is kept on Tsumiage's server, run on Cloudflare, and it's deleted the moment you stop sharing. Here it is right now:</p>
           <div id="pshPrev" class="pshprev"></div>
         </details>
       </div>
@@ -487,6 +487,10 @@
       <h4 class="ssub">Class library</h4>
       <p id="clSetNote" class="mute small" style="margin:0 0 8px"></p>
       <div class="acctbtns"><button type="button" id="clPick">Choose a folder</button><button type="button" id="clClear" hidden>Remove</button><span id="clSt" class="mute small" role="status" style="align-self:center"></span></div>
+      <h4 class="ssub">Folders for class setup</h4>
+      <p class="mute small" style="margin:0 0 8px">Students open these once when they set up, like the Genki readers. You can change the name they see. The class library is on that list already. Share each folder with your students in Google Drive too.</p>
+      <ul class="cslist" id="cfList" hidden></ul>
+      <div class="acctbtns"><button type="button" id="cfPick">Add folders</button><span id="cfSt" class="mute small" role="status" style="align-self:center"></span></div>
     </section>
     </details>
     <details class="setfold sarea" id="sfAcct"><summary><span><h3>Account and data</h3><small class="sval"></small></span></summary>
@@ -512,7 +516,7 @@
       </details>
     </section>
         <section class="imp sset" id="impSec">
-        <div class="obret" id="obRet" hidden><span class="small">Done here? Go back to finish setting up.</span><button type="button" id="obRetB" class="prim">Back to setup</button></div>
+        <div class="obret" id="obRet" hidden><span class="small" id="obRetT"></span><button type="button" id="obRetB" class="prim">Done</button></div>
         <details id="impDet" class="setfold"><summary><span>Import<small>History from another app</small></span></summary>
         <p class="mute small" style="margin:0 0 10px">Bring in history you tracked somewhere else when you start using the app. After that, log here. Imports can go in any order. They only fill in days you haven't logged unless you check Replace.</p>
         <label class="obh">Rough hours from before Tsumiage<input id="preH" inputmode="numeric" placeholder="0"></label>
@@ -532,7 +536,7 @@
           </div>
           <p id="jxSt" class="mute small"></p>
           <h4 class="ih" style="margin-top:18px">Or import a backup file</h4>
-          <p class="mute small" style="margin:0 0 8px">Use this once to bring in your past review time and counts. After that, update your known words and kanji in Settings &gt; Level and path, or connect Jiten above so they update by themselves.</p>
+          <p class="mute small" style="margin:0 0 8px">Use this once to bring in your cards with their schedules, your known words and kanji, and your past review time. After that, update your known words and kanji in Settings &gt; Level and path, or connect Jiten above so they update by themselves.</p>
         </div>
         <ol><li>On jiten.moe, go to Settings → Vocabulary.</li><li>Choose Export, then Complete Backup. When it asks whether to include word readings, say yes so your kanji can be counted.</li><li>Choose the .json file it downloads here.</li></ol>
         <input type="file" id="impFile" accept=".json,application/json" aria-label="Jiten backup file">
@@ -634,7 +638,8 @@
           <div id="wkBox"></div><p id="wkAuto" class="mute small" hidden></p>
         </div>
         <div class="ipan" data-src="jpdb" hidden>
-          <ol><li>On jpdb.io, open Settings and scroll to the export section near the bottom.</li><li>Export your reviews as a .json file and choose it here.</li><li>Use this once to bring in your history. After that, update your known words and kanji in Settings &gt; Level and path.</li><li>JPDB doesn't record how long reviews take, so time is estimated from the number of reviews each day. Kanji are counted from the words you know, so a kanji counts once a known word uses it.</li></ol>
+          <ol><li>On jpdb.io, open Settings and scroll down to the export section.</li><li>Export your reviews as a .json file and choose it here.</li></ol>
+          <p class="mute small">Due dates are worked out from your reviews, so they won't match JPDB exactly. The file doesn't say which words you blacklisted or marked never forget.</p>
           <input type="file" id="jpFile" accept=".json,application/json" aria-label="JPDB review export">
           <div id="jpBox"></div>
         </div>
@@ -671,7 +676,7 @@
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" class="linkbtn" data-gd="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gd="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></p>
     </section>
   </div>
 </div>

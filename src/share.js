@@ -16,7 +16,7 @@ function cardOf(s){const m=new Map();(s.days||[]).forEach(r=>{if(+r[1]||+r[2]||+
   return{n:'',stg:stageOf(s),path:s.noPath?'off':'on',w:+s.words||0,k:+s.kanji||0,g:+s.goal||0,sk:sk.cur,best:sk.best,
     wl:sum(wk,x=>x.lis),wr:sum(wk,x=>x.read),ws:sum(wk,x=>x.srs),a30:Math.round(sum(a30,x=>x.lis+x.read+x.srs)/Math.max(1,a30.length)),
     h:Math.round((sum(ser,x=>x.lis+x.read+x.srs)/60+preOf(s))*10)/10,last:ks.length?ks[ks.length-1]:'',fin:(s.finished||[]).length,lb:0,lbn:'',rec,now}}
-const myCard=()=>{const c=st.shc||{};return Object.assign(cardOf(st),{n:c.n||'',lb:c.lb?1:0,lbn:c.lb?String(c.lbn||''):'',sid:ls.get(K.sid)||''})};
+const myCard=()=>{const c=st.shc||{};return Object.assign(cardOf(st),{n:c.n||'',lb:c.lb?1:0,lbn:c.lb?String(c.n||'').slice(0,24):'',sid:ls.get(K.sid)||''})};
 
 // ----- sending your summary -----
 const cloudOk=()=>!!cloudBase();
@@ -24,12 +24,12 @@ async function cardWrite(force,start){const c=st.shc;if(!c||!c.on||!c.n||!cloudO
   await cloud('/share',{method:'PUT',body:JSON.stringify({name:c.n,card:v,start:start?1:0})});ls.set(PSH_KEY,h)}
 // Runs after each sync.
 async function cardSync(){try{await cardWrite(false)}catch(e){if(e&&e.auth&&!tokenOk())throw e;console.warn('progress summary',e)}try{lbTick()}catch(e){}}
-async function pshTo(){const c=st.shc||{};const n=$('pshName').value.trim().slice(0,40)||c.n;if(!n)throw{msg:'Type your name first, so Jeff knows whose progress it is.'};
+async function pshTo(){const c=st.shc||{};const n=$('pshName').value.trim().slice(0,24)||c.n;if(!n)throw{msg:'Type your name first, so Jeff knows whose progress it is.'};
   c.n=n;c.on=1;st.shc=c;save();
   try{await cardWrite(true,true);await tchSheet(true)}catch(e){c.on=0;st.shc=c;save();throw e}}
 async function pshStop(){const c=st.shc||{};
   // Stopping deletes your summary from the Worker at once, takes you off the leaderboard and ends Jeff's view of your log.
-  await cloud('/share',{method:'DELETE'});await tchSheet(false);st.shc={n:c.n,lbn:c.lbn};ls.del(PSH_KEY);save()}
+  await cloud('/share',{method:'DELETE'});await tchSheet(false);st.shc={n:c.n};ls.del(PSH_KEY);save()}
 function pshErr(e){if(e&&e.msg)return e.msg;if(e&&e.auth)return'Your Google sign-in expired. Reconnect and try again.';
   return"Couldn't change sharing. Check your connection and try again."}
 
@@ -44,8 +44,8 @@ async function pshDo(f,busy,done){if(!tokenOk()){pshSay('Your Google sign-in exp
   const els=[...$('pshOn').querySelectorAll('button,input')];els.forEach(x=>x.disabled=true);pshSay(busy);
   try{await f();pshSay(done)}catch(e){pshSay(pshErr(e))}
   els.forEach(x=>x.disabled=false);pshDraw()}
-$('pshName').onchange=async()=>{const n=$('pshName').value.trim().slice(0,40),c=st.shc||{};if(!n||n===(c.n||''))return;c.n=n;st.shc=c;save();
-  if(c.on&&tokenOk()){try{await cardWrite(true);pshSay('Name updated.')}catch(e){pshSay(pshErr(e))}}pshDraw()};
+$('pshName').onchange=async()=>{const n=$('pshName').value.trim().slice(0,24),c=st.shc||{};if(!n||n===(c.n||''))return;c.n=n;st.shc=c;save();
+  if(c.on&&tokenOk()){try{await cardWrite(true);if(c.lb){lbAt=0;lbLoad(true)}pshSay('Name updated.')}catch(e){pshSay(pshErr(e))}}pshDraw()};
 $('pshJeff').onchange=()=>{const on=$('pshJeff').checked;$('pshJeff').checked=!on;
   // One switch for Jeff: the summary and the whole log go together. Off also takes you off the leaderboard.
   pshDo(async()=>{if(on){await pshTo();lbAt=0;lbLoad(true)}else await pshStop();lbMine=null;try{lbDraw(true)}catch(e){}},

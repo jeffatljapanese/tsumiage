@@ -5,34 +5,33 @@
 const tSigned=()=>{try{return everSigned()&&!!ls.get(K.sid)}catch(e){return false}};
 const tKana=()=>{const b=document.querySelector('#subnav [data-sub=kana]');return !!b&&!b.dataset.off};
 const tHist=()=>{const b=document.querySelector('#subnav [data-sub=hist]');return !!b&&!b.dataset.off};
+// The starter decks new cards are coming from, for the stop on cards.
+const tDecks=()=>{try{const o=sPref().dkx||[];return Object.keys(GKS).filter(k=>gkHas(k)&&!o.includes(k)&&(!GKW||gkLeft(k).length)).map(k=>SDKN[k])}catch(e){return[]}};
+const tCards=()=>{const d=tDecks();try{if(gkKana())return`Your first deck, ${SDKN[gkKana()]}, starts once you can read kana.`}catch(e){}
+  return d.length?`New cards come from ${d.slice(0,2).join(', then ')}. You can turn those off under Decks.`:'You can choose where new cards come from under Decks.'};
+// Nine stops, one idea each: what each area is for and where things live, not how to work them (the screens should show that themselves) and no study advice.
+// A new feature gets a stop only if a beginner needs it in the first week.
 const TOUR=[
-  {tab:'today',sel:'.nav [data-tab="today"]',h:'Today 今日',x:'Today shows your study time for today and this week, next to the goals you set. It is also where you add time you studied outside the app.'},
-  {tab:'today',sel:['#p-today .ringwrap','#gSub'],h:'Your day',x:'The ring is today\'s study time toward your daily goal. The line that reads like "1:00 to go today" says how much is left.'},
-  {tab:'today',sel:['#week','#wkBar','#rdBar','#gEdit','#myBars'],h:'Your week and goals',x:'The squares are this week, Monday to Sunday, and the bar is your weekly goal. Goals is where you set or turn off a daily, weekly, monthly or yearly goal.'},
-  {tab:'today',sel:['#tmFold','#manFold'],h:'Timer and Add time',x:'Most of what you do in Tsumiage is counted for you, like reading, watching and reviewing cards. Timer and Add time are for study you do outside the app, like a show on TV or a paper book.'},
-  {tab:'study',sel:'.nav [data-tab="study"]',h:'Study 勉強',x:()=>'Study holds your practice: '+(tKana()?'kana, ':'')+'flashcards, grammar, shadowing and JLPT practice tests. Each one has its own tab inside.'},
-  {tab:'study',sel:'#subnav',h:'Study sections',x:()=>(tKana()?'Kana teaches hiragana and katakana, and it stays here until you can read both. ':'')+'SRS is your flashcards for words and kanji. Grammar has conjugation practice and drills that follow Genki. Shadowing plays a line of audio for you to repeat out loud. JLPT has a timed practice test each month and keeps your scores.'},
-  {tab:'words',sel:'#p-words .stack>section:first-child',h:'SRS 復習',x:'Your cards come from words you look up while you read or watch in Tsumiage, and each card keeps the sentence it came from. Ready to mine, below, lists words you have seen 3 times in immersion, which are the ones worth a card. A Jiten deck can come in from Settings.'},
-  {tab:'read',sel:'.nav [data-tab="read"]',h:'Immersion 多読多聴',x:'Immersion is where you read and watch in Japanese inside Tsumiage. Any word can be looked up, and the time counts toward your goal by itself.'},
-  {tab:'read',sel:'#imSeg',h:'Read and Watch & listen',x:'Read holds free reading sorted by level. Watch & listen holds YouTube, video files and podcasts, also sorted by level.'},
-  {tab:'read',fit:1,sel:['#im-read .imsech','#im-read-lv > details.imlvl > summary'],h:'Free reading by level',x:'This is free reading material sorted from N5 to N1, with your level open first.'},
-  {tab:'library',sel:'.nav [data-tab="library"]',h:'Titles 作品',x:'Titles is your shelf for everything you read, watch and play, in Tsumiage or anywhere else. + Add searches for a book, manga, show, movie, game or YouTube channel to log time to. Under the search, Or read a file opens one in Tsumiage: EPUB books, and manga as CBZ, ZIP or page images, with a .mokuro file if you have one.'},
-  {tab:'library',sel:'#lmode',h:'Now and Finished',x:'Now holds what you are in the middle of. A title with a file has a Read button that opens it. Finished holds what you have completed, with the date you finished.'},
-  {tab:'stats',sel:'.nav [data-tab="stats"]',h:'Stats 記録',x:'Stats shows how far you have come. It only shows numbers. Anything you can change, like your level, lives in Settings.'},
-  {tab:'stats',sel:'#subnav',h:'Stats sections',x:()=>'Progress has your learning stage, numbers about your SRS cards, JLPT scores and badges. Time has your daily averages, reading speed and charts. Recap holds a short story of each month and year, ready to share.'+(tHist()?' History lists each study session.':'')},
-  {sel:['#sync','#dictBtn','#gear'],h:'Dictionary and Settings',x:()=>'The book button opens the dictionary. The gear opens Settings, which holds your level, your theme, card limits, backups, imports from Jiten and other apps, and this tour at the bottom.'+(tSigned()?' The sync button saves your log to your Google sheet.':' Signing in with Google, also in Settings, keeps your log on all your devices.')}];
+  {tab:'today',sel:'#qs',h:'Start here',x:()=>'The first button is always the next thing to do.'+(tKana()?" For now, that's kana.":'')},
+  {tab:'today',sel:['#tmFold','#manFold'],h:'Your study time',x:'Study in the app is counted for you. Use Timer or Add time for anything else, like a paper book.'},
+  {tab:'words',sel:'#subnav',h:'Study 勉強',x:()=>(tKana()?'Kana is hiragana and katakana. ':'')+'SRS is your flashcards. Grammar follows Genki, then Quartet. Shadowing is speaking practice. JLPT has practice tests and your scores.'},
+  {tab:'words',sel:'#p-words .stack>section:first-child',h:'Your cards 復習',x:()=>'SRS brings a word back right before you forget it. '+tCards()},
+  {tab:'read',sel:'#imSeg',h:'Immersion 多読多聴',x:'Free stories, articles, YouTube and podcasts, sorted by level. N6 is the easiest.'},
+  {tab:'read',sel:'#dictBtn',h:'Dictionary 辞書',x:'Look up a word from any page. You can also tap words in books, manga and subtitles.'},
+  {tab:'library',sel:['#libAdd','#lmode','#lnow .lempty'],h:'Titles 作品',x:()=>'What you read, watch and play. Press +\u00a0Add to find a title or open your own book or manga.'+(clGet()?' The class library is there too.':'')},
+  {tab:'stats',sel:'#subnav',h:'Stats 記録',x:()=>'Your stage, badges and charts, and a recap of each month.'},
+  {sel:['#sync','#gear'],h:'Settings 設定',x:()=>(tSigned()?'':'Sign in here to save your progress to your Google Drive. ')+(csGet().s&&!csShOn()?'You can share your progress with me here too. ':'')+'This tour is at the bottom if you want to see it again.'}];
 let tourOn=null;
-function tourStart(){if(tourOn)return;let i=0;const back=document.querySelector('.panel:not([hidden])'),was=back?back.id.slice(2):'today';
+function tourStart(first){if(tourOn)return;let i=0;const back=document.querySelector('.panel:not([hidden])'),was=back?back.id.slice(2):'today',subs=Object.keys(GRP).map(g=>[STORE+'-sub-'+g,ls.get(STORE+'-sub-'+g)]);
   try{if(!$('settings').hidden)closeSettings()}catch(e){}
   const el=document.createElement('div');el.className='tour';el.innerHTML='<div class="tspot" aria-hidden="true"></div><div class="tcard" role="dialog" aria-modal="true" aria-labelledby="tH" aria-describedby="tX"></div>';document.body.append(el);
   const spot=el.querySelector('.tspot'),card=el.querySelector('.tcard');let tgt=null;
-  function end(){el.remove();removeEventListener('resize',place);removeEventListener('keydown',key,true);tourOn=null;try{localStorage.setItem(STORE+'-tour','1');localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();show(was);scrollTo(0,0)}
+  function end(){el.remove();removeEventListener('resize',place);removeEventListener('keydown',key,true);tourOn=null;try{localStorage.setItem(STORE+'-tour','1');localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();
+    // The Study and Stats pages the tour opened don't become the ones those tabs open next time.
+    subs.forEach(([k,v])=>v==null?ls.del(k):ls.set(k,v));show(was);scrollTo(0,0);if(first)banner("You're all set. Good luck!")}
   const vis=t=>t&&!t.hidden&&t.getClientRects().length&&t.getBoundingClientRect().width>0&&t.checkVisibility();
   // Returns the things to light up. If none of them is on screen for this student, it points at the stop's tab button instead.
   function target(s){if(s.tab)show(s.tab);let t=[].concat(s.sel).flatMap(q=>[...document.querySelectorAll(q)]).filter(vis);
-    // A list stop (like the levels) lights only as many items as fit in under half the screen, so the card has room next to it.
-    const h=a=>{const rs=a.map(x=>x.getBoundingClientRect());return Math.max(...rs.map(r=>r.bottom))-Math.min(...rs.map(r=>r.top))};
-    if(s.fit)while(t.length>1&&h(t)>innerHeight*.4)t.pop();
     if(!t.length){const nb=s.tab?document.querySelector(`.nav [data-tab="${s.tab}"]`):null;t=nb?[nb]:[]}return t.length?t:null}
   function box(){const rs=tgt.map(t=>t.getBoundingClientRect());const l=Math.min(...rs.map(r=>r.left)),t=Math.min(...rs.map(r=>r.top)),r=Math.max(...rs.map(r=>r.right)),b=Math.max(...rs.map(r=>r.bottom));return{left:l,top:t,right:r,bottom:b,width:r-l,height:b-t}}
   const inTop=()=>tgt.some(t=>t.closest('.top')),inNav=()=>tgt.some(t=>t.closest('.nav'));
@@ -59,5 +58,5 @@ function tourStart(){if(tourOn)return;let i=0;const back=document.querySelector(
   addEventListener('resize',place);addEventListener('keydown',key,true);tourOn={end};go(0)}
 if($('tourGo'))$('tourGo').onclick=()=>tourStart();
 // The one-time offer on Today: shown after setup until the tour runs or the × hides it.
-function tourOfferDraw(){const o=$('tourOff');if(!o)return;let on=false;try{on=localStorage.getItem(STORE+'-touroffer')==='1'&&!localStorage.getItem(STORE+'-tour')}catch(e){}o.hidden=!on;try{gdDraw()}catch(e){}}
+function tourOfferDraw(){const o=$('tourOff');if(!o)return;let on=false;try{on=localStorage.getItem(STORE+'-touroffer')==='1'&&!localStorage.getItem(STORE+'-tour')}catch(e){}o.hidden=!on;try{csOfferDraw()}catch(e){}try{gdDraw()}catch(e){}}
 if($('tourOffGo')){$('tourOffGo').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();tourStart()};$('tourOffX').onclick=()=>{try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw()};tourOfferDraw()}

@@ -33,8 +33,10 @@ const SLS=[1,10],SRS_RL=[10];
 const sPref=()=>{sApplyW();return Object.assign({nw:10,ret:.9,kf:1,an:1,tb:1,kp:1,au:1,tm:1,mx:0,lc:8,no:'after'},st.srs||{})};
 // Decks: each word card belongs to one deck, from where it came: a word list, Jiten, mined from reading or watching, or added by hand.
 // Decks only decide which new cards come up and in what order; every card you've started stays in your reviews.
-const sDeckOf=c=>c.wl||(c.src==='Jiten'?'jiten':/^Genki L\d/.test(c.src||'')?'genki':c.src?'mined':'own');
-const SDKN={first:'First kanji',genki1:'Genki I',genki2:'Genki II',genki:'Genki',quartet:'Quartet',jiten:'From Jiten',mined:'Mined from reading and watching',own:'Added by you'};
+// Cards brought in from another flashcard app.
+const sImpd=c=>c.src==='Jiten'||c.src==='JPDB';
+const sDeckOf=c=>c.wl||(c.src==='Jiten'?'jiten':c.src==='JPDB'?'jpdb':/^Genki L\d/.test(c.src||'')?'genki':c.src?'mined':'own');
+const SDKN={first:'First kanji',genki1:'Genki I',genki2:'Genki II',genki:'Genki',quartet:'Quartet',jiten:'From Jiten',jpdb:'From JPDB',mined:'Mined from reading and watching',own:'Added by you'};
 // The name deck (key me): every account has it, at the top of the deck list until the student moves it, even with no cards,
 // so priority words have a place to go. It's named from the first name on the Google sign-in ("Jeff's deck"), saved as the
 // deck's name so it syncs and can be renamed; before a sign-in it's "My deck". Cards go in with c.wl='me', like a word list.
@@ -127,6 +129,9 @@ SR.ready=(async()=>{try{(await sIdb('cards','readonly',o=>o.getAll())||[]).forEa
 const sId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const sLive=()=>[...SR.cards.values()].filter(c=>!c.x);
 function srsFind(w,r){for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&c.w===w&&(c.r===r||!r))return c;return null}
+// The same, for words from another app: a kana word can come with its reading, or without one, on either side.
+const sRk=(w,r)=>w+'|'+dHira(r||w);
+function sFindIn(w,r){const c=srsFind(w,r);if(c)return c;const k=sRk(w,r);let no=null;for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&c.w===w){if(sRk(w,c.r)===k)return c;if(!c.r)no=c}return no}
 function sFindK(k){for(const c of SR.cards.values())if(!c.x&&c.t==='k'&&c.w===k)return c;return null}
 const sKMap=()=>{const m=new Map();for(const c of SR.cards.values())if(!c.x&&c.t==='k')m.set(c.w,c);return m};
 // A new card waits until each kanji card it builds on is open: out of learning and first studied 3 or more days ago
@@ -410,7 +415,7 @@ const sKnBtn='<button type="button" class="srvkn" id="srvK" title="Acquire: you 
 const sKnBtns=c=>`<div class="srvkr">${sKnBtn}${c&&c.t!=='k'?'<button type="button" class="srvkn" id="srvBl" title="Blacklist: you never want to study this word. It leaves your reviews and your stats.">Blacklist</button>':''}</div>`;
 // A card's source shows only when it was mined from something you read or watched, not for Jiten or word list imports. A mined word moved to
 // another deck keeps it: it has its sentence, and its source isn't the name of the list it's in.
-const sMined=c=>!!(c&&c.src&&c.src!=='Jiten'&&!/^(Genki L|First kanji L|Quartet I{1,2} L)\d/.test(c.src)&&(!c.wl||c.s&&c.wl!=='f:'+c.src));
+const sMined=c=>!!(c&&c.src&&!sImpd(c)&&!/^(Genki L|First kanji L|Quartet I{1,2} L)\d/.test(c.src)&&(!c.wl||c.s&&c.wl!=='f:'+c.src));
 async function sKnown(bl){if(!sv||!sv.card)return;const c=sv.card,before=JSON.parse(JSON.stringify(c));c.sus=bl?3:2;c.u=Date.now();
   sv.undo={before,known:1};sv.kn++;$('srvU').disabled=false;$('srvF').onclick=null;await sPutCards([c]);srsChanged();sNext();
   if(!sv)return;const m=$('srvM');m.textContent=`${bl?'Blacklisted':'Acquired'} ${c.w}. Undo brings it back.`;m.hidden=false}
@@ -492,7 +497,7 @@ function sMnHtml(ks,open){const l=ks.map(k=>[k,((sFindK(k)||{}).n||'').trim()]).
 function sMnTog(b){const l=b.nextElementSibling,o=l.hidden;l.hidden=!o;b.setAttribute('aria-expanded',o);if(o)l.scrollIntoView({block:'nearest'})}
 // A kanji card edited from the review screen: the word card behind it shows the note as it is now.
 function sMnRe(){const m=sv&&sv.el.querySelector('.srvmn'),b=m&&m.querySelector('[data-mnb]');if(m)m.innerHTML=sMnHtml([...m.dataset.mn],b&&b.getAttribute('aria-expanded')==='true')}
-function sBackWire(b,c,inReview){const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp){const au=sp.dataset.au;if(au)clGet(au);sp.onclick=e=>{e.stopPropagation();au?clPlay(au,sp.dataset.say):dSay(sp.dataset.say)}}
+function sBackWire(b,c,inReview){const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp){const au=sp.dataset.au;if(au)clipGet(au);sp.onclick=e=>{e.stopPropagation();au?clPlay(au,sp.dataset.say):dSay(sp.dataset.say)}}
   const tr=b.parentElement&&b.parentElement.querySelector('.sntr');if(tr)tr.onclick=e=>{e.stopPropagation();sTrGo(tr,!e.detail)};
   b.onclick=e=>{const mb=e.target.closest('[data-mnb]');if(mb){sMnTog(mb);return}const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
     if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k'){sFill(b,c);const kj=b.querySelector('.srvkj');if(kj&&!KJD)kjLoad().then(()=>{if(!kj.isConnected)return;const ks=[...kj.querySelectorAll('[data-kj]')].map(x=>x.dataset.kj);kj.innerHTML='<span class="mute small">Kanji</span> '+sKjRows(ks)}).catch(()=>{})}
@@ -644,12 +649,12 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
 // A card's review history, newest first, with its schedule. Shown in the edit sheet.
 function sHist(c){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.values()].filter(r=>r.c===c.id&&!r.undone).sort((a,b)=>b.t-a.t),q=c.q,dt=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
   // Jiten reviews come in with the backup. A card brought over before they were kept says so, with how to add them.
-  const nj=rs.filter(r=>r.jt).length,jt=nj?`<p class="mute small">${nj===rs.length?'All':`${nj} of`} these ${nj===1&&rs.length===1?'is':'are'} from Jiten.</p>`
+  const im=rs.filter(r=>r.jt),nj=im.length,ap=[...new Set(im.map(r=>r.jp?'JPDB':'Jiten'))].join(' and '),jt=nj?`<p class="mute small">${nj===rs.length?'All':`${nj} of`} these ${nj===1&&rs.length===1?'is':'are'} from ${ap}.</p>`
     :(c.src==='Jiten'||c.jw)&&q.reps>rs.length?`<p class="mute small">${(q.reps-rs.length).toLocaleString()} review${q.reps-rs.length===1?' was':'s were'} done in Jiten. To see them here, bring in your Jiten backup again under Settings, Account and data, Import, Jiten. Your cards keep their schedules.</p>`:'';
   const f=q.st===2||q.S?`<div class="sehf"><div><span>Next review</span><b>${q.st===0?'Not yet':dt(sBackAt(c))}</b></div><div><span>Stability</span><b>${q.S?Math.round(q.S*10)/10+' days':'Not yet'}</b></div><div><span>Difficulty</span><b>${q.D?Math.round(q.D*10)/10+' of 10':'Not yet'}</b></div><div><span>First studied</span><b>${q.first?dt(q.first):'Not here'}</b></div></div>
     <p class="mute small">Stability is about how long you'd remember it with a 90% chance. Difficulty goes up when you forget it and down when it's easy.</p>`:'';
   return `<details class="srsmore sehist"><summary>Review history${rs.length?` (${rs.length})`:''}</summary>${f}
-    ${rs.length?`<table class="sehtab"><tr><th>Date</th><th>Answer</th><th>Time</th></tr>${rs.slice(0,100).map(r=>`<tr><td>${dt(r.t)}</td><td class="g${r.g}">${L[r.g-1]||''}</td><td>${r.d?r.d+'s':''}${r.jt?' <span class="mute small">Jiten</span>':''}</td></tr>`).join('')}</table>${rs.length>100?`<p class="mute small">Showing the latest 100 of ${rs.length}.</p>`:''}`:'<p class="mute small">No reviews here yet.</p>'}${jt}</details>`}
+    ${rs.length?`<table class="sehtab"><tr><th>Date</th><th>Answer</th><th>Time</th></tr>${rs.slice(0,100).map(r=>`<tr><td>${dt(r.t)}</td><td class="g${r.g}">${L[r.g-1]||''}</td><td>${r.d?r.d+'s':''}${r.jt?` <span class="mute small">${r.jp?'JPDB':'Jiten'}</span>`:''}</td></tr>`).join('')}</table>${rs.length>100?`<p class="mute small">Showing the latest 100 of ${rs.length}.</p>`:''}`:'<p class="mute small">No reviews here yet.</p>'}${jt}</details>`}
 
 // After Edit card, the review screen keeps the sentence it was showing, or the next one if that's gone.
 async function sSentAgain(c){const l=await snOf(c);if(!sv||sv.card!==c)return;const o=sv.sx,x=o&&l.find(y=>y.ids.some(i=>o.ids.some(j=>j[0]===i[0])))||snNext(c,l),b=$('srvC').querySelector('.snbox');if(b)b.remove();sv.sx=x;
@@ -698,11 +703,13 @@ async function srsJiten(j,say){await SR.ready;const cards=Array.isArray(j.cards)
       res.same++;return false}c.q=q;dated.push(c);c.sus=sus;c.u=now;return true};
   // Each review done in Jiten goes into the card's history, marked jt, and syncs on the Reviews tab like any other review. Ids come from the card,
   // the time and the answer, so the same backup brought in twice adds nothing twice.
-  const revs=[],rid=new Set(),logs=(c,x)=>{for(const l of (Array.isArray(x.l)?x.l:[])){const t=sJt(l.dt),g=+l.r;if(!t||!(g>=1&&g<=4))continue;
+  // Jiten can hold reviews it took over from JPDB. Ones that also came in here from JPDB's own file are left out.
+  const jpd=sRevAt(r=>r.jp);
+  const revs=[],rid=new Set(),logs=(c,x)=>{for(const l of (Array.isArray(x.l)?x.l:[])){const t=sJt(l.dt),g=+l.r;if(!t||!(g>=1&&g<=4)||jpd.has(c.id+Math.round(t/1000)))continue;
     let id='j'+c.id+'.'+t+'.'+g;while(rid.has(id))id+='+';rid.add(id);const st=l.s==null?-1:+l.s;
     revs.push({id,c:c.id,w:c.w,t,g,st:st>=0&&st<=3?st:-1,d:Math.min(120,Math.round((+l.d||0)/1000)),jt:1,sent:0})}};
   for(const x of cards||[]){if(!x)continue;if(+x.s===4)res.black++;let w=typeof x.t==='string'?x.t.trim():'',r=typeof x.k==='string'?x.k.trim():'';
-    if(!w){const e=ids.get(+x.w),f=e&&dJitenForm(e,+x.r||0);if(!f){res.noText++;continue}w=f.w;r=f.r;res.byId++}let c=srsFind(w,r);
+    if(!w){const e=ids.get(+x.w),f=e&&dJitenForm(e,+x.r||0);if(!f){res.noText++;continue}w=f.w;r=f.r;res.byId++}let c=sFindIn(w,r);
     if(c){if(take(c,x)){put.push(c);res.upd++}}
     else{c={id:sId('c'),t:'',w,r,m:'',s:'',f:'',src:'Jiten',n:'',seq:+x.w||0,a:sJt(x.ca)||now,u:now,q:sQ0(),sus:0,x:0,jw:+x.w||0};take(c,x);SR.cards.set(c.id,c);put.push(c);res.add++}
     logs(c,x);
@@ -733,6 +740,38 @@ async function srsJiten(j,say){await SR.ready;const cards=Array.isArray(j.cards)
   srsChanged();
   const need=put.filter(c=>c.t!=='k'&&!c.m);if(need.length)srsMeanings(need,say).catch(()=>{});
   return res}
+// The reviews already here, by card and second, to tell when the same review comes in from two apps.
+function sRevAt(f){const s=new Set();for(const r of SR.revs.values())if(!r.undone&&f(r))s.add(r.c+Math.round(r.t/1000));return s}
+// JPDB import: words and kanji from JPDB's review export (reviews.json). The file has each card's reviews and no schedule, so the reviews are
+// played back through FSRS to work out where each card stands now. The same steps as Jiten's own JPDB import, so dates won't match JPDB's exactly.
+// JPDB's word ids are JMdict ids, like Jiten's. Its grades: nothing, something (or fail) = Again; hard = Hard; okay (or pass) = Good;
+// easy, and known (marked as known the first time it came up) = Easy. Never forget brings a word in as Acquired.
+const JPG={nothing:1,something:1,fail:1,forgot:1,unknown:1,again:1,hard:2,okay:3,ok:3,good:3,pass:3,easy:4,known:4,'never-forget':5};
+function sJpq(rv){const q=sQ0();let m=null;for(const r of rv){const g=Math.min(4,r.g);if(q.st===2&&g===1)q.lap++;m=fStep(m?Object.assign({},q,m):q,q.last&&m?(r.t-q.last)/SDAY:0,g);
+    Object.assign(q,m);q.v=FSRS_V;if(!q.first)q.first=r.t;q.last=r.t;q.reps++;q.st=g===1?(q.st>=2?3:1):2}
+  if(q.st===2){q.ivl=fIvl(q);q.due=sDayDue(q.last,q.ivl);q.r=sPref().ret}else if(q.st)q.due=q.last+SRS_RL[0]*SMIN;return q}
+// What's in the file: one entry per word and kanji, with its reviews oldest first. The Japanese to English cards count first;
+// a word or kanji studied only the other way round comes in from there.
+function sJpRead(j){const out=[],seen=new Set(),arr=k=>Array.isArray(j[k])?j[k]:[],one=(x,k)=>{if(!x)return;const w=String((k?x.character||x.kanji||x.spelling:x.spelling)||'').trim(),r=k?'':String(x.reading||'').trim();if(!w)return;
+    const rv=(Array.isArray(x.reviews)?x.reviews:[]).map(l=>({t:sJt(l&&l.timestamp),g:JPG[String(l&&l.grade||'').toLowerCase()]||0})).filter(l=>l.t&&l.g).sort((a,b)=>a.t-b.t),id=k?'k'+w:sRk(w,r);
+    if(!rv.length||seen.has(id))return;seen.add(id);out.push({k,w,r,vid:+x.vid||0,rv})};
+  arr('cards_vocabulary_jp_en').forEach(x=>one(x,0));arr('cards_vocabulary_en_jp').forEach(x=>one(x,0));arr('cards_kanji_char_keyword').forEach(x=>one(x,1));arr('cards_kanji_keyword_char').forEach(x=>one(x,1));return out}
+async function srsJpdb(j,say){await SR.ready;const list=sJpRead(j),now=Date.now(),put=[],revs=[],res={add:0,upd:0,same:0,kan:0,acq:0,logs:0};if(!list.length)return res;
+  if(list.some(x=>x.k))try{await kjLoad()}catch(e){}
+  const by=new Map(),no=new Map(),any=new Map(),at=sRevAt(()=>true),key=x=>x.k?'k'+x.w:sRk(x.w,x.r);
+  for(const c of sLive()){const k=c.t==='k'?'k'+c.w:sRk(c.w,c.r);if(!by.has(k))by.set(k,c);if(c.t!=='k'){if(!c.r)no.set(c.w,c);if(!any.has(c.w))any.set(c.w,c)}}
+  let n=0;for(const x of list){if(!(++n%400)){if(say)say(`Working out your schedule: ${n.toLocaleString()} of ${list.length.toLocaleString()} cards.`);await new Promise(r=>setTimeout(r,0))}
+    let c=by.get(key(x))||(x.k?null:x.r?no.get(x.w):any.get(x.w))||null;const old=!!c,d=x.k&&KJD&&KJD[x.w]||null;
+    if(!c){const an=d&&d[9]||'';c={id:sId(x.k?'k':'c'),t:x.k?'k':'',w:x.w,r:x.k?(d?kjRead(x.w):''):x.r,m:d?d[7]||'':'',s:'',f:'',src:'JPDB',n:'',seq:x.vid,a:x.rv[0].t,u:now,q:sQ0(),sus:0,x:0};if(x.k){c.p=d?kjParts(x.w).join(''):'';c.an=an?an.join('|'):''}
+      SR.cards.set(c.id,c);by.set(key(x),c)}
+    // A card already here keeps its schedule unless JPDB has the newer review.
+    const last=x.rv[x.rv.length-1];if(old&&last.t<=(c.q.last||0))res.same++;
+    else{c.q=sJpq(x.rv);if(last.g===5){c.sus=2;res.acq++}c.u=now;put.push(c);x.k?res.kan++:old?res.upd++:res.add++}
+    // Reviews go into the card's history and sync like any other. The id comes from the card, the time and the answer, so the same file twice adds nothing twice.
+    let st=0;for(const l of x.rv){const g=Math.min(4,l.g),id='p'+c.id+'.'+l.t+'.'+g;if(!at.has(c.id+Math.round(l.t/1000))){at.add(c.id+Math.round(l.t/1000));revs.push({id,c:c.id,w:c.w,t:l.t,g,st,d:0,jt:1,jp:1,sent:0})}st=g===1?(st>=2?3:1):2}}
+  await sPutCards(put);res.logs=revs.length;revs.forEach(r=>SR.revs.set(r.id,r));if(revs.length&&say)say(`Adding ${revs.length.toLocaleString()} reviews to your card histories…`);
+  for(let i=0;i<revs.length;i+=5000)await sPutRevs(revs.slice(i,i+5000));srsChanged();
+  const need=put.filter(c=>c.t!=='k'&&!c.m);if(need.length)srsMeanings(need,say).catch(()=>{});return res}
 // Fills in meanings from the dictionary, a few words at a time, saving as it goes.
 // Words the dictionary has no entry for are listed on this device (per dictionary version), so opening the app
 // doesn't look them up again every time.
@@ -750,7 +789,7 @@ async function srsMeanings(list,say){let done=0,batch=[];const miss=[];const one
 async function srsKanjiFix(){const ks=sLive().filter(c=>c.t==='k');if(!ks.length)return true;try{await kjLoad()}catch(e){return false}
   const inWords=new Set(sLive().filter(c=>c.t!=='k').flatMap(c=>[...c.w])),put=[],now=Date.now();
   for(const c of ks){const x=KJD[c.w];if(!x)continue;const an=x[9]?x[9].join('|'):'';let ch=false;
-    if(c.src!=='Jiten'&&c.q.st===0&&!c.q.reps&&!kjTeach(c.w)&&!inWords.has(c.w)){c.x=1;ch=true}
+    if(!sImpd(c)&&c.q.st===0&&!c.q.reps&&!kjTeach(c.w)&&!inWords.has(c.w)){c.x=1;ch=true}
     else{if(c.an!==an){c.an=an;ch=true}const p=kjParts(c.w).join('');if(c.p!==p){c.p=p;ch=true}}
     if(ch){c.u=now;put.push(c)}}
   if(put.length){await sPutCards(put);srsChanged()}return true}
@@ -758,7 +797,7 @@ let sJfill=0;
 // Clean-up jobs wait until the first screen is up and the phone is idle. The kanji clean-up runs once per kanji data version.
 const sIdle=f=>setTimeout(()=>'requestIdleCallback' in window?requestIdleCallback(f,{timeout:10000}):f(),3000);
 function srsJitenWire(){if(!sJfill){sJfill=1;SR.ready.then(()=>sIdle(()=>{const KF=STORE+'-kfix';if(localStorage.getItem(KF)!==String(KJV))srsKanjiFix().then(ok=>{if(ok)try{localStorage.setItem(KF,String(KJV))}catch(e){}}).catch(()=>{});
-  const miss=sMissGet(),need=sLive().filter(c=>c.t!=='k'&&!c.m&&c.src==='Jiten'&&!miss.has(c.id));if(need.length)srsMeanings(need).catch(()=>{})}))}const f=$('srsJf');if(!f)return;const out=$('srsJs'),say=t=>{out.classList.remove('err');out.textContent=t};
+  const miss=sMissGet(),need=sLive().filter(c=>c.t!=='k'&&!c.m&&sImpd(c)&&!miss.has(c.id));if(need.length)srsMeanings(need).catch(()=>{})}))}const f=$('srsJf');if(!f)return;const out=$('srsJs'),say=t=>{out.classList.remove('err');out.textContent=t};
   f.onchange=async()=>{const file=f.files[0];if(!file)return;say('Reading the backup…');
     try{const j=JSON.parse(await file.text()),r=await srsJiten(j,say);if($('srsJk')&&$('srsJk').checked){say('Marking the kanji in words you know…');try{r.kk=await srsKanjiKnown()}catch(e){}}
       const parts=[r.add&&`${r.add.toLocaleString()} new word cards`,r.upd&&`${r.upd.toLocaleString()} word cards updated`,r.kan&&`${r.kan.toLocaleString()} kanji cards`,r.sent&&`${r.sent.toLocaleString()} of your sentences`,r.notes&&`${r.notes.toLocaleString()} notes`,r.logs&&`${r.logs.toLocaleString()} Jiten reviews into your card histories`,r.kk&&`${r.kk.toLocaleString()} kanji from words you know marked as known`].filter(Boolean);
@@ -772,10 +811,10 @@ function srsJitenWire(){if(!sJfill){sJfill=1;SR.ready.then(()=>sIdle(()=>{const 
 // Lessons inside a book deck: each with a bar and a percentage, opened by a tap on the deck's name. No decks of their own, so nothing more to set.
 // A word counts once it has been started, or is known already (acquired). It's out of the lesson's whole word list, and a card from any deck
 // counts for it, because a word the student has elsewhere gets no second card. Blacklisted and deleted words are left out; kanji cards aren't counted.
-const LPS=/^(?:Genki|First kanji|Quartet I{1,2}) L(\d+)$/,lpL=c=>{const m=c.t==='k'||c.src==='Jiten'?null:LPS.exec(c.src||'');return m?+m[1]:0},lpOn=c=>c.sus===2||c.q.st!==0||c.q.reps>0,lpOpen=new Set(),
+const LPS=/^(?:Genki|First kanji|Quartet I{1,2}) L(\d+)$/,lpL=c=>{const m=c.t==='k'||sImpd(c)?null:LPS.exec(c.src||'');return m?+m[1]:0},lpOn=c=>c.sus===2||c.q.st!==0||c.q.reps>0,lpOpen=new Set(),
   lpBook=k=>gkHas(k)||k==='genki'; // decks whose words are in dict/starter.json
 // Only book decks: a lesson word moved to the name deck, or in a file of the student's own, doesn't give that deck lessons.
-function lpDecks(){const s=new Set(Object.keys(GKS).filter(gkHas));for(const c of sLive())if(lpL(c)){const k=sDeckOf(c);if(k!==SME&&k!=='own'&&k!=='mined'&&k!=='jiten'&&!k.startsWith('f:'))s.add(k)}return s}
+function lpDecks(){const s=new Set(Object.keys(GKS).filter(gkHas));for(const c of sLive())if(lpL(c)){const k=sDeckOf(c);if(k!==SME&&k!=='own'&&k!=='mined'&&k!=='jiten'&&k!=='jpdb'&&!k.startsWith('f:'))s.add(k)}return s}
 // [lesson, words started, words] for each lesson of a deck. A starter deck goes by its word list. In a list added by hand, a lesson is the words
 // that were added, with the ones that already had a card in another deck.
 function lpRows(k){const m=new Map(),put=(l,on)=>{const v=m.get(l)||[0,0];v[1]++;if(on)v[0]++;m.set(l,v)},g=GKW&&lpBook(k)?gkMatch():null;
@@ -941,11 +980,11 @@ async function srsSync(id){await SR.ready;const t0=Date.now();
     await api(`${SHEETS}/${id}/values:batchClear`,{method:'POST',body:JSON.stringify({ranges:[`Words!A${rows.length+2}:AB`]})})}
   // Reviews: read the rows added since last time, then add this device's new ones at the end.
   const newR=[];rv.forEach(x=>{if(!x[0])return;const k=String(x[0]),l=SR.revs.get(k);if(l){if(+x[7]){if(!l.undone||!l.sent){l.undone=1;l.sent=1;newR.push(l)}}else if(!l.sent&&!l.undone){l.sent=1;newR.push(l)}return}
-    const o={id:k,c:String(x[1]||''),w:String(x[2]||''),t:sMs(x[3]),g:+x[4]||0,st:SSTN.indexOf(String(x[5])),d:+x[6]||0,undone:+x[7]?1:0,sent:1};if(x[8]==='Jiten')o.jt=1;else if(x[8]==='Review ahead')o.ah=1;if(o.st<0&&!(o.jt&&(x[5]===''||x[5]==null)))o.st=0;SR.revs.set(k,o);newR.push(o)});
+    const o={id:k,c:String(x[1]||''),w:String(x[2]||''),t:sMs(x[3]),g:+x[4]||0,st:SSTN.indexOf(String(x[5])),d:+x[6]||0,undone:+x[7]?1:0,sent:1};if(x[8]==='Jiten')o.jt=1;else if(x[8]==='JPDB')o.jt=o.jp=1;else if(x[8]==='Review ahead')o.ah=1;if(o.st<0&&!(o.jt&&(x[5]===''||x[5]==null)))o.st=0;SR.revs.set(k,o);newR.push(o)});
   ls.set(SK2.rows+id,String(from+rv.length));gkSoon();
   const out=[...SR.revs.values()].filter(x=>!x.sent).sort((a,b)=>a.t-b.t);
   // Sent 5,000 at a time, so a big Jiten history goes in pieces and a piece that went stays marked as sent.
   for(let i=0;i<out.length;i+=5000){const part=out.slice(i,i+5000);
-    await api(`${SHEETS}/${id}/values/Reviews!A1:I:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(x=>[x.id,x.c,x.w,sIso(x.t),x.g,x.st>=0?SSTN[x.st]||'new':'',x.d||0,x.undone?1:'',x.jt?'Jiten':x.ah?'Review ahead':''])})});
+    await api(`${SHEETS}/${id}/values/Reviews!A1:I:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:part.map(x=>[x.id,x.c,x.w,sIso(x.t),x.g,x.st>=0?SSTN[x.st]||'new':'',x.d||0,x.undone?1:'',x.jt?x.jp?'JPDB':'Jiten':x.ah?'Review ahead':''])})});
     part.forEach(x=>{x.sent=1});await sPutRevs(part);newR.push(...part)}
   if(newR.length)await sPutRevs(newR);if(jtMove)ls.set(SJT,id);ls.set(OKC,String(t0));if(got.length||newR.length){sPaceC=null;srsChanged()}}
