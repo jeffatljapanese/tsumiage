@@ -18,16 +18,26 @@ function spRead(p){const a=String(p||'').split(' '),n=i=>+a[i]||0,rest=i=>a.slic
 
 // ----- a visit -----
 // While you look at a spot, the timer starts paused and your own place in the book or manga stays where it was. Resume counts time like any reading,
-// and your place moves again once you're past it. The reader lies over the card you came from, which waits as it was.
+// and your place moves only as you read on past it (vsPast). The reader lies over the card you came from, which waits as it was.
 let vs=null;
 const vsLab=()=>sv?'Back to review':'Back',vsLabH=()=>sv?'Back<span class="vsw"> to review</span>':'Back'; // a phone has room for Back
 // A review waits while a reader or player is open over it: no keys, and no time on its timers.
 const svOver=()=>!!(sv&&(rd||mg||sc||yt));
 function vsOn(sp){vs={sp,t:Date.now(),sheets:[...document.querySelectorAll('.lscrim:not([hidden])')]};vs.sheets.forEach(s=>{s.hidden=true});if(sv)sv.el.inert=true;dClose()}
 function vsOff(){if(!vs)return;const v=vs;vs=null;try{CSS.highlights&&CSS.highlights.delete('tsspot')}catch(e){}v.sheets.forEach(s=>{s.hidden=false});if(sv){sv.el.inert=false;sv.last=Date.now();sv.seen+=Date.now()-v.t}}
-// The place a file had before the visit goes in at0, and is what gets saved (rMetaPut, mMetaPut) until you've read past it.
+// Your place goes in at0 for the visit, and at0 is what gets saved (rMetaPut, mMetaPut, posPut), wherever you look.
 const vsKeep=m=>{if(!m.at0)return m;const o=Object.assign({},m,m.at0);delete o.at0;return o};
-function vsPast(o,k){const m=o.meta;if(m.at0&&!o.held&&!o.idle&&(m[k]||0)>(m.at0[k]||0))delete m.at0}
+// Your own newest place: this device's, or a newer one from another device (st.pos). Null when the file has none yet.
+function vsOwn(m,k){const a=m.at0,P=m.fp&&(st.pos||{})[m.fp];return P&&(+P.t||0)>(a.pt||0)?P.p:a[k]||a.pt?a[k]||0:null}
+// Once you've stopped scrolling or turning pages: did you read on past your place? It moves forward, a step at a time, with the timer running and from
+// text you'd come to already. So a sentence further ahead than your place doesn't pull it along (nothing between was read), nor does a jump, and going
+// back to the sentence doesn't take it back. near: how far ahead still counts as where you stopped, about what's on screen with it. step: the longest step.
+// In characters for a book (k 'pos'), counted from the end of your paragraph, since places are paragraphs, and in pages for a manga ('page').
+function vsPast(o,k){const m=o.meta,a=m.at0;if(!a||!vs)return;const p=m[k]||0;if(vs.from==null)vs.from=p;let own=vsOwn(m,k);if(own==null)own=vs.from;
+  const bk=k==='pos',near=bk?1500:2,step=bk?RSKIP:5,nx=bk&&o.leaves.find(l=>+l.dataset.c>own),end=nx?+nx.dataset.c:own;if(p<=end+near)vs.ok=true;
+  if(vs.ok&&!o.held&&!o.idle&&p>own&&p<=end+step){a[k]=vs.at=p;a.pt=m.pt=Date.now()}}
+// Closing where your place now is: from here on it's a sitting like any other (the finish screen, the title's page count).
+function vsDone(m,k){if(m.at0&&vs&&vs.at!=null&&vsOwn(m,k)===(m[k]||0))delete m.at0}
 // The reader's part for a book: the sentence, a little in from the edge, with a light color behind it. The words are looked for first, since another
 // edition of the text can have them a little further on.
 function vsBook(sp,s){const L=rd.leaves;if(!L.length)return;let i=L.length-1;while(i>0&&+L[i].dataset.c>sp.c)i--;let r=null;const want=(s||'').replace(/\s/g,'').slice(0,60);

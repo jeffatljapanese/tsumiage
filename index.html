@@ -1798,7 +1798,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 483</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 484</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2794,7 +2794,7 @@ async function rStore(s,mode,fn){const db=await rIdb();return new Promise((ok,no
 // Reading places sync through the sheet by a fingerprint of the file's contents, so the same file on two devices shares one place. The files themselves stay in each browser.
 function fpHash(s){let a=0x811c9dc5,b=0x9e3779b9;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822507)^(b>>>13)}return(a>>>0).toString(36)+(b>>>0).toString(36)}
 async function posFresh(){try{if(window.__syncReady&&everSigned()&&tokenOk()&&navigator.onLine&&!syncing)await Promise.race([sync(),new Promise(r=>setTimeout(r,2500))])}catch(e){}}
-function posPut(m,p,k){if(!m||!m.fp||m.at0)return false;const o=(st.pos=st.pos||{})[m.fp];if(o&&o.p===p)return false;const t=Date.now();st.pos[m.fp]={p,t,n:String(m.title||m.name||'').slice(0,60),k};m.pt=t;save();return true}
+function posPut(m,p,k){if(!m||!m.fp)return false;const a=m.at0,o=(st.pos=st.pos||{})[m.fp];if(a){if(!vs||vs.at==null||o&&(+o.t||0)>a.pt)return false;p=vs.at}if(o&&o.p===p)return false;const t=Date.now();st.pos[m.fp]={p,t,n:String(m.title||m.name||'').slice(0,60),k};m.pt=t;if(a)a.pt=t;save();return true}
 function posNewer(m,cur){const P=m&&m.fp&&!m.at0&&(st.pos||{})[m.fp];return P&&(+P.t||0)>(m.pt||0)&&P.p!==cur?P:null}
 function posPush(){try{if(window.__syncReady&&everSigned()&&tokenOk()&&!syncing){clearTimeout(syncTimer);sync()}}catch(e){}}
 function posTip(id,txt,go){const b=document.getElementById(id);if(!b)return;b.textContent=txt;b.hidden=false;b.onclick=go?()=>{b.hidden=true;go()}:()=>{b.hidden=true};clearTimeout(b._t);b._t=go?null:setTimeout(()=>{b.hidden=true;b._t=null},5000)}
@@ -2918,7 +2918,7 @@ function rPos(){if(!rd)return;const sc=$('rScr');cancelAnimationFrame(rd.fr);rd.
 function rPosWrite(now){if(!rd)return;clearTimeout(rd.pn);if(posPut(rd.meta,rd.pos,'b')){rMetaPut(rd.meta).catch(()=>{});const j=$('rJump');if(j&&!j._t)j.hidden=true;if(now)posPush()}}
 function rPosCheck(){if(!rd||!rd.leaves.length)return;const P=posNewer(rd.meta,rd.pos);if(!P)return;
   posTip('rJump','Your other device is further along. Go there',()=>{rd.pos=rd.p0=rd.hi=rd.meta.pos=P.p;rd.reb=true;rd.meta.pt=P.t;const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=P.p);if(at)at.scrollIntoView({block:'start',inline:'start'});rMetaPut(rd.meta).catch(()=>{})})}
-async function rClose(){if(!rd)return;const w=rd.meta.at0?null:fnBook();if(w&&w.at==='end'&&rd.mh===rd.hi&&!rd.held)mtBook(rd.hi,1e9);const met=mtLine(rd);dictAway();clearInterval(rd.tick);rCommit(true);rPosWrite(true);const m=rd.meta,s=rd.sec,added=Math.round(rd.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';
+async function rClose(){if(!rd)return;vsDone(rd.meta,'pos');const w=rd.meta.at0?null:fnBook();if(w&&w.at==='end'&&rd.mh===rd.hi&&!rd.held)mtBook(rd.hi,1e9);const met=mtLine(rd);dictAway();clearInterval(rd.tick);rCommit(true);rPosWrite(true);const m=rd.meta,s=rd.sec,added=Math.round(rd.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';
   m.sec=(m.sec||0)+s;m.ch=(m.ch||0)+rd.chs;rsNote(rd);
   await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'b',met});if(!v)mnAfter()}
 // Full screen (F): fills the screen (the whole page, so popups and sheets show over the reader) and hides the bars. They come back when the pointer reaches the top or bottom edge.
@@ -2938,7 +2938,7 @@ function rLinkOpts(m,none){const now=st.bc.filter(b=>!b.st);const has=now.some(b
   return `<option value="">${none||"Don't count toward a title"}</option>`+now.map(b=>`<option value="${esc(b.t)}"${b.t===m.link?' selected':''}>${esc(b.t)}</option>`).join('')+(m.title&&!now.some(b=>b.t===m.title)?`<option value="+add">Add “${esc(m.title)}” to Library</option>`:'')+(m.link&&!has?`<option value="${esc(m.link)}" selected>${esc(m.link)}</option>`:'')}
 // op: the record of a book that was open when the app was closed in the background (reopen.js). It opens at its own line, with its timer going on.
 async function rOpen(id,sp,op){opN++;try{await rOpen1(id,sp,op)}finally{opN--}}
-async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(!sp&&!op)await posFresh();const m=(await rMetaAll()).find(x=>x.id===id),f=await rFileGet(id);if(op&&(op.x||!m||!f))return;if(op){m.pos=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}if(!m||!f){banner('That book is no longer saved in this browser. Open the file again.');return}
+async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh();else if(!op)await posFresh();const m=(await rMetaAll()).find(x=>x.id===id),f=await rFileGet(id);if(op&&(op.x||!m||!f))return;if(op){m.pos=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}if(!m||!f){banner('That book is no longer saved in this browser. Open the file again.');return}
   if(sp){m.at0={pos:m.pos||0,pt:m.pt};vsOn(sp)}
   const pref=rPref(),wrap=document.createElement('div');wrap.id='rdr';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Book reader');
   // Top: the timer, Save and where the time counts (the same group in every reader and player), then the book and how the page looks. Bottom: progress.
@@ -3289,8 +3289,10 @@ function mAt(raw){const v=$('mView'),rtl=mg.pref.rtl,R=v.getBoundingClientRect()
 function mKeep(){if(!mg||!mg.pref.scroll||!mg.anc)return;const v=$('mView'),w=v.children[mg.anc.i];if(!w)return;const R=v.getBoundingClientRect(),P=w.getBoundingClientRect(),x=mg.anc.o*P.width;
   const dx=mg.pref.rtl?P.right-x-R.right:P.left+x-R.left;if(Math.abs(dx)>1){v.scrollBy({left:dx});mg.kx=v.scrollLeft}mg.kw=v.scrollWidth;mg.wz=mSize()}
 function mScrollAt(i){if(mg.pref.auto&&!mHasMk(i))mQueue([i].concat(mNextIdx([i])));clearTimeout(mg.ps);mg.ps=setTimeout(()=>mMetaPut(mg&&mg.meta).catch(()=>{}),1000);mPosNote();mStatus()}
-function mPosNote(){vsPast(mg,'page');clearTimeout(mg.pn);mg.pn=setTimeout(()=>mPosWrite(),6000)}
-function mPosWrite(now){if(!mg)return;clearTimeout(mg.pn);if(posPut(mg.meta,mg.meta.page||0,'m')){mMetaPut(mg.meta).catch(()=>{});const j=$('mJump');if(j&&!j._t)j.hidden=true;if(now)posPush()}}
+// On a visit (spot.js) your page is looked at once the pages have settled, so a flick past it isn't taken for reading.
+function mPosNote(){if(mg.meta.at0){clearTimeout(mg.vt);mg.vt=setTimeout(mVisit,300)}clearTimeout(mg.pn);mg.pn=setTimeout(()=>mPosWrite(),6000)}
+function mVisit(){if(!mg||!mg.vt)return;clearTimeout(mg.vt);mg.vt=0;vsPast(mg,'page')}
+function mPosWrite(now){if(!mg)return;if(now)mVisit();clearTimeout(mg.pn);if(posPut(mg.meta,mg.meta.page||0,'m')){mMetaPut(mg.meta).catch(()=>{});const j=$('mJump');if(j&&!j._t)j.hidden=true;if(now)posPush()}}
 function mPosCheck(){if(!mg)return;const P=posNewer(mg.meta,mg.meta.page||0);if(!P||P.p>=mg.names.length)return;
   posTip('mJump','Your other device is on page '+(P.p+1)+'. Go there',()=>{mg.meta.page=mg.p0=P.p;mg.meta.pt=P.t;mMetaPut(mg.meta).catch(()=>{});if(mg.pref.scroll){mScrollTo(P.p,false);mScrollAt(P.p)}else mShow()})}
 function mScrollOff(){$('mView').onscroll=null;mg.anc=null;if(mg.obs)mg.obs.forEach(o=>o.disconnect());mg.obs=null;$('mView').classList.remove('scroll','rtl')}
@@ -3389,7 +3391,7 @@ function mStatus(){if(!mg)return;if(mg.ocrMode)$('mScanT').textContent=mg.ocrMsg
     `Page ${last+1} of ${mg.names.length}`+(pv?` · ${pv} page${pv===1?'':'s'} and ${mg.ch.toLocaleString()} characters this session`:'')+(sp?` · ${sp.toLocaleString()} per minute`:'')}
 function mCommit(final){if(!mg)return;rsNote(mg);const left=mg.sec-mg.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;mg.done+=m*60;
   ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh();opSave()}
-async function mClose(){if(!mg)return;const w=mg.meta.at0?null:fnManga(),met=mtLine(mg);dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
+async function mClose(){if(!mg)return;mVisit();vsDone(mg.meta,'page');const w=mg.meta.at0?null:fnManga(),met=mtLine(mg);dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
   // A title counted in pages takes the page you stopped on, so its bar moves and other devices see it. Reaching the last page shows Mark finished.
   {const b=lk&&!m.at0&&st.bc.find(b=>b.t===lk&&!b.st);if(b&&uOf(b)==='pages'){if(!b.v&&m.pages)b.v=m.pages;const p=(m.page||0)+1;if(p>(b.r||0)){b.r=b.v?Math.min(b.v,p):p;refresh()}}}m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
   if(m.tdk&&!m.at0&&(m.page||0)>=(m.pages||1)-1&&typeof imDoneSet==='function')imDoneSet(m.tdk,true);
@@ -3464,7 +3466,7 @@ async function mOcr(w,r){const i=+w.dataset.i,im=w.querySelector('img'),nm=mg.na
   catch(e){if(mg)mg.ocrMsg="Couldn't load the text reader. It needs an internet connection the first time.";}mStatus()}
 // op: the record of a manga that was open when the app was closed in the background (reopen.js). It opens at its own page, with its timer going on.
 async function mOpen(id,sp,op){opN++;try{await mOpen1(id,sp,op)}finally{opN--}}
-async function mOpen1(id,sp,op){if(!sp&&!op)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(op&&(op.x||!m||!f))return;if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.');return}
+async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(op&&(op.x||!m||!f))return;if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.');return}
   if(sp){m.at0={page:m.page||0,pt:m.pt};m.page=sp.i;vsOn(sp)}
   if(op){m.page=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}
   const pref=mPref(),wrap=document.createElement('div');wrap.id='mgr';wrap.className='rdrlike';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Manga reader');
@@ -7486,16 +7488,26 @@ function spRead(p){const a=String(p||'').split(' '),n=i=>+a[i]||0,rest=i=>a.slic
 
 // ----- a visit -----
 // While you look at a spot, the timer starts paused and your own place in the book or manga stays where it was. Resume counts time like any reading,
-// and your place moves again once you're past it. The reader lies over the card you came from, which waits as it was.
+// and your place moves only as you read on past it (vsPast). The reader lies over the card you came from, which waits as it was.
 let vs=null;
 const vsLab=()=>sv?'Back to review':'Back',vsLabH=()=>sv?'Back<span class="vsw"> to review</span>':'Back'; // a phone has room for Back
 // A review waits while a reader or player is open over it: no keys, and no time on its timers.
 const svOver=()=>!!(sv&&(rd||mg||sc||yt));
 function vsOn(sp){vs={sp,t:Date.now(),sheets:[...document.querySelectorAll('.lscrim:not([hidden])')]};vs.sheets.forEach(s=>{s.hidden=true});if(sv)sv.el.inert=true;dClose()}
 function vsOff(){if(!vs)return;const v=vs;vs=null;try{CSS.highlights&&CSS.highlights.delete('tsspot')}catch(e){}v.sheets.forEach(s=>{s.hidden=false});if(sv){sv.el.inert=false;sv.last=Date.now();sv.seen+=Date.now()-v.t}}
-// The place a file had before the visit goes in at0, and is what gets saved (rMetaPut, mMetaPut) until you've read past it.
+// Your place goes in at0 for the visit, and at0 is what gets saved (rMetaPut, mMetaPut, posPut), wherever you look.
 const vsKeep=m=>{if(!m.at0)return m;const o=Object.assign({},m,m.at0);delete o.at0;return o};
-function vsPast(o,k){const m=o.meta;if(m.at0&&!o.held&&!o.idle&&(m[k]||0)>(m.at0[k]||0))delete m.at0}
+// Your own newest place: this device's, or a newer one from another device (st.pos). Null when the file has none yet.
+function vsOwn(m,k){const a=m.at0,P=m.fp&&(st.pos||{})[m.fp];return P&&(+P.t||0)>(a.pt||0)?P.p:a[k]||a.pt?a[k]||0:null}
+// Once you've stopped scrolling or turning pages: did you read on past your place? It moves forward, a step at a time, with the timer running and from
+// text you'd come to already. So a sentence further ahead than your place doesn't pull it along (nothing between was read), nor does a jump, and going
+// back to the sentence doesn't take it back. near: how far ahead still counts as where you stopped, about what's on screen with it. step: the longest step.
+// In characters for a book (k 'pos'), counted from the end of your paragraph, since places are paragraphs, and in pages for a manga ('page').
+function vsPast(o,k){const m=o.meta,a=m.at0;if(!a||!vs)return;const p=m[k]||0;if(vs.from==null)vs.from=p;let own=vsOwn(m,k);if(own==null)own=vs.from;
+  const bk=k==='pos',near=bk?1500:2,step=bk?RSKIP:5,nx=bk&&o.leaves.find(l=>+l.dataset.c>own),end=nx?+nx.dataset.c:own;if(p<=end+near)vs.ok=true;
+  if(vs.ok&&!o.held&&!o.idle&&p>own&&p<=end+step){a[k]=vs.at=p;a.pt=m.pt=Date.now()}}
+// Closing where your place now is: from here on it's a sitting like any other (the finish screen, the title's page count).
+function vsDone(m,k){if(m.at0&&vs&&vs.at!=null&&vsOwn(m,k)===(m[k]||0))delete m.at0}
 // The reader's part for a book: the sentence, a little in from the edge, with a light color behind it. The words are looked for first, since another
 // edition of the text can have them a little further on.
 function vsBook(sp,s){const L=rd.leaves;if(!L.length)return;let i=L.length-1;while(i>0&&+L[i].dataset.c>sp.c)i--;let r=null;const want=(s||'').replace(/\s/g,'').slice(0,60);

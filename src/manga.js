@@ -277,8 +277,10 @@ function mAt(raw){const v=$('mView'),rtl=mg.pref.rtl,R=v.getBoundingClientRect()
 function mKeep(){if(!mg||!mg.pref.scroll||!mg.anc)return;const v=$('mView'),w=v.children[mg.anc.i];if(!w)return;const R=v.getBoundingClientRect(),P=w.getBoundingClientRect(),x=mg.anc.o*P.width;
   const dx=mg.pref.rtl?P.right-x-R.right:P.left+x-R.left;if(Math.abs(dx)>1){v.scrollBy({left:dx});mg.kx=v.scrollLeft}mg.kw=v.scrollWidth;mg.wz=mSize()}
 function mScrollAt(i){if(mg.pref.auto&&!mHasMk(i))mQueue([i].concat(mNextIdx([i])));clearTimeout(mg.ps);mg.ps=setTimeout(()=>mMetaPut(mg&&mg.meta).catch(()=>{}),1000);mPosNote();mStatus()}
-function mPosNote(){vsPast(mg,'page');clearTimeout(mg.pn);mg.pn=setTimeout(()=>mPosWrite(),6000)}
-function mPosWrite(now){if(!mg)return;clearTimeout(mg.pn);if(posPut(mg.meta,mg.meta.page||0,'m')){mMetaPut(mg.meta).catch(()=>{});const j=$('mJump');if(j&&!j._t)j.hidden=true;if(now)posPush()}}
+// On a visit (spot.js) your page is looked at once the pages have settled, so a flick past it isn't taken for reading.
+function mPosNote(){if(mg.meta.at0){clearTimeout(mg.vt);mg.vt=setTimeout(mVisit,300)}clearTimeout(mg.pn);mg.pn=setTimeout(()=>mPosWrite(),6000)}
+function mVisit(){if(!mg||!mg.vt)return;clearTimeout(mg.vt);mg.vt=0;vsPast(mg,'page')}
+function mPosWrite(now){if(!mg)return;if(now)mVisit();clearTimeout(mg.pn);if(posPut(mg.meta,mg.meta.page||0,'m')){mMetaPut(mg.meta).catch(()=>{});const j=$('mJump');if(j&&!j._t)j.hidden=true;if(now)posPush()}}
 function mPosCheck(){if(!mg)return;const P=posNewer(mg.meta,mg.meta.page||0);if(!P||P.p>=mg.names.length)return;
   posTip('mJump','Your other device is on page '+(P.p+1)+'. Go there',()=>{mg.meta.page=mg.p0=P.p;mg.meta.pt=P.t;mMetaPut(mg.meta).catch(()=>{});if(mg.pref.scroll){mScrollTo(P.p,false);mScrollAt(P.p)}else mShow()})}
 function mScrollOff(){$('mView').onscroll=null;mg.anc=null;if(mg.obs)mg.obs.forEach(o=>o.disconnect());mg.obs=null;$('mView').classList.remove('scroll','rtl')}
@@ -377,7 +379,7 @@ function mStatus(){if(!mg)return;if(mg.ocrMode)$('mScanT').textContent=mg.ocrMsg
     `Page ${last+1} of ${mg.names.length}`+(pv?` · ${pv} page${pv===1?'':'s'} and ${mg.ch.toLocaleString()} characters this session`:'')+(sp?` · ${sp.toLocaleString()} per minute`:'')}
 function mCommit(final){if(!mg)return;rsNote(mg);const left=mg.sec-mg.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;mg.done+=m*60;
   ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh();opSave()}
-async function mClose(){if(!mg)return;const w=mg.meta.at0?null:fnManga(),met=mtLine(mg);dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
+async function mClose(){if(!mg)return;mVisit();vsDone(mg.meta,'page');const w=mg.meta.at0?null:fnManga(),met=mtLine(mg);dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
   // A title counted in pages takes the page you stopped on, so its bar moves and other devices see it. Reaching the last page shows Mark finished.
   {const b=lk&&!m.at0&&st.bc.find(b=>b.t===lk&&!b.st);if(b&&uOf(b)==='pages'){if(!b.v&&m.pages)b.v=m.pages;const p=(m.page||0)+1;if(p>(b.r||0)){b.r=b.v?Math.min(b.v,p):p;refresh()}}}m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
   if(m.tdk&&!m.at0&&(m.page||0)>=(m.pages||1)-1&&typeof imDoneSet==='function')imDoneSet(m.tdk,true);
@@ -452,7 +454,7 @@ async function mOcr(w,r){const i=+w.dataset.i,im=w.querySelector('img'),nm=mg.na
   catch(e){if(mg)mg.ocrMsg="Couldn't load the text reader. It needs an internet connection the first time.";}mStatus()}
 // op: the record of a manga that was open when the app was closed in the background (reopen.js). It opens at its own page, with its timer going on.
 async function mOpen(id,sp,op){opN++;try{await mOpen1(id,sp,op)}finally{opN--}}
-async function mOpen1(id,sp,op){if(!sp&&!op)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(op&&(op.x||!m||!f))return;if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.');return}
+async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(op&&(op.x||!m||!f))return;if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.');return}
   if(sp){m.at0={page:m.page||0,pt:m.pt};m.page=sp.i;vsOn(sp)}
   if(op){m.page=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}
   const pref=mPref(),wrap=document.createElement('div');wrap.id='mgr';wrap.className='rdrlike';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Manga reader');
