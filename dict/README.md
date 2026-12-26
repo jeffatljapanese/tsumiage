@@ -47,3 +47,7 @@ entry, which gives the meaning. Names of people, places, companies and works are
 names.json lists dictionary words that are also Japanese surnames, given names or place names, so "Words to know first" can leave a book's
 names out. It is built with tools/names.py from the name and place lists of IPADIC (mecab-ipadic 2.7.0, Copyright 2000-2003 Nara Institute of
 Science and Technology), cut down to JMdict words in Jiten's top 50,000. IPADIC's notice and terms are in names-LICENSE.txt.
+
+jlpt.json holds the words and kanji of each JLPT level, for the JLPT badges. It is built with tools/jlpt.py. The words are from Jonathan Waller's
+JLPT Resources (http://www.tanos.co.uk/jlpt/, CC BY), with JMdict entry numbers by Stephen Kraus (https://github.com/stephenmk/yomitan-jlpt-vocab,
+CC BY-SA 4.0). The kanji levels are the ones in kanji.json. There is no official JLPT list. It is shared under CC BY-SA 4.0.
