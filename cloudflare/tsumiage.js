@@ -129,7 +129,11 @@ async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req
     if(m==='GET'){const r=await env.DB.prepare('SELECT up FROM shares WHERE email=?').bind(email).first();return J({on:!!r,up:r?r.up:''})}}
   if(p==='/class'){if(!admin)return J({err:'admin'},403);
     // g: Jeff turned on Google page reading for them, gn: the pages they've had read this month.
-    if(m==='GET'){const r=await env.DB.prepare('SELECT s.email, s.card, s.first, s.up, a.email AS ok, t.email AS g, COALESCE(u.n,0) AS gn FROM shares s LEFT JOIN added a ON a.email=s.email LEFT JOIN students t ON t.email=s.email LEFT JOIN usage u ON u.email=s.email AND u.month=? ORDER BY s.name').bind(MONTH()).all();
+    if(m==='GET'){
+      // A summary nobody has updated for a year goes, with everything else kept under that address. If they study again, their app sends a new one.
+      const yr=new Date(Date.now()-365*864e5).toISOString(),gone=t=>env.DB.prepare(`DELETE FROM ${t} WHERE email IN (SELECT email FROM shares WHERE up<?)`).bind(yr);
+      await env.DB.batch([gone('added'),gone('students'),env.DB.prepare('DELETE FROM shares WHERE up<?').bind(yr)]);
+      const r=await env.DB.prepare('SELECT s.email, s.card, s.first, s.up, a.email AS ok, t.email AS g, COALESCE(u.n,0) AS gn FROM shares s LEFT JOIN added a ON a.email=s.email LEFT JOIN students t ON t.email=s.email LEFT JOIN usage u ON u.email=s.email AND u.month=? ORDER BY s.name').bind(MONTH()).all();
       return J({students:(r.results||[]).map(x=>{let c={};try{c=JSON.parse(x.card)}catch(e){}return{email:x.email,first:x.first,up:x.up,card:c,ok:x.ok||admins.includes(x.email)?1:0,g:x.g?1:0,gn:x.gn}}),board:await boardOn(env),google:!!vKey(env)})}
     if(m==='POST'){const b=await req.json().catch(()=>({})),e=str(b&&b.add,200).toLowerCase();if(!e||!(await env.DB.prepare('SELECT 1 FROM shares WHERE email=?').bind(e).first()))return J({err:'email'},400);
       await env.DB.prepare('INSERT OR IGNORE INTO added (email, at) VALUES (?, ?)').bind(e,new Date().toISOString()).run();return J({ok:1})}
