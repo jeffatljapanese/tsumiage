@@ -9,14 +9,16 @@ function ssId(){return Date.now().toString(36)+Math.random().toString(36).slice(
 function dayRow(d){let r=st.days.find(z=>z[0]===d);if(!r){r=[d,0,0,0,0,0];st.days.push(r)}return r}
 // The session part only: adds m minutes to a matching session that ended in the last 30 minutes, or starts a new one.
 // o: {d, t title, src source, link, id (a session id from the extension), start, end}
+// ssPut: the last time added, as [session id, minutes].
 // Sessions from before the scene player was renamed show its new name.
 const ssSrc=s=>s[6]==='Scene player'?'Video player':s[6];
-function ssNote(cat,m,o){o=o||{};m=Math.round(m);if(!(m>0))return null;const a=st.ss=st.ss||[],now=Date.now(),d=o.d||key(today()),t=String(o.t||'').slice(0,160),src=String(o.src||'').slice(0,60);
+let ssPut=null;
+function ssNote(cat,m,o){ssPut=null;o=o||{};m=Math.round(m);if(!(m>0))return null;const a=st.ss=st.ss||[],now=Date.now(),d=o.d||key(today()),t=String(o.t||'').slice(0,160),src=String(o.src||'').slice(0,60);
   let s=o.id?a.find(x=>x[0]===o.id):null;
   if(!s&&!o.id&&!o.past)for(let i=a.length-1;i>=0&&i>=a.length-40;i--){const x=a[i];if(x[1]===d&&x[3]===cat&&x[5]===t&&x[6]===src&&(x[9]||'')===(o.link||'')&&x[8]&&now-x[8]<=SS_GAP){s=x;break}}
-  if(s){s[4]+=m;if(o.end||!o.past)s[8]=Math.max(s[8]||0,o.end||now);if(o.start&&(!s[2]||o.start<s[2]))s[2]=o.start;return s}
+  if(s){s[4]+=m;ssPut=[s[0],m];if(o.end||!o.past)s[8]=Math.max(s[8]||0,o.end||now);if(o.start&&(!s[2]||o.start<s[2]))s[2]=o.start;return s}
   const end=o.past?0:(o.end||now),start=o.past?0:(o.start||end-m*60000);
-  s=[o.id||ssId(),d,start,cat,m,t,src,0,end,o.link||''];a.push(s);if(!o.past&&s[9]&&src!=='Steam')try{stmTrim(s)}catch(e){}return s}
+  s=[o.id||ssId(),d,start,cat,m,t,src,0,end,o.link||''];a.push(s);ssPut=[s[0],m];if(!o.past&&s[9]&&src!=='Steam')try{stmTrim(s)}catch(e){}return s}
 // Adds time to a day and to a session, and to a linked title. This is how players, readers, reviews and the extension log time.
 function ssLog(cat,m,o){o=o||{};m=Math.round(m);if(!(m>0))return null;const d=o.d||key(today()),r=dayRow(d);r[cat+1]=(+r[cat+1]||0)+m;
   let link=o.link||'';if(link){const x=st.bc.find(b=>b.t===link&&!b.st);if(x){x.min=(x.min||0)+m;tlAdd(d,x.t,m)}else link=''}
@@ -27,6 +29,17 @@ function ssTrim(d,cat,amt){const a=st.ss||[];for(let i=a.length-1;i>=0&&amt>0;i-
 // Undo right after a reader or player saved: takes m minutes back off that day, its latest sessions of that kind, and the linked title.
 function ssBack(d,cat,m,link){m=Math.round(m);if(!(m>0))return;const r=dayRow(d);r[cat+1]=Math.max(0,(+r[cat+1]||0)-m);
   if(link&&st.bc.some(b=>b.t===link))ssUnlink([0,d,0,cat,m,'','',0,0,link]);ssTrim(d,cat,m);refresh()}
+// How closely someone listened (the row on savedNote, reader.js). A save's minutes are kept by session: {session id: minutes} (ssGot).
+// ssLevel makes them count for f of the time listened, split over the sessions the way the time was, and keeps the day and the linked title in step.
+// It always works from the full time, so picking again never builds on the lower number, and 1 puts everything back. L: {got, now, gone}, kept with the note.
+const ssGot=(g,p)=>{if(p)g[p[0]]=(g[p[0]]||0)+p[1];return g},ssSum=g=>Object.values(g||{}).reduce((n,m)=>n+m,0);
+function ssLevel(L,f){const N=ssSum(L.got),T=Math.max(1,Math.round(N*f));let a=0,b=0;for(const id in L.got){a+=L.got[id];const n=Math.round(a/N*T)-b;b+=n;ssShift(L,id,n)}return T}
+function ssShift(L,id,n){const was=L.now[id]==null?L.got[id]:L.now[id];let dl=n-was;if(!dl)return;L.now[id]=n;st.ss=st.ss||[];let s=st.ss.find(x=>x[0]===id);
+  // One with no minutes left is taken off History, and comes back if a closer level is picked.
+  if(!s){if(dl<0||!L.gone[id])return;s=L.gone[id].slice();s[4]=0;st.ss.push(s)}
+  dl=Math.max(-s[4],dl);const r=dayRow(s[1]),c=s[3]+1;r[c]=Math.max(0,(+r[c]||0)+dl);
+  if(dl<0)ssUnlink([0,s[1],0,s[3],-dl,'','',0,0,s[9]]);else if(s[9]){const x=st.bc.find(b=>b.t===s[9]&&!b.st);if(x){x.min=(x.min||0)+dl;tlAdd(s[1],x.t,dl)}}
+  s[4]+=dl;if(s[4]<1){L.gone[id]=s.slice();st.ss=st.ss.filter(x=>x!==s)}}
 // The next added time came from the Today timer, so its session gets the timer's start time.
 let ssNext=null;
 function ssForm(d,was,now,title){const o=ssNext&&ssNext.d===d?ssNext:null;ssNext=null;

@@ -225,9 +225,9 @@ async function wpOpen(title){const bid='wp:'+title,have=await imHave(bid);if(hav
 
 // ---- Logging time for the YouTube player and podcasts ----
 // Time counts only while something is playing. Whole minutes go to Listening as they build up; on close, 30 seconds or more rounds up.
-function lgNew(name,link){return{name,link:link||null,sec:0,done:0,on:false}}
+function lgNew(name,link){return{name,link:link||null,sec:0,done:0,on:false,got:{}}}
 function lgCommit(lg,final){if(!lg)return;const left=lg.sec-lg.done,m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;lg.done+=m*60;
-  ssLog(lg.cat||1,m,{t:lg.name,src:lg.src||'',link:lg.link});refresh();opSave()}
+  ssLog(lg.cat||1,m,{t:lg.name,src:lg.src||'',link:lg.link});ssGot(lg.got,ssPut);refresh();opSave()}
 // Audio that plays while the book or manga reader is counting counts as Reading there, so it isn't counted twice.
 // Once the reader pauses (you seem away, you paused it, or you're on another tab or the phone is locked), the audio counts as Listening.
 const rdLive=o=>!!o&&!o.held&&!o.idle&&document.visibilityState==='visible';
@@ -295,14 +295,16 @@ function ytNow(v){let d={};try{d=yt.p.getVideoData()||{}}catch(e){}if(yt.cur&&yt
   lgCommit(yt.lg,false);yt.lg.name=t;const k=ypAll()[v]||[];yt.cur={v,t,ch:d.author||'',s0:yt.lg.sec,ok:!!d.title,b:ypBits(k[0]),sec0:+k[1]||0};const b=$('ytT');if(b)b.textContent=t}
 // Leaving a video. Its minutes are in Listening either way. Finished: it goes on the shelf, with its time from other days too.
 // A video that's on the shelf already gets the new minutes, and the new date when it's finished again.
-function ytRec(){const c=yt&&yt.cur;if(!c||!yt.lg.save)return;const f=ytShelf(c),fin=ytFin(c),sec=yt.lg.sec-c.s0+(f?0:c.sec0),min=Math.round(sec/60),d=key(today());
-  if(!fin&&!f){ytKeep();return}
-  if(f){if(!fin&&min<1)return;const m=meta(f);m.min=(m.min||0)+min;if(fin&&f[0]<d)f[0]=d;f[3]=m;yt.dirty=true;if(!fin)return}
-  else{const m={v:c.v,min:Math.max(1,min),c:'https://i.ytimg.com/vi/'+c.v+'/mqdefault.jpg'};if(c.ch)m.s=c.ch;st.finished.push([d,'YouTube',c.t,m])}
+// yt.lvs: how each video's own time follows the level picked on the saved note (1 is all of it).
+function ytRec(){const c=yt&&yt.cur;if(!c||!yt.lg.save)return;const f=ytShelf(c),fin=ytFin(c),new0=yt.lg.sec-c.s0,sec=new0+(f?0:c.sec0),min=Math.round(sec/60),d=key(today()),L=yt.lvs=yt.lvs||[];
+  const shelf=was=>L.push(k=>{const e=ytShelf(c);if(e){const m=meta(e);m.min=was==null?Math.max(1,Math.round((c.sec0+new0*k)/60)):was+Math.round(new0*k/60);e[3]=m}});
+  if(!fin&&!f){if(ytKeep())L.push(k=>{const a=ypAll(),w=a[c.v];if(w){w[1]=c.sec0+Math.round(new0*k);ypPut(a)}});return}
+  if(f){if(!fin&&min<1)return;const m=meta(f);shelf(m.min||0);m.min=(m.min||0)+min;if(fin&&f[0]<d)f[0]=d;f[3]=m;yt.dirty=true;if(!fin)return}
+  else{const m={v:c.v,min:Math.max(1,min),c:'https://i.ytimg.com/vi/'+c.v+'/mqdefault.jpg'};if(c.ch)m.s=c.ch;st.finished.push([d,'YouTube',c.t,m]);shelf()}
   st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);{const a=ypAll();if(a[c.v]){delete a[c.v];ypPut(a)}}yt.saved=(yt.saved||0)+1;yt.savedT=c.t}
 function ytClose(toScene){if(!yt)return;dictAway();clearInterval(yt.t);clearInterval(yt.sub);clearTimeout(yt.ot);if(yt.ro)yt.ro.disconnect();document.removeEventListener('keydown',yt.kd);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-  lgCommit(yt.lg,true);ytRec();const met=mtLine(yt),n=yt.saved,ch=n||yt.dirty,yp0=yt.yp0,nt=yt.savedT,lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(ch)refresh();else save();
-  const v=vs;vsOff();opSave();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',met,undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
+  lgCommit(yt.lg,true);ytRec();const met=mtLine(yt),n=yt.saved,ch=n||yt.dirty,yp0=yt.yp0,nt=yt.savedT,lvs=yt.lvs||[],lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(ch)refresh();else save();
+  const v=vs;vsOff();opSave();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',met,got:lg.got,lv:f=>lvs.forEach(x=>x(f)),undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
 // Player keys follow mpv's, with JitenMPV's line keys. YouTube's frame keeps the keyboard after a click on the video, so these work once the page has it back.
 function ytPaused(){try{return yt.p.getPlayerState()!==1}catch(e){return true}}
 function ytKey(e){if(!yt||!yt.p||!yt.p.getCurrentTime||e.metaKey||e.altKey||document.querySelector('.lscrim'))return;const tg=(e.target&&e.target.tagName)||'';
@@ -469,18 +471,18 @@ const podT=()=>st.timer&&st.timer.pod?st.timer:null;
 const podTimerFree=()=>{const t=st.timer;return !t||!(t.start||t.acc)||!!t.pod};
 function podTake(){const t=st.timer;if(podTimerFree()||t.start)return;const m=Math.round(t.acc/60000),c=+t.cat,nm=t.n||t.t||'',lk=t.t&&st.bc.some(b=>b.t===t.t&&!b.st)?t.t:'',d=key(today());st.timer=null;
   if(m<1){save();tLoop();return}
-  ssLog(c,m,{t:nm,src:t.src||'Timer',link:t.t});tLoop();refresh();savedNote({m,cat:c,to:lk,from:lk?'':nm,undo:()=>ssBack(d,c,m,lk)});
+  ssLog(c,m,{t:nm,src:t.src||'Timer',link:t.t});const got=ssGot({},ssPut);tLoop();refresh();savedNote({m,cat:c,to:lk,from:lk?'':nm,got,undo:()=>ssBack(d,c,m,lk)});
   // The note sits above the player, clear of its buttons.
-  setTimeout(()=>{const n=document.querySelector('.svnote:not(.mnnote)'),b=$('podbar');if(n&&b)n.style.bottom=innerHeight-b.getBoundingClientRect().top+8+'px'})}
+  setTimeout(noteLift)}
 function podSync(){if(!pod)return;const want=podOn()&&!rdOpenNow();let t=podT();
   if(want){if(!podTimerFree())return;if(!t)t=st.timer={acc:0,start:0,cat:'1',pod:1};t.t=pod.lg.link||undefined;t.seen=Date.now();delete t.shut;
     if(t.start){if(!pod.hb||Date.now()-pod.hb>15000){pod.hb=Date.now();save()}return}t.start=Date.now()}
   else{if(!t||!t.start)return;t.acc+=Date.now()-t.start;t.start=0}
   save();tLoop()}
 function podSave(){const t=podT();if(!t)return;const m=Math.round((t.acc+(t.start?Date.now()-t.start:0))/60000);st.timer=null;
-  const nm=(pod&&pod.lg&&pod.lg.name)||t.t||'',lk=t.t&&st.bc.some(b=>b.t===t.t&&!b.st)?t.t:'',d=key(today());
-  if(m>=1)ssLog(1,m,{t:nm,src:(pod&&pod.lg&&pod.lg.src)||'Podcast',link:t.t});
-  tLoop();refresh();savedNote({m,cat:1,to:lk,from:lk?'':nm,undo:()=>ssBack(d,1,m,lk)})}
+  const nm=(pod&&pod.lg&&pod.lg.name)||t.t||'',lk=t.t&&st.bc.some(b=>b.t===t.t&&!b.st)?t.t:'',d=key(today()),got={};
+  if(m>=1){ssLog(1,m,{t:nm,src:(pod&&pod.lg&&pod.lg.src)||'Podcast',link:t.t});ssGot(got,ssPut)}
+  tLoop();refresh();savedNote({m,cat:1,to:lk,from:lk?'':nm,got,undo:()=>ssBack(d,1,m,lk)})}
 // After the app was closed mid-episode, stop the timer where the episode was last heard playing and leave it paused to save.
 // If it was heard in the last 20 seconds and its tab didn't close, another tab is still playing it, so it's left alone and checked again.
 function podTimerFix(late){const t=podT();if(t&&t.start&&!t.shut&&!pod&&Date.now()-(t.seen||t.start)<20000){setTimeout(()=>{if(!pod&&podT())podTimerFix(true)},20000);return}

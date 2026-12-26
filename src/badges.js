@@ -109,10 +109,10 @@ function bdDrop(ids){BDQ=BDQ.filter(q=>!ids.includes(q[0]));bdKeep()}
 // Badge alerts off (Settings > Theme, language and sound): nothing goes in line, so turning them back on doesn't bring old ones up. They're still kept in st.bd for Stats.
 function bdClear(){BDQ=[];bdKeep()}
 function bdAdd(ids,past){if(!gWinOn('bal')){if(st.bd)for(const m of ['_h',...ids.map(bdMark)])st.bd[m]=st.bd[m]||'0000-00-00';bdClear();return}for(const id of ids)if(!BDQ.some(q=>q[0]===id))BDQ.push([id,past?1:0]);bdKeep();bdWait();if(!quiet)wrHush=false;if(!quiet)setTimeout(()=>bdShow(),250)}
-// What's open right now. bdBusy also counts a month's or year's invite (wrapped.js), so the two never come together.
+// What's open right now. A saved note that asks how closely someone listened counts too, since the answer can change the hours. bdBusy also counts a month's or year's invite (wrapped.js), so the two never come together.
 const bdBusy=()=>bdOpenNow()||wrHolds();
 function bdOpenNow(){try{return document.visibilityState!=='visible'||Date.now()-bdUp<2500||!!(sv||rd||mg||sc||sh||yt||gm||opN||opWait||tourOn||syncing||document.fullscreenElement||st.timer&&st.timer.start||pod&&!pod.a.paused||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||
-  !$('settings').hidden||!$('welcome').hidden||document.querySelector('.lscrim:not([hidden]),.dlk,.kncheer')||!$('dictOv').hidden)}catch(e){return true}}
+  !$('settings').hidden||!$('welcome').hidden||document.querySelector('.lscrim:not([hidden]),.dlk,.kncheer,.svlv')||!$('dictOv').hidden)}catch(e){return true}}
 // After something closes it waits until nothing has been open for a second, since a reader can still be on its way to its results.
 function bdWait(){if(!bdT&&BDQ.length)bdT=setInterval(()=>{if(!BDQ.length){clearInterval(bdT);bdT=0;return}bdIdle=bdBusy()?0:bdIdle+1;if(bdIdle>=4)bdShow()},300)}
 // The ones to picture: the highest of each kind, the rarest kinds first. The rest are counted.

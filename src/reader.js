@@ -89,17 +89,31 @@ function recPill(el,p){if(!el)return;const off=!p.on,w=off?p.off||'Paused':'Logg
 function rRecPill(o,el){recPill(el,{sec:o.sec,on:!(o.held||o.idle),verb:'reading',to:'Reading',off:o.held?'Paused':'Paused, you seemed away'})}
 // After Save in any reader or player: what was saved, for a few seconds, with Undo. o: {m minutes, cat (1 Listening, 2 Reading),
 // to (the title it counted for), from, more (a second sentence), only (just that sentence), undo}. Under a minute, nothing was added, so there is nothing to undo.
+// got: what this save added, by session (ssGot). Listening then gets one more row, with Focused picked: how closely it was listened to (LVS). lv: more to
+// change along with it. It shows from 3 minutes, when the three come to different times.
+const LVS=[['Focused',1],['Half listening',.5],['Background',.25]];
 // The note about words ready to mine sits above this one, however many lines it has.
 function noteStack(){const a=document.querySelector('.svnote:not(.mnnote)'),b=document.querySelector('.mnnote');if(a&&b)b.style.bottom=innerHeight-a.getBoundingClientRect().top+8+'px'}
-function savedNote(o){document.querySelectorAll('.svnote').forEach(e=>e.remove());const m=Math.round(o.m||0),cat=['SRS and Grammar','Listening','Reading'][o.cat]||'Listening';
-  const t=o.only?o.more:(m>0?`Saved ${m>=60?hm(m)+' hr':m+' min'} of ${cat}${o.to?' to '+o.to:o.from?' from '+o.from:''}.`:'Less than a minute, so no time was added.')+(o.more?' '+o.more:'');
-  const el=document.createElement('div');el.className='svnote';el.setAttribute('role','status');const sp=document.createElement('span');sp.textContent=t;el.append(sp);
+function savedNote(o){document.querySelectorAll('.svnote').forEach(e=>e.remove());const m=Math.round(o.m||0),cat=['SRS and Grammar','Listening','Reading'][o.cat]||'Listening',T=n=>n>=60?hm(n)+' hr':n+' min';
+  const say=n=>`Saved ${T(n)} of ${cat}${o.to?' to '+o.to:o.from?' from '+o.from:''}.`,end=o.more?' '+o.more:'',t=o.only?o.more:(m>0?say(m):'Less than a minute, so no time was added.')+end;let now=m,row=null;
+  const el=document.createElement('div');el.className='svnote';el.setAttribute('role','status');const sp=document.createElement('span'),tx=document.createTextNode(t);sp.append(tx);el.append(sp);
   // The words you met (met.js) come a moment later, and the note stays up longer for them.
   if(m>0&&o.met)o.met.then(h=>{if(!h||!el.isConnected||el._undone||el.classList.contains('out'))return;sp.insertAdjacentHTML('beforeend',' '+h);fade(9000);noteStack()});
   const fade=ms=>{clearTimeout(el._a);clearTimeout(el._b);el._a=setTimeout(()=>el.classList.add('out'),ms);el._b=setTimeout(()=>el.remove(),ms+700)};
   if(m>0&&o.undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';
-    b.onclick=()=>{b.remove();el._undone=1;o.undo();sp.textContent=`Took the ${m>=60?hm(m)+' hr':m+' min'} back off.`;fade(2000)};el.append(b)}
-  noteX(el,()=>{clearTimeout(el._a);clearTimeout(el._b);el.remove()});document.body.append(el);fade(m>0&&o.undo?6000:3500)}
+    b.onclick=()=>{b.remove();if(row){level(1);row.remove()}el._undone=1;o.undo();sp.textContent=`Took the ${T(took)} back off.`;fade(2000)};el.append(b)}
+  const L={got:o.got,now:{},gone:{}},level=f=>{took=now;now=ssLevel(L,f);if(o.lv)o.lv(f)};let took=m;
+  if(o.cat===1&&m>2&&o.undo&&ssSum(o.got)===m){row=document.createElement('div');row.className='svlv';
+    row.innerHTML=`<p>How closely did you listen?</p><div class="seg" role="group" aria-label="How closely did you listen?">${LVS.map(([n,f])=>`<button type="button" data-lv="${f}" aria-pressed="${f===1}">${n}<small>${T(Math.max(1,Math.round(m*f)))}</small></button>`).join('')}</div>`;
+    row.onclick=e=>{const b=e.target.closest('[data-lv]');if(!b||el.classList.contains('out')||b.getAttribute('aria-pressed')==='true')return;row.querySelectorAll('[data-lv]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+      level(+b.dataset.lv);tx.data=say(now)+end;lvSaid();refresh();fade(6000)};el.classList.add('lv');el.append(row)}
+  noteX(el,()=>{clearTimeout(el._a);clearTimeout(el._b);el.remove()});document.body.append(el);
+  if(!row){fade(m>0&&o.undo?6000:3500);return}
+  // Saved from the small timer window or another tab: the note waits until someone's looking. Above the podcast player when another one is starting.
+  const go=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',go);if(el.isConnected&&!el._undone)fade(9000)};document.addEventListener('visibilitychange',go);go();setTimeout(noteLift)}
+function noteLift(){const n=document.querySelector('.svnote:not(.mnnote)'),b=$('podbar');if(n&&b)n.style.bottom=innerHeight-b.getBoundingClientRect().top+8+'px'}
+// What the page already said about the full time no longer holds once a lower level is picked.
+function lvSaid(){if(/^Added /.test($('status').textContent))aSay('');const g=dGoal(),v=dayV(key(today()));if(/^Daily goal met/.test($('banner').textContent)&&v[0]+v[1]+v[2]<g)banner('')}
 // Speed shows after 3 minutes of logged time, since the first minutes swing a lot. It is characters moved past, per logged minute.
 function rStatus(){if(!rd)return;const ch=rd.chs,pg=Math.round(rd.pgA),at=rd.lv==null?rd.pos:rd.lv,pct=rd.meta.total?Math.min(100,Math.floor(at/rd.meta.total*100)):0,sp=rd.sec>=180?Math.round(ch/(rd.sec/60)):0;
   rRecPill(rd,$('rRec'));$('rPg').style.width=pct+'%';

@@ -474,6 +474,8 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 #rdr.focus .rbar,#rdr.focus .rst{position:absolute;left:0;right:0;z-index:5;opacity:0;pointer-events:none;transition:opacity .25s}#rdr.focus .rbar{top:0}#rdr.focus .rst{bottom:var(--sb,0px)}#rdr.focus.peek .rbar,#rdr.focus.peek .rst,#rdr.focus .rbar:focus-within,#rdr.focus .rst:focus-within{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){#rdr.focus .rbar,#rdr.focus .rst{transition:none}}
 .svnote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:99;width:max-content;max-width:min(460px,calc(100% - 32px));background:var(--card);color:var(--ink);border:1px solid var(--grn);border-radius:10px;padding:10px 16px;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.4);transition:opacity .6s}.svnote.out{opacity:0}.svnote{display:flex;align-items:center;gap:14px}.svnote button{flex:none;font-weight:700;color:var(--grn);background:transparent;border:1px solid var(--grn);border-radius:8px;padding:4px 12px;min-height:0}
+.svnote.lv>span{flex-basis:150px}.svlv{flex:1 1 100%;margin-right:-28px}.svlv p{margin:0 0 6px;font-size:14px;color:var(--mute)}.svlv .seg{grid-template-columns:auto auto auto}
+.svnote .svlv button{min-width:0;min-height:48px;padding:4px 2px;white-space:normal;border:0;border-radius:7px;font-size:14px;line-height:1.25;color:var(--mute)}.svnote .svlv button[aria-pressed=true]{color:var(--ink)}.svlv small{display:block;font-size:13px;font-weight:400}
 .svnote .nw,.rsay .nw{white-space:nowrap}.mnnote{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;border-color:#fbbf24;padding:8px 8px 8px 16px}.mnnote button{margin:0;padding:6px 12px;font-size:14px}.mnnote button.x{background:none;border:0;color:var(--ink);padding:4px 8px}
 #mnCard .mntop{margin:0 0 10px}#mnCard .mntop summary{margin-top:4px}.mnnote{bottom:calc(144px + env(safe-area-inset-bottom))}@media(min-width:760px){.mnnote{bottom:84px}}@media(min-width:760px){.svnote{bottom:24px}}
 /* Results for a finished volume or book (finvol.js): a sheet that fills the screen, the app icon's sun behind the cover. The sun, the heading and the numbers (se-) are the same as at the end of reviews. */
@@ -1842,7 +1844,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 495</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 496</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2100,8 +2102,11 @@ segs.forEach(b=>b.onclick=()=>{setCat(b.dataset.cat);if(st.timer){st.timer.cat=t
 // Grammar time never asks). The timer is paused, not cleared, while the question is open, so leaving the app then loses
 // nothing; closing the question saves the time with no title. tAfter runs once the time is saved (the top bar's Save uses it).
 let tAfter=null;
+const tNote=nm=>{const d=key(today());return(m,c,t,got)=>{const lk=t&&st.bc.some(b=>b.t===t&&!b.st)?t:'';savedNote({m,cat:c,to:lk,from:lk?'':nm,got,undo:()=>ssBack(d,c,m,lk)});outDraw()}};
 $('tStop').onclick=()=>{if(st.timer&&st.timer.pod&&pod){pod.a.pause();podSave();$('status').textContent='Saved your listening time.';return}
   const t=tEl(),mins=Math.round(tElapsed()/60000),cat=+t.cat,L=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st);
+  // Listening saved on Today gets the same note, for its row about how closely it was listened to.
+  if(!tAfter&&cat===1&&mins>2)tAfter=tNote(t.n||t.t||'');
   if(mins>=1&&st.timer&&!t.t&&cat!==0&&L.length){if(t.start){t.acc+=Date.now()-t.start;t.start=0}save();tLoop();tAsk(L,mins,cat);return}
   tDone()};
 function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;if(st.timer){if(x)st.timer.t=x;tDone()}};
@@ -2110,7 +2115,7 @@ function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;
     (e,close)=>{const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(st.bc[+b.dataset.ti]||{}).t||'';fin(x);close()},()=>fin(''))}
 function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl().t,after=tAfter;tAfter=null;ssNext={d:key(today()),start:Date.now()-tElapsed(),n:tEl().n,src:tEl().src};st.timer=null;tLoop();
   if(mins<1){ssNext=null;save();$('status').textContent='Less than a minute, so nothing was added.';if(after)after(mins,cat,tt);return}
-  setDate(today());$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();addTime(cat,mins);if(after)after(mins,cat,tt)}
+  setDate(today());$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();addTime(cat,mins);if(after)after(mins,cat,tt,ssGot({},ssPut))}
 // A blank or 0 daily or weekly goal turns it off (stored as 0). Missing (older saves, older sheets) still means the default.
 const dGoal=()=>{const g=st.goal;return g==null?30:+g||0},
   // The weekly goal follows the daily one, at five days of it, until the student types their own (st.wgoal, in hours; 0 is off).
@@ -2936,17 +2941,31 @@ function recPill(el,p){if(!el)return;const off=!p.on,w=off?p.off||'Paused':'Logg
 function rRecPill(o,el){recPill(el,{sec:o.sec,on:!(o.held||o.idle),verb:'reading',to:'Reading',off:o.held?'Paused':'Paused, you seemed away'})}
 // After Save in any reader or player: what was saved, for a few seconds, with Undo. o: {m minutes, cat (1 Listening, 2 Reading),
 // to (the title it counted for), from, more (a second sentence), only (just that sentence), undo}. Under a minute, nothing was added, so there is nothing to undo.
+// got: what this save added, by session (ssGot). Listening then gets one more row, with Focused picked: how closely it was listened to (LVS). lv: more to
+// change along with it. It shows from 3 minutes, when the three come to different times.
+const LVS=[['Focused',1],['Half listening',.5],['Background',.25]];
 // The note about words ready to mine sits above this one, however many lines it has.
 function noteStack(){const a=document.querySelector('.svnote:not(.mnnote)'),b=document.querySelector('.mnnote');if(a&&b)b.style.bottom=innerHeight-a.getBoundingClientRect().top+8+'px'}
-function savedNote(o){document.querySelectorAll('.svnote').forEach(e=>e.remove());const m=Math.round(o.m||0),cat=['SRS and Grammar','Listening','Reading'][o.cat]||'Listening';
-  const t=o.only?o.more:(m>0?`Saved ${m>=60?hm(m)+' hr':m+' min'} of ${cat}${o.to?' to '+o.to:o.from?' from '+o.from:''}.`:'Less than a minute, so no time was added.')+(o.more?' '+o.more:'');
-  const el=document.createElement('div');el.className='svnote';el.setAttribute('role','status');const sp=document.createElement('span');sp.textContent=t;el.append(sp);
+function savedNote(o){document.querySelectorAll('.svnote').forEach(e=>e.remove());const m=Math.round(o.m||0),cat=['SRS and Grammar','Listening','Reading'][o.cat]||'Listening',T=n=>n>=60?hm(n)+' hr':n+' min';
+  const say=n=>`Saved ${T(n)} of ${cat}${o.to?' to '+o.to:o.from?' from '+o.from:''}.`,end=o.more?' '+o.more:'',t=o.only?o.more:(m>0?say(m):'Less than a minute, so no time was added.')+end;let now=m,row=null;
+  const el=document.createElement('div');el.className='svnote';el.setAttribute('role','status');const sp=document.createElement('span'),tx=document.createTextNode(t);sp.append(tx);el.append(sp);
   // The words you met (met.js) come a moment later, and the note stays up longer for them.
   if(m>0&&o.met)o.met.then(h=>{if(!h||!el.isConnected||el._undone||el.classList.contains('out'))return;sp.insertAdjacentHTML('beforeend',' '+h);fade(9000);noteStack()});
   const fade=ms=>{clearTimeout(el._a);clearTimeout(el._b);el._a=setTimeout(()=>el.classList.add('out'),ms);el._b=setTimeout(()=>el.remove(),ms+700)};
   if(m>0&&o.undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';
-    b.onclick=()=>{b.remove();el._undone=1;o.undo();sp.textContent=`Took the ${m>=60?hm(m)+' hr':m+' min'} back off.`;fade(2000)};el.append(b)}
-  noteX(el,()=>{clearTimeout(el._a);clearTimeout(el._b);el.remove()});document.body.append(el);fade(m>0&&o.undo?6000:3500)}
+    b.onclick=()=>{b.remove();if(row){level(1);row.remove()}el._undone=1;o.undo();sp.textContent=`Took the ${T(took)} back off.`;fade(2000)};el.append(b)}
+  const L={got:o.got,now:{},gone:{}},level=f=>{took=now;now=ssLevel(L,f);if(o.lv)o.lv(f)};let took=m;
+  if(o.cat===1&&m>2&&o.undo&&ssSum(o.got)===m){row=document.createElement('div');row.className='svlv';
+    row.innerHTML=`<p>How closely did you listen?</p><div class="seg" role="group" aria-label="How closely did you listen?">${LVS.map(([n,f])=>`<button type="button" data-lv="${f}" aria-pressed="${f===1}">${n}<small>${T(Math.max(1,Math.round(m*f)))}</small></button>`).join('')}</div>`;
+    row.onclick=e=>{const b=e.target.closest('[data-lv]');if(!b||el.classList.contains('out')||b.getAttribute('aria-pressed')==='true')return;row.querySelectorAll('[data-lv]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+      level(+b.dataset.lv);tx.data=say(now)+end;lvSaid();refresh();fade(6000)};el.classList.add('lv');el.append(row)}
+  noteX(el,()=>{clearTimeout(el._a);clearTimeout(el._b);el.remove()});document.body.append(el);
+  if(!row){fade(m>0&&o.undo?6000:3500);return}
+  // Saved from the small timer window or another tab: the note waits until someone's looking. Above the podcast player when another one is starting.
+  const go=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',go);if(el.isConnected&&!el._undone)fade(9000)};document.addEventListener('visibilitychange',go);go();setTimeout(noteLift)}
+function noteLift(){const n=document.querySelector('.svnote:not(.mnnote)'),b=$('podbar');if(n&&b)n.style.bottom=innerHeight-b.getBoundingClientRect().top+8+'px'}
+// What the page already said about the full time no longer holds once a lower level is picked.
+function lvSaid(){if(/^Added /.test($('status').textContent))aSay('');const g=dGoal(),v=dayV(key(today()));if(/^Daily goal met/.test($('banner').textContent)&&v[0]+v[1]+v[2]<g)banner('')}
 // Speed shows after 3 minutes of logged time, since the first minutes swing a lot. It is characters moved past, per logged minute.
 function rStatus(){if(!rd)return;const ch=rd.chs,pg=Math.round(rd.pgA),at=rd.lv==null?rd.pos:rd.lv,pct=rd.meta.total?Math.min(100,Math.floor(at/rd.meta.total*100)):0,sp=rd.sec>=180?Math.round(ch/(rd.sec/60)):0;
   rRecPill(rd,$('rRec'));$('rPg').style.width=pct+'%';
@@ -4460,9 +4479,9 @@ async function wpOpen(title){const bid='wp:'+title,have=await imHave(bid);if(hav
 
 // ---- Logging time for the YouTube player and podcasts ----
 // Time counts only while something is playing. Whole minutes go to Listening as they build up; on close, 30 seconds or more rounds up.
-function lgNew(name,link){return{name,link:link||null,sec:0,done:0,on:false}}
+function lgNew(name,link){return{name,link:link||null,sec:0,done:0,on:false,got:{}}}
 function lgCommit(lg,final){if(!lg)return;const left=lg.sec-lg.done,m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;lg.done+=m*60;
-  ssLog(lg.cat||1,m,{t:lg.name,src:lg.src||'',link:lg.link});refresh();opSave()}
+  ssLog(lg.cat||1,m,{t:lg.name,src:lg.src||'',link:lg.link});ssGot(lg.got,ssPut);refresh();opSave()}
 // Audio that plays while the book or manga reader is counting counts as Reading there, so it isn't counted twice.
 // Once the reader pauses (you seem away, you paused it, or you're on another tab or the phone is locked), the audio counts as Listening.
 const rdLive=o=>!!o&&!o.held&&!o.idle&&document.visibilityState==='visible';
@@ -4530,14 +4549,16 @@ function ytNow(v){let d={};try{d=yt.p.getVideoData()||{}}catch(e){}if(yt.cur&&yt
   lgCommit(yt.lg,false);yt.lg.name=t;const k=ypAll()[v]||[];yt.cur={v,t,ch:d.author||'',s0:yt.lg.sec,ok:!!d.title,b:ypBits(k[0]),sec0:+k[1]||0};const b=$('ytT');if(b)b.textContent=t}
 // Leaving a video. Its minutes are in Listening either way. Finished: it goes on the shelf, with its time from other days too.
 // A video that's on the shelf already gets the new minutes, and the new date when it's finished again.
-function ytRec(){const c=yt&&yt.cur;if(!c||!yt.lg.save)return;const f=ytShelf(c),fin=ytFin(c),sec=yt.lg.sec-c.s0+(f?0:c.sec0),min=Math.round(sec/60),d=key(today());
-  if(!fin&&!f){ytKeep();return}
-  if(f){if(!fin&&min<1)return;const m=meta(f);m.min=(m.min||0)+min;if(fin&&f[0]<d)f[0]=d;f[3]=m;yt.dirty=true;if(!fin)return}
-  else{const m={v:c.v,min:Math.max(1,min),c:'https://i.ytimg.com/vi/'+c.v+'/mqdefault.jpg'};if(c.ch)m.s=c.ch;st.finished.push([d,'YouTube',c.t,m])}
+// yt.lvs: how each video's own time follows the level picked on the saved note (1 is all of it).
+function ytRec(){const c=yt&&yt.cur;if(!c||!yt.lg.save)return;const f=ytShelf(c),fin=ytFin(c),new0=yt.lg.sec-c.s0,sec=new0+(f?0:c.sec0),min=Math.round(sec/60),d=key(today()),L=yt.lvs=yt.lvs||[];
+  const shelf=was=>L.push(k=>{const e=ytShelf(c);if(e){const m=meta(e);m.min=was==null?Math.max(1,Math.round((c.sec0+new0*k)/60)):was+Math.round(new0*k/60);e[3]=m}});
+  if(!fin&&!f){if(ytKeep())L.push(k=>{const a=ypAll(),w=a[c.v];if(w){w[1]=c.sec0+Math.round(new0*k);ypPut(a)}});return}
+  if(f){if(!fin&&min<1)return;const m=meta(f);shelf(m.min||0);m.min=(m.min||0)+min;if(fin&&f[0]<d)f[0]=d;f[3]=m;yt.dirty=true;if(!fin)return}
+  else{const m={v:c.v,min:Math.max(1,min),c:'https://i.ytimg.com/vi/'+c.v+'/mqdefault.jpg'};if(c.ch)m.s=c.ch;st.finished.push([d,'YouTube',c.t,m]);shelf()}
   st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);{const a=ypAll();if(a[c.v]){delete a[c.v];ypPut(a)}}yt.saved=(yt.saved||0)+1;yt.savedT=c.t}
 function ytClose(toScene){if(!yt)return;dictAway();clearInterval(yt.t);clearInterval(yt.sub);clearTimeout(yt.ot);if(yt.ro)yt.ro.disconnect();document.removeEventListener('keydown',yt.kd);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-  lgCommit(yt.lg,true);ytRec();const met=mtLine(yt),n=yt.saved,ch=n||yt.dirty,yp0=yt.yp0,nt=yt.savedT,lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(ch)refresh();else save();
-  const v=vs;vsOff();opSave();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',met,undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
+  lgCommit(yt.lg,true);ytRec();const met=mtLine(yt),n=yt.saved,ch=n||yt.dirty,yp0=yt.yp0,nt=yt.savedT,lvs=yt.lvs||[],lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(ch)refresh();else save();
+  const v=vs;vsOff();opSave();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',met,got:lg.got,lv:f=>lvs.forEach(x=>x(f)),undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
 // Player keys follow mpv's, with JitenMPV's line keys. YouTube's frame keeps the keyboard after a click on the video, so these work once the page has it back.
 function ytPaused(){try{return yt.p.getPlayerState()!==1}catch(e){return true}}
 function ytKey(e){if(!yt||!yt.p||!yt.p.getCurrentTime||e.metaKey||e.altKey||document.querySelector('.lscrim'))return;const tg=(e.target&&e.target.tagName)||'';
@@ -4704,18 +4725,18 @@ const podT=()=>st.timer&&st.timer.pod?st.timer:null;
 const podTimerFree=()=>{const t=st.timer;return !t||!(t.start||t.acc)||!!t.pod};
 function podTake(){const t=st.timer;if(podTimerFree()||t.start)return;const m=Math.round(t.acc/60000),c=+t.cat,nm=t.n||t.t||'',lk=t.t&&st.bc.some(b=>b.t===t.t&&!b.st)?t.t:'',d=key(today());st.timer=null;
   if(m<1){save();tLoop();return}
-  ssLog(c,m,{t:nm,src:t.src||'Timer',link:t.t});tLoop();refresh();savedNote({m,cat:c,to:lk,from:lk?'':nm,undo:()=>ssBack(d,c,m,lk)});
+  ssLog(c,m,{t:nm,src:t.src||'Timer',link:t.t});const got=ssGot({},ssPut);tLoop();refresh();savedNote({m,cat:c,to:lk,from:lk?'':nm,got,undo:()=>ssBack(d,c,m,lk)});
   // The note sits above the player, clear of its buttons.
-  setTimeout(()=>{const n=document.querySelector('.svnote:not(.mnnote)'),b=$('podbar');if(n&&b)n.style.bottom=innerHeight-b.getBoundingClientRect().top+8+'px'})}
+  setTimeout(noteLift)}
 function podSync(){if(!pod)return;const want=podOn()&&!rdOpenNow();let t=podT();
   if(want){if(!podTimerFree())return;if(!t)t=st.timer={acc:0,start:0,cat:'1',pod:1};t.t=pod.lg.link||undefined;t.seen=Date.now();delete t.shut;
     if(t.start){if(!pod.hb||Date.now()-pod.hb>15000){pod.hb=Date.now();save()}return}t.start=Date.now()}
   else{if(!t||!t.start)return;t.acc+=Date.now()-t.start;t.start=0}
   save();tLoop()}
 function podSave(){const t=podT();if(!t)return;const m=Math.round((t.acc+(t.start?Date.now()-t.start:0))/60000);st.timer=null;
-  const nm=(pod&&pod.lg&&pod.lg.name)||t.t||'',lk=t.t&&st.bc.some(b=>b.t===t.t&&!b.st)?t.t:'',d=key(today());
-  if(m>=1)ssLog(1,m,{t:nm,src:(pod&&pod.lg&&pod.lg.src)||'Podcast',link:t.t});
-  tLoop();refresh();savedNote({m,cat:1,to:lk,from:lk?'':nm,undo:()=>ssBack(d,1,m,lk)})}
+  const nm=(pod&&pod.lg&&pod.lg.name)||t.t||'',lk=t.t&&st.bc.some(b=>b.t===t.t&&!b.st)?t.t:'',d=key(today()),got={};
+  if(m>=1){ssLog(1,m,{t:nm,src:(pod&&pod.lg&&pod.lg.src)||'Podcast',link:t.t});ssGot(got,ssPut)}
+  tLoop();refresh();savedNote({m,cat:1,to:lk,from:lk?'':nm,got,undo:()=>ssBack(d,1,m,lk)})}
 // After the app was closed mid-episode, stop the timer where the episode was last heard playing and leave it paused to save.
 // If it was heard in the last 20 seconds and its tab didn't close, another tab is still playing it, so it's left alone and checked again.
 function podTimerFix(late){const t=podT();if(t&&t.start&&!t.shut&&!pod&&Date.now()-(t.seen||t.start)<20000){setTimeout(()=>{if(!pod&&podT())podTimerFix(true)},20000);return}
@@ -11185,10 +11206,10 @@ function bdDrop(ids){BDQ=BDQ.filter(q=>!ids.includes(q[0]));bdKeep()}
 // Badge alerts off (Settings > Theme, language and sound): nothing goes in line, so turning them back on doesn't bring old ones up. They're still kept in st.bd for Stats.
 function bdClear(){BDQ=[];bdKeep()}
 function bdAdd(ids,past){if(!gWinOn('bal')){if(st.bd)for(const m of ['_h',...ids.map(bdMark)])st.bd[m]=st.bd[m]||'0000-00-00';bdClear();return}for(const id of ids)if(!BDQ.some(q=>q[0]===id))BDQ.push([id,past?1:0]);bdKeep();bdWait();if(!quiet)wrHush=false;if(!quiet)setTimeout(()=>bdShow(),250)}
-// What's open right now. bdBusy also counts a month's or year's invite (wrapped.js), so the two never come together.
+// What's open right now. A saved note that asks how closely someone listened counts too, since the answer can change the hours. bdBusy also counts a month's or year's invite (wrapped.js), so the two never come together.
 const bdBusy=()=>bdOpenNow()||wrHolds();
 function bdOpenNow(){try{return document.visibilityState!=='visible'||Date.now()-bdUp<2500||!!(sv||rd||mg||sc||sh||yt||gm||opN||opWait||tourOn||syncing||document.fullscreenElement||st.timer&&st.timer.start||pod&&!pod.a.paused||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||
-  !$('settings').hidden||!$('welcome').hidden||document.querySelector('.lscrim:not([hidden]),.dlk,.kncheer')||!$('dictOv').hidden)}catch(e){return true}}
+  !$('settings').hidden||!$('welcome').hidden||document.querySelector('.lscrim:not([hidden]),.dlk,.kncheer,.svlv')||!$('dictOv').hidden)}catch(e){return true}}
 // After something closes it waits until nothing has been open for a second, since a reader can still be on its way to its results.
 function bdWait(){if(!bdT&&BDQ.length)bdT=setInterval(()=>{if(!BDQ.length){clearInterval(bdT);bdT=0;return}bdIdle=bdBusy()?0:bdIdle+1;if(bdIdle>=4)bdShow()},300)}
 // The ones to picture: the highest of each kind, the rarest kinds first. The rest are counted.
@@ -11428,7 +11449,7 @@ function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();if(o
 function scRecSay(){if(sc)recPill($('scRec'),{sec:sc.lg.sec,on:sc.lg.on,verb:'watching',to:'Listening'})}
 function scClose(){if(!sc)return;dictAway();clearInterval(sc.tick);clearInterval(sc.sec);document.removeEventListener('keydown',sc.kd);lgCommit(sc.lg,true);const met=mtLine(sc),lg=sc.lg,sm=Math.round(lg.done/60),sd=key(today());
   try{if(sc.kind==='y')sc.p&&sc.p.destroy();else{sc.p.pause();sc.p.removeAttribute('src');sc.p.load()}}catch(e){}if(sc.url)URL.revokeObjectURL(sc.url);
-  if(typeof dClose==='function')dClose();sc.w.remove();sc=null;const v=vs;vsOff();opSave();if(!v||sm)savedNote({m:sm,cat:lg.cat||1,to:lg.link||'',from:lg.link?'':lg.name||'',met,undo:()=>ssBack(sd,lg.cat||1,sm,lg.link)})}
+  if(typeof dClose==='function')dClose();sc.w.remove();sc=null;const v=vs;vsOff();opSave();if(!v||sm)savedNote({m:sm,cat:lg.cat||1,to:lg.link||'',from:lg.link?'':lg.name||'',met,got:lg.got,undo:()=>ssBack(sd,lg.cat||1,sm,lg.link)})}
 
 // The two players behind one set of calls.
 function scVideo(){const v=$('scV');sc.p=v;sc.url=URL.createObjectURL(sc.o.file);v.src=sc.url;
@@ -11693,14 +11714,16 @@ function ssId(){return Date.now().toString(36)+Math.random().toString(36).slice(
 function dayRow(d){let r=st.days.find(z=>z[0]===d);if(!r){r=[d,0,0,0,0,0];st.days.push(r)}return r}
 // The session part only: adds m minutes to a matching session that ended in the last 30 minutes, or starts a new one.
 // o: {d, t title, src source, link, id (a session id from the extension), start, end}
+// ssPut: the last time added, as [session id, minutes].
 // Sessions from before the scene player was renamed show its new name.
 const ssSrc=s=>s[6]==='Scene player'?'Video player':s[6];
-function ssNote(cat,m,o){o=o||{};m=Math.round(m);if(!(m>0))return null;const a=st.ss=st.ss||[],now=Date.now(),d=o.d||key(today()),t=String(o.t||'').slice(0,160),src=String(o.src||'').slice(0,60);
+let ssPut=null;
+function ssNote(cat,m,o){ssPut=null;o=o||{};m=Math.round(m);if(!(m>0))return null;const a=st.ss=st.ss||[],now=Date.now(),d=o.d||key(today()),t=String(o.t||'').slice(0,160),src=String(o.src||'').slice(0,60);
   let s=o.id?a.find(x=>x[0]===o.id):null;
   if(!s&&!o.id&&!o.past)for(let i=a.length-1;i>=0&&i>=a.length-40;i--){const x=a[i];if(x[1]===d&&x[3]===cat&&x[5]===t&&x[6]===src&&(x[9]||'')===(o.link||'')&&x[8]&&now-x[8]<=SS_GAP){s=x;break}}
-  if(s){s[4]+=m;if(o.end||!o.past)s[8]=Math.max(s[8]||0,o.end||now);if(o.start&&(!s[2]||o.start<s[2]))s[2]=o.start;return s}
+  if(s){s[4]+=m;ssPut=[s[0],m];if(o.end||!o.past)s[8]=Math.max(s[8]||0,o.end||now);if(o.start&&(!s[2]||o.start<s[2]))s[2]=o.start;return s}
   const end=o.past?0:(o.end||now),start=o.past?0:(o.start||end-m*60000);
-  s=[o.id||ssId(),d,start,cat,m,t,src,0,end,o.link||''];a.push(s);if(!o.past&&s[9]&&src!=='Steam')try{stmTrim(s)}catch(e){}return s}
+  s=[o.id||ssId(),d,start,cat,m,t,src,0,end,o.link||''];a.push(s);ssPut=[s[0],m];if(!o.past&&s[9]&&src!=='Steam')try{stmTrim(s)}catch(e){}return s}
 // Adds time to a day and to a session, and to a linked title. This is how players, readers, reviews and the extension log time.
 function ssLog(cat,m,o){o=o||{};m=Math.round(m);if(!(m>0))return null;const d=o.d||key(today()),r=dayRow(d);r[cat+1]=(+r[cat+1]||0)+m;
   let link=o.link||'';if(link){const x=st.bc.find(b=>b.t===link&&!b.st);if(x){x.min=(x.min||0)+m;tlAdd(d,x.t,m)}else link=''}
@@ -11711,6 +11734,17 @@ function ssTrim(d,cat,amt){const a=st.ss||[];for(let i=a.length-1;i>=0&&amt>0;i-
 // Undo right after a reader or player saved: takes m minutes back off that day, its latest sessions of that kind, and the linked title.
 function ssBack(d,cat,m,link){m=Math.round(m);if(!(m>0))return;const r=dayRow(d);r[cat+1]=Math.max(0,(+r[cat+1]||0)-m);
   if(link&&st.bc.some(b=>b.t===link))ssUnlink([0,d,0,cat,m,'','',0,0,link]);ssTrim(d,cat,m);refresh()}
+// How closely someone listened (the row on savedNote, reader.js). A save's minutes are kept by session: {session id: minutes} (ssGot).
+// ssLevel makes them count for f of the time listened, split over the sessions the way the time was, and keeps the day and the linked title in step.
+// It always works from the full time, so picking again never builds on the lower number, and 1 puts everything back. L: {got, now, gone}, kept with the note.
+const ssGot=(g,p)=>{if(p)g[p[0]]=(g[p[0]]||0)+p[1];return g},ssSum=g=>Object.values(g||{}).reduce((n,m)=>n+m,0);
+function ssLevel(L,f){const N=ssSum(L.got),T=Math.max(1,Math.round(N*f));let a=0,b=0;for(const id in L.got){a+=L.got[id];const n=Math.round(a/N*T)-b;b+=n;ssShift(L,id,n)}return T}
+function ssShift(L,id,n){const was=L.now[id]==null?L.got[id]:L.now[id];let dl=n-was;if(!dl)return;L.now[id]=n;st.ss=st.ss||[];let s=st.ss.find(x=>x[0]===id);
+  // One with no minutes left is taken off History, and comes back if a closer level is picked.
+  if(!s){if(dl<0||!L.gone[id])return;s=L.gone[id].slice();s[4]=0;st.ss.push(s)}
+  dl=Math.max(-s[4],dl);const r=dayRow(s[1]),c=s[3]+1;r[c]=Math.max(0,(+r[c]||0)+dl);
+  if(dl<0)ssUnlink([0,s[1],0,s[3],-dl,'','',0,0,s[9]]);else if(s[9]){const x=st.bc.find(b=>b.t===s[9]&&!b.st);if(x){x.min=(x.min||0)+dl;tlAdd(s[1],x.t,dl)}}
+  s[4]+=dl;if(s[4]<1){L.gone[id]=s.slice();st.ss=st.ss.filter(x=>x!==s)}}
 // The next added time came from the Today timer, so its session gets the timer's start time.
 let ssNext=null;
 function ssForm(d,was,now,title){const o=ssNext&&ssNext.d===d?ssNext:null;ssNext=null;
@@ -12559,9 +12593,8 @@ function outSheet(u,cat,name){const was=outOn(),h=outHost(u),site=OUT_SITE[h]||h
 function outPause(){const t=st.timer;if(!t||t.pod)return;if(t.start){t.acc+=Date.now()-t.start;t.start=0}else t.start=Date.now();save();tLoop();outDraw()}
 function outSave(){if(!st.timer)return;const m=Math.round((st.timer.acc+(st.timer.start?Date.now()-st.timer.start:0))/60000),c=+st.timer.cat,nm=st.timer.n||st.timer.t||'';
   if(outWin)outMsg={m:m<1?'Nothing added':'Saved '+outMin(m),l:(OUT_CAT[c]||'Listening')+(nm?' · '+nm:''),until:Date.now()+2500};
-  const d=key(today());
   // The note comes once the time is saved, after the title question if the timer had no title.
-  tAfter=(m2,c2,t2)=>{const lk=t2&&st.bc.some(b=>b.t===t2&&!b.st)?t2:'';savedNote({m:m2,cat:c2,to:lk,from:lk?'':nm,undo:()=>ssBack(d,c2,m2,lk)});outDraw()};
+  tAfter=tNote(nm);
   $('tStop').click();outPend=null;outDraw()}
 // The small window. It shares this page's code, so it reads the same timer.
 async function outPop(){if(outWin){outDraw();return}
@@ -12702,7 +12735,7 @@ function opNow(){const o=mg||rd||sc||yt;if(!o||vs)return null;const g=o.lg||o,r=
   if(mg||rd){Object.assign(r,{id:o.meta.id,n:tagless(o.meta.title||o.meta.name||''),link:o.meta.link||'',held:o.held,sid:o.sid,d0:o.d0,p0:o.p0,hb:$(mg?'mgr':'rdr').classList.contains('hb')});
     if(mg)return Object.assign(r,{k:'m',p:mg.meta.page||0,an:mg.pref.scroll&&mg.anc?{i:mg.anc.i,o:mg.anc.o}:null,ch:mg.ch,tp:mg.tp,vw:[...mg.viewed],ct:[...mg.counted]});
     rMark();const a=rd.an;return Object.assign(r,{k:'b',p:rd.pos,an:a?{l:rd.leaves.indexOf(a.el),i:a.i,d:a.d}:null,ch:rd.chs,hi:rd.hi,pg:rd.pgA})}
-  Object.assign(r,{n:o.title||o.name||'',ln:g.name,link:g.link||''});
+  Object.assign(r,{n:o.title||o.name||'',ln:g.name,link:g.link||'',got:g.got});
   if(sc)return Object.assign(r,sc.kind==='y'?{k:'s',v:sc.o.v,add:sc.o.add}:{k:'f',f:sc.o.file.name,z:sc.o.file.size,key:sc.k},{t:sc.ready?scT():sc.at||0});
   // Before the first play YouTube gives 0, so the place it was opened at still holds.
   let s=-1;try{s=yt.p.getPlayerState()}catch(e){}let t=yt.o.t||0;if(s!==-1&&s!==5)try{t=yt.p.getCurrentTime()||t}catch(e){}const v=yt.cur&&yt.cur.v||ytVid()||yt.o.v||'',l=[yt.o.v,...(yt.o.ids||[])],i=l.indexOf(v);
@@ -12728,7 +12761,7 @@ async function opDrop(r){try{localStorage.removeItem(OPK)}catch(e){}const left=r
 function opCover(r){const w=document.createElement('div');w.id='opcv';w.setAttribute('role','status');w.innerHTML=`<p>Opening <b lang="ja">${esc(r.n)}</b>…</p><button type="button" class="x" aria-label="Stop opening">×</button>`;w.querySelector('button').onclick=opStop;document.body.append(w)}
 function opStop(){const r=opWait;if(!r)return;r.x=1;opDone();opDrop(r)}
 function opDone(){opWait=null;const w=$('opcv');if(w)w.remove()}
-const opLg=(lg,r)=>{lg.sec=r.sec||0;lg.done=r.done||0;lg.link=st.bc.some(b=>b.t===r.link&&!b.st)?r.link:null;if(r.ln)lg.name=r.ln};
+const opLg=(lg,r)=>{lg.sec=r.sec||0;lg.done=r.done||0;lg.got=r.got||{};lg.link=st.bc.some(b=>b.t===r.link&&!b.st)?r.link:null;if(r.ln)lg.name=r.ln};
 // on: the reader took the timer over, so closing it has logged the time.
 async function opStart(){const r=opGet();if(!r||r.tab!==opT&&!(r.app&&opApp))return;const old=Date.now()-(r.at||0)>OPMAX||r.c;
   if(!old){opWait=r;opCover(r)}if(r.tab!==opT&&await opElse(r.tab)){if(!old&&!r.x)opDone();return}

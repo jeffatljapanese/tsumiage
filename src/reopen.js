@@ -20,7 +20,7 @@ function opNow(){const o=mg||rd||sc||yt;if(!o||vs)return null;const g=o.lg||o,r=
   if(mg||rd){Object.assign(r,{id:o.meta.id,n:tagless(o.meta.title||o.meta.name||''),link:o.meta.link||'',held:o.held,sid:o.sid,d0:o.d0,p0:o.p0,hb:$(mg?'mgr':'rdr').classList.contains('hb')});
     if(mg)return Object.assign(r,{k:'m',p:mg.meta.page||0,an:mg.pref.scroll&&mg.anc?{i:mg.anc.i,o:mg.anc.o}:null,ch:mg.ch,tp:mg.tp,vw:[...mg.viewed],ct:[...mg.counted]});
     rMark();const a=rd.an;return Object.assign(r,{k:'b',p:rd.pos,an:a?{l:rd.leaves.indexOf(a.el),i:a.i,d:a.d}:null,ch:rd.chs,hi:rd.hi,pg:rd.pgA})}
-  Object.assign(r,{n:o.title||o.name||'',ln:g.name,link:g.link||''});
+  Object.assign(r,{n:o.title||o.name||'',ln:g.name,link:g.link||'',got:g.got});
   if(sc)return Object.assign(r,sc.kind==='y'?{k:'s',v:sc.o.v,add:sc.o.add}:{k:'f',f:sc.o.file.name,z:sc.o.file.size,key:sc.k},{t:sc.ready?scT():sc.at||0});
   // Before the first play YouTube gives 0, so the place it was opened at still holds.
   let s=-1;try{s=yt.p.getPlayerState()}catch(e){}let t=yt.o.t||0;if(s!==-1&&s!==5)try{t=yt.p.getCurrentTime()||t}catch(e){}const v=yt.cur&&yt.cur.v||ytVid()||yt.o.v||'',l=[yt.o.v,...(yt.o.ids||[])],i=l.indexOf(v);
@@ -46,7 +46,7 @@ async function opDrop(r){try{localStorage.removeItem(OPK)}catch(e){}const left=r
 function opCover(r){const w=document.createElement('div');w.id='opcv';w.setAttribute('role','status');w.innerHTML=`<p>Opening <b lang="ja">${esc(r.n)}</b>…</p><button type="button" class="x" aria-label="Stop opening">×</button>`;w.querySelector('button').onclick=opStop;document.body.append(w)}
 function opStop(){const r=opWait;if(!r)return;r.x=1;opDone();opDrop(r)}
 function opDone(){opWait=null;const w=$('opcv');if(w)w.remove()}
-const opLg=(lg,r)=>{lg.sec=r.sec||0;lg.done=r.done||0;lg.link=st.bc.some(b=>b.t===r.link&&!b.st)?r.link:null;if(r.ln)lg.name=r.ln};
+const opLg=(lg,r)=>{lg.sec=r.sec||0;lg.done=r.done||0;lg.got=r.got||{};lg.link=st.bc.some(b=>b.t===r.link&&!b.st)?r.link:null;if(r.ln)lg.name=r.ln};
 // on: the reader took the timer over, so closing it has logged the time.
 async function opStart(){const r=opGet();if(!r||r.tab!==opT&&!(r.app&&opApp))return;const old=Date.now()-(r.at||0)>OPMAX||r.c;
   if(!old){opWait=r;opCover(r)}if(r.tab!==opT&&await opElse(r.tab)){if(!old&&!r.x)opDone();return}
