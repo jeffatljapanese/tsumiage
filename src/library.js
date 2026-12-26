@@ -280,7 +280,7 @@ async function coverPick(fs,onSet){const f=fs[0],k=KIND(f[1]),q=String(f[2]).rep
   // Volume covers from Google Books (shown through Amazon by ISBN), then the series cover from AniList, then Wikipedia. A result whose picture doesn't load is dropped.
   let seq=0;const run=async()=>{const v=sh.el.querySelector('#cq').value.trim(),my=++seq;const r=sh.el.querySelector('#cr');if(!v){r.innerHTML='';return}r.innerHTML='<p class="mute small">Searching…</p>';
     const ser=serOf(v),at=k==='anime'?'ANIME':k==='manga'||k==='book'?'MANGA':null,books=k==='manga'||k==='book';
-    const vid=k==='movie'||k==='show'||k==='anime';const vn=k==='game'?await vnSearch(v).catch(()=>[]):[];const [gb,al,wd,itm,itv]=await Promise.all([books?gbSearch(v).catch(()=>[]):[],k==='show'||k==='game'?[]:alSearch(edBase(ser),at).catch(()=>[]),k==='manga'||k==='anime'?[]:wdSearch(v).catch(()=>[]),vid?itSearch(v,'movie').catch(()=>[]):[],vid?itSearch(v,'tvSeason').catch(()=>[]):[]]);if(my!==seq)return;
+    const vid=k==='movie'||k==='show'||k==='anime';const vn=k==='game'?await vnSearch(v).catch(()=>[]):[];const [gb,al,wd,itm,itv]=await Promise.all([books?gbSearch(v).catch(()=>[]):[],k==='show'||k==='game'?[]:alSearch(edBase(ser),at).catch(()=>[]),k==='manga'||k==='anime'?[]:(k==='game'?gmSearch:wdSearch)(v).catch(()=>[]),vid?itSearch(v,'movie').catch(()=>[]):[],vid?itSearch(v,'tvSeason').catch(()=>[]):[]]);if(my!==seq)return;
     const seen=new Set(),hits=[...vn,...gb.map(h=>({...h,sub:[h.sub,'Google Books'].filter(Boolean).join(' · ')})),...al.map(h=>({...h,sub:[h.sub,'AniList'].filter(Boolean).join(' · ')})),...(f[1]==='Drama'?[...itv,...itm]:[...itm,...itv]).map(h=>({...h,sub:h.sub+' · Apple TV'})),...wd].filter(h=>h.c&&!seen.has(h.c)&&seen.add(h.c));
     r.innerHTML=hits.length?hits.map(h=>`<button data-c="${esc(h.c)}" aria-label="${esc(h.t)}"><div class="lcv"><img src="${esc(h.c)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('button').remove()" onload="if(this.naturalWidth<10||(this.naturalWidth===128&amp;&amp;this.naturalHeight===184&amp;&amp;this.src.includes('books.google')))this.closest('button').remove()"></div><span class="lcap">${esc(h.t)}<br><span class="mute">${esc(h.sub||'')}</span></span></button>`).join(''):'<p class="mute small">No covers found. Try the Japanese title, or paste an Amazon link.</p>'};
   // Google Images opens in a new tab with the search box's words, plus 表紙 (cover) for books and manga or ポスター (poster) for movies and shows.
@@ -315,7 +315,7 @@ async function coverFor(f,o){o=o||{};const k=KIND(f[1]),title=String(f[2]).repla
   if(k==='game'){try{const r=await vnSearch(title),h=r.find(x=>x.c&&norm(x.t)===norm(title));if(h&&await imgOK(h.c))return h.c}catch(e){err=true}}
   if(k==='movie'||k==='show'){try{const r=await itSearch(title,k==='show'?'tvSeason':'movie'),h=r.find(x=>norm(x.t)===norm(title))||r.find(x=>norm(x.t).includes(norm(title)));if(h&&await imgOK(h.c))return h.c}catch(e){err=true}}
   if(k==='movie'){try{const r=await alOnce(title,'ANIME'),nq=norm(title),h=r.find(x=>(x.names||[x.t]).some(n=>norm(n)===nq));if(h&&h.c&&await imgOK(h.c))return h.c}catch(e){err=true}}
-  if(k!=='manga'&&k!=='anime'){try{const r=await wdSearch(title);for(const h of r)if(h.c&&await imgOK(h.c))return h.c}catch(e){err=true}}
+  if(k!=='manga'&&k!=='anime'){try{const r=k==='game'?(await gmSearch(title)).filter(h=>h.n>2):await wdSearch(title);for(const h of r)if(h.c&&await imgOK(h.c))return h.c}catch(e){err=true}}
   return err?undefined:null}
 async function findCovers(){if(covRun)return;const todo=st.finished.filter(needsCover);if(!todo.length)return;covRun=true;const cache=new Map();let found=0,n=0,fails=0;
   const say=t=>{const e=$('lfindMsg');if(e)e.textContent=t};
@@ -456,6 +456,32 @@ function nmMerge(q,all,near){const w=new Map(near.map(h=>[h.wid+h.y,h]));all=all
   const out=all.filter(h=>!h.fo),fo=all.filter(h=>h.fo);
   for(const h of near){if(!h.t||all.some(a=>a.y===h.y&&(a.id&&a.id===h.wid||nmKey(a.t)===nmKey(h.t)&&(a.c||!h.c))))continue;if(!h.jp){fo.push(h);continue}const i=out.findIndex(a=>!near.includes(a)&&(a.n<Math.min(h.n,2)||a.n<h.n&&h.n>2));i<0?out.push(h):out.splice(i,0,h)}
   let k=out.length;while(k&&!out[k-1].n)k--;out.splice(k,0,...fo);return out}
+// ---------- games ----------
+// Games are looked up in two places at once. Wikidata's full search, limited to games, looks at every name and short name a game has
+// (BotW, RDR2). Wikipedia's search-box lookup knows other ways to write a name and forgives a missing or extra space (Silk Song,
+// eldenring). A game with no Japanese name on file keeps its usual one: games from elsewhere are often sold in Japan under it.
+const GM_IS='haswbstatement:P31=Q7889|P31=Q7058673',GM_NO=/soundtrack|album|music|competition|tournament|championship|character|universe|expansion|film|community|company|console|event|list of/i,GM_ROM=['ii','iii','iv','v','vi','vii','viii','ix','x','xi','xii','xiii','xiv','xv','xvi'];
+// Hades II and hades 2 are the same name.
+const gmNum=s=>nmBase(s).replace(/\b[ivx]+\b/g,m=>{const i=GM_ROM.indexOf(m);return i<0?m:String(i+2)}),gmDig=s=>(s.match(/\d+/g)||[]).map(Number);
+// As nmScore, but the number in a name counts: Persona 4 isn't close to persona 5, and dark souls isn't quite Dark Souls II.
+function gmScore(q,names){q=gmNum(q);const d=gmDig(q);let n=0;for(const x of names){if(!x)continue;const y=gmNum(x),e=gmDig(y);if(d.some(v=>!e.includes(v)))continue;n=Math.max(n,Math.min(nmScore(q,[y]),d.length===e.length?3:2))}return n}
+async function gmSearch(q){const wd=async p=>{const r=await fetch('https://www.wikidata.org/w/api.php?format=json&origin=*&'+new URLSearchParams(p));if(!r.ok)throw new Error('wikidata '+r.status);return r.json()};let bad=null;const no=e=>{bad=e;return{}};
+  const [a,b]=await Promise.all([wd({action:'query',list:'search',srprop:'',srlimit:12,srsearch:q.replace(/[^\p{L}\p{N}']+/gu,' ').trim()+' '+GM_IS}).catch(no),
+    nmApi(NM_JA.test(q)?'ja':'en',{generator:'prefixsearch',gpssearch:q,gpsprofile:'fuzzy',gpslimit:6,prop:'pageprops',ppprop:'wikibase_item'}).catch(no)]);
+  const own=((a.query||{}).search||[]).map(x=>x.title),wp=(b.pages||[]).sort((x,y)=>x.index-y.index),wid=p=>(p.pageprops||{}).wikibase_item,aka={};
+  for(const r of b.redirects||[]){const p=wp.find(x=>x.title===r.to);if(p&&wid(p))(aka[wid(p)]=aka[wid(p)]||[]).push(r.from)}
+  const ids=[...new Set(own.concat(wp.map(wid)))].filter(Boolean).slice(0,18);if(!ids.length){if(bad)throw bad;return[]}
+  const E=(await wd({action:'wbgetentities',ids:ids.join('|'),props:'labels|aliases|descriptions|sitelinks',languages:'ja|en|mul',sitefilter:'enwiki|jawiki'})).entities||{},out=[];
+  ids.forEach((id,i)=>{const it=E[id]||{},L=l=>((it.labels||{})[l]||{}).value||'',S=l=>nmBare(((it.sitelinks||{})[l]||{}).title),d=((it.descriptions||{}).en||{}).value||'';if(!own.includes(id)&&(!/\bgames?\b|visual novel/i.test(d)||GM_NO.test(d)))return;
+    const t=L('ja')||S('jawiki')||L('mul')||L('en')||S('enwiki'),n=gmScore(q,[L('ja'),L('mul'),L('en'),S('jawiki'),S('enwiki'),...Object.values(it.aliases||{}).flat().map(x=>x.value),...(aka[id]||[])]);
+    if(t&&n)out.push({id,wid:id,t,y:'Game',sub:d||'Game',n,i,en:((it.sitelinks||{}).enwiki||{}).title,jp:!(it.sitelinks||{}).enwiki&&NM_JA.test(t),c:'',src:'Wikipedia'})});
+  const en=out.filter(h=>h.en);if(en.length){const x=await nmApi('en',{titles:en.map(h=>h.en).join('|'),prop:'pageimages|extracts|categories',clcategories:'Category:Video games developed in Japan',cllimit:50,exintro:1,explaintext:1,exchars:300,exlimit:20,pilimit:20,...NM_PIC}).catch(()=>({}));
+    for(const h of en){const p=(x.pages||[]).find(p=>p.title===h.en);if(p){h.c=(p.thumbnail||{}).source||'';h.jp=!!p.categories||/Japan/.test(p.extract||'')}}}
+  return out.sort(gmSort)}
+// The closest name first, then Japanese games, then each source's own order (Wikidata puts well-known games first).
+const gmSort=(a,b)=>b.n-a.n||!!b.jp-!!a.jp||(a.i||0)-(b.i||0);
+// Everything found with Games picked, each game once.
+function gmMerge(q,gm,near,vn){const out=[];gm.concat(near.filter(h=>h.t&&h.y==='Game'),vn.map(h=>({...h,n:gmScore(q,[h.t,h.alt])}))).forEach((h,i)=>{const o=out.find(a=>a.wid&&a.wid===h.wid||nmKey(gmNum(a.t))===nmKey(gmNum(h.t)));if(o){o.c=o.c||h.c;return}out.push({...h,i})});return out.sort(gmSort)}
 // ---------- IMDb links ----------
 // A pasted IMDb link holds a number for the title. Wikidata lists those numbers next to the Japanese titles, so the number is
 // looked up there. Nothing is sent to IMDb. An episode's link gives its series.
@@ -503,8 +529,8 @@ async function filmLen(h){if(h.len>0)return{m:flMin(h.len),src:h.src};const id=h
 async function itSearch(q,ent){const j=await(await fetch('https://itunes.apple.com/search?media='+(ent==='tvSeason'?'tvShow':'movie')+'&entity='+ent+'&limit=8&country=jp&lang=ja_jp&term='+encodeURIComponent(q))).json();
   return(j.results||[]).map(x=>({t:ent==='tvSeason'?x.collectionName:x.trackName,y:ent==='tvSeason'?'Drama':'Movie',c:(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.'),src:'Apple TV',len:ent==='movie'?Math.round((x.trackTimeMillis||0)/60000):0,sub:[ent==='tvSeason'?'TV':'Movie',(x.releaseDate||'').slice(0,4)].filter(Boolean).join(' · ')})).filter(x=>x.t&&x.c)}
 // Visual novels from VNDB (free, no key). Only covers VNDB rates as safe are used.
-async function vnSearch(q){const r=await fetch('https://api.vndb.org/kana/vn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filters:['search','=',q],fields:'title,alttitle,released,image.url,image.sexual,image.violence',results:8,sort:'searchrank'})});if(!r.ok)throw new Error('vndb');const j=await r.json();
-  return(j.results||[]).map(v=>({t:v.alttitle||v.title,y:'Game',c:v.image&&v.image.sexual<1&&v.image.violence<2?v.image.url:'',src:'VNDB',sub:['Visual novel',(v.released||'').slice(0,4),v.alttitle&&v.alttitle!==v.title?v.title:''].filter(Boolean).join(' · ')})).filter(x=>x.t)}
+async function vnSearch(q){const r=await fetch('https://api.vndb.org/kana/vn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filters:['search','=',q],fields:'title,alttitle,olang,released,image.url,image.sexual,image.violence',results:8,sort:'searchrank'})});if(!r.ok)throw new Error('vndb');const j=await r.json();
+  return(j.results||[]).map(v=>({t:v.alttitle||v.title,alt:v.title,jp:v.olang==='ja',y:'Game',c:v.image&&v.image.sexual<1&&v.image.violence<2?v.image.url:'',src:'VNDB',sub:['Visual novel',(v.released||'').slice(0,4),v.alttitle&&v.alttitle!==v.title?v.title:''].filter(Boolean).join(' · ')})).filter(x=>x.t)}
 async function podSearch(q){const j=await(await fetch('https://itunes.apple.com/search?media=podcast&entity=podcast&limit=5&country=jp&term='+encodeURIComponent(q))).json();
   return(j.results||[]).map(x=>({t:x.collectionName,y:'Podcast',c:x.artworkUrl600||x.artworkUrl100,eps:x.trackCount||0,src:'Apple Podcasts',sub:['Podcast',x.trackCount?x.trackCount+' episodes':'',x.artistName].filter(Boolean).join(' · ')}))}
 async function ytLookup(u){const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u));if(!r.ok)return[];const j=await r.json();
@@ -527,19 +553,24 @@ function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'
   const run=async()=>{const q=sh.el.querySelector('#lq').value.trim(),my=++seq,lf=sh.el.querySelector('#lfiles'),lfin=sh.el.querySelector('#lfin');if(lf)lf.hidden=q.length>=2;if(lfin)lfin.hidden=q.length>=2;if(q.length<2){rs.innerHTML='';hits=[];return}rs.innerHTML='<p class="mute small">Searching…</p>';
     const im=imIs(q);if(im){let r;try{r=await imdbFind(q)}catch(e){r={msg:'Couldn\'t look up that link. Check your connection and try again.'}}if(my!==seq)return;hits=r.hit?[r.hit]:[];return show(`<p class="mute small">${esc(r.msg||'')}</p>`)}
     const yt=/(?:youtube\.com\/|youtu\.be\/)/i.test(q);const f=atyPick,on=(...ks)=>f==='all'||ks.includes(f),z=()=>[];
-    const nearP=!yt&&on('book','movie','show','game')?nearSearch(q,f).catch(z):[];
+    const gmP=!yt&&on('game')?gmSearch(q).catch(z):[];
+    // With Games picked, the page search is only needed when no game has the name typed.
+    const nearP=yt||!on('book','movie','show','game')?[]:f==='game'?gmP.then(g=>g.some(h=>h.n>2)?[]:nearSearch(q,f)).catch(z):nearSearch(q,f).catch(z);
     const parts=yt?[await ytLookup(q).catch(z)]:await Promise.all([
       on('manga','book')?alSearch(q,f==='all'?null:'MANGA').catch(z):on('anime','movie')?alSearch(q,'ANIME').catch(z):[],
-      on('manga','book')?gbSearch(q).catch(z):[],on('web')?podSearch(q).catch(z):[],on('book','movie','show','game')?wdSearch(q).catch(z):[],
+      on('manga','book')?gbSearch(q).catch(z):[],on('web')?podSearch(q).catch(z):[],on('book','movie','show')?wdSearch(q).catch(z):[],
       on('movie')?itSearch(q,'movie').catch(z):[],on('show')?itSearch(q,'tvSeason').catch(z):[],on('game')?vnSearch(q).catch(z):[]]);
-    const near=await nearP;if(my!==seq)return;
+    let near=await nearP;const gm=await gmP;if(my!==seq)return;
     // Romaji or English search: if any source found the Japanese title, look that up in Google Books too, so the Japanese edition shows.
     const JPS=/[\u3040-\u30ff\u4e00-\u9fff]/;if(!yt&&!JPS.test(q)&&on('manga','book')){const jt=[...new Set(parts.flat().map(h=>h.t).filter(t=>t&&JPS.test(t)))].slice(0,2);
       if(jt.length){const more=await Promise.all(jt.map(t=>gbSearch(t).catch(z)));if(my!==seq)return;parts.push(...more)}}
-    let all=parts.flat();const seen=new Set();all=all.filter(h=>{const k=(h.t||'').replace(/\s+/g,'')+'|'+(h.isbn||h.src);if(seen.has(k))return false;seen.add(k);return true});
+    let all=parts.flat();
+    // Under All, the closest games join the near matches, in place of the ones Wikidata's own lookup gave.
+    if(f==='all'&&gm.length){all=all.filter(h=>h.y!=='Game'||h.src!=='Wikipedia');near=gm.filter(h=>h.n>1).slice(0,3).concat(near.filter(h=>!gm.some(g=>g.wid===h.wid&&h.y==='Game')))}
+    const seen=new Set();all=all.filter(h=>{const k=(h.t||'').replace(/\s+/g,'')+'|'+(h.isbn||h.src);if(seen.has(k))return false;seen.add(k);return true});
     // Japanese titles first, then titles that contain the words searched for, then the rest, keeping each source's own order.
     const qw=q.toLowerCase().split(/\s+/).filter(w=>w.length>2);const sc=h=>(JPS.test(h.t||'')?2:0)+(qw.some(w=>(h.t||'').toLowerCase().includes(w))?1:0);
-    all=all.map((h,i)=>[h,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(x=>x[0]);if(!yt)all=nmMerge(q,all,near);
+    all=all.map((h,i)=>[h,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(x=>x[0]);if(!yt)all=f==='game'?gmMerge(q,gm,near,all):nmMerge(q,all,near);
     hits=all.filter(h=>f==='all'||(ATYOK[f]||[]).includes(h.y));
     show(`<p class="mute small">Nothing found${f==='all'?'':' under '+ATY.find(x=>x[0]===f)[1]}. ${!JPS.test(q)?'Try the Japanese title':f==='all'?'Check the spelling':'Try All'}, or add it yourself.</p>`)};
   sh.el.querySelector('#lq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)}};
