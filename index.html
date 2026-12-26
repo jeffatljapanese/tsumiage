@@ -1741,7 +1741,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 462</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 463</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2545,7 +2545,9 @@ async function nearSearch(q,f){const kind=NM_EN[f]?f:'all',out=new Map(),ja=NM_J
 // so a search that already works keeps its first results. Works from other countries go after the Japanese ones that match.
 function nmMerge(q,all,near){const w=new Map(near.map(h=>[h.wid+h.y,h]));all=all.map(h=>{const o=h.id&&w.get(h.id+h.y);return Object.assign(h,{n:Math.max(o?o.n:0,nmScore(q,[h.t,...(h.names||[])])),fo:!!o&&!o.jp},o&&!h.c&&o.c?{c:o.c}:{})});
   const out=all.filter(h=>!h.fo),fo=all.filter(h=>h.fo);
-  for(const h of near){if(!h.t||all.some(a=>a.y===h.y&&(a.id&&a.id===h.wid||nmKey(a.t)===nmKey(h.t)&&(a.c||!h.c))))continue;if(!h.jp){fo.push(h);continue}const i=out.findIndex(a=>!near.includes(a)&&(a.n<Math.min(h.n,2)||a.n<h.n&&h.n>2));i<0?out.push(h):out.splice(i,0,h)}
+  for(const h of near){if(!h.t||all.some(a=>a.y===h.y&&(a.id&&a.id===h.wid||nmKey(a.t)===nmKey(h.t)&&(a.c||!h.c))))continue;if(!h.jp){fo.push(h);continue}let i=out.findIndex(a=>!near.includes(a)&&(a.n<Math.min(h.n,2)||a.n<h.n&&h.n>2));
+    // A game goes under a manga, show or film that's just as close: one piece is the manga before a game of it.
+    if(h.gm&&i>=0)out.forEach((a,j)=>{if(a.y!=='Game'&&a.n>=h.n)i=Math.max(i,j+1)});i<0?out.push(h):out.splice(i,0,h)}
   let k=out.length;while(k&&!out[k-1].n)k--;out.splice(k,0,...fo);return out}
 // ---------- games ----------
 // Games are looked up in two places at once. Wikidata's full search, limited to games, looks at every name and short name a game has
@@ -2657,7 +2659,7 @@ function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'
       if(jt.length){const more=await Promise.all(jt.map(t=>gbSearch(t).catch(z)));if(my!==seq)return;parts.push(...more)}}
     let all=parts.flat();
     // Under All, the closest games join the near matches, in place of the ones Wikidata's own lookup gave.
-    if(f==='all'&&gm.length){all=all.filter(h=>h.y!=='Game'||h.src!=='Wikipedia');near=gm.filter(h=>h.n>1).slice(0,3).concat(near.filter(h=>!gm.some(g=>g.wid===h.wid&&h.y==='Game')))}
+    if(f==='all'&&gm.length){all=all.filter(h=>h.y!=='Game'||h.src!=='Wikipedia');near=gm.filter(h=>h.n>1).slice(0,3).map(h=>({...h,gm:true})).concat(near.filter(h=>!gm.some(g=>g.wid===h.wid&&h.y==='Game')))}
     const seen=new Set();all=all.filter(h=>{const k=(h.t||'').replace(/\s+/g,'')+'|'+(h.isbn||h.src);if(seen.has(k))return false;seen.add(k);return true});
     // Japanese titles first, then titles that contain the words searched for, then the rest, keeping each source's own order.
     const qw=q.toLowerCase().split(/\s+/).filter(w=>w.length>2);const sc=h=>(JPS.test(h.t||'')?2:0)+(qw.some(w=>(h.t||'').toLowerCase().includes(w))?1:0);
