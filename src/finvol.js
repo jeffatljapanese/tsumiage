@@ -151,7 +151,7 @@ async function fnKnow(m,k){await cvReady();if(!cvHas())return null;const j=cvOf(
 // Resolves once the results are closed. The note about words ready to mine (mine.js) waits for it.
 let fnEnd=null;
 // o.own(): the title's own minutes, for a title that's one file.
-function fnShow(m,name,line,o,undo,back,can,next){document.querySelectorAll('.svnote').forEach(e=>e.remove());const t=x=>x>=60?hm(x)+' hr':x+' min',move=gWinOn('fanim')&&!calm;let left=o.m>0,done;
+function fnShow(m,name,line,o,undo,back,can,next){document.querySelectorAll('.svnote').forEach(e=>e.remove());const t=x=>x>=60?hm(x)+' hr':x+' min',move=gWinOn('anim')&&!calm;let left=o.m>0,done;
   fnEnd=new Promise(z=>done=z);const r=lsheet(`<div class="rbody"><div class="sepic"><div class="sesun"></div>${coverHTML(name,m.cov)}</div>
     <h2 class="seh">Finished <span lang="ja">${esc(name)}</span></h2>
     <div class="sen"><div id="fnT" hidden><b></b><span></span></div><div id="fnK" hidden><b></b><span>of its words known</span></div></div>

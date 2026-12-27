@@ -210,13 +210,16 @@ function sReschPlan(now=Date.now()){const ret=sPref().ret,mv=[];let n=0,due=0,af
 async function sReschGo(){await SR.ready;const p=sReschPlan(),up=Math.max(1,Math.round((Date.now()-1798070400000)/6e4)),put=[];
   for(const [c,d,o] of p.mv){const q=Object.assign({},c.q,{due:d,r:p.ret});if(o)q.o=o;else delete q.o;if(q.last)q.ivl=Math.max(1,Math.round((sMid(d)-sMid(q.last))/SDAY));c.q=q;c.u=(+c.u||0)+up;put.push(c)}
   if(put.length){await sPutCards(put);ls.del(OKC);srsChanged()}return p}
+// Settings > Reviews: Reschedule shows when some cards are set for another rate, and Fit once there are enough reviews to fit to.
+async function sSetMore(){await SR.ready;$('srsRs').hidden=!sReschPlan().mv.length;const on=Array.isArray(st.srs&&st.srs.w);
+  $('srsFitBox').hidden=!on&&!(SR.revs.size>1000&&sFitData().reduce((a,h)=>a+h.length-1,0)>=1000)}
 async function sReschAsk(){await SR.ready;const p=sReschPlan(),f=v=>v.toLocaleString(),N=v=>f(v)+' card'+(v===1?'':'s'),pc=Math.round(p.ret*100)+'%',mx=sPref().mx,out=$('srsRsSt');out.textContent='';
-  if(!p.mv.length){lsheet(`<h3>Reschedule all cards<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0">${p.n?`All your review cards are already set for ${pc} recall, so there's nothing to move.`:'You have no review cards yet.'}</p><div class="obnav"><button type="button" data-close>Close</button></div>`);return}
+  if(!p.mv.length)return sSetMore();
   lsheet(`<h3>Reschedule all cards<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0">${N(p.mv.length)} will get new dates for ${pc} recall.</p>
     <div class="fcnums rsnums"><div><b>${f(p.due)}</b><span>due now</span></div><div><b>${f(p.aft)}</b><span>due after</span></div></div>
     <p class="mute small" style="margin:12px 0 0">${mx?`Both counts are before your limit of ${f(mx)} review${mx===1?'':'s'} a day. `:''}Each card keeps its own spacing. New, learning, suspended and acquired cards don't change.</p>
     <div class="obnav"><button type="button" data-close>Cancel</button><button type="button" class="prim" id="rsYes">Reschedule</button></div>`,async(e,close)=>{const b=e.target.closest('#rsYes');if(!b||b.disabled)return;b.disabled=true;
-      try{const r=await sReschGo();out.textContent=`Moved ${N(r.mv.length)}. ${f(r.aft)} due now.`}catch(x){out.textContent="Couldn't save the new dates. Try again."}close()})}
+      try{const r=await sReschGo();out.textContent=`Moved ${N(r.mv.length)}. ${f(r.aft)} due now.`;sSetMore()}catch(x){out.textContent="Couldn't save the new dates. Try again."}close()})}
 // A new leech limit applies at once. Lower: cards already forgotten that many times are suspended now (only ones the old limit
 // hadn't reached, so a leech you brought back stays back). Higher or off: leeches the old limit suspended, now under the new one, come back.
 async function sLeechResched(was,now){if(was===now)return 0;await SR.ready;const put=[],t=Date.now();
@@ -927,10 +930,10 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   $('srsNw').onchange=e=>{const v=Math.max(0,Math.min(200,Math.round(+e.target.value||0)));st.srs=Object.assign({},st.srs,{nw:v});save();srsDraw();srsBadge()};
   $('srsMx').onchange=e=>{const v=Math.max(0,Math.min(9999,Math.round(+e.target.value||0)));sDkSet({mx:v})};
   $('srsLc').onchange=async e=>{const v=Math.max(0,Math.min(99,Math.round(+e.target.value||0))),was=sPref().lc||0;sDkSet({lc:v});await sLeechResched(was,v);srsDraw();srsBadge()};
-  $('srsRet').onchange=e=>{const v=Math.max(70,Math.min(97,Math.round(+e.target.value||90)));e.target.value=v;st.srs=Object.assign({},st.srs,{ret:v/100});save();$('srsRsSt').textContent='';srsDraw();sRedrawCard()};$('srsRs').onclick=sReschAsk;
+  $('srsRet').onchange=e=>{const v=Math.max(70,Math.min(97,Math.round(+e.target.value||90)));e.target.value=v;st.srs=Object.assign({},st.srs,{ret:v/100});save();$('srsRsSt').textContent='';srsDraw();sRedrawCard();sSetMore()};$('srsRs').onclick=sReschAsk;
   $('srsLook').onchange=e=>{try{localStorage.setItem(STORE+'-look',e.target.checked?'1':'0')}catch(x){}uiPut()};
   $('srsCsv').onclick=srsCsv;srsJitenWire();
-  $('srsNo').onchange=e=>sDkSet({no:e.target.value});$('srsFit').onclick=sFitGo;$('srsFitOff').onclick=()=>{const o=Object.assign({},st.srs);delete o.w;delete o.wd;st.srs=o;save();sApplyW();sFitShow();$('srsFitSt').textContent='Back to the default schedule.';srsDraw()};
+  $('srsNo').onchange=e=>sDkSet({no:e.target.value});$('srsFit').onclick=sFitGo;$('srsFitOff').onclick=()=>{const o=Object.assign({},st.srs);delete o.w;delete o.wd;st.srs=o;save();sApplyW();sFitShow();$('srsFitSt').textContent='Back to the default schedule.';srsDraw();sSetMore()};
   $('srsZeroGo').onclick=()=>$('wlOpen').click();$('srsMoreGo').onclick=async()=>{await SR.ready;srsMore()};$('srsFc').ontoggle=()=>{if($('srsFc').open)srsForecast()};
   ['kf','an','tb','kp','au','tm'].forEach(k=>{const e=$('srsO-'+k);if(e)e.onchange=async()=>{st.srs=Object.assign({},st.srs,{[k]:e.checked?1:0});save();if(k==='kf'&&e.checked){const ks=await srsKanjiAll();if(ks.length)banner(`Added ${ks.length} kanji card${ks.length===1?'':'s'} to learn before your words.`)}srsDraw();srsBadge();sRedrawCard()}})})();
 setInterval(()=>{try{srsBadge()}catch(e){}},60e3);

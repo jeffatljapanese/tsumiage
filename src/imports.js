@@ -298,8 +298,6 @@ function tgSum(){const rows=tgRows();say('tgNet',rows.length?netMsg(rows,$('tgRe
 function tgGo(){const rows=tgRows();if(!rows.length){say('tgSt','Nothing picked.');return}const res=mergeDays(rows,$('tgRep').checked);refresh();csDone('toggl');say('tgSt','Done: '+doneMsg(res)+'.');tgSum();confetti($('tgGo').getBoundingClientRect(),40,1)}
 // ----- Your data: backup and CSV downloads, restore from a backup -----
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-const csvQ=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-const csvOut=rows=>'﻿'+rows.map(r=>r.map(csvQ).join(',')).join('\r\n');
 const stamp=()=>key(today());
 // A backup holds everything the account has: the log, titles and settings (data), cards, reviews and mined words, places and checkmarks (records),
 // subtitle files, corrected manga text and the sound of mined video lines. Book and manga files stay out, since they're too big. So do keys for other sites, and the choices to
@@ -313,10 +311,6 @@ async function bkSave(){const b=await bkMake();dl(`tsumiage-backup-${stamp()}.js
 const bkSays=b=>`${cnt(b.data.days.filter(r=>r[1]||r[2]||r[3]).length,'day')} and ${cnt((b.data.finished||[]).length+(b.data.bc||[]).length,'title')}`,
   bkSaysC=b=>[[(b.cards||[]).filter(c=>c&&!c.x).length,'card'],[(b.reviews||[]).filter(r=>r&&!r.undone).length,'review'],[(b.mined||[]).length,'mined word']].filter(x=>x[0]).map(x=>cnt(...x));
 $('exJson').onclick=async()=>{const b=$('exJson');b.disabled=true;try{const o=await bkSave();say('exSt',`Backup downloaded: ${listed([...bkSays(o).split(' and '),...bkSaysC(o)])}.`)}catch(e){say('exSt',"Couldn't make the backup. Try again.",true)}b.disabled=false};
-$('exDays').onclick=()=>{const rows=st.days.filter(r=>r[1]||r[2]||r[3]).sort((a,b)=>a[0]<b[0]?-1:1).map(r=>[r[0],r[2]||0,r[3]||0,r[1]||0,(r[1]||0)+(r[2]||0)+(r[3]||0)]);
-  dl(`tsumiage-days-${stamp()}.csv`,csvOut([['Date','Listening (min)','Reading (min)','SRS and Grammar (min)','Total (min)'],...rows]),'text/csv');say('exSt','Days downloaded.')};
-$('exLib').onclick=()=>{const rows=[...st.bc.map(b=>[b.t,b.y,b.st?'Stopped for now':'In progress','',b.r,b.v||'',uOf(b)==='none'?'':W[uOf(b)],lnMin(b)||'',b.c||'']),...st.finished.map(f=>{const m=f[3]||{};return[f[2],f[1],'Finished',f[0]||'Date unknown','','',m.p?'pages':'',m.min||'',m.c||'']})];
-  dl(`tsumiage-titles-${stamp()}.csv`,csvOut([['Title','Type','Status','Finished on','Progress','Total','Tracked by','Minutes logged','Cover'],...rows]),'text/csv');say('exSt','Titles downloaded.')};
 // Restoring puts the backup's log, titles and settings in place of what's here, as it always has. Cards, reviews and mined words are added to
 // what's here, so nothing studied since is lost: a card in both keeps its newer version, and one deleted since comes back.
 async function bkCards(b){await SR.ready;sRateFill((b.cards||[]).filter(c=>c&&c.q),((b.data||{}).srs||{}).ret||.9);const now=Date.now(),put=[],rv=[],parts=async(a,f)=>{for(let i=0;i<a.length;i+=5000)await f(a.slice(i,i+5000))};

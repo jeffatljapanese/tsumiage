@@ -142,7 +142,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:10px}
 details.focus{margin:6px 0 0;font-size:14px}.focus ul{margin:6px 0 0;padding-left:18px}.focus li+li{margin-top:2px}
 .nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.nums label{font-size:13px;color:var(--mute)}.nums input{text-align:right;font-weight:700}
 .chkrow{display:flex;gap:10px;align-items:center;font-size:14px;margin-top:12px}.chkrow input{width:20px;min-height:20px;flex:none;accent-color:var(--pur)}
-.pace{font-size:14px;color:var(--mute);margin:10px 0 0}#stageCard .stset{font-size:13px;color:var(--mute);margin-top:2px}#stageCard .ladder{margin:14px 0 6px}
+#stageCard .stset{font-size:13px;color:var(--mute);margin-top:2px}#stageCard .ladder{margin:14px 0 6px}
 .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:620px){.figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .rstitles{margin-top:4px}details.rsfold{margin:10px 0 0}details.rsfold+details.rsfold{margin-top:0}.rsrow{padding:8px 0;border-top:1px solid var(--line)}.rsrow b{display:block;font-weight:600;overflow-wrap:anywhere}
@@ -238,7 +238,7 @@ body.ja .jp,body.ja .nav button span{display:none}
 .undobar{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;background:#262b45;border:1px solid var(--pur);border-radius:10px;padding:10px 12px 10px 16px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.5)}.undobar[hidden]{display:none}
 /* A note with buttons gives its text a full line (at least 220px); on a phone the buttons go on a row under it */
 .undobar,.svnote{flex-wrap:wrap;row-gap:10px}.undobar>span,.svnote>span{flex:1 1 220px;min-width:0}@media(min-width:760px){.undobar{bottom:20px}}.undobar button{flex:none;font-weight:700;color:var(--pur);background:transparent;border:1px solid var(--pur);padding:6px 14px}
-#stageCard.nopath .stagehead,#stageCard.nopath .ladder,#stageCard.nopath #stBars,#stageCard.nopath .focus,#stageCard.nopath #share,#stageCard.nopath .pacerow,#stageCard.nopath #pace{display:none!important}
+#stageCard.nopath .stagehead,#stageCard.nopath .ladder,#stageCard.nopath #stBars,#stageCard.nopath .focus,#stageCard.nopath #share{display:none!important}
 .llv{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.8);border-radius:5px;font-size:11px;font-weight:700;padding:1px 6px;color:#fff}
 .lstk{position:absolute;left:4px;bottom:4px;background:var(--ver);color:#0b1033;border-radius:5px;font-size:11px;font-weight:900;padding:0 6px}
 .lseg{display:flex;background:#0a0a0a;border:1px solid var(--line2);border-radius:12px;padding:4px;gap:4px;margin:16px 0}
@@ -445,7 +445,7 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 #gSub{font-family:var(--serif);font-weight:800}.clock{line-height:1.15;margin-bottom:8px}
 .mockrow{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.mockrow .x{flex:none;min-height:32px;min-width:32px;padding:0}
 .mtag{font-size:12px;padding:1px 6px;border:1px solid var(--line2);border-radius:3px;color:var(--mute)}.mtag.ok{border-color:var(--acc2,#4ade80);color:var(--ink)}
-#dcBtn[hidden],#dcHint[hidden]{display:none!important}.share2{flex-wrap:wrap}
+#dcBtn[hidden]{display:none!important}.share2{flex-wrap:wrap}
 #rdr,#mgr{position:fixed;inset:0;z-index:90;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
 #opcv{position:fixed;inset:0;z-index:89;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}#opcv .x{position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;min-width:44px;min-height:44px}
 #mgr .rbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--card)}
@@ -555,7 +555,7 @@ details.focus>summary::after{content:"›";font-size:20px;line-height:1;color:va
 details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{display:none}details.recfold .figs{margin-top:8px}
 .mkhead{display:flex;align-items:center;justify-content:space-between;gap:10px}.mkhead h2{margin:0}
 #viewSet[hidden],#lbSetNote[hidden]{display:none}
-#lvSet .nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}#lvSet .nums label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}#rsSet[hidden]{display:none}
+#lvSet .nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}#lvSet .nums label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .gdslot{margin:0 0 16px}
 .gdslot[hidden],.gdfoot[hidden]{display:none}
 .gdcard{display:flex;align-items:center;gap:10px;padding:12px 8px 12px 16px;border-left:4px solid var(--acc,var(--pur))}

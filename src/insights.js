@@ -71,7 +71,5 @@ $('rGoal').onchange=()=>{const el=$('rGoal'),raw=el.value.normalize('NFKC').repl
   if(!raw||v===0)st.rgoal=null;else if(v>0&&v<=5e6)st.rgoal=v;refresh();el.value=st.rgoal?st.rgoal.toLocaleString('en-US'):''};
 
 // ---------- Settings: sessions as CSV ----------
-$('exSess').onclick=()=>{const rows=ssNorm(st.ss).map(x=>[x[1],x[2]?ssClock(x[2]):'',SS_CAT[x[3]],x[4],x[5],x[6],x[9]]);
-  dl(`tsumiage-sessions-${stamp()}.csv`,csvOut([['Date','Start','Activity','Minutes','Title','Source','Counts toward'],...rows]),'text/csv');say('exSt',rows.length?'Sessions downloaded.':'No sessions yet. The file has just the headings.')};
 
 function insRefresh(){myDraw();rgDraw();msDraw();if(!$('p-charts').hidden)inDraw();if(!$('p-hist').hidden)histDraw()}

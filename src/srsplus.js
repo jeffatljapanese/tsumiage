@@ -64,7 +64,7 @@ async function sFitRun(say){const all=sFitData(),N=all.reduce((a,h)=>a+h.length-
     try{for(const c of rc){const t=Math.max(0,(c.q.due-c.q.last)/SDAY);a.push(fIvl(fStep(c.q,t,3)))}}finally{for(let i=0;i<FW.length;i++)FW[i]=keep[i]}a.sort((x,y)=>x-y);return a.length?a[a.length>>1]:0};
   return{w,n:N,cards:all.length,used:fit.length,before,after,gain:before>0?(before-after)/before:0,ivl0:ivl(Array.isArray(st.srs&&st.srs.w)?st.srs.w:FW0),ivl1:ivl(w)}}
 function sFitShow(){const now=$('srsFitNow'),off=$('srsFitOff');if(!now)return;const on=Array.isArray(st.srs&&st.srs.w);
-  now.textContent=on?`Your schedule is fitted to your reviews${st.srs.wd?' ('+new Date(st.srs.wd).toLocaleDateString([],{month:'short',day:'numeric'})+')':''}.`:'You use the default FSRS schedule. Once you have 1,000 reviews, including ones brought in from Jiten, it can be fitted to how you remember.';off.hidden=!on}
+  now.textContent=on?`Your schedule is fitted to your reviews${st.srs.wd?' ('+new Date(st.srs.wd).toLocaleDateString([],{month:'short',day:'numeric'})+')':''}.`:'You use the default FSRS schedule. It can be fitted to how you remember, from your reviews here and any you brought in.';off.hidden=!on}
 async function sFitGo(){const btn=$('srsFit'),out=$('srsFitSt'),say=t=>out.textContent=t;btn.disabled=true;say('Fitting your schedule…');await new Promise(r=>setTimeout(r,30));
   try{const r=await sFitRun(say);if(r.few!=null){say(`This needs 1,000 reviews after a card's first one. You have ${r.few.toLocaleString()} so far.`);return}
     const pct=Math.round(r.gain*100);if(pct<1){say(`Checked ${r.n.toLocaleString()} reviews. The default schedule already fits you, so nothing changes.`);return}

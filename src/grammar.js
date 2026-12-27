@@ -241,10 +241,11 @@ function grCleared(){if(gFsOn())return;gD=null;gS=null;if(gV.v==='drill'||gV.v==
 const gWinOn=k=>{try{return localStorage.getItem(STORE+'-g'+k)!=='0'}catch(e){return true}};
 // Each jingle had its own switch before. If any of them was off, Jingles starts off, so nothing plays that didn't before.
 try{if(localStorage.getItem(STORE+'-gjing')===null&&['snd','fsnd','rfan'].some(k=>localStorage.getItem(STORE+'-g'+k)==='0'))localStorage.setItem(STORE+'-gjing','0')}catch(e){}
+// Confetti on finishing a volume had its own switch before. If it was off, Animations starts off.
+try{if(localStorage.getItem(STORE+'-gfanim')==='0')localStorage.setItem(STORE+'-ganim','0');localStorage.removeItem(STORE+'-gfanim')}catch(e){}
 function gWin(){jingle('right');if(!gWinOn('anim'))return;
   gBody().querySelectorAll('.grres.ok,.grfill,.grch button.ok').forEach(el=>el.classList.add('grwin'))}
-// fAnim is the confetti on finishing a volume or a book (Settings > Books, manga and video).
-(()=>{[['jSet','jing'],['gAnim','anim'],['fAnim','fanim'],['bSet','bal']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
+(()=>{[['jSet','jing'],['gAnim','anim'],['bSet','bal']].forEach(([id,k])=>{const c=$(id);if(!c)return;c.checked=gWinOn(k);
   c.onchange=()=>{try{localStorage.setItem(STORE+'-g'+k,c.checked?'1':'0')}catch(e){}if(k==='jing'){if(c.checked)jingle('book');else jHush()}if(k==='bal'&&!c.checked)bdClear()}})})();
 
 // ---------- Full screen ----------

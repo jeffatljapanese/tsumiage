@@ -523,7 +523,7 @@ $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('inpu
   if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet')||e.composedPath().includes($('sfSteam')))return; // a Steam tick redraws its row, so it's no longer in the page here
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
 // Settings is one fold per area, all closed when it opens. setGo opens it at one place: that fold (and any it sits in) open, scrolled to.
-function openSettings(){$('srsRsSt').textContent='';document.querySelectorAll('#settings .setfold,#settings .how').forEach(d=>{d.open=false});acct();try{srsSetFill()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
+function openSettings(){$('srsRsSt').textContent='';document.querySelectorAll('#settings .setfold,#settings .how').forEach(d=>{d.open=false});acct();try{srsSetFill();sSetMore()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
 function setGo(id){openSettings();const t=$(id);if(!t)return;for(let d=t;d;d=d.parentElement)if(d.matches('.setfold'))d.open=true;t.scrollIntoView({block:'start'})}
 // One fold open at a time: opening one closes the others beside it, never the one it sits in. What's inside a closed fold stays as it was left.
 // The name that was pressed keeps its place on screen when a fold above it closes, unless Settings is already at its top.
@@ -536,9 +536,9 @@ $('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d
 // The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
 const SETV={
   sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},
-  sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),jaOn()?'Japanese labels':'',gWinOn('jing')?'':'jingles off',gWinOn('bal')?'':'badge alerts off'].filter(Boolean).join(', ')},
-  sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}, animation ${gWinOn('anim')?'on':'off'}`,
-  sfRead:()=>`Dictionary popup ${dOn()?'on':'off'}, confetti ${gWinOn('fanim')?'on':'off'}`,
+  sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),jaOn()?'Japanese labels':'',gWinOn('jing')?'':'jingles off',gWinOn('bal')?'':'badge alerts off',gWinOn('anim')?'':'animations off'].filter(Boolean).join(', ')},
+  sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}`,
+  sfRead:()=>`Dictionary popup ${dOn()?'on':'off'}`,
   sfSteam:()=>{if(!stmOn())return'Not connected';const n=Object.keys(stmG()).length,s=stmSt();return s.hid&&n?['Steam is hiding your games',1]:n?`${n} ${n===1?'game':'games'} ticked`:'Connected, no games ticked yet'},
   sfLevel:()=>{const w=+st.words||0;return`${w.toLocaleString()} ${w===1?'word':'words'}, ${(+st.kanji||0).toLocaleString()} kanji, learning path ${st.noPath?'hidden':'shown'}`},
   sfShare:()=>{if(!everSigned()||!ls.get(K.sid))return'Sign in to share';const c=st.shc||{};return c.on?'Shared with Jeff'+(c.lb?', on the leaderboard':''):'Not shared'},
@@ -573,7 +573,7 @@ function ago(t){const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m
 function acct(){const s=ls.get(K.sid),signed=everSigned(),fresh=live(),last=+ls.get(K.last)||0;
   $('aSign').hidden=signed&&fresh;$('aSign').textContent=signed?'Reconnect to Google':'Sign in with Google';
   $('aSync').hidden=!(signed&&fresh&&(syncState==='bad'||syncState==='warn'));
-  $('aOut').hidden=!signed;$('aSheet').hidden=!s;if(s)$('aSheet').href='https://docs.google.com/spreadsheets/d/'+s+'/edit';
+  $('aOut').hidden=$('acctSheet').hidden=!signed;$('aSheet').hidden=!s;if(s)$('aSheet').href='https://docs.google.com/spreadsheets/d/'+s+'/edit';
   $('acctTxt').textContent=!signed?'Not signed in. Your log is saved on this device only. Sign in to save it to your Google Drive and use it on other devices.'
     :!fresh?'Your Google sign-in expired. Reconnect to keep syncing. Nothing is lost, and anything you log now will sync after you reconnect.'
     :resetAt?'Your account was reset on another device, and this one still has changes that were never saved. Tap Sync now to see your choices.'

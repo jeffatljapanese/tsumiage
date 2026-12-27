@@ -114,7 +114,6 @@
       <div class="ladder" id="ladder"></div>
       <div id="stBars"></div>
       <div class="bar" id="share"></div>
-      <p id="pace" class="pace" hidden></p>
       <details class="shpv focus"><summary>Focus at this stage</summary><ul id="stTip"></ul></details>
       <button type="button" class="gdgo" data-gdo=""><b>Guides</b><span aria-hidden="true">›</span></button>
       <button type="button" class="glink stset" id="knSet">Edit counts in Settings ›</button>
@@ -311,15 +310,15 @@
       <h2>Share <span class="jp">共有</span></h2>
       <div class="share2"><button type="button" id="shareBtn">Copy my week</button><button type="button" id="rpOpen2">Picture</button><button type="button" id="dcBtn" hidden>Post to Discord</button><span id="shareMsg" class="mute small"></span></div>
       <div id="dcSetup" class="dcsetup" hidden>
-        <p class="mute small" style="margin:0 0 8px">Paste the posting link your teacher pinned in your class Discord. You only do this once.</p>
+        <p class="mute small" style="margin:0 0 8px">Paste the posting link your teacher pinned in your class Discord. You only do this once. It stays on your account and is only used when you post.</p>
         <label class="small mute" for="dcU2">Posting link</label>
         <input id="dcU2" type="url" inputmode="url" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" spellcheck="false">
         <label class="small mute" for="dcN2" style="display:block;margin-top:8px">Name to post as</label>
         <input id="dcN2" autocomplete="off" placeholder="Your Discord name">
-        <div class="share2" style="margin-top:10px"><button type="button" id="dcGo" class="prim">Post</button><button type="button" id="dcCancel">Cancel</button></div>
+        <div class="share2" style="margin-top:10px"><button type="button" id="dcGo" class="prim">Post</button><button type="button" id="dcCancel">Cancel</button><button type="button" id="dcClear" class="textbtn" hidden>Remove link</button></div>
       </div>
+      <button type="button" class="linkbtn small" id="dcEdit" hidden>Change Discord link</button>
       <details class="shpv" style="margin:12px 0 0"><summary>Preview my week</summary><pre id="sharePrev" aria-label="What gets shared"></pre></details>
-      <p class="mute small" id="dcHint" hidden></p>
     </section>
   </div>
 </section>
@@ -359,16 +358,16 @@
       <label class="srsl">New cards a day<input id="srsNw" type="number" min="0" max="200" inputmode="numeric"></label>
       <label class="srsl">Target recall, in percent (90 is the usual choice; higher gives you more reviews)<input id="srsRet" type="number" min="70" max="97" inputmode="numeric"></label>
       <p class="mute small" style="margin:-4px 0 8px">A new rate applies to each card the next time you grade it.</p>
-      <button type="button" id="srsRs">Reschedule all cards</button><p class="mute small" id="srsRsSt" role="status" style="margin:6px 0 12px"></p>
+      <button type="button" id="srsRs" hidden>Reschedule all cards</button><p class="mute small" id="srsRsSt" role="status" style="margin:6px 0 12px"></p>
       <label class="chkrow"><input type="checkbox" id="srsO-tm"><span>Timer on the front of review cards</span></label>
       <p class="mute small" style="margin:0 0 12px">Good up to 5 seconds, Hard up to 8, then the card flips and suggests Again. Space picks the suggested grade, and you can still pick any other. New cards have no timer.</p>
       <div id="wvRow" hidden><div class="knvset"><label class="srsl">Word audio<select id="wvSet" aria-label="Voice for word audio"></select></label><button type="button" id="wvTry" aria-label="Play a test word">▶</button></div>
       <p class="mute small" style="margin:6px 0 12px">Mix plays Woman 1, Woman 2, Man 1 or Man 2 at random each time.</p></div>
-      <div class="knvset"><label class="srsl">Japanese voice<select id="kanaVoiceSet" aria-label="Japanese voice for kana and word audio"></select></label><button type="button" id="kanaVoiceTry" aria-label="Play a test sentence">▶</button></div>
-      <p class="mute small" style="margin:6px 0 0">Plays anything that has no VOICEVOX recording.</p>
+      <div id="kvRow" hidden><div class="knvset"><label class="srsl">Japanese voice<select id="kanaVoiceSet" aria-label="Japanese voice for kana and word audio"></select></label><button type="button" id="kanaVoiceTry" aria-label="Play a test sentence">▶</button></div>
+      <p class="mute small" style="margin:6px 0 0">Plays anything that has no VOICEVOX recording.</p></div>
       <details id="srsFold" class="setfold"><summary><span>More review settings<small>Leeches, kanji first, what cards show</small></span></summary>
       <label class="srsl">New cards come<select id="srsNo"><option value="after">After reviews</option><option value="mix">Mixed in with reviews</option><option value="before">Before reviews</option></select></label>
-      <div class="srsfit"><b class="small">Your schedule</b><p class="mute small" id="srsFitNow"></p><div class="srsrow"><button type="button" id="srsFit">Fit to my reviews</button><button type="button" id="srsFitOff" hidden>Use the default</button></div><div class="small srsfitst" id="srsFitSt" role="status"></div></div>
+      <div class="srsfit" id="srsFitBox" hidden><b class="small">Your schedule</b><p class="mute small" id="srsFitNow"></p><div class="srsrow"><button type="button" id="srsFit">Fit to my reviews</button><button type="button" id="srsFitOff" hidden>Use the default</button></div><div class="small srsfitst" id="srsFitSt" role="status"></div></div>
       <label class="srsl">Leech limit: suspend a card after you forget it this many times (0 turns it off)<input id="srsLc" type="number" min="0" max="99" inputmode="numeric"></label>
       <label class="chkrow"><input type="checkbox" id="srsO-kf"><span>Learn kanji first: a new word waits 3 days after you start its kanji</span></label>
       <p class="mute small">A kanji unlocks its words 3 days after you first study it, as long as it's out of learning by then. If you forget it later, its new words wait until you get it right again. Kanji you already know from your words can be marked known when you bring in cards from Jiten.</p>
@@ -390,11 +389,13 @@
       <p class="mute small" style="margin:6px 0 0">Good practice from Stage II on. Settings and import steps stay in English.</p>
     </section>
     <section class="sset">
-      <h4 class="ssub">Sound and badges</h4>
+      <h4 class="ssub">Sound, badges and animations</h4>
       <label class="chkrow"><input type="checkbox" id="jSet"><span>Jingles</span></label>
       <p class="mute small" style="margin:2px 0 12px">For a right answer, the end of reviews, a finished Genki or Quartet lesson, a finished book or volume, all kana learned and a new badge.</p>
       <label class="chkrow"><input type="checkbox" id="bSet"><span>Badge alerts</span></label>
-      <p class="mute small" style="margin:2px 0 0">When this is off, badges still collect on the Stats tab.</p>
+      <p class="mute small" style="margin:2px 0 12px">When this is off, badges still collect on the Stats tab.</p>
+      <label class="chkrow"><input type="checkbox" id="gAnim"><span>Animations</span></label>
+      <p class="mute small" style="margin:2px 0 0">Confetti and small effects for a right answer, your daily goal or something finished.</p>
     </section>
     </details>
     <details class="setfold sarea" id="sfKana"><summary><span><h3>Kana and grammar</h3><small class="sval"></small></span></summary>
@@ -405,8 +406,7 @@
     </section>
     <section class="sset">
       <h4 class="ssub">Grammar practice</h4>
-        <label class="chkrow"><input type="checkbox" id="gAnim"><span>Show a small animation when I get it right</span></label>
-        <p class="mute small" style="margin:16px 0 8px">Reset clears your grammar progress and starts it over. Your logged time stays.</p>
+        <p class="mute small" style="margin:0 0 8px">Reset clears your grammar progress and starts it over. Your logged time stays.</p>
         <div class="srsrow" style="margin-top:0"><button type="button" id="gRsGo" class="danger">Reset grammar</button></div><p id="gRsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
     </section>
     </details>
@@ -418,16 +418,6 @@
       <details id="jrFold" class="setfold"><summary><span>Using Jiten Reader?<small>Set it up to work here without Alt+P</small></span></summary>
         <p class="small" style="margin:0 0 8px">So it colors and looks up words here without pressing Alt+P: open Jiten Reader's settings, find the <b>Extra Meta</b> box, paste this in, and save. If you added this site under Additional hosts, remove it from there.</p>
         <pre id="jrMeta" style="white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0 0 8px">[{&quot;host&quot;:&quot;tsumiage.atljapanese.com&quot;,&quot;auto&quot;:true,&quot;allFrames&quot;:false,&quot;parseVisibleObserver&quot;:true,&quot;addedObserver&quot;:{&quot;notifyFor&quot;:&quot;#rTxt > .rch, .mblk&quot;,&quot;checkNested&quot;:&quot;.mpg&quot;}}]</pre><button type="button" id="jrCopy">Copy</button> <span id="jrMsg" class="mute small"></span>
-      </details>
-    </section>
-    <section class="sset">
-      <h4 class="ssub">Finishing a volume or book</h4>
-        <label class="chkrow"><input type="checkbox" id="fAnim"><span>Show confetti when I finish one</span></label>
-    </section>
-    <section class="sset" id="rsSet" hidden>
-      <details class="setfold" id="rsDet"><summary><span>Reading speed<small>Titles to leave out</small></span></summary>
-      <p class="mute small" style="margin:0 0 8px">Untick a title with little text, or one you skimmed, to leave it out of characters per minute. Its characters and time still count.</p>
-      <div id="rsSetList"></div>
       </details>
     </section>
     </details>
@@ -442,8 +432,7 @@
     <section class="sset">
       <h4 class="ssub">Learning path</h4>
       <label class="chkrow"><input type="checkbox" id="pathSet"><span>Show the ATLJapanese learning path (stages 0 to VI)</span></label>
-      <p class="mute small" style="margin:4px 0 8px">Your teacher's stages, with tips for each.</p>
-      <label class="chkrow pacerow"><input type="checkbox" id="paceOn"><span>Show my pace to the next stage</span></label>
+      <p class="mute small" style="margin:4px 0 0">Your teacher's stages, with tips for each.</p>
     </section>
     </details>
     <details class="setfold sarea" id="sfShare"><summary><span><h3>Sharing</h3><small class="sval"></small></span></summary>
@@ -466,15 +455,6 @@
           <p class="mute small" style="margin:8px 0">Your name, stage, known words and kanji, daily goal, streak, this week's listening, reading and SRS time, your 30-day average and all-time hours, your study time on each of the last 14 days, what's in Reading and watching now with your progress, how many titles you've finished, when you last studied, and whether you're on the class leaderboard. Jeff can also open your whole log. The summary is kept on Tsumiage's server, run on Cloudflare, and it's deleted the moment you stop sharing. Here it is right now:</p>
           <div id="pshPrev" class="pshprev"></div>
         </details>
-      </div>
-      <div id="dcSet">
-      <div class="small" style="margin:16px 0 6px"><b>Post to Discord</b></div>
-      <p class="mute small" style="margin:0 0 8px">The posting link your teacher pinned in Discord, for the Post to Discord button on the Share card under Stats &gt; Recap. Change or clear it here. The link stays on your account and is only used when you press the button.</p>
-      <label class="small mute" for="dcUrl">Posting link</label>
-      <input id="dcUrl" type="url" inputmode="url" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" spellcheck="false">
-      <label class="small mute" for="dcName" style="display:block;margin-top:8px">Name to post as</label>
-      <input id="dcName" autocomplete="off" placeholder="Your Discord name">
-      <p id="dcSt" class="mute small" style="margin:6px 0 0"></p>
       </div>
     </section>
     </details>
@@ -502,7 +482,7 @@
         <button type="button" id="aSync" hidden>Sync now</button>
         <a id="aSheet" class="btnlink" target="_blank" rel="noopener" hidden>Open my sheet</a>
       </div>
-      <p class="mute small" style="margin:12px 0 0">Your log is saved to a Google Sheet called Tsumiage in your own Google Drive. The app can only see files it created.</p>
+      <p class="mute small" id="acctSheet" style="margin:12px 0 0" hidden>Your log is saved to a Google Sheet called Tsumiage in your own Google Drive. The app can only see files it created.</p>
     </section>
     <section class="sset" id="stmSet" hidden>
       <details class="setfold" id="sfSteam"><summary><span>Steam games<small class="sval"></small></span></summary><div id="stmBox"></div></details>
@@ -510,7 +490,7 @@
     <section class="sset" id="dataSet">
       <details id="dataDet" class="setfold"><summary><span>Your data<small>Backups and downloads</small></span></summary>
       <p class="mute small" style="margin:0 0 10px">A backup holds your whole log, titles, settings, cards, reviews and mined words. Restore it here or in another account. Book and manga files are too big to include, so you'd add those again. If you don't sign in, everything lives only in this browser, so download a backup now and then.</p>
-      <div class="acctbtns"><button type="button" id="exJson">Download a backup</button><button type="button" id="exDays">Days as CSV</button><button type="button" id="exLib">Titles as CSV</button><button type="button" id="exSess">Sessions as CSV</button><button type="button" id="srsCsv">Cards as CSV</button></div>
+      <div class="acctbtns"><button type="button" id="exJson">Download a backup</button><button type="button" id="srsCsv">Cards as CSV</button></div>
       <label class="btnlink" style="display:inline-flex;align-items:center;margin-top:10px;cursor:pointer">Restore a backup<input type="file" id="imJson" accept=".json,application/json" hidden></label>
       <p id="exSt" class="mute small" style="margin:6px 0 0"></p>
       </details>

@@ -472,7 +472,7 @@ function kTestFin(){const t=kT;if(t.i<t.items.length)return;const L=KL(),pc=Math
 function kCheer(){jingle('kana');
   const ov=document.createElement('div');ov.className='kncheer';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Kana mastered');
   const cols=['#f6c945','#ef6f8f','#5aa9e6','#7bc67b','#b98be8','#f39c5a'];
-  ov.innerHTML=`<div class="kncf" aria-hidden="true">${Array.from({length:90},(_,i)=>`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${cols[i%6]};animation-delay:${(Math.random()*.9).toFixed(2)}s;animation-duration:${(2.2+Math.random()*1.6).toFixed(2)}s;transform:rotate(${Math.round(Math.random()*360)}deg)"></i>`).join('')}</div>
+  ov.innerHTML=`<div class="kncf" aria-hidden="true">${Array.from({length:gWinOn('anim')?90:0},(_,i)=>`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${cols[i%6]};animation-delay:${(Math.random()*.9).toFixed(2)}s;animation-duration:${(2.2+Math.random()*1.6).toFixed(2)}s;transform:rotate(${Math.round(Math.random()*360)}deg)"></i>`).join('')}</div>
    <div class="kncbox"><p class="kncbig" lang="ja">かな ✓</p><h2>All kana and additional sounds mastered</h2><p>Your account now shows kana as known. Next is Stage I: words, kanji and grammar.</p><button type="button" class="prim knwide" data-cheer>Continue</button></div>`;
   document.body.appendChild(ov);const b=ov.querySelector('[data-cheer]');b.focus();b.onclick=()=>{ov.remove();kV={v:'home'};knDraw();scrollTo(0,0)}}
 function kGraduate(){const L=KL();L.grad=key(today());L.tab=true;st.kana=true;refresh();try{kanaNav()}catch(e){}kCheer()}
@@ -614,7 +614,7 @@ function kClose(){$('knDrill').hidden=true;$('knDrill').innerHTML='';document.bo
   const cb=$('kanaTabSet');if(cb)cb.onchange=()=>{const L=KL();L.show=cb.checked;save();kanaNav()};
   // Japanese voice picker in Settings.
   const vs=$('kanaVoiceSet');if(vs){const fill=()=>{const v=kVoices().sort((a,b)=>kVRank(a)-kVRank(b)),p=kPrefs().voice;
-      vs.innerHTML=`<option value="">Best on this device${v[0]?` (${esc(v[0].name)})`:''}</option>`+v.map(x=>`<option value="${esc(x.voiceURI)}"${x.voiceURI===p?' selected':''}>${esc(x.name)}</option>`).join('');vs.disabled=!v.length};
+      vs.innerHTML=`<option value="">Best on this device${v[0]?` (${esc(v[0].name)})`:''}</option>`+v.map(x=>`<option value="${esc(x.voiceURI)}"${x.voiceURI===p?' selected':''}>${esc(x.name)}</option>`).join('');$('kvRow').hidden=v.length<2};
     fill();try{speechSynthesis.addEventListener('voiceschanged',fill)}catch(e){}
     vs.onchange=()=>{const L=KL();L.pr=Object.assign(kPrefs(),{voice:vs.value});save();kDevSay('こんにちは')};
     const tb=$('kanaVoiceTry');if(tb)tb.onclick=()=>kDevSay('天気がいいから、散歩しましょう。')}
