@@ -51,22 +51,33 @@ function gkDrills(l){const L=GL(),ix=gkDr(l);return{ix,done:ix.filter(i=>L.g[gPi
 function gkGramOK(l){const d=gkDrills(l);return!!GL().gx[l]||d.done>=d.ix.length}
 function gkCount(l){const c=GKL().c[l]||{};return GKI(l).filter(x=>c[x.id]).length+(gkGramOK(l)?1:0)}
 const gkMock=lv=>(st.mock||[]).filter(x=>x.lv===lv).sort((a,b)=>a.d<b.d?1:-1)[0]||null;
-// The lesson to show first: the one the student last worked on, or the next one once it's all done.
-function gkCur(){const g=GKL();let l=+g.cur||0;if(!l){const t=Object.keys(g.c).map(Number).filter(n=>n>=1&&n<=23);l=t.length?Math.max(...t):1}
-  if(gkCount(l)>=gkN(l)){if(GKM[l]&&!gkMock(GKM[l].lv))return{m:l};if(l<23)return{l:l+1,next:true}}return{l}}
+// The Genki lesson to show first: the one the student last worked on (or the latest with something done, a tick or a point's drill), or the
+// next one once it's all done.
+function gkCur(){const g=GKL();let l=+g.cur||0;if(!l){const L=GL(),t=Object.keys(g.c).concat(Object.keys(L.gx),GDRILLS.filter((d,i)=>L.g[gPid(i)]).map(d=>d.l)).map(Number).filter(n=>n>=1&&n<=23);l=t.length?Math.max(...t):1}
+  if(gkCount(l)>=gkN(l)){if(GKM[l]&&!gkMock(GKM[l].lv))return{m:l};if(l<23)return{l:l+1,next:true};if(qkHas(101)){const q=qkCur();return q.m||q.next?q:{l:q.l,next:true}}}return{l}}
 const gkBook=l=>l<=12?'Genki I':'Genki II';
-function gkHero(){const c=gkCur();
-  if(c.m){const M=GKM[c.m];return`<section class="card gkhero"><h2>Genki chapters <span class="jp">元気</span></h2>
-   <div class="knnext"><div><p class="mute small">${M.book} done</p><h3>Mock JLPT ${M.lv}</h3></div><button type="button" class="prim" data-gk="m${c.m}">Open</button></div>
-   <button type="button" class="knmore" data-gg="genki">All lessons</button></section>`}
-  const l=c.l,n=gkCount(l),T=GKT[l-1];
-  return`<section class="card gkhero"><h2>Genki chapters <span class="jp">元気</span></h2>
-   <div class="knnext"><div><p class="mute small">${c.next?'Next · ':''}Lesson ${l} · ${n} of ${gkN(l)} done</p><h3 lang="ja">${gRuby(T[0])}</h3></div><button type="button" class="prim" data-gk="l${l}">Open</button></div>
-   <button type="button" class="knmore" data-gg="genki">All lessons</button></section>`}
-function gkListView(){const row=l=>{const n=gkCount(l),N=gkN(l);return`<button type="button" class="grpt gkrow" data-gk="l${l}"><span><b>${l}</b> <span lang="ja">${gRuby(GKT[l-1][0])}</span></span><em class="${n>=N?'':'mute'}">${n>=N?'✓':n?n+'/'+N:''}</em></button>`};
-  const ms=l=>{const M=GKM[l],r=gkMock(M.lv);return`<button type="button" class="grpt gkrow gkms" data-gk="m${l}"><span>Mock JLPT ${M.lv}</span><em>${r?'✓':''}</em></button>`};
-  const book=(a,b,t)=>`<section class="card grles"><h3 class="grh">${t}</h3>${Array.from({length:b-a+1},(_,i)=>row(a+i)).join('')}${ms(b)}</section>`;
-  return`<div class="grtop"><b>Genki chapters</b>${gUpB()}</div>${book(1,12,'Genki I')}${book(13,23,'Genki II')}`}
+// One card for the book the student is in: the book of the last lesson they opened (g.bk). For progress from before that was kept, it's Quartet
+// only for someone who has done Quartet drills, or has opened Quartet and never a Genki lesson.
+function chQ(){const g=GKL(),L=GL();if(g.bk)return g.bk==='q';if(!g.qcur)return Object.keys(L.gx).some(l=>+l>100)||GDRILLS.some((d,i)=>d.l>100&&L.g[gPid(i)]);
+  return!g.cur&&!Object.keys(g.c).length&&!GDRILLS.some((d,i)=>d.l<100&&L.g[gPid(i)])||gkGramOK(+g.qcur)||GDRILLS.some((d,i)=>d.l>100&&L.g[gPid(i)])}
+const chCur=()=>chQ()&&qkHas(101)?qkCur():gkCur();
+const chN=l=>l>100?l-100:l,chBook=l=>l>100?qkBook(l):gkBook(l);
+function chHero(){const c=chCur(),l=c.l,card=(s,h,k)=>`<section class="card gkhero"><h2>Chapters <span class="jp">課</span></h2>
+   <div class="knnext"><div><p class="mute small">${s}</p>${h}</div><button type="button" class="prim" data-gk="${k}">Open</button></div>
+   <button type="button" class="knmore" data-gg="chapters">All lessons</button></section>`;
+  if(c.m){const M=GKM[c.m];return card(M.book+' done',`<h3>Mock JLPT ${M.lv}</h3>`,'m'+c.m)}
+  const T=l>100?QKT[l]&&QKT[l][0]:GKT[l-1][0];
+  return card(`${c.next?'Next · ':''}${chBook(l)}${T?` · Lesson ${chN(l)}`:''}${l>100?'':` · ${gkCount(l)} of ${gkN(l)} done`}`,T?`<h3 lang="ja">${gRuby(T)}</h3>`:`<h3>Lesson ${chN(l)}</h3>`,'l'+l)}
+// All lessons: a fold per book, open at the book the first page shows.
+const CHB=[['Genki I',1,12],['Genki II',13,23],['Quartet I',101,106],['Quartet II',107,112]];
+function chListView(){const c=chCur(),at=c.m||c.l;
+  const row=l=>{const q=l>100,n=q?0:gkCount(l),N=q?0:gkN(l),ok=q?gkGramOK(l):n>=N,T=q?QKT[l]&&QKT[l][0]:GKT[l-1][0];
+    return`<button type="button" class="grpt gkrow" data-gk="l${l}"><span><b>${chN(l)}</b> ${T?`<span lang="ja">${gRuby(T)}</span>`:`<span class="mute small">${gkDr(l).length} grammar points</span>`}</span><em class="${ok?'':'mute'}">${ok?'✓':n?n+'/'+N:''}</em></button>`};
+  const ms=l=>{const M=GKM[l];return M?`<button type="button" class="grpt gkrow gkms" data-gk="m${l}"><span>Mock JLPT ${M.lv}</span><em>${gkMock(M.lv)?'✓':''}</em></button>`:''};
+  return`<div class="grtop"><b>All lessons</b>${gUpB()}</div>
+  <div class="grfold">${CHB.map(([t,a,b])=>{const ls=Array.from({length:b-a+1},(_,i)=>a+i).filter(l=>l<100||qkHas(l));return ls.length?`<details class="imlvl"${at>=a&&at<=b?' open':''}><summary><b>${t}</b></summary><div class="grles">${ls.map(row).join('')}${ms(b)}</div></details>`:''}).join('')}</div>`}
+// A lesson's grammar points under its mixed set, each with its own drill. ✓ once that drill is done.
+const gkPts=l=>`<div class="grles gkpts">${gkDr(l).map(i=>{const w=gLeft(gPid(i));return`<button type="button" class="grpt" data-gp="${i}"><span>${gRuby(GDRILLS[i].t)}</span>${w?`<small class="mute grlft">Continue ${w}</small>`:''}<em>${GL().g[gPid(i)]?'✓':''}</em></button>`}).join('')}</div>`;
 // The button for a lesson's grammar drills (d) or extra credit (x). A set left partway says Continue, with how far you got.
 function gkGo(a,l,w){const at=gLeft((a==='d'?'l':'r')+l);return`<span class="grgo">${at?`<small class="mute">${at}</small>`:''}<button type="button" class="gkgo" data-gk="${a}${l}">${at?'Continue':w}</button></span>`}
 function gkLessonView(l){const T=GKT[l-1],c=GKL().c[l]||{},dOK=gkGramOK(l),xr=GL().gr[l];
@@ -76,6 +87,7 @@ function gkLessonView(l){const T=GKT[l-1],c=GKL().c[l]||{},dOK=gkGramOK(l),xr=GL
   return`<div class="grtop"><span class="mute small">Lesson ${l} · ${gkBook(l)}</span>${gUpB()}</div>
   <section class="card"><h2 class="grpth" lang="ja">${gRuby(T[0])}</h2><p class="mute small">${esc(T[1])}</p>
    <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':''}</span><span>Grammar drills<small class="mute">This lesson's grammar, mixed</small></span></div>${gkGo('d',l,dOK?'Again':'Start')}</div>
+   ${gkPts(l)}
    ${l>=2?`<div class="gkitem gkx"><div class="chkrow"><span class="gkauto" aria-hidden="true">★</span><span>Extra credit<small class="mute">Review lessons 1 to ${l}${xr?` · best ${xr.b} of ${xr.n||10}`:''}</small></span></div>${gkGo('x',l,'Start')}</div>`:''}
    ${GKI(l).map(row).join('')}</section>
   ${GKM[l]?`<button type="button" class="prim knwide" data-gk="m${l}">Next: mock JLPT ${GKM[l].lv}</button>`:l<23?`<button type="button" class="knlink" data-gk="l${l+1}">Lesson ${l+1}</button>`:''}`}
@@ -101,21 +113,11 @@ const QKT={101:['日本[にほん]を代表[だいひょう]する有名人[ゆ�
  106:['日本[にほん]社会[しゃかい]への声[こえ]',[]]};
 const qkHas=l=>l>=101&&l<=112&&GDRILLS.some(d=>d.l===l);
 function qkCur(){const g=GKL();let l=+g.qcur||101;if(l<101||l>112)l=101;if(gkGramOK(l)){if(GKM[l]&&!gkMock(GKM[l].lv))return{m:l};if(qkHas(l+1))return{l:l+1,next:true}}return{l}}
-function qkHero(){if(!qkHas(101))return'';const c=qkCur(),l=c.l;
-  if(c.m){const M=GKM[c.m];return`<section class="card gkhero"><h2>Quartet chapters <span class="jp">カルテット</span></h2>
-   <div class="knnext"><div><p class="mute small">${M.book} done</p><h3>Mock JLPT ${M.lv}</h3></div><button type="button" class="prim" data-gk="m${c.m}">Open</button></div>
-   <button type="button" class="knmore" data-gg="quartet">All lessons</button></section>`}
-  return`<section class="card gkhero"><h2>Quartet chapters <span class="jp">カルテット</span></h2>
-   <div class="knnext"><div><p class="mute small">${c.next?'Next · ':''}${QKT[l]?`Lesson ${l-100} · `:''}${qkBook(l)}</p>${QKT[l]?`<h3 lang="ja">${gRuby(QKT[l][0])}</h3>`:`<h3>Lesson ${l-100}</h3>`}</div><button type="button" class="prim" data-gk="l${l}">Open</button></div>
-   <button type="button" class="knmore" data-gg="quartet">All lessons</button></section>`}
-function qkListView(){const row=l=>{const ok=gkGramOK(l);return`<button type="button" class="grpt gkrow" data-gk="l${l}"><span><b>${l-100}</b> ${QKT[l]?`<span lang="ja">${gRuby(QKT[l][0])}</span>`:`<span class="mute small">${gkDr(l).length} grammar points</span>`}</span><em>${ok?'✓':''}</em></button>`};
-  const ms=l=>{const M=GKM[l];if(!M)return'';const r=gkMock(M.lv);return`<button type="button" class="grpt gkrow gkms" data-gk="m${l}"><span>Mock JLPT ${M.lv}</span><em>${r?'✓':''}</em></button>`};
-  const book=(a,b,t)=>{const ls=Array.from({length:b-a+1},(_,i)=>a+i).filter(qkHas);return ls.length?`<section class="card grles"><h3 class="grh">${t}</h3>${ls.map(row).join('')}${ms(b)}</section>`:''};
-  return`<div class="grtop"><b>Quartet chapters</b>${gUpB()}</div>${book(101,106,'Quartet I')}${book(107,112,'Quartet II')}`}
 function qkLessonView(l){const dOK=gkGramOK(l),xr=GL().gr[l],n=l-100;
   return`<div class="grtop"><span class="mute small">Lesson ${n} · ${qkBook(l)}</span>${gUpB()}</div>
   <section class="card">${QKT[l]?`<h2 class="grpth" lang="ja">${gRuby(QKT[l][0])}</h2>${QKT[l][1].map((r,i)=>`<p class="mute small" lang="ja">読み物${i+1}　${gRuby(r)}</p>`).join('')}`:`<h2 class="grpth">Lesson ${n}</h2><p class="mute small">${qkBook(l)}</p>`}
    <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':''}</span><span>Grammar drills<small class="mute">This lesson's grammar, mixed</small></span></div>${gkGo('d',l,dOK?'Again':'Start')}</div>
+   ${gkPts(l)}
    ${n>=2?`<div class="gkitem gkx"><div class="chkrow"><span class="gkauto" aria-hidden="true">★</span><span>Extra credit<small class="mute">Review Quartet lessons 1 to ${n}${xr?` · best ${xr.b} of ${xr.n||10}`:''}</small></span></div>${gkGo('x',l,'Start')}</div>`:''}</section>
   ${GKM[l]?`<button type="button" class="prim knwide" data-gk="m${l}">Next: mock JLPT ${GKM[l].lv}</button>`:qkHas(l+1)?`<button type="button" class="knlink" data-gk="l${l+1}">Lesson ${n+1}</button>`:''}`}
 // The next drill in the same lesson that isn't done yet, or -1.
@@ -124,10 +126,10 @@ function gkAfterMock(){if(gV&&gV.v==='gkm')grDraw()}
 // ---------- Events ----------
 (()=>{const p=$('p-grammar');if(!p)return;const go=v=>{gV=v;grDraw();scrollTo(0,0)};
   p.addEventListener('click',e=>{const b=e.target.closest('[data-gk]');if(!b)return;const a=b.dataset.gk,t=a[0],l=+a.slice(1);
-    if(t==='l'){GKL()[l>100?'qcur':'cur']=l;save();go({v:'gk',l})}
+    if(t==='l'){const g=GKL();g[l>100?'qcur':'cur']=l;g.bk=l>100?'q':'g';save();go({v:'gk',l})}
     else if(t==='m')go({v:'gkm',l});
     else if(t==='s')mockOpen(GKM[l].lv);
     else if(t==='d')gOpen('l'+l,{v:'gk',l});
     else if(t==='x')gOpen('r'+l,{v:'gk',l})});
   p.addEventListener('change',e=>{const x=e.target;if(!x.dataset||!x.dataset.gkc||!gV||gV.v!=='gk')return;const g=GKL(),l=gV.l,c=g.c[l]||(g.c[l]={});
-    if(x.checked)c[x.dataset.gkc]=key(today());else delete c[x.dataset.gkc];if(!Object.keys(c).length)delete g.c[l];g.cur=l;save();grDraw()})})();
+    if(x.checked)c[x.dataset.gkc]=key(today());else delete c[x.dataset.gkc];if(!Object.keys(c).length)delete g.c[l];g.cur=l;g.bk='g';save();grDraw()})})();

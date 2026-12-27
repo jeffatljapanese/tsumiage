@@ -932,12 +932,12 @@ body.grfs .top,body.grfs #subnav{display:none!important}body.grfs .runbar{top:ca
 .grunall{display:flex;justify-content:flex-end;margin-top:8px}.grunall button{min-height:40px}.grforms .chkrow{margin-top:8px}.grforms .chkrow span{flex:1}.grforms .chkrow em{font-style:normal;font-size:12px}
 .grup{display:flex;align-items:center;gap:10px;font-size:15px}.grup select{width:auto;flex:0 0 auto;min-width:96px}
 .grles .grpt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 2px;min-height:48px;font-size:16px}
-.grles .grh+.grpt{border-top:0}.grfold{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 12px;overflow:hidden}.grfold details.imgrp>summary em{font-style:normal;font-weight:700;color:var(--grn)}.grfold details.imgrp>summary em.mute{font-weight:400;color:var(--mute);font-size:14px}.grfold details.imgrp>summary em:empty{display:none}.grfold .grles .grpt:first-child{border-top:0}.grfold details.imgrp>summary>span{flex:1}.grfold details.imgrp>summary::after{margin-left:0}.grpt em{font-style:normal;color:var(--grn);font-weight:700}
+.grles .grh+.grpt{border-top:0}.grfold{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 12px;overflow:hidden}.grfold .grles .grpt:first-child{border-top:0}.grpt em{font-style:normal;color:var(--grn);font-weight:700}
 .grpth{font-size:22px;display:block}
 .grgo{flex:none;display:flex;align-items:center;gap:10px}.grgo small{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}.grlft{margin-left:auto;flex:none;font-size:13px;font-variant-numeric:tabular-nums}.grlft+em:empty{display:none}@media(max-width:520px){.grgo{flex-direction:column-reverse;gap:3px}.grgo small{line-height:1.3}.gkitem .grgo:has(small){padding:5px 0 3px}}
 .gkitem{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:4px 0}.gkitem .chkrow{margin:0;flex:1;min-height:48px}
 .gkitem .chkrow span{display:flex;flex-direction:column}.gkitem small{font-size:12px}.gkitem.on .chkrow>span:last-child{color:var(--mute)}
-.gkrdn{border-top:1px solid var(--line);margin:0;padding:10px 0 0 37px;font-size:13px}.gkrdn+.gkitem{border-top:0}
+.gkpts{margin:0 0 6px 32px}.gkpts .grpt{font-size:15px;min-height:44px;padding:8px 2px}.grdue .knnext{margin:0}.gkrdn{border-top:1px solid var(--line);margin:0;padding:10px 0 0 37px;font-size:13px}.gkrdn+.gkitem{border-top:0}
 .gkauto{width:20px;flex:none;display:flex!important;justify-content:center;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .gkitem.on .gkauto{color:var(--grn);font-size:16px;font-weight:700}
 .knbtns .gkgo{min-height:44px;font-size:16px;padding:0 16px}
@@ -1176,9 +1176,9 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
   #p-words>.stack>.card:first-child>#srsGo:not(.off){min-height:64px;padding:8px 14px}#p-words>.stack>.card:first-child>#srsGo{grid-area:1/1}
   #p-words>.stack>.card:first-child>#srsMore:not([hidden]){display:contents}#srsMore>button{min-height:64px;grid-area:1/2}#srsMore>#srsSetGo{grid-area:1/3}
   #p-words>.stack>.card:first-child>.mute{max-width:44rem;text-wrap:pretty}#p-words #srsToday:empty{display:none}
-  /* Grammar's front page: two by two */
+  /* Grammar's front page: Chapters and Conjugation side by side */
   #grBody:has(>.gkhero){max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-  #grBody:has(>.gkhero)>*{margin-top:0}#grBody:has(>.gkhero)>.grcredit{grid-column:1/-1}}
+  #grBody:has(>.gkhero)>*{margin-top:0}#grBody:has(>.gkhero)>:is(.grcredit,.grdue){grid-column:1/-1}}
 /* Titles: + Add sits at the right end of the tabs' row, not on a row of its own */
 @media(min-width:1000px){#p-library:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 640px minmax(0,1fr);align-items:center}
   #p-library>:is(#lm-now,#lm-fin){grid-area:2/1/3/4;min-width:0}#p-library>.ltop{grid-area:1/3;justify-self:end;margin:0 0 16px}#p-library>.lmode{grid-area:1/2;margin:0 0 16px}}

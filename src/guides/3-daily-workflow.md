@@ -8,7 +8,7 @@ This is a sample routine for SRS, grammar and immersion. It takes one to two hou
 ## Grammar: 20-30 Minutes
 - Study one Genki grammar point at a time. Read the explanation and say the examples out loud.
 - Do the textbook exercises and check your answers.
-- Do the drill for the same point under **Genki chapters**.
+- Do the drill for the same point on its lesson page, under **Chapters**.
 - Practice verb and adjective forms with **Conjugation**.
 - Write a few sentences of your own. Send them to me if you want them checked.
 

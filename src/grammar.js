@@ -260,7 +260,7 @@ function gFsEnd(){if(gV.v==='conj'){gS=null;gV={v:'home'}}else if(gD){gLesDone()
 // ---------- Pages ----------
 // The page each page's own Back (or Done) goes up to. The button (gUpB) and the browser's back (back.js) both read it here, so they
 // always land on the same page. Grammar's first page has none.
-const gUpOf=v=>v.v==='gk'||v.v==='gkm'?(v.l>100?'quartet':'genki'):['genki','quartet','lessons','forms'].includes(v.v)?'home':'';
+const gUpOf=v=>v.v==='gk'||v.v==='gkm'?'chapters':['chapters','forms'].includes(v.v)?'home':'';
 const gUpB=t=>`<button type="button" data-gg="${gUpOf(gV)}">${t||'Back'}</button>`;
 // How many pages up the first page is: 2 on a lesson, 1 on a list. Under a set, it's from the page the set closes to.
 function gUps(){const p=$('p-grammar');if(!p||p.hidden)return 0;let n=0,v=gV.v==='drill'?(gD&&gD.back)||{v:'home'}:gV;while((v={v:gUpOf(v)}).v)n++;return n}
@@ -269,26 +269,19 @@ function gUp(){gV={v:gUpOf(gV)||'home'};grDraw();scrollTo(0,0)}
 // ---------- Drawing ----------
 const gBody=()=>$('grBody');
 function grDraw(){gFsSync();try{gdDraw()}catch(e){}const p=$('p-grammar');if(!p||p.hidden)return;const v=gV.v;let h='';
-  if(v==='home')h=gHome();else if(v==='conj')h=gConjView();else if(v==='forms')h=gFormsView();else if(v==='lessons')h=gLessonsView();else if(v==='drill')h=gDrillView();else if(v==='genki')h=gkListView();else if(v==='gk')h=gV.l>100?qkLessonView(gV.l):gkLessonView(gV.l);else if(v==='quartet')h=qkListView();else if(v==='gkm')h=gkMockView(gV.l);
+  if(v==='home')h=gHome();else if(v==='conj')h=gConjView();else if(v==='forms')h=gFormsView();else if(v==='drill')h=gDrillView();else if(v==='chapters')h=chListView();else if(v==='gk')h=gV.l>100?qkLessonView(gV.l):gkLessonView(gV.l);else if(v==='gkm')h=gkMockView(gV.l);
   gBody().innerHTML=h;gBody().classList.toggle('grnofuri',!gCf().furi);
   if(v==='drill'&&gD&&gD.k>=0&&gD.k<gD.order.length)gDrFocus();
   if(v==='conj'){const i=$('grIn');if(i&&!gS.done)i.focus({preventScroll:true});else{const b=gBody().querySelector('[data-gc=next]');if(b)b.focus({preventScroll:true})}}}
 const gPid=i=>'g'+i;
 // Drill points keep their book in l: 1-23 are Genki lessons, 101-112 are Quartet lessons 1-12 (Quartet I is 1-6, Quartet II 7-12).
 const gLes=l=>l>100?'Quartet lesson '+(l-100):'Lesson '+l;
-function gNextPoint(){const L=GL();return GDRILLS.findIndex((d,i)=>!L.g[gPid(i)])}
-function gHome(){const c=gCf(),fs=gForms(),np=gNextPoint(),L=GL(),due=gDueKeys().length,done=GDRILLS.filter((d,i)=>L.g[gPid(i)]).length;
-  const P=np>=0?GDRILLS[np]:null;
-  const goB=(key,at)=>{const w=gLeft(key);return`<span class="grgo">${w?`<small class="mute">${w}</small>`:''}<button type="button" class="out" ${at}>${w?'Continue':'Start'}</button></span>`},dueL=gLeft('due');
-  return gkHero()+qkHero()+`<section class="card grhero"><h2>Conjugation <span class="jp">活用</span></h2>
+// First page: sentences to review when some are due, the chapter the student is on (genki.js), and Conjugation.
+function gHome(){const c=gCf(),fs=gForms(),due=gDueKeys().length,at=gLeft('due');
+  return (due||at?`<section class="card grdue"><div class="knnext"><div><p class="mute small">Review</p><h3>${due?`${due} sentence${due>1?'s':''} to review`:'Sentences to review'}</h3></div><span class="grgo">${at?`<small class="mute">${at}</small>`:''}<button type="button" class="out" data-gg="due">${at?'Continue':'Start'}</button></span></div></section>`:'')
+   +chHero()+`<section class="card grhero"><h2>Conjugation <span class="jp">活用</span></h2>
    <div class="knnext"><div><p class="mute small">Words and forms</p><h3>${c.forms?esc(fs.length+' forms you picked'):'Up to lesson '+c.up}</h3></div><button type="button" class="out" data-gg="conj">Start</button></div>
    <button type="button" class="knmore" data-gg="forms">Change lesson</button></section>
-  <section class="card"><h2>Grammar drills <span class="jp">文型</span></h2>
-   ${due||dueL?`<div class="knnext"><div><p class="mute small">Review</p><h3>${due?`${due} sentence${due>1?'s':''} to review`:'Sentences to review'}</h3></div>${goB('due','data-gg="due"')}</div>`:''}
-   ${P?`<div class="knnext"><div><p class="mute small">Next · ${gLes(P.l)}</p><h3>${gRuby(P.t)}</h3></div>${goB(gPid(np),`data-gp="${np}"`)}</div>`
-      :`<p class="small">You've done all ${GDRILLS.length}. Pick any to review.</p>`}
-   <p class="mute small">${done} of ${GDRILLS.length} done</p>
-   <button type="button" class="knmore" data-gg="lessons">All lessons</button></section>
   <p class="mute small grcredit">Practice here runs the timer for SRS and Grammar. It pauses after a minute with no answer.</p>`}
 function gConjView(){const S=gS,w=GW[S.wi],F=GFORM[S.f],ans=S.ans,ty={ru:'ru-verb',u:'u-verb',iku:'u-verb',aru:'u-verb',suru:'irregular verb',kuru:'irregular verb',i:'い-adjective',ii:'い-adjective',na:'な-adjective'}[w.t];
   const res=S.done?`<div class="grres ${S.ok?'ok':'bad'}" aria-live="polite"><b>${S.ok?'Correct':'Not quite'}</b>
@@ -319,16 +312,6 @@ function gFormsView(){const c=gCf(),on=new Set(gForms());
    <label class="chkrow"><input type="checkbox" id="grFuri" ${c.furi?'checked':''}><span>Show furigana</span></label>
    <p class="mute small">${n} word and form pairs to practice.</p></section>
   ${go(1)}`}
-// All lessons: one fold per book, and inside it one fold per lesson. Every fold starts closed except the book and the lesson
-// of the next point to do (the same one Start offers on the Grammar page). A lesson's fold shows ✓ once every point in it is
-// done, or how many are done so far.
-const GBOOKS=[['Genki I',l=>l<=12],['Genki II',l=>l>=13&&l<=23],['Quartet I',l=>l>100&&l<107],['Quartet II',l=>l>=107]];
-function gLessonsView(){const L=GL(),by={},np=gNextPoint(),nl=np>=0?GDRILLS[np].l:-1;GDRILLS.forEach((d,i)=>{(by[d.l]=by[d.l]||[]).push(i)});
-  const ls=Object.keys(by).map(Number).sort((a,b)=>a-b),done=i=>!!L.g[gPid(i)];
-  const les=l=>{const n=by[l].filter(done).length,N=by[l].length;return`<details class="imgrp"${l===nl?' open':''}><summary><span>${esc(gLes(l))}</span><em class="${n>=N?'':'mute'}">${n>=N?'✓':n?n+'/'+N:''}</em></summary>
-   <div class="grles">${by[l].map(i=>{const w=gLeft(gPid(i));return`<button type="button" class="grpt" data-gp="${i}"><span>${gRuby(GDRILLS[i].t)}</span>${w?`<small class="mute grlft">Continue ${w}</small>`:''}<em>${done(i)?'✓':''}</em></button>`}).join('')}</div></details>`};
-  return`<div class="grtop"><b>Grammar drills</b>${gUpB()}</div>
-  <div class="grfold">${GBOOKS.map(([b,f])=>{const bl=ls.filter(f);if(!bl.length)return'';return`<details class="imlvl"${bl.includes(nl)?' open':''}><summary><b>${b}</b></summary>${bl.map(les).join('')}</details>`}).join('')}</div>`}
 // One drill set: the note, then each item, then a short summary. Missed items come back at the end.
 // Two ways through a set, picked on its first screen and remembered: type the missing part (Show choices gives the three
 // choices to tap instead), or build the whole sentence from tiles, with the two wrong choices as extra tiles.
@@ -382,7 +365,7 @@ function gDrillView(){const D=gD,P=D.P;
    <p class="mute small kncenter">${D.ex?`${D.own} sentences on this point and ${D.ex} from earlier points, mixed`:`${D.items.length} sentences`}</p></section>`;
   if(D.k>=D.order.length){const n=D.items.length;return`<div class="grtop"><span class="mute small">${P.l?gLes(P.l):'Review'}</span><button type="button" class="grx" data-gd="quit" aria-label="End the set" title="End the set">×</button></div>
    <section class="card kncenter"><h2>Done</h2><p>${D.first} of ${n} right the first time.</p>
-   <div class="knbtns"><button type="button" class="prim" data-gd="next">${D.mix==='due'?'Done':D.mix?'Back to lesson':(D.back?gkNextIn(D):gNextPoint())>=0?'Next point':D.back?'Back to lesson':'Done'}</button>${D.mix==='due'?'':'<button type="button" data-gd="again">Again</button>'}</div></section>`}
+   <div class="knbtns"><button type="button" class="prim" data-gd="next">${D.mix==='due'?'Done':D.mix?'Back to lesson':gkNextIn(D)>=0?'Next point':'Back to lesson'}</button>${D.mix==='due'?'':'<button type="button" data-gd="again">Again</button>'}</div></section>`}
   const it=D.items[D.order[D.k]];if(D.mode==='build')return gBuildView(D,P,it);if(!D.ch)D.ch=gShuf([it.a,...it.w],D.seed+D.k);
   const over=gOver(D),shown=D.pick!==null,sent=gRuby(it.s).replace('＿',shown?`<span class="grfill">${gRuby(it.a)}</span>`:'<span class="grblank">＿＿</span>');
   // Type it: the student types the missing part. Show choices swaps the box for the three choices, as a hint.
@@ -468,13 +451,13 @@ function gCheck(){const S=gS;if(!S||S.done)return;const i=$('grIn'),raw=(i?i.val
     // Uncheck all: clears every form box, so a student can tick just the ones to practice. Words stay as they are.
     if(t.closest('[data-gu]')){GL().cf=Object.assign(gCf(),{forms:[]});save();grDraw();return}
     const gc=t.closest('[data-gc]');if(gc){const a=gc.dataset.gc;if(a==='stop'){gS=null;go({v:'home'})}else if(a==='next')gNewItem();return}
-    const gp=t.closest('[data-gp]');if(gp){gOpen(gPid(+gp.dataset.gp));return}
+    const gp=t.closest('[data-gp]');if(gp){gOpen(gPid(+gp.dataset.gp),{v:'gk',l:gV.l});return}
     const bp=t.closest('[data-gbp]');if(bp&&gD&&gD.pick===null){gD.put.push(+bp.dataset.gbp);grDraw();return}
     const bt=t.closest('[data-gbt]');if(bt&&gD&&gD.pick===null){gD.put=gD.put.filter(j=>j!==+bt.dataset.gbt);grDraw();return}
     const ch=t.closest('[data-gch]');if(ch){gChoose(+ch.dataset.gch);return}
     const gd=t.closest('[data-gd]');if(gd){const a=gd.dataset.gd;
       if(a==='go'){const m=gd.dataset.gm;if(m){gD.mode=m;GL().dm=m;save()}gD.k=0;gD.t=Date.now();grDraw()}else if(a==='bchk')gBuildCheck();else if(a==='on')gOn();else if(a==='ch')gShowCh();else if(a==='quit'){gLesDone();const bk=gD.back;gD=null;go(bk||{v:'home'})}
-      else if(a==='again'||a==='over')gOpen(gKey(gD),gD.back,gD.mode,true);else if(a==='next'){const bk=gD.back,md=gD.mode,np=gD.mix?-1:bk?gkNextIn(gD):gNextPoint();if(np>=0)gOpen(gPid(np),bk,md);else{gD=null;go(bk||{v:'home'})}}}});
+      else if(a==='again'||a==='over')gOpen(gKey(gD),gD.back,gD.mode,true);else if(a==='next'){const bk=gD.back,md=gD.mode,np=gD.mix?-1:gkNextIn(gD);if(np>=0)gOpen(gPid(np),bk,md);else{gD=null;go(bk||{v:'home'})}}}});
   // Activity in a drill or in Conjugation keeps the timer going (see gTick).
   const gAct=()=>{if((gV.v==='drill'&&gD&&gD.k>=0&&gD.k<gD.order.length)||(gV.v==='conj'&&gS))gTick()};
   p.addEventListener('click',()=>setTimeout(gAct,0));p.addEventListener('input',gAct);
