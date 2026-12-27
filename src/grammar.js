@@ -264,7 +264,9 @@ const gUpOf=v=>v.v==='gk'||v.v==='gkm'?'chapters':['chapters','forms'].includes(
 const gUpB=t=>`<button type="button" data-gg="${gUpOf(gV)}">${t||'Back'}</button>`;
 // How many pages up the first page is: 2 on a lesson, 1 on a list. Under a set, it's from the page the set closes to.
 function gUps(){const p=$('p-grammar');if(!p||p.hidden)return 0;let n=0,v=gV.v==='drill'?(gD&&gD.back)||{v:'home'}:gV;while((v={v:gUpOf(v)}).v)n++;return n}
-function gUp(){gV={v:gUpOf(gV)||'home'};grDraw();scrollTo(0,0)}
+// A lesson goes up to its own book's list.
+const gList=()=>({v:'chapters',b:gV.l?chBk(gV.l):gV.b}),gUpV=()=>{const v=gUpOf(gV)||'home';return v==='chapters'?gList():{v}};
+function gUp(){gV=gUpV();grDraw();scrollTo(0,0)}
 
 // ---------- Drawing ----------
 const gBody=()=>$('grBody');
@@ -447,7 +449,7 @@ function gCheck(){const S=gS;if(!S||S.done)return;const i=$('grIn'),raw=(i?i.val
 (()=>{const p=$('p-grammar');if(!p)return;
   const go=v=>{gV=v;grDraw();scrollTo(0,0)};
   p.addEventListener('click',e=>{const t=e.target;
-    const g=t.closest('[data-gg]');if(g){const v=g.dataset.gg;if(v==='due'){gOpen('due');return}if(v==='conj'){gS={n:0,right:0,row:0,back:[],lastW:-1};gV={v:'conj'};gNewItem();scrollTo(0,0);return}go({v});return}
+    const g=t.closest('[data-gg]');if(g){const v=g.dataset.gg;if(v==='due'){gOpen('due');return}if(v==='conj'){gS={n:0,right:0,row:0,back:[],lastW:-1};gV={v:'conj'};gNewItem();scrollTo(0,0);return}go(g.dataset.b?{v,b:+g.dataset.b}:v==='chapters'?gList():{v});return}
     // Uncheck all: clears every form box, so a student can tick just the ones to practice. Words stay as they are.
     if(t.closest('[data-gu]')){GL().cf=Object.assign(gCf(),{forms:[]});save();grDraw();return}
     const gc=t.closest('[data-gc]');if(gc){const a=gc.dataset.gc;if(a==='stop'){gS=null;go({v:'home'})}else if(a==='next')gNewItem();return}

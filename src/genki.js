@@ -54,7 +54,7 @@ function gkGramOK(l){const d=gkDrills(l);return!!GL().gx[l]||d.done>=d.ix.length
 function gkCount(l){const c=GKL().c[l]||{};return GKI(l).filter(x=>c[x.id]).length+(gkGramOK(l)?1:0)}
 const gkMock=lv=>(st.mock||[]).filter(x=>x.lv===lv).sort((a,b)=>a.d<b.d?1:-1)[0]||null;
 // The Genki lesson to show first: the one the student last worked on (or the latest with something done, a tick or a point's drill), or the
-// next one once it's all done. Mock tests are optional, so they only have their rows in All lessons.
+// next one once it's all done. Mock tests are optional, so they only have their rows in each book's list.
 function gkCur(){const g=GKL();let l=+g.cur||0;if(!l){const L=GL(),t=Object.keys(g.c).concat(Object.keys(L.gx),GDRILLS.filter((d,i)=>L.g[gPid(i)]).map(d=>d.l)).map(Number).filter(n=>n>=1&&n<=23);l=t.length?Math.max(...t):1}
   if(gkCount(l)>=gkN(l)){if(l<23)return{l:l+1,next:true};if(qkHas(101)){const q=qkCur();return q.next?q:{l:q.l,next:true}}}return{l}}
 const gkBook=l=>l<=12?'Genki I':'Genki II';
@@ -66,17 +66,19 @@ const chCur=()=>chQ()&&qkHas(101)?qkCur():gkCur();
 const chN=l=>l>100?l-100:l,chBook=l=>l>100?qkBook(l):gkBook(l);
 function chHero(){const c=chCur(),l=c.l,card=(s,h,k)=>`<section class="card gkhero"><h2>Chapters <span class="jp">課</span></h2>
    <div class="knnext"><div><p class="mute small">${s}</p>${h}</div><button type="button" class="prim" data-gk="${k}">Open</button></div>
-   <button type="button" class="knmore" data-gg="chapters">All lessons</button></section>`;
+   <div class="gkbks">${chBooks().map(i=>`<button type="button" data-gg="chapters" data-b="${i}"${i===chBk(l)?' class="on" aria-current="true"':''}>${CHB[i][0]}</button>`).join('')}</div></section>`;
   const T=l>100?QKT[l]&&QKT[l][0]:GKT[l-1][0];
   return card(`${c.next?'Next · ':''}${chBook(l)}${T?` · Lesson ${chN(l)}`:''}${l>100?'':` · ${gkCount(l)} of ${gkN(l)} done`}`,T?`<h3 lang="ja">${gRuby(T)}</h3>`:`<h3>Lesson ${chN(l)}</h3>`,'l'+l)}
-// All lessons: a fold per book, open at the book the first page shows.
+// The books, each with a button on the Chapters card that opens its list of lessons (gV.b says which one is open).
 const CHB=[['Genki I',1,12],['Genki II',13,23],['Quartet I',101,106],['Quartet II',107,112]];
-function chListView(){const c=chCur(),at=c.l;
+const chLs=i=>{const [,a,b]=CHB[i];return Array.from({length:b-a+1},(_,k)=>a+k).filter(l=>l<100||qkHas(l))};
+const chBooks=()=>CHB.map((_,i)=>i).filter(i=>chLs(i).length),chBk=l=>Math.max(0,CHB.findIndex(([,a,b])=>l>=a&&l<=b));
+function chListView(){const b=gV.b!=null?gV.b:chBk(chCur().l);
   const row=l=>{const q=l>100,n=q?0:gkCount(l),N=q?0:gkN(l),ok=q?gkGramOK(l):n>=N,T=q?QKT[l]&&QKT[l][0]:GKT[l-1][0];
     return`<button type="button" class="grpt gkrow" data-gk="l${l}"><span><b>${chN(l)}</b> ${T?`<span lang="ja">${gRuby(T)}</span>`:`<span class="mute small">${gkDr(l).length} grammar points</span>`}</span><em class="${ok?'':'mute'}">${ok?'✓':n?n+'/'+N:''}</em></button>`};
   const ms=l=>{const M=GKM[l];return M?`<button type="button" class="grpt gkrow gkms" data-gk="m${l}"><span>Mock JLPT ${M.lv}</span><em>${gkMock(M.lv)?'✓':''}</em></button>`:''};
-  return`<div class="grtop"><b>All lessons</b>${gUpB()}</div>
-  <div class="grfold">${CHB.map(([t,a,b])=>{const ls=Array.from({length:b-a+1},(_,i)=>a+i).filter(l=>l<100||qkHas(l));return ls.length?`<details class="imlvl"${at>=a&&at<=b?' open':''}><summary><b>${t}</b></summary><div class="grles">${ls.map(row).join('')}${ms(b)}</div></details>`:''}).join('')}</div>`}
+  return`<div class="grtop"><b>${CHB[b][0]}</b>${gUpB()}</div>
+  <div class="grfold gkbk"><div class="grles">${chLs(b).map(row).join('')}${ms(CHB[b][2])}</div></div>`}
 // A lesson's grammar points under its mixed set, each with its own drill. ✓ once that drill is done.
 const gkPts=l=>`<div class="grles gkpts">${gkDr(l).map(i=>{const w=gLeft(gPid(i));return`<button type="button" class="grpt" data-gp="${i}"><span>${gRuby(GDRILLS[i].t)}</span>${w?`<small class="mute grlft">Continue ${w}</small>`:''}<em>${GL().g[gPid(i)]?'✓':''}</em></button>`}).join('')}</div>`;
 // The button for a lesson's grammar drills (d) or extra credit (x). A set left partway says Continue, with how far you got.

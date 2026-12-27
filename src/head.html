@@ -938,6 +938,9 @@ body.grfs .top,body.grfs #subnav{display:none!important}body.grfs .runbar{top:ca
 .gkpts{margin:0 0 6px 32px}.gkpts .grpt{font-size:15px;min-height:44px;padding:8px 2px}.grdue .knnext{margin:0}.gkrdn{border-top:1px solid var(--line);margin:0;padding:10px 0 0 37px;font-size:13px}.gkrdn+.gkitem{border-top:0}
 .gkauto{width:20px;flex:none;display:flex!important;justify-content:center;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .gkitem.on .gkauto{color:var(--grn);font-size:16px;font-weight:700}
+/* The four books on the Chapters card: two by two on a phone, one row where there's room */
+.gkbks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gkbks button{min-height:44px;padding:0 6px;font-size:15px;font-weight:500;background:none;border:1px solid var(--line2);color:var(--ink);white-space:nowrap}
+.gkbk .grles{padding:0 14px}.gkbks button.on{border-color:var(--acc,var(--ind2));box-shadow:inset 0 -2px 0 var(--acc,var(--ind2))}@media(min-width:520px){.gkbks{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .knbtns .gkgo{min-height:44px;font-size:16px;padding:0 16px}
 .gkgo{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--line2);border-radius:8px;color:inherit;text-decoration:none;font-weight:500;font-size:14px}
 .gkrow b{display:inline-block;min-width:1.8em;color:var(--mute);font-weight:600}.gkms{font-weight:600}.gkdone{color:var(--grn)}

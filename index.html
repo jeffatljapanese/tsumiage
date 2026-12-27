@@ -962,6 +962,9 @@ body.grfs .top,body.grfs #subnav{display:none!important}body.grfs .runbar{top:ca
 .gkpts{margin:0 0 6px 32px}.gkpts .grpt{font-size:15px;min-height:44px;padding:8px 2px}.grdue .knnext{margin:0}.gkrdn{border-top:1px solid var(--line);margin:0;padding:10px 0 0 37px;font-size:13px}.gkrdn+.gkitem{border-top:0}
 .gkauto{width:20px;flex:none;display:flex!important;justify-content:center;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .gkitem.on .gkauto{color:var(--grn);font-size:16px;font-weight:700}
+/* The four books on the Chapters card: two by two on a phone, one row where there's room */
+.gkbks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gkbks button{min-height:44px;padding:0 6px;font-size:15px;font-weight:500;background:none;border:1px solid var(--line2);color:var(--ink);white-space:nowrap}
+.gkbk .grles{padding:0 14px}.gkbks button.on{border-color:var(--acc,var(--ind2));box-shadow:inset 0 -2px 0 var(--acc,var(--ind2))}@media(min-width:520px){.gkbks{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .knbtns .gkgo{min-height:44px;font-size:16px;padding:0 16px}
 .gkgo{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--line2);border-radius:8px;color:inherit;text-decoration:none;font-weight:500;font-size:14px}
 .gkrow b{display:inline-block;min-width:1.8em;color:var(--mute);font-weight:600}.gkms{font-weight:600}.gkdone{color:var(--grn)}
@@ -1925,7 +1928,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 520</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 521</p>
     </section>
   </div>
 </div>
@@ -11046,7 +11049,9 @@ const gUpOf=v=>v.v==='gk'||v.v==='gkm'?'chapters':['chapters','forms'].includes(
 const gUpB=t=>`<button type="button" data-gg="${gUpOf(gV)}">${t||'Back'}</button>`;
 // How many pages up the first page is: 2 on a lesson, 1 on a list. Under a set, it's from the page the set closes to.
 function gUps(){const p=$('p-grammar');if(!p||p.hidden)return 0;let n=0,v=gV.v==='drill'?(gD&&gD.back)||{v:'home'}:gV;while((v={v:gUpOf(v)}).v)n++;return n}
-function gUp(){gV={v:gUpOf(gV)||'home'};grDraw();scrollTo(0,0)}
+// A lesson goes up to its own book's list.
+const gList=()=>({v:'chapters',b:gV.l?chBk(gV.l):gV.b}),gUpV=()=>{const v=gUpOf(gV)||'home';return v==='chapters'?gList():{v}};
+function gUp(){gV=gUpV();grDraw();scrollTo(0,0)}
 
 // ---------- Drawing ----------
 const gBody=()=>$('grBody');
@@ -11229,7 +11234,7 @@ function gCheck(){const S=gS;if(!S||S.done)return;const i=$('grIn'),raw=(i?i.val
 (()=>{const p=$('p-grammar');if(!p)return;
   const go=v=>{gV=v;grDraw();scrollTo(0,0)};
   p.addEventListener('click',e=>{const t=e.target;
-    const g=t.closest('[data-gg]');if(g){const v=g.dataset.gg;if(v==='due'){gOpen('due');return}if(v==='conj'){gS={n:0,right:0,row:0,back:[],lastW:-1};gV={v:'conj'};gNewItem();scrollTo(0,0);return}go({v});return}
+    const g=t.closest('[data-gg]');if(g){const v=g.dataset.gg;if(v==='due'){gOpen('due');return}if(v==='conj'){gS={n:0,right:0,row:0,back:[],lastW:-1};gV={v:'conj'};gNewItem();scrollTo(0,0);return}go(g.dataset.b?{v,b:+g.dataset.b}:v==='chapters'?gList():{v});return}
     // Uncheck all: clears every form box, so a student can tick just the ones to practice. Words stay as they are.
     if(t.closest('[data-gu]')){GL().cf=Object.assign(gCf(),{forms:[]});save();grDraw();return}
     const gc=t.closest('[data-gc]');if(gc){const a=gc.dataset.gc;if(a==='stop'){gS=null;go({v:'home'})}else if(a==='next')gNewItem();return}
@@ -11624,7 +11629,7 @@ function gkGramOK(l){const d=gkDrills(l);return!!GL().gx[l]||d.done>=d.ix.length
 function gkCount(l){const c=GKL().c[l]||{};return GKI(l).filter(x=>c[x.id]).length+(gkGramOK(l)?1:0)}
 const gkMock=lv=>(st.mock||[]).filter(x=>x.lv===lv).sort((a,b)=>a.d<b.d?1:-1)[0]||null;
 // The Genki lesson to show first: the one the student last worked on (or the latest with something done, a tick or a point's drill), or the
-// next one once it's all done. Mock tests are optional, so they only have their rows in All lessons.
+// next one once it's all done. Mock tests are optional, so they only have their rows in each book's list.
 function gkCur(){const g=GKL();let l=+g.cur||0;if(!l){const L=GL(),t=Object.keys(g.c).concat(Object.keys(L.gx),GDRILLS.filter((d,i)=>L.g[gPid(i)]).map(d=>d.l)).map(Number).filter(n=>n>=1&&n<=23);l=t.length?Math.max(...t):1}
   if(gkCount(l)>=gkN(l)){if(l<23)return{l:l+1,next:true};if(qkHas(101)){const q=qkCur();return q.next?q:{l:q.l,next:true}}}return{l}}
 const gkBook=l=>l<=12?'Genki I':'Genki II';
@@ -11636,17 +11641,19 @@ const chCur=()=>chQ()&&qkHas(101)?qkCur():gkCur();
 const chN=l=>l>100?l-100:l,chBook=l=>l>100?qkBook(l):gkBook(l);
 function chHero(){const c=chCur(),l=c.l,card=(s,h,k)=>`<section class="card gkhero"><h2>Chapters <span class="jp">課</span></h2>
    <div class="knnext"><div><p class="mute small">${s}</p>${h}</div><button type="button" class="prim" data-gk="${k}">Open</button></div>
-   <button type="button" class="knmore" data-gg="chapters">All lessons</button></section>`;
+   <div class="gkbks">${chBooks().map(i=>`<button type="button" data-gg="chapters" data-b="${i}"${i===chBk(l)?' class="on" aria-current="true"':''}>${CHB[i][0]}</button>`).join('')}</div></section>`;
   const T=l>100?QKT[l]&&QKT[l][0]:GKT[l-1][0];
   return card(`${c.next?'Next · ':''}${chBook(l)}${T?` · Lesson ${chN(l)}`:''}${l>100?'':` · ${gkCount(l)} of ${gkN(l)} done`}`,T?`<h3 lang="ja">${gRuby(T)}</h3>`:`<h3>Lesson ${chN(l)}</h3>`,'l'+l)}
-// All lessons: a fold per book, open at the book the first page shows.
+// The books, each with a button on the Chapters card that opens its list of lessons (gV.b says which one is open).
 const CHB=[['Genki I',1,12],['Genki II',13,23],['Quartet I',101,106],['Quartet II',107,112]];
-function chListView(){const c=chCur(),at=c.l;
+const chLs=i=>{const [,a,b]=CHB[i];return Array.from({length:b-a+1},(_,k)=>a+k).filter(l=>l<100||qkHas(l))};
+const chBooks=()=>CHB.map((_,i)=>i).filter(i=>chLs(i).length),chBk=l=>Math.max(0,CHB.findIndex(([,a,b])=>l>=a&&l<=b));
+function chListView(){const b=gV.b!=null?gV.b:chBk(chCur().l);
   const row=l=>{const q=l>100,n=q?0:gkCount(l),N=q?0:gkN(l),ok=q?gkGramOK(l):n>=N,T=q?QKT[l]&&QKT[l][0]:GKT[l-1][0];
     return`<button type="button" class="grpt gkrow" data-gk="l${l}"><span><b>${chN(l)}</b> ${T?`<span lang="ja">${gRuby(T)}</span>`:`<span class="mute small">${gkDr(l).length} grammar points</span>`}</span><em class="${ok?'':'mute'}">${ok?'✓':n?n+'/'+N:''}</em></button>`};
   const ms=l=>{const M=GKM[l];return M?`<button type="button" class="grpt gkrow gkms" data-gk="m${l}"><span>Mock JLPT ${M.lv}</span><em>${gkMock(M.lv)?'✓':''}</em></button>`:''};
-  return`<div class="grtop"><b>All lessons</b>${gUpB()}</div>
-  <div class="grfold">${CHB.map(([t,a,b])=>{const ls=Array.from({length:b-a+1},(_,i)=>a+i).filter(l=>l<100||qkHas(l));return ls.length?`<details class="imlvl"${at>=a&&at<=b?' open':''}><summary><b>${t}</b></summary><div class="grles">${ls.map(row).join('')}${ms(b)}</div></details>`:''}).join('')}</div>`}
+  return`<div class="grtop"><b>${CHB[b][0]}</b>${gUpB()}</div>
+  <div class="grfold gkbk"><div class="grles">${chLs(b).map(row).join('')}${ms(CHB[b][2])}</div></div>`}
 // A lesson's grammar points under its mixed set, each with its own drill. ✓ once that drill is done.
 const gkPts=l=>`<div class="grles gkpts">${gkDr(l).map(i=>{const w=gLeft(gPid(i));return`<button type="button" class="grpt" data-gp="${i}"><span>${gRuby(GDRILLS[i].t)}</span>${w?`<small class="mute grlft">Continue ${w}</small>`:''}<em>${GL().g[gPid(i)]?'✓':''}</em></button>`}).join('')}</div>`;
 // The button for a lesson's grammar drills (d) or extra credit (x). A set left partway says Continue, with how far you got.
