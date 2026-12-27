@@ -182,7 +182,7 @@ async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{
   const dl=(typeof drvList==='function'?drvList():[]);$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd]'))return;const x=st.bc[+el.dataset.li];if(!x)return;
     const f=lnFile(x,[],dl),e=f&&f.e;if(!e)return;
     const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd='d:'+e.i;b.textContent='Read';b.title='Open '+e.n;{const fs=lnTwins(x,f,[],dl);if(fs.length>1)b._fs=[x,fs]}const s=el.querySelector('.lstep');if(s)s.prepend(b)});
-  // Still no Read button, but read in Tsumiage on another device (the same check as Today's top button): say so quietly, with Add file.
+  // Still no Read button, but read in Tsumiage on another device (the same check as its cover on Today): say so quietly, with Add file.
   // A title with no file anywhere, like a paper copy, gets nothing, since a file was never part of it.
   $('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd],[data-af]'))return;const i=+el.dataset.li,x=st.bc[i];if(!x)return;let miss=false;try{miss=qsElsewhere(x)}catch(e){}if(!miss)return;
     const s=el.querySelector('.lstep');if(!s)return;s.insertAdjacentHTML('afterbegin',`<button type="button" class="laf" data-af="${i}" aria-label="Add the file for ${esc(x.t)}">Add file</button><span class="small mute">Not on this device</span>`)});try{qsDraw()}catch(e){}
@@ -235,13 +235,14 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
    <label>Track progress by<select id="eu"></select></label><label>Type<select id="ey">${tyOpts()}</select></label></div>
    <p class="mute small" id="esv" style="margin:6px 0 0;min-height:1.2em"></p>
    <button id="sv" class="prim" style="width:100%;margin-top:6px">Done</button>
-   <div class="lopt"><button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to your shelf</small></button>${rsHas(x.t)?rsOpt(x.t):''}<button data-o="hold">Put it on hold<small>Takes it out of Reading now. Pick it back up anytime.</small></button><button data-o="drop">Stop, I'm dropping it<small>Keeps a record of how far you got</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay. Google Drive keeps its copy.</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it. Google Drive keeps its copy.`:'Deletes it completely, like you never added it'}</small></button></div>`,
+   <div class="lopt"><button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to your shelf</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}<button data-o="hold">Put it on hold<small>Takes it out of Reading now. Pick it back up anytime.</small></button><button data-o="drop">Stop, I'm dropping it<small>Keeps a record of how far you got</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay. Google Drive keeps its copy.</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it. Google Drive keeps its copy.`:'Deletes it completely, like you never added it'}</small></button></div>`,
   (e,close)=>{if(e.target.id==='sv'){close();return}
     const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;close();
     if(!cur()){refresh();banner(`${x.t} isn't on your list anymore.`);return}
     if(o==='cover')return coverPick([[null,x.y,x.t,x.s?{s:x.s}:{}]],c=>{x.c=c});
     if(o==='done')return libFinish(st.bc.indexOf(x));
     if(o==='rs')return rsToggle(x.t);
+    if(o==='tdy')return qcToggle(x);
     if(o==='rmf'){if(fid&&confirm(`Remove the file from ${x.t}? The title and your logged time stay. Google Drive keeps its copy.`))rdDrop(fid).then(refresh);return}
     const snap=libSnap();
     if(o==='rm'){st.bc.splice(st.bc.indexOf(x),1);if(fid)(async()=>{for(const f of fids)await rdDrop(f)})().then(refresh);else refresh();return undoBar(`Removed ${x.t}.`,snap)}
