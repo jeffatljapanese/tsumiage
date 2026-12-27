@@ -40,7 +40,9 @@ function siEnS(p,v){return p[3].replace(/\{(?:(a|my|nat|annat):)?(.*?)\}/,(m,k,d
   let s=!own?d:n||(p[6]==='name'||p[6]==='petn'?v.e:v.t||v.e);if(k==='a'||k==='annat')s=siArt(s);else if(k==='my')s=/^(an?|my|our|the) /i.test(s)?s:'my '+s;else if(k==='nat'&&own&&!n)s='from '+s;
   return'{'+(at?s:s[0].toUpperCase()+s.slice(1))+'}'})}
 // A phrase with the student's own details in it, ready to show.
-function siItem(p,m){const f=p[6],v=f?siMe(f):null,j=v&&v.j?p[2].replace(/\{.*?\}/,'{'+v.j+'}'):p[2],e=siEnS(p,v),J=j.replace(/[{}]/g,'');
+// %ポートランド% is the city in a phrase about something else there. It's the student's own once they've filled in the phrase's own box, so Portland's coffee is never said of Boise.
+const siTown=(s,v,en)=>s.replace(/%(.*?)%/,(m,d,at)=>{const c=siMe('home');return!(v&&v.j)?d:c&&c.j?(en?c.t||c.e:c.j):en?(at?'my':'My')+' city':'うちの町[まち]'});
+function siItem(p,m){const f=p[6],v=f?siMe(f):null,j=siTown(v&&v.j?p[2].replace(/\{.*?\}/,'{'+v.j+'}'):p[2],v),e=siTown(siEnS(p,v),v,true),J=j.replace(/[{}]/g,'');
   return{k:'p',p,m,f,own:!!(v&&v.j),jr:j,e,s:p[4],j:siPlain(J),say:v&&v.j?siPlain(J):'',au:v&&v.j?'':'audio/say/'+p[0]+'.mp3',en:''}}
 // m: h hear it and repeat, r from memory. x: extra practice, which changes nothing.
 function siPick(){const P=siSay().p,now=key(today()),o=siOpen(),nw=o.filter(p=>!P[p[0]]),left=SI_NEW-Object.values(P).filter(x=>x[3]===now).length;
@@ -152,5 +154,5 @@ async function siBox(){try{await siLoad()}catch(e){banner("Your details didn't l
 function siChange(f){const F=SIF[f],v=siMe(f);shStopAll();shUi();const s=lsheet(`<h3>${esc(F.t)} <button type="button" data-close aria-label="Close">×</button></h3>${F.s?`<p class="mute small">${F.s}</p>`:''}<div id="siB"></div><div class="srsrow">${F.no?`<button type="button" data-sino>${F.no}</button>`:''}<button type="button" class="prim" data-sisave>Save</button></div>`,(e,close)=>{
     const no=e.target.closest('[data-sino]');if(!no&&!e.target.closest('[data-sisave]'))return;const y=no?{no:1}:fl._val();if(y===undefined)return;siMeSet(f,y);close();if(!sh||sh.kind!=='p')return;
     // The phrases still to come in this session change too. With No pet, or an emptied box, they go.
-    const at=sh.items[sh.i];sh.items=sh.items.filter((q,i)=>i<sh.i||q.f!==f||!siHid(q.p)).map((q,i)=>i>=sh.i&&q.f===f?Object.assign(siItem(q.p,q.m),{x:q.x,again:q.again}):q);if(!sh.items[sh.i]||sh.items[sh.i].p!==at.p)sh.face=0;siDraw()}),fl=siField(f,v&&v.t?v:null);
+    const at=sh.items[sh.i];sh.items=sh.items.filter((q,i)=>i<sh.i||q.f!==f||!siHid(q.p)).map((q,i)=>i>=sh.i&&(q.f===f||f==='home'&&/%/.test(q.p[2]))?Object.assign(siItem(q.p,q.m),{x:q.x,again:q.again}):q);if(!sh.items[sh.i]||sh.items[sh.i].p!==at.p)sh.face=0;siDraw()}),fl=siField(f,v&&v.t?v:null);
   s.el.querySelector('#siB').append(fl)}
