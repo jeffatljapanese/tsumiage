@@ -1925,7 +1925,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 507</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 508</p>
     </section>
   </div>
 </div>
@@ -5841,7 +5841,7 @@ function syncSoon(){try{if(window.__syncReady&&everSigned()&&tokenOk()){clearTim
 const sQ0=()=>({st:0,S:0,D:0,reps:0,lap:0,last:0,step:0,due:0});
 async function srsAdd(o){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:o.w,r:o.r||'',m:o.m||'',s:o.s||'',f:o.f||'',src:o.src||'',n:'',seq:o.seq||0,a:now,u:now,q:sQ0(),sus:0,x:0};if(o.wl)c.wl=o.wl;
   SR.cards.set(c.id,c);await sPutCards([c]);await snAdd([c],o.p);let ks=[];if(sPref().kf&&kjAny(c.w)){try{ks=await srsKanjiFor([c])}catch(e){}}
-  banner(`Added ${c.w} to ${o.wl?sDeckName(o.wl):'your cards'}.`+(ks.length?` Its kanji come first: ${ks.join('、')}.`:''));srsChanged();return c}
+  (o.say||banner)(`Added ${c.w} to ${o.wl?sDeckName(o.wl):'your cards'}.`+(ks.length?` Its kanji come first: ${ks.join('、')}.`:''),ks);srsChanged();return c}
 // Kanji cards, made in learning order and dated just before the first card that needs them, so they come up first.
 async function srsAddKanji(list,before,acc,gk){await SR.ready;try{await kjLoad()}catch(e){return[]}const km=sKMap(),out=[],now=Date.now();let i=list.length;
   for(const k of list){i--;if(km.has(k)||!KJD[k]||gk&&SR.cards.has(gk+k))continue;const x=KJD[k],an=x[9]||'';
@@ -7919,7 +7919,7 @@ async function wcSus(c,v,ctx,sus){if(!c){await wcNew(v,ctx,sus);return}c.sus=c.s
 // Your status for a word, in the dictionary: the tag, then what it means for your reviews. A word with no card has none: + Add says that.
 const DLK={kn:'In your reviews'};
 function dYou(c,k){if(!c)return '';const d=Math.ceil((c.q.due-Date.now())/864e5);
-  return {new:'not studied yet',lrn:'still learning',due:'due now',kn:d<=1?'next review tomorrow':'next review in '+d+' days',acq:'stays out of your reviews',sus:'out of your reviews for now',bl:'never colored or reviewed'}[k]||''}
+  return {lrn:'still learning',due:'due now',kn:d<=1?'next review tomorrow':'next review in '+d+' days',acq:'stays out of your reviews',sus:'out of your reviews for now',bl:'never colored or reviewed'}[k]||''}
 // ctx: {x,y,sentence,src,f} for a tap, or null for a search from the Words page.
 // A manga lookup: the popup goes beside the tapped bubble (A, its box on screen), never over it. It takes the spot that shows
 // the most of it: right or left of the bubble when it fits there whole, otherwise below or above, and it scrolls inside
@@ -8005,7 +8005,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
   const card=v=>wcCard(v.seq,v.w)||srsFind(v.w,v.r);
   // The cards the deck list is for: the words Add parts just added, the word + Add just added, or with ⋯ open the word that's showing.
   const dkCs=c=>undo?undo.ws.map(i=>SR.cards.get(i)).filter(x=>x&&!x.x):c&&(more||c.id===just)?[c]:[];
-  const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),dk=dkCs(c),k=wcStat(c),r=jtNum(v.it.e,v.w),kj=dKanji(v.it.e,v.w),how=dHow(v.it.e),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
+  const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),dk=dkCs(c),ad=!undo&&!!c&&c.id===just,nt=note?`<div class="dlnote" role="status">${esc(note)}</div>`:'',k=wcStat(c),r=jtNum(v.it.e,v.w),kj=dKanji(v.it.e,v.w),how=dHow(v.it.e),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
     const need=c?[]:dNeed(v),sn=v.senses.slice(0,3),ps=dPosOne(sn),pr=(x,on)=>`aria-pressed="${on?'true':'false'}"`;
     // After a tap, Also lists only other dictionary entries for the same text, not shorter pieces of it.
     const alt=views.map((x,i)=>i).filter(i=>i!==ix&&(!ctx||views[i].it.len===views[0].it.len));
@@ -8021,9 +8021,9 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
       ${alt.length?`<div class="dlalt"><span class="mute small" lang="en">Also</span>${alt.map(i=>{const x=views[i],dup=views.filter(y=>y.w===x.w).length>1;return `<button type="button" class="lnk" data-v="${i}">${esc(x.w)}${dup&&x.r!==x.w?` <span class="small">${esc(x.r)}</span>`:''}</button>`}).join('')}</div>`:''}
       <div class="dlact" lang="en">${c&&k!=='bl'&&k!=='acq'?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}" aria-pressed="${grOf(c)===i+1}">${t}</button>`).join('')}</div>`:''}
         <div class="dlrow">${c?'':'<button type="button" class="prim" data-do="add">+ Add</button>'+(need.length?`<button type="button" data-do="parts" title="${esc(`Adds ${need.map(x=>x.v.w).join('、')} to your cards and marks ${v.w} acquired`)}">Add parts</button>`:'')}<button type="button" data-do="acq" ${pr(0,k==='acq')} title="${k==='acq'?'Acquired. Tap to put it back in your reviews.':'Acquire: you understand it without studying it, so it stays out of reviews.'}">${k==='acq'?'Acquired':'Acquire'}</button>${k==='bl'?'<button type="button" data-do="bl">Take off blacklist</button>':''}<button type="button" data-do="more" aria-expanded="${more}" aria-label="More">⋯</button></div>
-        ${more?`<div class="dlrow">${c?`<button type="button" data-do="sus" ${pr(0,k==='sus')}>Suspend</button><button type="button" data-do="fg" title="Start this card over as new">Start over</button><button type="button" data-do="ed">Edit card</button>`:''}${k==='bl'?'':'<button type="button" data-do="bl" title="Never color or review this word">Blacklist</button>'}</div>`:''}
-        ${undo?`<div class="dlnote" role="status">${esc(undo.t)} <button type="button" class="lnk" data-do="unparts">Undo</button></div>`:note?`<div class="dlnote" role="status">${esc(note)}</div>`:''}
-        ${dk.length?dkRow(dk,!undo&&c.id===just):''}</div>
+        ${more?`<div class="dlrow">${c?'<button type="button" data-do="ed" title="Also suspends it, starts it over or deletes it">Edit card</button>':''}${k==='bl'?'':'<button type="button" data-do="bl" title="Never color or review this word">Blacklist</button>'}</div>`:''}
+        ${undo?`<div class="dlnote" role="status">${esc(undo.t)} <button type="button" class="lnk" data-do="unparts">Undo</button></div>`:ad?'':nt}
+        ${dk.length?dkRow(dk,ad):''}${ad?nt:''}</div>
       ${trOutH(el)}${lk?`<div class="dlf" lang="en">${lk}</div>`:''}`;note='';
     // Composed of (srs.js): looked up once for each word shown, then the popup is placed again with the row in it.
     if(!v.mk){v.mk=[];sMadeOf(v).then(m=>{if(!m||!m.length)return;v.mk=m;if(el.isConnected&&views[ix]===v&&!el._fix){draw();dRoom(el,ctx)}}).catch(()=>{})}
@@ -8054,12 +8054,12 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     // With no card, ⋯ holds only Blacklist, so it closes again once the word has a card.
     if(d!=='more'){undo=null;if(!c||d==='bl')more=false}
     if(d==='more'){more=!more;draw();return dRoom(el,ctx)}
-    if(d==='add'){busy=true;try{just=(await srsAdd({w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',seq:v.seq,p:ctx&&ctx.p,wl:dkIn(ctx)})).id}finally{busy=false}return dkSee()}
+    if(d==='add'){busy=true;try{just=(await srsAdd({w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',seq:v.seq,p:ctx&&ctx.p,wl:dkIn(ctx),
+      // The popup says where it went, so there's no note at the top as well, unless the popup was closed meanwhile.
+      say:(t,ks)=>{if(!el.isConnected)banner(t);else if(ks.length)note=`${ks.length>1?'New kanji come':'A new kanji comes'} first: ${ks.join('、')}.`}})).id}finally{busy=false}return dkSee()}
     if(d==='acq'){await wcSus(c,v,ctx,2);note=wcStat(card(v))==='acq'?'Acquired: it stays out of your reviews.':'Back in your reviews.';return draw()}
     if(d==='bl'){await wcSus(c,v,ctx,3);note=wcStat(card(v))==='bl'?'Blacklisted: it won\'t be colored or reviewed.':'Taken off the blacklist.';return draw()}
     if(!c)return;
-    if(d==='sus'){await wcSus(c,v,ctx,1);note=c.sus===1?'Suspended.':'Back in your reviews.';return draw()}
-    if(d==='fg'){if(!confirm(`Start ${c.w} over as a new card?`))return;sFresh(c);c.sus=0;await srsSave(c);note='Starts over as a new card.';return draw()}
     if(d==='ed')srsEdit(c.id,false,dPark(el))};
   return el}
 // ---------- Words you met ----------

@@ -165,7 +165,7 @@ function syncSoon(){try{if(window.__syncReady&&everSigned()&&tokenOk()){clearTim
 const sQ0=()=>({st:0,S:0,D:0,reps:0,lap:0,last:0,step:0,due:0});
 async function srsAdd(o){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:o.w,r:o.r||'',m:o.m||'',s:o.s||'',f:o.f||'',src:o.src||'',n:'',seq:o.seq||0,a:now,u:now,q:sQ0(),sus:0,x:0};if(o.wl)c.wl=o.wl;
   SR.cards.set(c.id,c);await sPutCards([c]);await snAdd([c],o.p);let ks=[];if(sPref().kf&&kjAny(c.w)){try{ks=await srsKanjiFor([c])}catch(e){}}
-  banner(`Added ${c.w} to ${o.wl?sDeckName(o.wl):'your cards'}.`+(ks.length?` Its kanji come first: ${ks.join('、')}.`:''));srsChanged();return c}
+  (o.say||banner)(`Added ${c.w} to ${o.wl?sDeckName(o.wl):'your cards'}.`+(ks.length?` Its kanji come first: ${ks.join('、')}.`:''),ks);srsChanged();return c}
 // Kanji cards, made in learning order and dated just before the first card that needs them, so they come up first.
 async function srsAddKanji(list,before,acc,gk){await SR.ready;try{await kjLoad()}catch(e){return[]}const km=sKMap(),out=[],now=Date.now();let i=list.length;
   for(const k of list){i--;if(km.has(k)||!KJD[k]||gk&&SR.cards.has(gk+k))continue;const x=KJD[k],an=x[9]||'';
