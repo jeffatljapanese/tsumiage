@@ -46,7 +46,7 @@ function wrBestTxt(D){const d=D.best.d,T=wrT(D.best),m=new Map();(st.ss||[]).for
   const i=D.best.k.indexOf(Math.max(...D.best.k));return D.best.k[i]>=T*.6&&D.best.k[i]<T?`Most of it was ${['listening','reading','SRS and grammar'][i]}.`:D.best.k[i]>=T?`All of it was ${['listening','reading','SRS and grammar'][i]}.`:''}
 // ---------- the cards ----------
 // Japanese labels (Settings) for the buttons here. They're kept out of ja.js, which would change the same words on other screens.
-const WRJ={'Skip to the end':'最後へ',Next:'次へ',Back:'戻る',Done:'完了',Chart:'グラフ',Hours:'時間',Titles:'作品','New words':'新しい単語','Post to Discord':'Discordに投稿',Save:'保存',Copy:'コピー',Share:'共有','Copy as text':'文字でコピー','See December':'12月を見る',Later:'あとで','See it':'見る',Earlier:'以前'},wrL=t=>jaOn()&&WRJ[t]||t;
+const WRJ={'Skip to the end':'最後へ',Next:'次へ',Back:'戻る',Done:'完了',Chart:'グラフ',Hours:'時間',Titles:'作品','New words':'新しい単語',Save:'保存',Copy:'コピー',Share:'共有','Copy as text':'文字でコピー','See December':'12月を見る',Later:'あとで','See it':'見る',Earlier:'以前'},wrL=t=>jaOn()&&WRJ[t]||t;
 const wrCols=(D,cls='')=>{const mx=Math.max(1,...D.bars.map(wrT));return `<div class="wrcols${cls}" aria-hidden="true">${D.bars.map((b,i)=>`<i class="${i===D.hi?'hi':''}"><u style="height:${(wrT(b)/mx*100).toFixed(1)}%;animation-delay:${i*(D.P.yr?35:14)}ms"></u></i>`).join('')}</div>`};
 const wrOf=D=>D.days+(D.of?' of '+D.of:'')+' '+wrPl(D.of||D.days,'day'),wrBig=(m,yr)=>{const h=yr?Math.round(m/60):Math.floor(m/60),r=Math.round(m)%60;return yr&&h>=10?`<span data-n="${h}">${wrN(h)}</span><small>hours</small>`:Math.floor(m/60)?`<span data-n="${Math.floor(m/60)}">${wrN(Math.floor(m/60))}</span><small>${r?'h '+r+'m':Math.floor(m/60)===1?'hour':'hours'}</small>`:`<span data-n="${Math.round(m)}">${Math.round(m)}</span><small>minutes</small>`};
 // n: the number in Jeff's list of parts. f: which flat color. on: is there anything to show.
@@ -67,7 +67,7 @@ const WRC=[
    <p>The first was <b lang="ja">${esc(w[0][1])}</b> on ${wrDay(new Date(w[0][0]))}. The last was <b lang="ja">${esc(z[1])}</b> on ${wrDay(new Date(z[0]))}.</p>`}},
  {n:9,f:5,on:D=>D.ch>0,h:D=>`<span class="jp" lang="ja">読んだ文字数</span><div class="wrnum"><span data-n="${D.ch}">${wrN(D.ch)}</span></div><h3>characters read</h3><p>In Tsumiage’s book and manga readers${D.chFrom?`, since ${wrDay(parse(D.chFrom))}`:''}.</p>`},
  {n:7,f:7,on:()=>true,sh:true,h:D=>{const t=wrTicks(D);return `<h3 class="sr-only">Share</h3><canvas class="wrpic" role="img" aria-label="The picture to share"></canvas><div class="wrtk">${t.map(([k,l])=>`<label><input type="checkbox" data-wt="${k}"${wrPref()[k]?' checked':''}><span>${wrL(l)}</span></label>`).join('')}</div>
-   <div class="wrbt"><button type="button" class="go w" data-wa="post">${wrL('Post to Discord')}</button><button type="button" data-wa="save">${wrL('Save')}</button><button type="button" data-wa="copy">${wrL('Copy')}</button>${rpCan()?'<button type="button" data-wa="share">'+wrL('Share')+'</button>':''}</div>
+   <div class="wrbt"><button type="button" data-wa="save">${wrL('Save')}</button><button type="button" data-wa="copy">${wrL('Copy')}</button>${rpCan()?'<button type="button" data-wa="share">'+wrL('Share')+'</button>':''}</div>
    <div class="wrln"><button type="button" data-wa="text">${wrL('Copy as text')}</button>${D.P.yr&&wrMins('m'+D.P.y+'-12')>=WR_MIN?`<button type="button" data-wa="dec">${wrL('See December')}</button>`:''}</div><p class="wrsay" role="status"></p>`}}];
 // ---------- the picture ----------
 // Drawn by rpDraw (recappic.js), with the month's or year's own numbers. The ticks are kept with the Recap picture's (st.rcp).
@@ -77,12 +77,7 @@ function wrDraw(cv,D){const o=wrPref(),cs=getComputedStyle(document.documentElem
   if(o.ww&&D.words.length)rows.push(['New words',wrN(D.words.length)]);
   rpDraw(cv,{p:D.id,ch:o.wc},{R:{name:D.P.name,sub:''},hi:D.hi,big:o.wh?(D.P.yr&&D.T>=600?wrHr(D.T)+' hours':wrD(D.T)):'',under:o.wh?`of Japanese, ${wrOf(D)} studied`:'',rows,
     bars:D.bars.map((b,i)=>({imm:wrT(b),srs:0,lab:D.P.yr?WR_MO(i)[0]:String(i+1)})),C:{bg:v('--wf1'),card:v('--wf1'),ink:v('--wi1'),mute:v('--wi1'),line:v('--wf1'),imm:v('--wh1'),srs:v('--wh1'),serif:v('--serif')||'Georgia,serif'}})}
-const wrBlob=async D=>{const cv=document.createElement('canvas');try{await document.fonts.load('800 60px "Shippori Mincho"','12月')}catch(e){}wrDraw(cv,D);return new Promise(r=>cv.toBlob(r,'image/png'))};
 function wrText(D){return[`My ${D.P.name} in Japanese`,`⏱️ ${D.P.yr&&D.T>=600?wrHr(D.T)+' hours':wrD(D.T)}: listening ${wrD(D.k[0])}, reading ${wrD(D.k[1])}, SRS and grammar ${wrD(D.k[2])}`,`📅 Studied on ${wrOf(D)}`,D.fin?`📚 Finished ${D.fin} ${wrPl(D.fin,'title')} (${D.kinds})`:'',D.ser?`Most read: ${D.ser.t}, ${D.ser.n} volumes`:'',D.words.length?`🆕 ${wrN(D.words.length)} new ${wrPl(D.words.length,'word')}`:''].filter(Boolean).join('\n')}
-// Posts the picture to the student's Discord link. With no link yet, the setup under Share on Recap opens, and its Post button posts the picture.
-let wrPend='';
-async function wrPost(id,say){const c=st.dc||{},D=wrData(id);wrPend='';say('Posting…');try{const b=await wrBlob(D),fd=new FormData();fd.append('payload_json',JSON.stringify({username:(c.n||'Tsumiage').slice(0,80),allowed_mentions:{parse:[]}}));fd.append('files[0]',new File([b],wrFile(D),{type:'image/png'}));
-    const r=await fetch(c.u,{method:'POST',body:fd});say(r.ok?'Posted to Discord ✓':r.status===404?'That Discord link no longer works. Ask your teacher for the new one.':'Discord said no ('+r.status+'). Try again in a minute.')}catch(e){say("Couldn't reach Discord. Check your connection.")}}
 const wrFile=D=>`tsumiage-${D.P.name.toLowerCase().replace(/\s+/g,'-')}.png`;
 // ---------- the story ----------
 let wrS=null;
@@ -117,8 +112,6 @@ function wrKey(e){const s=wrS;if(!s)return;if(e.key==='Escape'){e.preventDefault
 async function wrAct(b){const s=wrS,D=s.D,m=s.el.querySelector('.wrsay'),say=t=>{if(m.isConnected)m.textContent=t},a=b.dataset.wa;
   if(a==='dec'){wrClose();return wrOpen('m'+D.P.y+'-12')}
   if(a==='text'){const t=wrText(D);return void(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('Copied. Paste it in Discord.'),()=>say(copyOld(t)?'Copied. Paste it in Discord.':'Could not copy. Your browser blocked it.'))}
-  if(a==='post'){if(DC_RE.test((st.dc||{}).u||'')){b.disabled=true;await wrPost(D.id,say);b.disabled=false;return}
-    wrPend=D.id;wrClose();show('recap');$('dcBtn').onclick();$('shareMsg').textContent=`Paste your posting link once, and your ${D.P.name} picture gets posted.`;$('shareCard').scrollIntoView({block:'center'});return}
   const cv=s.el.querySelector('canvas'),bl=new Promise(r=>cv.toBlob(r,'image/png'));rpOut(a,bl,wrFile(D),say)}
 // ---------- the invite ----------
 let wrUp=Date.now(),wrIdle=0,wrTm=0,wrHush=false,wrBd=false;

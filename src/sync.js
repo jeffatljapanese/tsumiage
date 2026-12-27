@@ -537,6 +537,7 @@ $('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d
 // The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
 const SETV={
   sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},
+  sfGoal:()=>{const h=wGoalH(),r=+st.rgoal||0;return[dGoal()?dGoal()+' min a day':'',h?wGoalV()+(h===1?' hour':' hours')+' a week':'',r?r.toLocaleString('en-US')+' characters a week':''].filter(Boolean).join(', ')||'No goals set'},
   sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),jaOn()?'Japanese labels':'',gWinOn('jing')?'':'jingles off',gWinOn('bal')?'':'badge alerts off',gWinOn('anim')?'':'animations off'].filter(Boolean).join(', ')},
   sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}`,
   sfRead:()=>['Dictionary popup '+(dOn()?'on':'off'),mnSay1()].filter(Boolean).join(', '),

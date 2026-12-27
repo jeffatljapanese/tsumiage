@@ -15,5 +15,5 @@ Extensive reading means reading a lot of easy material without stopping often. O
 
 ## Reading Every Day
 - Read every day, even if it's only 10-15 minutes.
-- Set a small goal. Even one page a day adds up. You can set a weekly goal under **Goals** on **Today**.
+- Set a small goal. Even one page a day adds up. You can set a weekly goal in **Settings**, under **Goals**.
 - Use **Translate** as a last resort. Try it on a single phrase before a whole passage.

@@ -47,18 +47,21 @@ const STAGES=[
 
 // Numbers stay numbers. A backup or a sheet someone else made could hold text where a count belongs, and counts go on the page as they are.
 const tidyN=(o,ks)=>{if(o&&typeof o==='object')for(const k of ks||Object.keys(o)){const v=o[k];if(v!=null&&typeof v!=='number'&&typeof v!=='boolean')o[k]=+v||0}};
-function tidyNum(s){tidyN(s,['goal','wgoal','mgoal','ygoal','rgoal','words','kanji','pre']);const L=x=>Array.isArray(x)?x:[];
+function tidyNum(s){if(s.dc&&s.dc.u)s.dc=s.dc.n?{n:s.dc.n}:null; // the posting link Post to Discord used, gone since this version. The name still fills in Sharing
+  tidyN(s,['goal','wgoal','rgoal','words','kanji','pre']);const L=x=>Array.isArray(x)?x:[];
   L(s.bc).forEach(b=>tidyN(b,['v','r','lv','min','rt']));L(s.finished).forEach(f=>tidyN(f&&f[3],['lv','p','min']));L(s.days).forEach(r=>tidyN(r,[1,2,3,4,5]));L(s.wH).concat(L(s.kH)).forEach(p=>tidyN(p,[1]));return s}
 function load(){try{const raw=localStorage.getItem(STORE),s=JSON.parse(raw);if(s&&s.days){tabSaw(raw,s);delete s.tv;return tidyNum(Object.assign(blank(),s))}}catch(e){}return blank()}
 const blank=()=>({days:[],goal:30,wgoal:null,words:0,kanji:0,kana:false,finished:[],bc:[],wH:[],kH:[],pace:false});
 // Theme, Japanese labels, the dictionary popup and the word audio voice are kept on the device for a fast start, and copied into st.ui so they
 // follow the Google sign-in like the other settings. Only a change made here writes st.ui, so a new device takes the sheet's.
-const UIK={th:'-theme',ja:'-ja',lk:'-look',wv:'-wvoice'};
+const UIK={th:'-theme',ja:'-ja',lk:'-look',wv:'-wvoice',hv:'-hover'};
+// Settings > Books, manga and video > YouTube: the video pauses while the mouse is on the subtitle line.
+function ytHovOn(){try{return localStorage.getItem(STORE+'-hover')!=='0'}catch(e){return true}}
 function uiPut(){const u={};for(const k in UIK){try{const v=localStorage.getItem(STORE+UIK[k]);if(v!=null)u[k]=v}catch(e){}}st.ui=u;save()}
 function uiPull(){const u=st.ui;if(!u||typeof u!=='object')return;let ch=false;
   for(const k in UIK){if(u[k]==null)continue;try{if(localStorage.getItem(STORE+UIK[k])!==String(u[k])){localStorage.setItem(STORE+UIK[k],String(u[k]));ch=true}}catch(e){}}
   if(!ch)return;try{window.__theme&&window.__theme();window.__thUi&&window.__thUi();typeof draw==='function'&&draw()}catch(e){}
-  try{const j=$('jaSet');if(j)j.checked=jaOn();jaApply()}catch(e){}try{$('srsLook').checked=dOn()}catch(e){}try{wvFill()}catch(e){}}
+  try{const j=$('jaSet');if(j)j.checked=jaOn();jaApply()}catch(e){}try{$('srsLook').checked=dOn();$('ytHov').checked=ytHovOn()}catch(e){}try{wvFill()}catch(e){}}
 // The app can be open in two tabs of one browser, each with its own copy of the log in memory. Before a tab saves, it takes in what the
 // others saved since it last looked (tabIn in sync.js), so nobody's changes are written over. seen: the saved log as this tab last read
 // or wrote it. body: the same without tv. tv: for each tab, its last save that this copy includes. log: the copies of the last 15 seconds, in case
@@ -73,7 +76,7 @@ function save(){if(TAB.quiet)return;{const w=wipeGet();if(w&&!w.db)return}if(win
   if(window.__syncReady)afterSave()}
 // New students see a simpler app: Charts shows up after 14 days with study, records after 7.
 function trim(){const n=st.days.filter(r=>r[1]||r[2]||r[3]).length,pc=$('p-charts');if(pc)pc.classList.toggle('few',n<14);const rc=$('recCard');if(rc)rc.hidden=n<7;const hb=document.querySelector('#subnav [data-sub=hist]');if(hb)hb.dataset.off=(st.ss||[]).length?'':'1';try{kanaNav()}catch(e){}}
-function refresh(){try{filmFix()}catch(e){}st.days.sort((a,b)=>a[0]<b[0]?-1:1);map=new Map(st.days.map(r=>[r[0],r.slice(1)]));log.finished=st.finished;fill();stats();goal();stage();bookclub();badges();share();mockDraw();try{gdDraw()}catch(e){}dcShow();records();speedCard();if(!$('p-charts').hidden)heatmap();save();draw();drawAll();trim();try{if(!$('p-shadow').hidden)shPanel()}catch(e){}try{swDraw(true)}catch(e){}try{lbDraw(true).catch(()=>{})}catch(e){}try{qsDraw()}catch(e){}try{insRefresh()}catch(e){}try{if(!$('p-recap').hidden)wrRecap()}catch(e){}}
+function refresh(){try{filmFix()}catch(e){}st.days.sort((a,b)=>a[0]<b[0]?-1:1);map=new Map(st.days.map(r=>[r[0],r.slice(1)]));log.finished=st.finished;fill();stats();goal();stage();bookclub();badges();share();mockDraw();try{gdDraw()}catch(e){}records();speedCard();if(!$('p-charts').hidden)heatmap();save();draw();drawAll();trim();try{if(!$('p-shadow').hidden)shPanel()}catch(e){}try{swDraw(true)}catch(e){}try{lbDraw(true).catch(()=>{})}catch(e){}try{qsDraw()}catch(e){}try{insRefresh()}catch(e){}try{if(!$('p-recap').hidden)wrRecap()}catch(e){}}
 
 function toMin(s){s=String(s??'').trim().toLowerCase();if(!s)return 0;let m;
   if(m=s.match(/^(\d+):(\d{1,2})$/))return +m[1]*60+ +m[2];
@@ -210,8 +213,8 @@ const UW={vols:'volumes',pages:'pages',eps:'episodes',vids:'videos'};
 // Typing the five-day number goes back to following the daily goal.
 $('wGoal').onchange=()=>{const raw=$('wGoal').value.trim(),v=parseFloat(raw);
   if(!raw||v===0){st.wgoal=0;refresh()}else if(v>0&&v<=100){st.wgoal=Math.abs(v-wGoalD())<.01?null:Math.round(v*4)/4;refresh()}else $('wGoal').value=wGoalV()};
-// Goals: month and year bars and the goal boxes stay folded until this is pressed.
-$('gEdit').onclick=()=>{const b=$('gBox'),o=b.hidden;b.hidden=!o;$('gEdit').setAttribute('aria-expanded',o);$('gEdit').textContent=o?'Done':'Goals';$('gEdit').closest('.hero').classList.toggle('gopen',o)};
+// The goals are set in Settings > Goals.
+$('gEdit').onclick=()=>setGo('sfGoal');
 $('avGo').onclick=()=>show('today');
 $('gMin').onchange=()=>{const raw=$('gMin').value.trim(),v=parseInt(raw,10);if(!raw||v===0){st.goal=0;refresh()}else if(v>0&&v<=600){st.goal=v;refresh()}else $('gMin').value=dGoal()||''};
 $('nWords').onchange=()=>{st.words=Math.max(0,parseInt($('nWords').value.replace(/,/g,''),10)||0);st.wH=snap(st.wH,st.words);refresh()};

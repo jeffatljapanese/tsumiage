@@ -106,9 +106,6 @@ input:focus{border-color:var(--pur)}
 .trk{position:relative;height:10px;border-radius:999px;background:var(--card2);margin-top:6px}
 .trk .fill{height:100%;background:var(--pur);border-radius:999px;width:0;transition:width .6s}
 .trk .tgt{position:absolute;top:-4px;width:2px;height:18px;background:#fff;border-radius:1px}
-.goals{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
-.goals label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
-.goals input{width:72px;min-height:38px;text-align:right;font-weight:700;color:var(--ink)}.goals .gwide{width:104px}
 /* timer */
 .seg{display:grid;grid-template-columns:1fr 1fr 1.35fr;background:#0a0a0a;border:1px solid var(--line2);border-radius:10px;padding:4px;gap:4px}
 .seg button{border:0;min-height:40px;border-radius:7px;font-size:14px;white-space:nowrap;color:var(--mute);padding:0 6px}
@@ -315,9 +312,9 @@ details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{mi
 .ytpop{position:absolute;right:0;top:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--card);border:1px solid var(--line2);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.3);min-width:11em}.ytpop .btnl,.ytpop button{justify-content:flex-start;text-align:left;width:100%}
 .ytst{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;margin:0;width:max-content;max-width:88%;box-sizing:border-box;padding:6px 12px;border-radius:8px;background:rgba(0,0,0,.7);color:#fff;font-size:14px;line-height:1.4;text-align:center;pointer-events:none}.ytst:empty{display:none}
 @media (hover:none) and (pointer:coarse){#ytSubNote{color:var(--ink);font-size:14px}}
-.ytnote{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:10px 0 0}.ytkeys summary{margin:0;cursor:pointer;color:var(--mute);text-decoration:underline;text-underline-offset:3px}.ytkeys[open]{flex-basis:100%}.ytkeys .ythov{margin:8px 0}.ytkeyl{display:block}
+.ytnote{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:10px 0 0}.ytkeys summary{margin:0;cursor:pointer;color:var(--mute);text-decoration:underline;text-underline-offset:3px}.ytkeys[open]{flex-basis:100%}.ytkeyl{display:block}
 @media(hover:none){.ytkeys{display:none}}
-.ytctl button,.ytctl .btnl{min-height:38px;padding:0 12px;cursor:pointer;font-size:16px;border-radius:3px;box-sizing:border-box}.ythov{display:flex;gap:6px;align-items:center}.ythov input{width:auto;min-height:0}
+.ytctl button,.ytctl .btnl{min-height:38px;padding:0 12px;cursor:pointer;font-size:16px;border-radius:3px;box-sizing:border-box}
 body.haspod #podbar{z-index:95}
 #podbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:40;background:var(--card2);border-top:1px solid var(--line2);padding:8px 12px}
 body.haspod{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
@@ -413,7 +410,7 @@ input.bad{border-color:var(--red)}
 .wcard p{margin:0 0 12px}.wcard .go{width:100%;margin-top:8px}.wcard .plain{width:100%;margin-top:10px;background:transparent}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:55;display:flex;gap:12px;align-items:center;background:#1f1f1f;border:1px solid var(--line2);border-radius:12px;padding:10px 10px 10px 16px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .setsaved{position:fixed;left:50%;transform:translateX(-50%);top:calc(16px + env(safe-area-inset-top));z-index:61;margin:0;padding:8px 16px;border-radius:999px;background:var(--card);border:1px solid var(--line2);color:var(--ink);font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none}
-.dcsetup{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px}.dcsetup input{width:100%}
+
 .toast{width:max-content;max-width:calc(100% - 24px)}.toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.toast button{flex:none;white-space:nowrap;padding:0 14px}
 .toast[hidden]{display:none}.toast button{min-height:38px;background:var(--ver);border-color:var(--ver);color:#0b1033}
 @media(min-width:760px){.toast{bottom:24px}}
@@ -445,7 +442,7 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 #gSub{font-family:var(--serif);font-weight:800}.clock{line-height:1.15;margin-bottom:8px}
 .mockrow{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.mockrow .x{flex:none;min-height:32px;min-width:32px;padding:0}
 .mtag{font-size:12px;padding:1px 6px;border:1px solid var(--line2);border-radius:3px;color:var(--mute)}.mtag.ok{border-color:var(--acc2,#4ade80);color:var(--ink)}
-#dcBtn[hidden]{display:none!important}.share2{flex-wrap:wrap}
+.share2{flex-wrap:wrap}
 #rdr,#mgr{position:fixed;inset:0;z-index:90;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
 #opcv{position:fixed;inset:0;z-index:89;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}#opcv .x{position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;min-width:44px;min-height:44px}
 #mgr .rbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--card)}
@@ -480,7 +477,7 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 .svnote.lv>span{flex-basis:150px}.svlv{flex:1 1 100%;margin-right:-28px}.svlv p{margin:0 0 6px;font-size:14px;color:var(--mute)}.svlv .seg{grid-template-columns:auto auto auto}
 .svnote .svlv button{min-width:0;min-height:48px;padding:4px 2px;white-space:normal;border:0;border-radius:7px;font-size:14px;line-height:1.25;color:var(--mute)}.svnote .svlv button[aria-pressed=true]{color:var(--ink)}.svlv small{display:block;font-size:13px;font-weight:400}
 .svnote .nw,.rsay .nw{white-space:nowrap}.mnnote{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;border-color:#fbbf24;padding:8px 8px 8px 16px}.mnnote button{margin:0;padding:6px 12px;font-size:14px}.mnnote button.x{background:none;border:0;color:var(--ink);padding:4px 8px}
-#mnCard .mntop{margin:0 0 10px}#mnCard .mntop summary{margin-top:4px}.mnnote{bottom:calc(144px + env(safe-area-inset-bottom))}@media(min-width:760px){.mnnote{bottom:84px}}@media(min-width:760px){.svnote{bottom:24px}}
+.mnnote{bottom:calc(144px + env(safe-area-inset-bottom))}@media(min-width:760px){.mnnote{bottom:84px}}@media(min-width:760px){.svnote{bottom:24px}}
 /* Results for a finished volume or book (finvol.js): a sheet that fills the screen, the app icon's sun behind the cover. The sun, the heading and the numbers (se-) are the same as at the end of reviews. */
 .fnres{--sun:#c98d22;display:flex;flex-direction:column;width:100%;max-height:none;height:100%;padding:0;border:0;background:var(--bg);text-align:center}html .lscrim .lsheet.fnres{border-radius:0!important;box-shadow:none!important}
 html[data-theme=day] .fnres{--sun:linear-gradient(#ffd45c,#ff9a4d 50%,#ff5f92)}html[data-theme=night] .fnres{--sun:linear-gradient(#ffe066,#ff9a4d 50%,#ff4f8b)}html[data-theme=paper] .fnres{--sun:#d97b62}html[data-theme=pnight] .fnres{--sun:#b04a35}html[data-theme=cday] .fnres{--sun:#fbbf24}
@@ -1016,7 +1013,7 @@ details.fold.sub[open]{padding-bottom:14px}
 details.how{margin:4px 0 0}details.how>summary{display:inline;margin:0;color:var(--acc,var(--pur));font-size:14px}details.how>p{margin:6px 0 0}
 .imwp2{align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.imwp2 .btnl{flex:none}
 .glink{display:inline-block;min-height:32px;padding:0;margin-top:8px;color:var(--acc,var(--pur));font-size:14px;background:none!important;border:0!important}
-#gBox[hidden]{display:none}
+
 .pempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 6px}
 .pempty b{font-size:18px}.pempty span{color:var(--mute);font-size:14px}.pempty button{margin-top:8px;padding:0 22px}
 @media(min-width:620px){#avFigs{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}@media(max-width:619px){#kYr[hidden]+.fig1{grid-column:1/-1}}#kYr[hidden],#avFigs[hidden],#avEmpty[hidden],#srsHelp[hidden]{display:none}
@@ -1032,8 +1029,6 @@ body:not(.ja) .card h2 .jp,body:not(.ja) .lyrwrap h2 .jp,body:not(.ja) .pfold h2
 .todayg:has(#tmFold[open],#manFold[open])>.a-timer,.todayg:has(#tmFold[open],#manFold[open])>.a-man{grid-column:1/-1}}
 
 #srsSeg{overflow-x:auto;scrollbar-width:none}#srsSeg button{flex:0 0 auto}
-/* Today: month and year goal bars show only while Goals is open */
-.hero:not(.gopen) #myBars{display:none}
 /* Header: on phones one line with a sync dot on the gear */
 .streak.zero{display:none!important}
 .brand{margin-right:auto}.streak{margin-left:0}
@@ -1090,7 +1085,7 @@ button.inrow{cursor:pointer}button.inrow:hover .inl{text-decoration:underline}
 .ingd{font-size:11px;color:var(--mute)}
 .inax b{font-size:10px;font-weight:400;color:var(--mute);white-space:nowrap;overflow:visible}
 .nextms{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14.5px}.nextms .lab{display:flex;justify-content:space-between;gap:12px}.nextms b{font-weight:600}
-#myBars{margin-top:12px}#myBars .lab{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;margin-top:10px}
+
 .rpopen{margin-top:12px}
 .rpchips{margin:8px 0}.rpchips button{min-height:34px;font-size:13.5px;padding:0 12px}
 .rpshow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;margin:6px 0 10px}
@@ -1323,9 +1318,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
         <p class="gkinds" id="gKinds" aria-live="polite"></p>
         <div class="bar" id="wkBar"></div>
         <div class="bar" id="rdBar" hidden></div>
-        <button type="button" class="textbtn glink" id="gEdit" aria-expanded="false" aria-controls="gBox">Goals</button>
-        <div class="goals" id="gBox" hidden><label>Daily goal <input id="gMin" inputmode="numeric" placeholder="Off"> min</label><label>Weekly goal <input id="wGoal" inputmode="decimal" placeholder="Off"> hours</label><label>Monthly goal <input id="mGoal" inputmode="decimal" placeholder="Off"> hours</label><label>Yearly goal <input id="yGoal" inputmode="decimal" placeholder="Off"> hours</label><label>Weekly reading <input id="rGoal" class="gwide" inputmode="numeric" placeholder="Off"> characters</label><p class="mute small" id="wGoalN" style="margin:0;flex-basis:100%" hidden></p><p class="mute small" id="rGoalN" style="margin:0;flex-basis:100%"></p></div>
-        <div id="myBars"></div>
+        <button type="button" class="textbtn glink" id="gEdit">Goals ›</button>
       </div>
     </section>
 
@@ -1494,11 +1487,6 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     <section class="card wide3" id="mnCard">
       <details class="fold" id="mnFold"><summary><span>Ready to mine <span class="jp">採掘</span><small id="mnSum">Words you've seen 3 times in immersion</small></span></summary><div class="fbox">
       <button type="button" class="glink" id="mnSetGo">Mining settings ›</button>
-      <details class="srsmore mntop"><summary>How words get on this list</summary>
-        <p class="mute small">As you read books, manga and subtitles here, Tsumiage counts each word you see that's written with kanji. Kana words aren't counted, since names and slang often split in the wrong place, but you can still tap and add them. A word shows up in this list, and gets a dotted underline in the reader, once you have seen it 3 times and it's inside your frequency cutoff. Grammar, old or rare words and words past your cutoff are left out. So is a kanji that's only part of a name or a longer word, like 浦 in 三浦. Easy loanwords, prefixes and suffixes, set phrases and compound verbs get an Acquire button in the word popup instead, since you can usually understand them without a card.</p>
-        <p class="mute small">The # on each word is its rank on Jiten, and a lower number means a more common word. Your cutoff goes by it, so a word that isn't ranked only shows up with No limit. "New kanji" means the word has a kanji that isn't in your cards.</p>
-        <p class="mute small">The first time you read here, the reader downloads the parts of the dictionary it needs, a little at a time. Word ranks: <a href="https://github.com/rspeer/wordfreq" target="_blank" rel="noopener">wordfreq</a> and <a href="https://jiten.moe" target="_blank" rel="noopener">Jiten</a> (both CC BY-SA 4.0).</p>
-      </details>
       <p class="small" id="mnHead"></p>
       <p class="mute small" id="mnFloor" hidden></p>
       <div id="mnList" class="mnlist"></div>
@@ -1576,16 +1564,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     <section class="card" id="wrCard"><h2>Recap <span class="jp">振り返り</span></h2><div id="wrList"></div></section>
     <section class="card" id="shareCard">
       <h2>Share <span class="jp">共有</span></h2>
-      <div class="share2"><button type="button" id="shareBtn">Copy my week</button><button type="button" id="rpOpen2">Picture</button><button type="button" id="dcBtn" hidden>Post to Discord</button><span id="shareMsg" class="mute small"></span></div>
-      <div id="dcSetup" class="dcsetup" hidden>
-        <p class="mute small" style="margin:0 0 8px">Paste the posting link your teacher pinned in your class Discord. You only do this once. It stays on your account and is only used when you post.</p>
-        <label class="small mute" for="dcU2">Posting link</label>
-        <input id="dcU2" type="url" inputmode="url" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" spellcheck="false">
-        <label class="small mute" for="dcN2" style="display:block;margin-top:8px">Name to post as</label>
-        <input id="dcN2" autocomplete="off" placeholder="Your Discord name">
-        <div class="share2" style="margin-top:10px"><button type="button" id="dcGo" class="prim">Post</button><button type="button" id="dcCancel">Cancel</button><button type="button" id="dcClear" class="textbtn" hidden>Remove link</button></div>
-      </div>
-      <button type="button" class="linkbtn small" id="dcEdit" hidden>Change Discord link</button>
+      <div class="share2"><button type="button" id="shareBtn">Copy my week</button><button type="button" id="rpOpen2">Picture</button><span id="shareMsg" class="mute small"></span></div>
       <details class="shpv" style="margin:12px 0 0"><summary>Preview my week</summary><pre id="sharePrev" aria-label="What gets shared"></pre></details>
     </section>
   </div>
@@ -1646,6 +1625,15 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
       </details>
     </section>
     </details>
+    <details class="setfold sarea" id="sfGoal"><summary><span><h3>Goals</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <label class="srsl">Minutes a day<input id="gMin" inputmode="numeric" placeholder="Off"></label>
+      <label class="srsl">Hours a week<input id="wGoal" inputmode="decimal" placeholder="Off"></label>
+      <p class="mute small" id="wGoalN" style="margin:-4px 0 12px" hidden></p>
+      <label class="srsl">Characters read a week<input id="rGoal" inputmode="numeric" placeholder="Off"></label>
+      <p class="mute small" id="rGoalN" style="margin:-4px 0 0"></p>
+    </section>
+    </details>
     <details class="setfold sarea" id="sfLook"><summary><span><h3>Theme, language and sound</h3><small class="sval"></small></span></summary>
     <section class="sset">
       <div class="throw"><span class="small mute">Style</span><div class="seg thseg" id="thStyle"><button type="button" data-ts="pop">City pop</button><button type="button" data-ts="paper">Paper</button><button type="button" data-ts="classic">Classic</button></div></div>
@@ -1688,9 +1676,14 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
         <pre id="jrMeta" style="white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0 0 8px">[{&quot;host&quot;:&quot;tsumiage.atljapanese.com&quot;,&quot;auto&quot;:true,&quot;allFrames&quot;:false,&quot;parseVisibleObserver&quot;:true,&quot;addedObserver&quot;:{&quot;notifyFor&quot;:&quot;#rTxt > .rch, .mblk&quot;,&quot;checkNested&quot;:&quot;.mpg&quot;}}]</pre><button type="button" id="jrCopy">Copy</button> <span id="jrMsg" class="mute small"></span>
       </details>
     </section>
+    <section class="sset" id="ytSet">
+      <h4 class="ssub">YouTube</h4>
+        <label class="chkrow"><input type="checkbox" id="ytHov"><span>Pause while I point at the subtitle line</span></label>
+    </section>
     <section class="sset" id="mnSet">
       <h4 class="ssub">Mining</h4>
         <label class="chkrow"><input type="checkbox" id="mnOn"><span>Count words as I read and underline the ones ready to add</span></label>
+        <p class="mute small">A word is ready once you've seen it 3 times and it's inside your cutoff. Only words with kanji are counted. The # on a word is its rank on Jiten, and a lower number is more common.</p>
         <label class="srsl">Frequency cutoff<select id="mnCut"><option value="auto">Auto, from your known words</option><option value="1000">Top 1,000 words</option><option value="3000">Top 3,000 words</option><option value="6000">Top 6,000 words</option><option value="10000">Top 10,000 words</option><option value="15000">Top 15,000 words</option><option value="20000">Top 20,000 words</option><option value="25000">Top 25,000 words</option><option value="30000">Top 30,000 words</option><option value="none">No limit</option></select></label>
         <p class="mute small" id="mnCutNow"></p>
         <div class="srsrow"><button type="button" id="mnReset">Bring back skipped words</button></div>
@@ -1932,7 +1925,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 518</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 519</p>
     </section>
   </div>
 </div>
@@ -1988,18 +1981,21 @@ const STAGES=[
 
 // Numbers stay numbers. A backup or a sheet someone else made could hold text where a count belongs, and counts go on the page as they are.
 const tidyN=(o,ks)=>{if(o&&typeof o==='object')for(const k of ks||Object.keys(o)){const v=o[k];if(v!=null&&typeof v!=='number'&&typeof v!=='boolean')o[k]=+v||0}};
-function tidyNum(s){tidyN(s,['goal','wgoal','mgoal','ygoal','rgoal','words','kanji','pre']);const L=x=>Array.isArray(x)?x:[];
+function tidyNum(s){if(s.dc&&s.dc.u)s.dc=s.dc.n?{n:s.dc.n}:null; // the posting link Post to Discord used, gone since this version. The name still fills in Sharing
+  tidyN(s,['goal','wgoal','rgoal','words','kanji','pre']);const L=x=>Array.isArray(x)?x:[];
   L(s.bc).forEach(b=>tidyN(b,['v','r','lv','min','rt']));L(s.finished).forEach(f=>tidyN(f&&f[3],['lv','p','min']));L(s.days).forEach(r=>tidyN(r,[1,2,3,4,5]));L(s.wH).concat(L(s.kH)).forEach(p=>tidyN(p,[1]));return s}
 function load(){try{const raw=localStorage.getItem(STORE),s=JSON.parse(raw);if(s&&s.days){tabSaw(raw,s);delete s.tv;return tidyNum(Object.assign(blank(),s))}}catch(e){}return blank()}
 const blank=()=>({days:[],goal:30,wgoal:null,words:0,kanji:0,kana:false,finished:[],bc:[],wH:[],kH:[],pace:false});
 // Theme, Japanese labels, the dictionary popup and the word audio voice are kept on the device for a fast start, and copied into st.ui so they
 // follow the Google sign-in like the other settings. Only a change made here writes st.ui, so a new device takes the sheet's.
-const UIK={th:'-theme',ja:'-ja',lk:'-look',wv:'-wvoice'};
+const UIK={th:'-theme',ja:'-ja',lk:'-look',wv:'-wvoice',hv:'-hover'};
+// Settings > Books, manga and video > YouTube: the video pauses while the mouse is on the subtitle line.
+function ytHovOn(){try{return localStorage.getItem(STORE+'-hover')!=='0'}catch(e){return true}}
 function uiPut(){const u={};for(const k in UIK){try{const v=localStorage.getItem(STORE+UIK[k]);if(v!=null)u[k]=v}catch(e){}}st.ui=u;save()}
 function uiPull(){const u=st.ui;if(!u||typeof u!=='object')return;let ch=false;
   for(const k in UIK){if(u[k]==null)continue;try{if(localStorage.getItem(STORE+UIK[k])!==String(u[k])){localStorage.setItem(STORE+UIK[k],String(u[k]));ch=true}}catch(e){}}
   if(!ch)return;try{window.__theme&&window.__theme();window.__thUi&&window.__thUi();typeof draw==='function'&&draw()}catch(e){}
-  try{const j=$('jaSet');if(j)j.checked=jaOn();jaApply()}catch(e){}try{$('srsLook').checked=dOn()}catch(e){}try{wvFill()}catch(e){}}
+  try{const j=$('jaSet');if(j)j.checked=jaOn();jaApply()}catch(e){}try{$('srsLook').checked=dOn();$('ytHov').checked=ytHovOn()}catch(e){}try{wvFill()}catch(e){}}
 // The app can be open in two tabs of one browser, each with its own copy of the log in memory. Before a tab saves, it takes in what the
 // others saved since it last looked (tabIn in sync.js), so nobody's changes are written over. seen: the saved log as this tab last read
 // or wrote it. body: the same without tv. tv: for each tab, its last save that this copy includes. log: the copies of the last 15 seconds, in case
@@ -2014,7 +2010,7 @@ function save(){if(TAB.quiet)return;{const w=wipeGet();if(w&&!w.db)return}if(win
   if(window.__syncReady)afterSave()}
 // New students see a simpler app: Charts shows up after 14 days with study, records after 7.
 function trim(){const n=st.days.filter(r=>r[1]||r[2]||r[3]).length,pc=$('p-charts');if(pc)pc.classList.toggle('few',n<14);const rc=$('recCard');if(rc)rc.hidden=n<7;const hb=document.querySelector('#subnav [data-sub=hist]');if(hb)hb.dataset.off=(st.ss||[]).length?'':'1';try{kanaNav()}catch(e){}}
-function refresh(){try{filmFix()}catch(e){}st.days.sort((a,b)=>a[0]<b[0]?-1:1);map=new Map(st.days.map(r=>[r[0],r.slice(1)]));log.finished=st.finished;fill();stats();goal();stage();bookclub();badges();share();mockDraw();try{gdDraw()}catch(e){}dcShow();records();speedCard();if(!$('p-charts').hidden)heatmap();save();draw();drawAll();trim();try{if(!$('p-shadow').hidden)shPanel()}catch(e){}try{swDraw(true)}catch(e){}try{lbDraw(true).catch(()=>{})}catch(e){}try{qsDraw()}catch(e){}try{insRefresh()}catch(e){}try{if(!$('p-recap').hidden)wrRecap()}catch(e){}}
+function refresh(){try{filmFix()}catch(e){}st.days.sort((a,b)=>a[0]<b[0]?-1:1);map=new Map(st.days.map(r=>[r[0],r.slice(1)]));log.finished=st.finished;fill();stats();goal();stage();bookclub();badges();share();mockDraw();try{gdDraw()}catch(e){}records();speedCard();if(!$('p-charts').hidden)heatmap();save();draw();drawAll();trim();try{if(!$('p-shadow').hidden)shPanel()}catch(e){}try{swDraw(true)}catch(e){}try{lbDraw(true).catch(()=>{})}catch(e){}try{qsDraw()}catch(e){}try{insRefresh()}catch(e){}try{if(!$('p-recap').hidden)wrRecap()}catch(e){}}
 
 function toMin(s){s=String(s??'').trim().toLowerCase();if(!s)return 0;let m;
   if(m=s.match(/^(\d+):(\d{1,2})$/))return +m[1]*60+ +m[2];
@@ -2854,24 +2850,6 @@ function mockOpen(lvP){const lv0=lvP||((st.mock||[]).slice(-1)[0]||{}).lv||'N3';
       (st.mock=st.mock||[]).push({d,lv,s});close();refresh();banner('Saved your '+lv+' practice test.');if(typeof gkAfterMock==='function')gkAfterMock()});
   sh.el.querySelector('#mL').onchange=e=>{sh.el.querySelector('#mS').innerHTML=secs(e.target.value)}};
 if($('mockAdd'))$('mockAdd').onclick=()=>mockOpen();
-// Post to Discord through a channel webhook the teacher pins in a members-only channel. Nothing is sent until the student presses the button.
-const DC_RE=/^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+\/?$/;
-function dcShow(){const c=st.dc||{},ok=DC_RE.test(c.u||'');if($('dcBtn'))$('dcBtn').hidden=false;$('dcEdit').hidden=!ok;if(ok&&!dcEd)$('dcSetup').hidden=true}
-// The button is always on the Share card. With no link yet, the first press opens a short setup right there.
-async function dcPost(){const c=st.dc||{},b=$('dcBtn'),m=$('shareMsg');if(!DC_RE.test(c.u||''))return;b.disabled=true;m.textContent='Posting…';
-  try{const r=await fetch(c.u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:shareText().slice(0,1990),username:(c.n||'Tsumiage').slice(0,80),allowed_mentions:{parse:[]}})});
-    m.textContent=r.ok?'Posted to Discord ✓':r.status===404?'That Discord link no longer works. Ask your teacher for the new one.':'Discord said no ('+r.status+'). Try again in a minute.';if(r.ok)pop(b)}
-  catch(e){m.textContent="Couldn't reach Discord. Check your connection."}b.disabled=false}
-// The same box changes or removes a saved link (Change Discord link). Then it saves without posting.
-let dcEd=false;
-function dcBox(ed){dcEd=ed;const c=st.dc||{};$('dcSetup').hidden=false;$('dcU2').value=ed?c.u||'':'';$('dcN2').value=c.n||'';$('dcGo').textContent=ed?'Save':'Post';$('dcClear').hidden=!ed;$('shareMsg').textContent='';$('dcU2').focus()}
-function dcShut(){dcEd=false;$('dcSetup').hidden=true;$('dcU2').value=''}
-$('dcEdit').onclick=()=>dcBox(true);$('dcClear').onclick=()=>{st.dc=null;save();dcShut();dcShow();$('shareMsg').textContent='Link removed.'};
-if($('dcBtn'))$('dcBtn').onclick=()=>{if(DC_RE.test((st.dc||{}).u||''))return dcPost();dcBox(false)};
-if($('dcGo'))$('dcGo').onclick=()=>{const u=$('dcU2').value.trim(),n=$('dcN2').value.trim(),m=$('shareMsg');
-  if(!DC_RE.test(u)){m.textContent="That doesn't look like a Discord posting link. It starts with https://discord.com/api/webhooks/";$('dcU2').focus();return}
-  st.dc={u,n};save();const ed=dcEd;dcShut();dcShow();if(ed){m.textContent='Saved.';return}wrPend?wrPost(wrPend,t=>{m.textContent=t}):dcPost()};
-if($('dcCancel'))$('dcCancel').onclick=()=>{wrPend='';dcShut();$('shareMsg').textContent=''};
 // Book reader: opens EPUB files, keeps them in this browser (IndexedDB), and logs reading time and characters while you read.
 // Lookups come from the Yomitan browser extension, which works on the page text like any other site.
 const RDB='tsumiage-books',RIDLE=300,RHOLD=180,CJ=/[0-9A-Z○◯々-〇〻ぁ-ゖゝ-ゞァ-ヺー０-９Ａ-Ｚｦ-ﾝ\p{Radical}\p{Unified_Ideograph}]/gu;
@@ -4701,8 +4679,7 @@ async function ytOpen(o,name,addName){ytClose();if(o.sp)vsOn(o.sp);const lg=lgNe
     <div class="ytctl"><div class="ytgrp" id="ytLines" role="group" aria-label="Subtitle lines" hidden><span class="ytseg"><button type="button" id="ytSubPrev" hidden title="Start of this line, or the one before (Shift ←)" aria-label="Back a line">‹ Back</button><button type="button" id="ytSubNext" hidden title="Next line (Shift →)" aria-label="Next line">Next ›</button></span><button type="button" id="ytLoop" hidden aria-pressed="false" title="Play this line over and over (L)">Loop</button></div>
       <div class="ytgrp" role="group" aria-label="Player setup"><button type="button" id="ytFs" title="Full screen with the subtitle line (F)">Full screen</button><button type="button" id="ytBarB" aria-pressed="false" title="A black bar to cover subtitles burned into the video (B)">Black bar</button>
       <label class="btnl" id="ytSubAdd">Add subtitles<input type="file" id="ytSubF" accept=".srt,.vtt,.ass,.ssa" hidden></label><details class="ytmenu" id="ytSubM" hidden><summary class="btnl">Subtitles</summary><div class="ytpop"></div></details></div></div>
-    <div class="mute small ytnote"><span id="ytSubNote"></span> <details class="ytkeys"><summary>Options</summary><label class="mute small ythov"><input type="checkbox" id="ytHov" checked> Pause while I point at the line</label>
-      <span class="mute small ytkeyl">Keys: Space play or pause · ← → 5 seconds · Shift ← → back or next line · R replay the line · L loop it · V hide the line · B black bar · Z X move the subtitles earlier or later · [ ] slower or faster · M mute · F full screen. Click outside the video first.</span></details></div>
+    <div class="mute small ytnote"><span id="ytSubNote"></span> <details class="ytkeys"><summary>Keyboard shortcuts</summary><span class="mute small ytkeyl">Space play or pause · ← → 5 seconds · Shift ← → back or next line · R replay the line · L loop it · V hide the line · B black bar · Z X move the subtitles earlier or later · [ ] slower or faster · M mute · F full screen. Click outside the video first.</span></details></div>
       <button type="button" id="ytSubX" class="ytrm" hidden>Remove subtitles</button></div>`;
   document.body.append(w);yt={lg,w,o,name,add:addName,fin0:JSON.stringify(st.finished),yp0:ypAll(),t:setInterval(ytTick,1000),sub:setInterval(subTick,200),kd:ytKey};
   $('ytX').onclick=()=>ytClose();$('ytRec').onclick=ytHold;$('ytFs').onclick=ytFull;$('ytFsX').onclick=ytFull;subBind();ybBind();subUi();document.addEventListener('keydown',ytKey);$('ytLink').onchange=e=>{const v=e.target.value;lg.save=v==='+vid';lg.link=lg.save?null:v||null;e.target.innerHTML=ytLinkOpts(lg)};
@@ -5028,7 +5005,7 @@ function subBind(){const f=$('ytSubF'),m=$('ytSubM');yt.w.addEventListener('clic
   const go=d=>{if(!yt||!yt.cues||!yt.p)return;const c=yt.cues,sd=yt.sd||0,t=yt.p.getCurrentTime()-sd;let i=yt.ci;if(i<0){i=c.findIndex(x=>x.s>t)-1;if(i<-1)i=c.length-1}
     if(d<0&&i>=0&&t-c[i].s>1.2)d=0;i=Math.max(0,Math.min(c.length-1,i+d));yt.p.seekTo(Math.max(0,c[i].s+sd),true);if(yt.loop)yt.li=i;yt.ci=-1;yt.p.playVideo();subTick(true)};yt.go=go;
   $('ytSubPrev').onclick=()=>go(-1);$('ytSubNext').onclick=()=>go(1);$('ytLoop').onclick=ytLoop;
-  const sub=$('ytSub');sub.onpointerenter=e=>{if(e.pointerType!=='mouse'||!yt)return;yt.inSub=true;ytOutStop();if(!dPop&&$('ytHov').checked&&yt.p&&yt.lg.on&&!ytPaused()){yt.hp=true;yt.p.pauseVideo()}};
+  const sub=$('ytSub');sub.onpointerenter=e=>{if(e.pointerType!=='mouse'||!yt)return;yt.inSub=true;ytOutStop();if(!dPop&&ytHovOn()&&yt.p&&yt.lg.on&&!ytPaused()){yt.hp=true;yt.p.pauseVideo()}};
   sub.onpointerleave=e=>{if(e.pointerType!=='mouse'||!yt)return;yt.inSub=false;if(yt.hp||yt.lp||(dPop&&dPop===yt.subPop))ytOut()}}
 // With a mouse, moving off the subtitle line and its dictionary popup closes the popup and plays on, when pointing at
 // the line or a lookup paused the video. A short wait lets the pointer cross the gap between the line and the popup.
@@ -6750,7 +6727,7 @@ async function srsMeName(){try{if(!tokenOk()||(sPref().dkn||{})[SME])return;
 function sDkSet(o){st.srs=Object.assign({},st.srs,o);save();srsDraw();srsBadge()}
 // Settings > Reviews shows the saved values. Settings fills them each time it opens (openSettings), from
 // any tab, and the SRS page fills them when it draws, so they never show blank because the SRS page hasn't drawn yet.
-function srsSetFill(){const pr=sPref();$('srsNw').value=pr.nw;$('srsMx').value=pr.mx||0;$('srsLc').value=pr.lc||0;$('srsRet').value=Math.round(pr.ret*100);$('srsNo').value=pr.no||'after';sFitShow();$('srsLook').checked=dOn();['kf','an','tb','kp','au','tm'].forEach(k=>{const e=$('srsO-'+k);if(e)e.checked=!!pr[k]})}
+function srsSetFill(){const pr=sPref();$('srsNw').value=pr.nw;$('srsMx').value=pr.mx||0;$('srsLc').value=pr.lc||0;$('srsRet').value=Math.round(pr.ret*100);$('srsNo').value=pr.no||'after';sFitShow();$('srsLook').checked=dOn();$('ytHov').checked=ytHovOn();['kf','an','tb','kp','au','tm'].forEach(k=>{const e=$('srsO-'+k);if(e)e.checked=!!pr[k]})}
 function srsDraw(){const p=$('p-words');if(!p||p.hidden)return;const k=srsCounts(),pr=sPref();
   // The button counts reviews only (cards already learned, up to Reviews a day). New cards and cards still in their learning
   // steps are counted on the line under it, and the minutes cover all of them.
@@ -6827,6 +6804,7 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   $('srsMx').onchange=e=>{const v=Math.max(0,Math.min(9999,Math.round(+e.target.value||0)));sDkSet({mx:v})};
   $('srsLc').onchange=async e=>{const v=Math.max(0,Math.min(99,Math.round(+e.target.value||0))),was=sPref().lc||0;sDkSet({lc:v});await sLeechResched(was,v);srsDraw();srsBadge()};
   $('srsRet').onchange=e=>{const v=Math.max(70,Math.min(97,Math.round(+e.target.value||90)));e.target.value=v;st.srs=Object.assign({},st.srs,{ret:v/100});save();$('srsRsSt').textContent='';srsDraw();sRedrawCard();sSetMore()};$('srsRs').onclick=sReschAsk;
+  $('ytHov').onchange=e=>{try{localStorage.setItem(STORE+'-hover',e.target.checked?'1':'0')}catch(x){}uiPut()};
   $('srsLook').onchange=e=>{try{localStorage.setItem(STORE+'-look',e.target.checked?'1':'0')}catch(x){}uiPut()};
   $('srsCsv').onclick=srsCsv;srsJitenWire();
   $('srsNo').onchange=e=>sDkSet({no:e.target.value});$('srsFit').onclick=sFitGo;$('srsFitOff').onclick=()=>{const o=Object.assign({},st.srs);delete o.w;delete o.wd;st.srs=o;save();sApplyW();sFitShow();$('srsFitSt').textContent='Back to the default schedule.';srsDraw();sSetMore()};
@@ -12340,17 +12318,6 @@ function msDraw(){const el=$('nextMs');if(!el)return;const h=badgeVals().h,nx=MS
   const n=Math.ceil(left/avg),d=new Date(today().getTime()+n*864e5);
   el.hidden=false;el.innerHTML=`<p class="mute small" style="margin:0">On pace for ${nx.toLocaleString()} hours around ${d.toLocaleDateString('en-US',n<60?{month:'long',day:'numeric'}:{month:'long',year:'numeric'})}.</p>`}
 
-// ---------- Today: monthly and yearly goals (hours, off when blank) ----------
-function myDraw(){const t=today(),box=$('myBars');if(!box)return;$('mGoal').value=st.mgoal||'';$('yGoal').value=st.ygoal||'';
-  const s=series(),mk=key(new Date(t.getFullYear(),t.getMonth(),1)),yk=t.getFullYear()+'-01-01',sum=k=>s.filter(x=>key(x.d)>=k).reduce((p,x)=>p+tot(x),0);
-  // Pace counts the days before today, from the first day logged if that came later in the month or year, so starting mid-year doesn't read as far behind.
-  const first=s.find(x=>tot(x)>0),f0=first?new Date(first.d.getFullYear(),first.d.getMonth(),first.d.getDate()):t,
-    frac=(a,b)=>{const st0=f0>a?f0:a,span=(b-st0)/864e5,done=(t-st0)/864e5;return span>0?Math.max(0,done)/span:1};
-  const bar=(lab,m,g,frac)=>{const gm=g*60,on=m/gm,pace=on>=1?' · Done':on>=frac?' · On pace':'';return `<div class="lab"><span>${lab}${pace}</span><span>${dur(m)} of ${dur(gm)}</span></div><div class="trk"><div class="fill" style="width:${Math.min(100,on*100).toFixed(1)}%;background:#4ade80"></div></div>`};
-  box.innerHTML=(st.mgoal?bar(t.toLocaleDateString('en-US',{month:'long'}),sum(mk),st.mgoal,frac(new Date(t.getFullYear(),t.getMonth(),1),new Date(t.getFullYear(),t.getMonth()+1,1))):'')+(st.ygoal?bar(String(t.getFullYear()),sum(yk),st.ygoal,frac(new Date(t.getFullYear(),0,1),new Date(t.getFullYear()+1,0,1))):'');box.hidden=!box.innerHTML}
-function goalIn(id,k,max){$(id).onchange=()=>{const raw=$(id).value.trim(),v=parseFloat(raw);if(!raw||v===0){st[k]=null;refresh()}else if(v>0&&v<=max){st[k]=Math.round(v*4)/4;refresh()}else $(id).value=st[k]||''}}
-goalIn('mGoal','mgoal',744);goalIn('yGoal','ygoal',8784);
-
 // ---------- Today: weekly reading goal (characters, off when blank) ----------
 // With it on, the weekly time bar above says "Study time this week" (goal in main.js), so the two are easy to tell apart.
 // Counts the characters in this week's reader sessions (st.rs, speed.js): books and manga read here, and days brought in from ttsu and mokuro.
@@ -12360,7 +12327,7 @@ const rgCh=(a,b)=>(st.rs||[]).reduce((p,r)=>p+(r[1]>=a&&(!b||r[1]<b)&&!String(r[
 function rgUsual(){const m0=monday(today()),f=(st.rs||[]).reduce((p,r)=>+r[5]>0&&r[1]<p&&!String(r[0]).endsWith('|o')?r[1]:p,m0);if(f>=m0)return 0;
   let n=0,d=parse(m0);do{d.setDate(d.getDate()-7);n++}while(n<4&&key(d)>f);const v=rgCh(key(d),m0)/n;if(!(v>=1))return 0;const e=10**Math.max(0,Math.floor(Math.log10(v))-1);return Math.round(v/e)*e}
 function rgDraw(){const box=$('rdBar'),g=+st.rgoal||0;if(!box)return;if(document.activeElement!==$('rGoal'))$('rGoal').value=g?g.toLocaleString('en-US'):'';
-  const u=rgUsual();$('rGoalN').textContent='Weekly reading counts characters in the books and manga you read here. Manga pages with no text don\u2019t count.'+(u?` Lately you read about ${u.toLocaleString('en-US')} a week.`:'');
+  const u=rgUsual();$('rGoalN').textContent='Counts the books and manga you read here. Manga pages with no text don\u2019t count.'+(u?` Lately you read about ${u.toLocaleString('en-US')} a week.`:'');
   box.hidden=!g;if(!g){box.innerHTML='';return}const c=rgCh(monday(today()));
   box.innerHTML=`<div class="lab"><span>Characters this week${c>=g?' · Done':''}</span><span>${c.toLocaleString('en-US')} of ${g.toLocaleString('en-US')}</span></div><div class="trk"><div class="fill" style="width:${Math.min(100,c/g*100).toFixed(1)}%;background:#4ade80"></div></div>`}
 // 10,000, 10000 and 10k all work, and so do full-width digits from a Japanese keyboard.
@@ -12369,7 +12336,7 @@ $('rGoal').onchange=()=>{const el=$('rGoal'),raw=el.value.normalize('NFKC').repl
 
 // ---------- Settings: sessions as CSV ----------
 
-function insRefresh(){myDraw();rgDraw();msDraw();if(!$('p-charts').hidden)inDraw();if(!$('p-hist').hidden)histDraw()}
+function insRefresh(){rgDraw();msDraw();if(!$('p-charts').hidden)inDraw();if(!$('p-hist').hidden)histDraw()}
 // ---------- Recap picture ----------
 // A card for a week, month, year or all time, drawn on this device in the app's current colors. The student picks
 // the time and what shows, then saves it, copies it or shares it (Discord, messages). Nothing is uploaded.
@@ -12495,7 +12462,7 @@ function wrBestTxt(D){const d=D.best.d,T=wrT(D.best),m=new Map();(st.ss||[]).for
   const i=D.best.k.indexOf(Math.max(...D.best.k));return D.best.k[i]>=T*.6&&D.best.k[i]<T?`Most of it was ${['listening','reading','SRS and grammar'][i]}.`:D.best.k[i]>=T?`All of it was ${['listening','reading','SRS and grammar'][i]}.`:''}
 // ---------- the cards ----------
 // Japanese labels (Settings) for the buttons here. They're kept out of ja.js, which would change the same words on other screens.
-const WRJ={'Skip to the end':'最後へ',Next:'次へ',Back:'戻る',Done:'完了',Chart:'グラフ',Hours:'時間',Titles:'作品','New words':'新しい単語','Post to Discord':'Discordに投稿',Save:'保存',Copy:'コピー',Share:'共有','Copy as text':'文字でコピー','See December':'12月を見る',Later:'あとで','See it':'見る',Earlier:'以前'},wrL=t=>jaOn()&&WRJ[t]||t;
+const WRJ={'Skip to the end':'最後へ',Next:'次へ',Back:'戻る',Done:'完了',Chart:'グラフ',Hours:'時間',Titles:'作品','New words':'新しい単語',Save:'保存',Copy:'コピー',Share:'共有','Copy as text':'文字でコピー','See December':'12月を見る',Later:'あとで','See it':'見る',Earlier:'以前'},wrL=t=>jaOn()&&WRJ[t]||t;
 const wrCols=(D,cls='')=>{const mx=Math.max(1,...D.bars.map(wrT));return `<div class="wrcols${cls}" aria-hidden="true">${D.bars.map((b,i)=>`<i class="${i===D.hi?'hi':''}"><u style="height:${(wrT(b)/mx*100).toFixed(1)}%;animation-delay:${i*(D.P.yr?35:14)}ms"></u></i>`).join('')}</div>`};
 const wrOf=D=>D.days+(D.of?' of '+D.of:'')+' '+wrPl(D.of||D.days,'day'),wrBig=(m,yr)=>{const h=yr?Math.round(m/60):Math.floor(m/60),r=Math.round(m)%60;return yr&&h>=10?`<span data-n="${h}">${wrN(h)}</span><small>hours</small>`:Math.floor(m/60)?`<span data-n="${Math.floor(m/60)}">${wrN(Math.floor(m/60))}</span><small>${r?'h '+r+'m':Math.floor(m/60)===1?'hour':'hours'}</small>`:`<span data-n="${Math.round(m)}">${Math.round(m)}</span><small>minutes</small>`};
 // n: the number in Jeff's list of parts. f: which flat color. on: is there anything to show.
@@ -12516,7 +12483,7 @@ const WRC=[
    <p>The first was <b lang="ja">${esc(w[0][1])}</b> on ${wrDay(new Date(w[0][0]))}. The last was <b lang="ja">${esc(z[1])}</b> on ${wrDay(new Date(z[0]))}.</p>`}},
  {n:9,f:5,on:D=>D.ch>0,h:D=>`<span class="jp" lang="ja">読んだ文字数</span><div class="wrnum"><span data-n="${D.ch}">${wrN(D.ch)}</span></div><h3>characters read</h3><p>In Tsumiage’s book and manga readers${D.chFrom?`, since ${wrDay(parse(D.chFrom))}`:''}.</p>`},
  {n:7,f:7,on:()=>true,sh:true,h:D=>{const t=wrTicks(D);return `<h3 class="sr-only">Share</h3><canvas class="wrpic" role="img" aria-label="The picture to share"></canvas><div class="wrtk">${t.map(([k,l])=>`<label><input type="checkbox" data-wt="${k}"${wrPref()[k]?' checked':''}><span>${wrL(l)}</span></label>`).join('')}</div>
-   <div class="wrbt"><button type="button" class="go w" data-wa="post">${wrL('Post to Discord')}</button><button type="button" data-wa="save">${wrL('Save')}</button><button type="button" data-wa="copy">${wrL('Copy')}</button>${rpCan()?'<button type="button" data-wa="share">'+wrL('Share')+'</button>':''}</div>
+   <div class="wrbt"><button type="button" data-wa="save">${wrL('Save')}</button><button type="button" data-wa="copy">${wrL('Copy')}</button>${rpCan()?'<button type="button" data-wa="share">'+wrL('Share')+'</button>':''}</div>
    <div class="wrln"><button type="button" data-wa="text">${wrL('Copy as text')}</button>${D.P.yr&&wrMins('m'+D.P.y+'-12')>=WR_MIN?`<button type="button" data-wa="dec">${wrL('See December')}</button>`:''}</div><p class="wrsay" role="status"></p>`}}];
 // ---------- the picture ----------
 // Drawn by rpDraw (recappic.js), with the month's or year's own numbers. The ticks are kept with the Recap picture's (st.rcp).
@@ -12526,12 +12493,7 @@ function wrDraw(cv,D){const o=wrPref(),cs=getComputedStyle(document.documentElem
   if(o.ww&&D.words.length)rows.push(['New words',wrN(D.words.length)]);
   rpDraw(cv,{p:D.id,ch:o.wc},{R:{name:D.P.name,sub:''},hi:D.hi,big:o.wh?(D.P.yr&&D.T>=600?wrHr(D.T)+' hours':wrD(D.T)):'',under:o.wh?`of Japanese, ${wrOf(D)} studied`:'',rows,
     bars:D.bars.map((b,i)=>({imm:wrT(b),srs:0,lab:D.P.yr?WR_MO(i)[0]:String(i+1)})),C:{bg:v('--wf1'),card:v('--wf1'),ink:v('--wi1'),mute:v('--wi1'),line:v('--wf1'),imm:v('--wh1'),srs:v('--wh1'),serif:v('--serif')||'Georgia,serif'}})}
-const wrBlob=async D=>{const cv=document.createElement('canvas');try{await document.fonts.load('800 60px "Shippori Mincho"','12月')}catch(e){}wrDraw(cv,D);return new Promise(r=>cv.toBlob(r,'image/png'))};
 function wrText(D){return[`My ${D.P.name} in Japanese`,`⏱️ ${D.P.yr&&D.T>=600?wrHr(D.T)+' hours':wrD(D.T)}: listening ${wrD(D.k[0])}, reading ${wrD(D.k[1])}, SRS and grammar ${wrD(D.k[2])}`,`📅 Studied on ${wrOf(D)}`,D.fin?`📚 Finished ${D.fin} ${wrPl(D.fin,'title')} (${D.kinds})`:'',D.ser?`Most read: ${D.ser.t}, ${D.ser.n} volumes`:'',D.words.length?`🆕 ${wrN(D.words.length)} new ${wrPl(D.words.length,'word')}`:''].filter(Boolean).join('\n')}
-// Posts the picture to the student's Discord link. With no link yet, the setup under Share on Recap opens, and its Post button posts the picture.
-let wrPend='';
-async function wrPost(id,say){const c=st.dc||{},D=wrData(id);wrPend='';say('Posting…');try{const b=await wrBlob(D),fd=new FormData();fd.append('payload_json',JSON.stringify({username:(c.n||'Tsumiage').slice(0,80),allowed_mentions:{parse:[]}}));fd.append('files[0]',new File([b],wrFile(D),{type:'image/png'}));
-    const r=await fetch(c.u,{method:'POST',body:fd});say(r.ok?'Posted to Discord ✓':r.status===404?'That Discord link no longer works. Ask your teacher for the new one.':'Discord said no ('+r.status+'). Try again in a minute.')}catch(e){say("Couldn't reach Discord. Check your connection.")}}
 const wrFile=D=>`tsumiage-${D.P.name.toLowerCase().replace(/\s+/g,'-')}.png`;
 // ---------- the story ----------
 let wrS=null;
@@ -12566,8 +12528,6 @@ function wrKey(e){const s=wrS;if(!s)return;if(e.key==='Escape'){e.preventDefault
 async function wrAct(b){const s=wrS,D=s.D,m=s.el.querySelector('.wrsay'),say=t=>{if(m.isConnected)m.textContent=t},a=b.dataset.wa;
   if(a==='dec'){wrClose();return wrOpen('m'+D.P.y+'-12')}
   if(a==='text'){const t=wrText(D);return void(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('Copied. Paste it in Discord.'),()=>say(copyOld(t)?'Copied. Paste it in Discord.':'Could not copy. Your browser blocked it.'))}
-  if(a==='post'){if(DC_RE.test((st.dc||{}).u||'')){b.disabled=true;await wrPost(D.id,say);b.disabled=false;return}
-    wrPend=D.id;wrClose();show('recap');$('dcBtn').onclick();$('shareMsg').textContent=`Paste your posting link once, and your ${D.P.name} picture gets posted.`;$('shareCard').scrollIntoView({block:'center'});return}
   const cv=s.el.querySelector('canvas'),bl=new Promise(r=>cv.toBlob(r,'image/png'));rpOut(a,bl,wrFile(D),say)}
 // ---------- the invite ----------
 let wrUp=Date.now(),wrIdle=0,wrTm=0,wrHush=false,wrBd=false;
@@ -12835,7 +12795,7 @@ function dcjEnd(){lsheet(`<h3>You're all set. Good luck!<button class="x" data-c
 // The line on Today, one line at a time: the tour's offer goes first.
 function csOfferDraw(){const o=$('csOff');if(!o)return;const s=csGet();let on=false;try{on=!!s.s&&!s.x&&$('tourOff').hidden&&!csUp&&csLeft()>0}catch(e){}o.hidden=!on}
 $('csOffGo').onclick=()=>csOpen();$('csOffX').onclick=()=>{csPut({x:1});banner('Class setup is at the bottom of Settings if you need it.')};$('csGo').onclick=()=>csOpen();
-const GDT=[{"id":"srs","t":"Using SRS","m":1,"h":"<p>A Spaced Repetition System (SRS) is a set of flashcards that brings each word back just before you forget it. It's one of the best-supported methods for long-term retention (Nakata, 2015).</p><p>SRS supports your immersion. It helps you remember a word until you see how it's used in reading and listening.</p><h4>Daily Reviews</h4><ul><li>Limit reviews to 20-30 minutes a day.</li><li>Do your reviews before new cards. If you're short on time, skip the new cards.</li><li>Learn 5-10 new cards a day. If reviews pile up, lower the number in <b>Review settings</b>.</li><li>Review early in the day if you can.</li></ul><h4>Grading</h4><ul><li><b>Again:</b> You didn't know it.</li><li><b>Hard:</b> You knew the meaning but not the reading, or you were close.</li><li><b>Good:</b> You knew the meaning and the reading.</li><li><b>Easy:</b> You knew it right away.</li></ul><p>Don't use Hard as a fail button. If you didn't know the word, press Again. The grade on the timer is only a suggestion.</p><h4>Words You Keep Forgetting</h4><ul><li>Tap the kanji to check its parts, then write a mnemonic in its notes.</li><li>Tap the microphone to add the word to <b>Shadowing</b>, and say it out loud.</li></ul>"},{"id":"kanji","t":"Memorizing Kanji","m":1,"h":"<p>Kanji are made of smaller parts called components. Once you know the common ones, new kanji are easier to remember.</p><p>This guide uses the word keyword. A keyword is the short English meaning you use for a kanji, like \"wait\" for <span lang=\"ja\">待</span>.</p><h4>Step 1: Learn the Components</h4><ul><li><span lang=\"ja\">氵</span> (water) is in <span lang=\"ja\">海</span> (ocean), <span lang=\"ja\">湖</span> (lake) and <span lang=\"ja\">洗</span> (wash).</li><li>Tap any kanji in the app to see its parts and stroke order.</li></ul><h4>Step 2: Make a Mnemonic</h4><ul><li>A mnemonic is a short story that uses the components and the keyword. It's best to make up your own.</li><li><span lang=\"ja\">待</span> (wait) = <span lang=\"ja\">彳</span> + <span lang=\"ja\">寺</span> (temple): A person is at a temple, waiting patiently.</li><li><span lang=\"ja\">明</span> (bright) = <span lang=\"ja\">日</span> (sun) + <span lang=\"ja\">月</span> (moon): The sun and moon together make the world bright.</li><li>Write it under <b>Edit kanji card</b>, in <b>Notes</b>. Improve it the next time the kanji comes up in review.</li></ul><h4>Step 3: Write It (Optional)</h4><ul><li>Writing isn't a necessary skill, but it helps some learners remember kanji.</li><li>Follow the stroke order.</li><li>Write short sentences instead of single kanji, like <span lang=\"ja\">水を飲みます。</span></li></ul><h4>Step 4: Learn It Through Words</h4><ul><li>Never learn readings apart from words. Tie each reading to a word you're studying, like the anchor word on the kanji card.</li></ul>"},{"id":"daily","t":"Daily Workflow","m":2,"h":"<p>This is a sample routine for SRS, grammar and immersion. It takes one to two hours. The daily habit is what matters.</p><h4>SRS: 20-30 Minutes</h4><ul><li>Do your reviews first, then your new cards.</li></ul><h4>Grammar: 20-30 Minutes</h4><ul><li>Study one Genki grammar point at a time. Read the explanation and say the examples out loud.</li><li>Do the textbook exercises and check your answers.</li><li>Do the drill for the same point on its lesson page, under <b>Chapters</b>.</li><li>Practice verb and adjective forms with <b>Conjugation</b>.</li><li>Write a few sentences of your own. Send them to me if you want them checked.</li></ul><h4>Immersion: 30-60 Minutes</h4><ul><li>Split the time between reading and listening.</li><li>If that's too much, start with 20-30 minutes.</li></ul><h4>Output (Optional)</h4><ul><li>Shadow a few words and sentences. You can start on day one if you're comfortable with pronunciation.</li></ul><p>If you're short on time, do 15 minutes of SRS and 15 minutes of immersion. If you study outside the app, log it with <b>Add time</b> on <b>Today</b>.</p><h4>After Each Lesson</h4><ul><li>Watch the dialogue video, read the two graded readers, and do the workbook listening and reading.</li><li>Plan on 2-3 weeks for each chapter of Genki I and 3-4 weeks for each chapter of Genki II.</li><li>Take a mock N5 after Genki I and a mock N4 after Genki II. If you're signed up for the JLPT, take a couple more before the test.</li></ul>"},{"id":"mind","t":"Learning Philosophy","m":1,"h":"<p>My teaching follows four precepts. They come from research on language acquisition and from my own experience learning and teaching Japanese. Come back to them when you feel stuck or frustrated.</p><h4>1. Immerse as Much as Possible</h4><p>Read and listen to Japanese every day. Stephen Krashen describes the best input as comprehensible, compelling, rich and abundant. Use your commute, chores and games as time for Japanese.</p><h4>2. Don't Be Too Harsh on Yourself</h4><p>Progress isn't linear, and forgetting is normal. Krashen's affective filter hypothesis says that anxiety and self-consciousness block acquisition, even when the input is at the right level.</p><h4>3. Level Up Gradually</h4><p>Start with graded readers and slow podcasts. Then try native manga, then anime with Japanese subtitles, then anime without them. Output also comes over time. Start with shadowing, then journaling, then conversation.</p><h4>4. Use SRS Wisely</h4><p>Words you've already seen while reading or watching are easier to remember, so make cards from them when you can. If SRS feels like a burden, do fewer new cards. Immersion comes first.</p>"},{"id":"listen","t":"Listening Immersion","m":1,"h":"<p>Listening is one of the most challenging skills to develop in Japanese, but you can start right away. It doesn't require kanji.</p><h4>Why It's Difficult</h4><ul><li>There are no pauses between words. Finding where one word ends and the next begins is often harder than the vocabulary (Field, 2003).</li><li>The verb comes at the end, so you have to remember the whole sentence.</li><li>Words get shortened. <span lang=\"ja\">食べてしまった</span> becomes <span lang=\"ja\">食べちゃった</span>.</li></ul><h4>Choosing Material</h4><ul><li>Choose material where you know about 95-98% of the words (Webb &amp; Rodgers, 2009). Start at your level or one below it.</li><li>Stay with one show or channel. The same words come up again, so each episode gets easier (Rodgers &amp; Webb, 2011).</li><li>Use Japanese subtitles, not English. Use them to check what you heard.</li></ul><h4>Background Listening</h4><p>Background listening means playing Japanese while you do something else. It works best with material you already understand. For podcasts, use <b>Hands-free listening</b> on <b>Today</b>.</p><h4>Intensive Listening</h4><p>Intensive listening means focused work on a short clip. Watch it without subtitles, then with Japanese subtitles, then line by line, then without subtitles again. To do this in the app, open a video file and choose <b>Scene loop</b>.</p><p>Do both kinds. Start with 10 minutes a day and build up.</p>"},{"id":"read","t":"Reading Immersion","m":2,"h":"<p>The only way to get better at reading is to read. Your first book will be the hardest. Once you finish it, reading gets easier.</p><h4>Choosing Material</h4><ul><li>Start with graded readers. Then try children's books, manga and light novels.</li><li>To read comfortably, you need to know about 98% of the words (Hu &amp; Nation, 2000). In <b>Titles</b>, tap the percentage on a book to see which words to learn first.</li><li>Choose something you enjoy. If a book bores you, drop it.</li></ul><h4>Close Reading (<span lang=\"ja\">精読</span>)</h4><p>Close reading means reading slowly and looking up what you don't know. It's most useful for beginners and for difficult texts. If you're stuck on a sentence, find the topic or subject and its verb. If it's still unclear, move on.</p><h4>Extensive Reading (<span lang=\"ja\">多読</span>)</h4><p>Extensive reading means reading a lot of easy material without stopping often. Only look up a word if you can't follow the sentence without it. Studies show that it improves reading ability (Nakanishi, 2015). It works best along with close reading and vocab study.</p><h4>Reading Every Day</h4><ul><li>Read every day, even if it's only 10-15 minutes.</li><li>Set a small goal. Even one page a day adds up. You can set a weekly goal under <b>Goals</b> on <b>Today</b>.</li><li>Use <b>Translate</b> as a last resort. Try it on a single phrase before a whole passage.</li></ul>"},{"id":"mine","t":"Vocab Mining","m":1,"h":"<p>Mining means making cards from words you find in your own reading and listening. Start once you know about 1,000-3,000 common words. Until then, use the <b>First kanji</b> and <b>Genki</b> decks.</p><h4>Words to Mine</h4><ul><li>Words you've seen at least three times. The app lists these under <b>Ready to mine</b>.</li><li>Common words. The lower the number next to a word, the more common it is.</li><li>Words that use kanji or readings you already know.</li></ul><h4>Words to Skip</h4><ul><li>Rare words, proper nouns, and formal or archaic words.</li><li>Grammar. Study it with your textbook.</li><li>Words you can already understand, like <span lang=\"ja\">ホテル</span>, <span lang=\"ja\">取り出す</span> and <span lang=\"ja\">〜的</span>. Press <b>Acquire</b> to count them as known.</li></ul><p>Be careful with Japanese-made English. <span lang=\"ja\">コンセント</span> means an electrical outlet, so it's worth a card.</p><h4>Add Context</h4><p>Press <b>+ Add</b> where you found the word, so the card keeps the sentence. <span lang=\"ja\">夜の街をぶらぶら歩くのが好きだ。</span> shows you how <span lang=\"ja\">ぶらぶら</span> is used.</p><h4>Keep It Sustainable</h4><p>Mine 5-10 new words a day. If you spend too much time on reviews, you're not getting enough input.</p>"},{"id":"speak","t":"Speaking","m":1,"h":"<p>You can start shadowing on day one if you're comfortable with pronunciation.</p><p>Conversation takes longer. Most people aren't ready to speak with native speakers until they're using a third-year textbook and know several thousand words. Until then, listen for several hours a week and work toward 5,000 words.</p><h4>In Tsumiage</h4><ol><li><b>Word shadowing.</b> Tap the microphone on a card to add the word to <b>Shadowing</b>. Work on clear pronunciation first, then speed.</li><li><b>Sentence shadowing.</b> Move on to full sentences.</li><li><b>Phrases.</b> Read the English and say it in Japanese from memory.</li></ol><p>A few minutes a day is enough.</p><h4>Outside the App</h4><ol start=\"4\"><li><b>Short composition.</b> Make your own sentences with grammar and words you know, out loud or in writing.</li><li><b>Long composition.</b> Keep a journal. Have a native speaker or me correct it.</li><li><b>In-person listening.</b> Go to a language exchange or meetup, even if you mostly listen.</li><li><b>Focused conversation.</b> Practice with an exchange partner or a paid conversation partner.</li></ol>"}];
+const GDT=[{"id":"srs","t":"Using SRS","m":1,"h":"<p>A Spaced Repetition System (SRS) is a set of flashcards that brings each word back just before you forget it. It's one of the best-supported methods for long-term retention (Nakata, 2015).</p><p>SRS supports your immersion. It helps you remember a word until you see how it's used in reading and listening.</p><h4>Daily Reviews</h4><ul><li>Limit reviews to 20-30 minutes a day.</li><li>Do your reviews before new cards. If you're short on time, skip the new cards.</li><li>Learn 5-10 new cards a day. If reviews pile up, lower the number in <b>Review settings</b>.</li><li>Review early in the day if you can.</li></ul><h4>Grading</h4><ul><li><b>Again:</b> You didn't know it.</li><li><b>Hard:</b> You knew the meaning but not the reading, or you were close.</li><li><b>Good:</b> You knew the meaning and the reading.</li><li><b>Easy:</b> You knew it right away.</li></ul><p>Don't use Hard as a fail button. If you didn't know the word, press Again. The grade on the timer is only a suggestion.</p><h4>Words You Keep Forgetting</h4><ul><li>Tap the kanji to check its parts, then write a mnemonic in its notes.</li><li>Tap the microphone to add the word to <b>Shadowing</b>, and say it out loud.</li></ul>"},{"id":"kanji","t":"Memorizing Kanji","m":1,"h":"<p>Kanji are made of smaller parts called components. Once you know the common ones, new kanji are easier to remember.</p><p>This guide uses the word keyword. A keyword is the short English meaning you use for a kanji, like \"wait\" for <span lang=\"ja\">待</span>.</p><h4>Step 1: Learn the Components</h4><ul><li><span lang=\"ja\">氵</span> (water) is in <span lang=\"ja\">海</span> (ocean), <span lang=\"ja\">湖</span> (lake) and <span lang=\"ja\">洗</span> (wash).</li><li>Tap any kanji in the app to see its parts and stroke order.</li></ul><h4>Step 2: Make a Mnemonic</h4><ul><li>A mnemonic is a short story that uses the components and the keyword. It's best to make up your own.</li><li><span lang=\"ja\">待</span> (wait) = <span lang=\"ja\">彳</span> + <span lang=\"ja\">寺</span> (temple): A person is at a temple, waiting patiently.</li><li><span lang=\"ja\">明</span> (bright) = <span lang=\"ja\">日</span> (sun) + <span lang=\"ja\">月</span> (moon): The sun and moon together make the world bright.</li><li>Write it under <b>Edit kanji card</b>, in <b>Notes</b>. Improve it the next time the kanji comes up in review.</li></ul><h4>Step 3: Write It (Optional)</h4><ul><li>Writing isn't a necessary skill, but it helps some learners remember kanji.</li><li>Follow the stroke order.</li><li>Write short sentences instead of single kanji, like <span lang=\"ja\">水を飲みます。</span></li></ul><h4>Step 4: Learn It Through Words</h4><ul><li>Never learn readings apart from words. Tie each reading to a word you're studying, like the anchor word on the kanji card.</li></ul>"},{"id":"daily","t":"Daily Workflow","m":2,"h":"<p>This is a sample routine for SRS, grammar and immersion. It takes one to two hours. The daily habit is what matters.</p><h4>SRS: 20-30 Minutes</h4><ul><li>Do your reviews first, then your new cards.</li></ul><h4>Grammar: 20-30 Minutes</h4><ul><li>Study one Genki grammar point at a time. Read the explanation and say the examples out loud.</li><li>Do the textbook exercises and check your answers.</li><li>Do the drill for the same point on its lesson page, under <b>Chapters</b>.</li><li>Practice verb and adjective forms with <b>Conjugation</b>.</li><li>Write a few sentences of your own. Send them to me if you want them checked.</li></ul><h4>Immersion: 30-60 Minutes</h4><ul><li>Split the time between reading and listening.</li><li>If that's too much, start with 20-30 minutes.</li></ul><h4>Output (Optional)</h4><ul><li>Shadow a few words and sentences. You can start on day one if you're comfortable with pronunciation.</li></ul><p>If you're short on time, do 15 minutes of SRS and 15 minutes of immersion. If you study outside the app, log it with <b>Add time</b> on <b>Today</b>.</p><h4>After Each Lesson</h4><ul><li>Watch the dialogue video, read the two graded readers, and do the workbook listening and reading.</li><li>Plan on 2-3 weeks for each chapter of Genki I and 3-4 weeks for each chapter of Genki II.</li><li>Take a mock N5 after Genki I and a mock N4 after Genki II. If you're signed up for the JLPT, take a couple more before the test.</li></ul>"},{"id":"mind","t":"Learning Philosophy","m":1,"h":"<p>My teaching follows four precepts. They come from research on language acquisition and from my own experience learning and teaching Japanese. Come back to them when you feel stuck or frustrated.</p><h4>1. Immerse as Much as Possible</h4><p>Read and listen to Japanese every day. Stephen Krashen describes the best input as comprehensible, compelling, rich and abundant. Use your commute, chores and games as time for Japanese.</p><h4>2. Don't Be Too Harsh on Yourself</h4><p>Progress isn't linear, and forgetting is normal. Krashen's affective filter hypothesis says that anxiety and self-consciousness block acquisition, even when the input is at the right level.</p><h4>3. Level Up Gradually</h4><p>Start with graded readers and slow podcasts. Then try native manga, then anime with Japanese subtitles, then anime without them. Output also comes over time. Start with shadowing, then journaling, then conversation.</p><h4>4. Use SRS Wisely</h4><p>Words you've already seen while reading or watching are easier to remember, so make cards from them when you can. If SRS feels like a burden, do fewer new cards. Immersion comes first.</p>"},{"id":"listen","t":"Listening Immersion","m":1,"h":"<p>Listening is one of the most challenging skills to develop in Japanese, but you can start right away. It doesn't require kanji.</p><h4>Why It's Difficult</h4><ul><li>There are no pauses between words. Finding where one word ends and the next begins is often harder than the vocabulary (Field, 2003).</li><li>The verb comes at the end, so you have to remember the whole sentence.</li><li>Words get shortened. <span lang=\"ja\">食べてしまった</span> becomes <span lang=\"ja\">食べちゃった</span>.</li></ul><h4>Choosing Material</h4><ul><li>Choose material where you know about 95-98% of the words (Webb &amp; Rodgers, 2009). Start at your level or one below it.</li><li>Stay with one show or channel. The same words come up again, so each episode gets easier (Rodgers &amp; Webb, 2011).</li><li>Use Japanese subtitles, not English. Use them to check what you heard.</li></ul><h4>Background Listening</h4><p>Background listening means playing Japanese while you do something else. It works best with material you already understand. For podcasts, use <b>Hands-free listening</b> on <b>Today</b>.</p><h4>Intensive Listening</h4><p>Intensive listening means focused work on a short clip. Watch it without subtitles, then with Japanese subtitles, then line by line, then without subtitles again. To do this in the app, open a video file and choose <b>Scene loop</b>.</p><p>Do both kinds. Start with 10 minutes a day and build up.</p>"},{"id":"read","t":"Reading Immersion","m":2,"h":"<p>The only way to get better at reading is to read. Your first book will be the hardest. Once you finish it, reading gets easier.</p><h4>Choosing Material</h4><ul><li>Start with graded readers. Then try children's books, manga and light novels.</li><li>To read comfortably, you need to know about 98% of the words (Hu &amp; Nation, 2000). In <b>Titles</b>, tap the percentage on a book to see which words to learn first.</li><li>Choose something you enjoy. If a book bores you, drop it.</li></ul><h4>Close Reading (<span lang=\"ja\">精読</span>)</h4><p>Close reading means reading slowly and looking up what you don't know. It's most useful for beginners and for difficult texts. If you're stuck on a sentence, find the topic or subject and its verb. If it's still unclear, move on.</p><h4>Extensive Reading (<span lang=\"ja\">多読</span>)</h4><p>Extensive reading means reading a lot of easy material without stopping often. Only look up a word if you can't follow the sentence without it. Studies show that it improves reading ability (Nakanishi, 2015). It works best along with close reading and vocab study.</p><h4>Reading Every Day</h4><ul><li>Read every day, even if it's only 10-15 minutes.</li><li>Set a small goal. Even one page a day adds up. You can set a weekly goal in <b>Settings</b>, under <b>Goals</b>.</li><li>Use <b>Translate</b> as a last resort. Try it on a single phrase before a whole passage.</li></ul>"},{"id":"mine","t":"Vocab Mining","m":1,"h":"<p>Mining means making cards from words you find in your own reading and listening. Start once you know about 1,000-3,000 common words. Until then, use the <b>First kanji</b> and <b>Genki</b> decks.</p><h4>Words to Mine</h4><ul><li>Words you've seen at least three times. The app lists these under <b>Ready to mine</b>.</li><li>Common words. The lower the number next to a word, the more common it is.</li><li>Words that use kanji or readings you already know.</li></ul><h4>Words to Skip</h4><ul><li>Rare words, proper nouns, and formal or archaic words.</li><li>Grammar. Study it with your textbook.</li><li>Words you can already understand, like <span lang=\"ja\">ホテル</span>, <span lang=\"ja\">取り出す</span> and <span lang=\"ja\">〜的</span>. Press <b>Acquire</b> to count them as known.</li></ul><p>Be careful with Japanese-made English. <span lang=\"ja\">コンセント</span> means an electrical outlet, so it's worth a card.</p><h4>Add Context</h4><p>Press <b>+ Add</b> where you found the word, so the card keeps the sentence. <span lang=\"ja\">夜の街をぶらぶら歩くのが好きだ。</span> shows you how <span lang=\"ja\">ぶらぶら</span> is used.</p><h4>Keep It Sustainable</h4><p>Mine 5-10 new words a day. If you spend too much time on reviews, you're not getting enough input.</p>"},{"id":"speak","t":"Speaking","m":1,"h":"<p>You can start shadowing on day one if you're comfortable with pronunciation.</p><p>Conversation takes longer. Most people aren't ready to speak with native speakers until they're using a third-year textbook and know several thousand words. Until then, listen for several hours a week and work toward 5,000 words.</p><h4>In Tsumiage</h4><ol><li><b>Word shadowing.</b> Tap the microphone on a card to add the word to <b>Shadowing</b>. Work on clear pronunciation first, then speed.</li><li><b>Sentence shadowing.</b> Move on to full sentences.</li><li><b>Phrases.</b> Read the English and say it in Japanese from memory.</li></ol><p>A few minutes a day is enough.</p><h4>Outside the App</h4><ol start=\"4\"><li><b>Short composition.</b> Make your own sentences with grammar and words you know, out loud or in writing.</li><li><b>Long composition.</b> Keep a journal. Have a native speaker or me correct it.</li><li><b>In-person listening.</b> Go to a language exchange or meetup, even if you mostly listen.</li><li><b>Focused conversation.</b> Practice with an exchange partner or a paid conversation partner.</li></ol>"}];
 // ---------- Guides ----------
 // Jeff's study guides, shortened from his Discord. The text lives in src/guides/*.md and build.py turns it into GDT, in reading order.
 // Each guide has a small card at the top of its section until it's read or closed, then a link at the bottom of that section, and a line on the Guides
@@ -13117,8 +13077,8 @@ async function opVid(r){const id=vidKey(r.f,r.z);let h=null,f=null;try{h=((await
 // Typing the five-day number goes back to following the daily goal.
 $('wGoal').onchange=()=>{const raw=$('wGoal').value.trim(),v=parseFloat(raw);
   if(!raw||v===0){st.wgoal=0;refresh()}else if(v>0&&v<=100){st.wgoal=Math.abs(v-wGoalD())<.01?null:Math.round(v*4)/4;refresh()}else $('wGoal').value=wGoalV()};
-// Goals: month and year bars and the goal boxes stay folded until this is pressed.
-$('gEdit').onclick=()=>{const b=$('gBox'),o=b.hidden;b.hidden=!o;$('gEdit').setAttribute('aria-expanded',o);$('gEdit').textContent=o?'Done':'Goals';$('gEdit').closest('.hero').classList.toggle('gopen',o)};
+// The goals are set in Settings > Goals.
+$('gEdit').onclick=()=>setGo('sfGoal');
 $('avGo').onclick=()=>show('today');
 $('gMin').onchange=()=>{const raw=$('gMin').value.trim(),v=parseInt(raw,10);if(!raw||v===0){st.goal=0;refresh()}else if(v>0&&v<=600){st.goal=v;refresh()}else $('gMin').value=dGoal()||''};
 $('nWords').onchange=()=>{st.words=Math.max(0,parseInt($('nWords').value.replace(/,/g,''),10)||0);st.wH=snap(st.wH,st.words);refresh()};
@@ -14617,6 +14577,7 @@ $('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d
 // The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
 const SETV={
   sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},
+  sfGoal:()=>{const h=wGoalH(),r=+st.rgoal||0;return[dGoal()?dGoal()+' min a day':'',h?wGoalV()+(h===1?' hour':' hours')+' a week':'',r?r.toLocaleString('en-US')+' characters a week':''].filter(Boolean).join(', ')||'No goals set'},
   sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),jaOn()?'Japanese labels':'',gWinOn('jing')?'':'jingles off',gWinOn('bal')?'':'badge alerts off',gWinOn('anim')?'':'animations off'].filter(Boolean).join(', ')},
   sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}`,
   sfRead:()=>['Dictionary popup '+(dOn()?'on':'off'),mnSay1()].filter(Boolean).join(', '),

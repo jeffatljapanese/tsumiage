@@ -49,9 +49,7 @@
         <p class="gkinds" id="gKinds" aria-live="polite"></p>
         <div class="bar" id="wkBar"></div>
         <div class="bar" id="rdBar" hidden></div>
-        <button type="button" class="textbtn glink" id="gEdit" aria-expanded="false" aria-controls="gBox">Goals</button>
-        <div class="goals" id="gBox" hidden><label>Daily goal <input id="gMin" inputmode="numeric" placeholder="Off"> min</label><label>Weekly goal <input id="wGoal" inputmode="decimal" placeholder="Off"> hours</label><label>Monthly goal <input id="mGoal" inputmode="decimal" placeholder="Off"> hours</label><label>Yearly goal <input id="yGoal" inputmode="decimal" placeholder="Off"> hours</label><label>Weekly reading <input id="rGoal" class="gwide" inputmode="numeric" placeholder="Off"> characters</label><p class="mute small" id="wGoalN" style="margin:0;flex-basis:100%" hidden></p><p class="mute small" id="rGoalN" style="margin:0;flex-basis:100%"></p></div>
-        <div id="myBars"></div>
+        <button type="button" class="textbtn glink" id="gEdit">Goals ›</button>
       </div>
     </section>
 
@@ -220,11 +218,6 @@
     <section class="card wide3" id="mnCard">
       <details class="fold" id="mnFold"><summary><span>Ready to mine <span class="jp">採掘</span><small id="mnSum">Words you've seen 3 times in immersion</small></span></summary><div class="fbox">
       <button type="button" class="glink" id="mnSetGo">Mining settings ›</button>
-      <details class="srsmore mntop"><summary>How words get on this list</summary>
-        <p class="mute small">As you read books, manga and subtitles here, Tsumiage counts each word you see that's written with kanji. Kana words aren't counted, since names and slang often split in the wrong place, but you can still tap and add them. A word shows up in this list, and gets a dotted underline in the reader, once you have seen it 3 times and it's inside your frequency cutoff. Grammar, old or rare words and words past your cutoff are left out. So is a kanji that's only part of a name or a longer word, like 浦 in 三浦. Easy loanwords, prefixes and suffixes, set phrases and compound verbs get an Acquire button in the word popup instead, since you can usually understand them without a card.</p>
-        <p class="mute small">The # on each word is its rank on Jiten, and a lower number means a more common word. Your cutoff goes by it, so a word that isn't ranked only shows up with No limit. "New kanji" means the word has a kanji that isn't in your cards.</p>
-        <p class="mute small">The first time you read here, the reader downloads the parts of the dictionary it needs, a little at a time. Word ranks: <a href="https://github.com/rspeer/wordfreq" target="_blank" rel="noopener">wordfreq</a> and <a href="https://jiten.moe" target="_blank" rel="noopener">Jiten</a> (both CC BY-SA 4.0).</p>
-      </details>
       <p class="small" id="mnHead"></p>
       <p class="mute small" id="mnFloor" hidden></p>
       <div id="mnList" class="mnlist"></div>
@@ -302,16 +295,7 @@
     <section class="card" id="wrCard"><h2>Recap <span class="jp">振り返り</span></h2><div id="wrList"></div></section>
     <section class="card" id="shareCard">
       <h2>Share <span class="jp">共有</span></h2>
-      <div class="share2"><button type="button" id="shareBtn">Copy my week</button><button type="button" id="rpOpen2">Picture</button><button type="button" id="dcBtn" hidden>Post to Discord</button><span id="shareMsg" class="mute small"></span></div>
-      <div id="dcSetup" class="dcsetup" hidden>
-        <p class="mute small" style="margin:0 0 8px">Paste the posting link your teacher pinned in your class Discord. You only do this once. It stays on your account and is only used when you post.</p>
-        <label class="small mute" for="dcU2">Posting link</label>
-        <input id="dcU2" type="url" inputmode="url" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" spellcheck="false">
-        <label class="small mute" for="dcN2" style="display:block;margin-top:8px">Name to post as</label>
-        <input id="dcN2" autocomplete="off" placeholder="Your Discord name">
-        <div class="share2" style="margin-top:10px"><button type="button" id="dcGo" class="prim">Post</button><button type="button" id="dcCancel">Cancel</button><button type="button" id="dcClear" class="textbtn" hidden>Remove link</button></div>
-      </div>
-      <button type="button" class="linkbtn small" id="dcEdit" hidden>Change Discord link</button>
+      <div class="share2"><button type="button" id="shareBtn">Copy my week</button><button type="button" id="rpOpen2">Picture</button><span id="shareMsg" class="mute small"></span></div>
       <details class="shpv" style="margin:12px 0 0"><summary>Preview my week</summary><pre id="sharePrev" aria-label="What gets shared"></pre></details>
     </section>
   </div>
@@ -372,6 +356,15 @@
       </details>
     </section>
     </details>
+    <details class="setfold sarea" id="sfGoal"><summary><span><h3>Goals</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <label class="srsl">Minutes a day<input id="gMin" inputmode="numeric" placeholder="Off"></label>
+      <label class="srsl">Hours a week<input id="wGoal" inputmode="decimal" placeholder="Off"></label>
+      <p class="mute small" id="wGoalN" style="margin:-4px 0 12px" hidden></p>
+      <label class="srsl">Characters read a week<input id="rGoal" inputmode="numeric" placeholder="Off"></label>
+      <p class="mute small" id="rGoalN" style="margin:-4px 0 0"></p>
+    </section>
+    </details>
     <details class="setfold sarea" id="sfLook"><summary><span><h3>Theme, language and sound</h3><small class="sval"></small></span></summary>
     <section class="sset">
       <div class="throw"><span class="small mute">Style</span><div class="seg thseg" id="thStyle"><button type="button" data-ts="pop">City pop</button><button type="button" data-ts="paper">Paper</button><button type="button" data-ts="classic">Classic</button></div></div>
@@ -414,9 +407,14 @@
         <pre id="jrMeta" style="white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0 0 8px">[{&quot;host&quot;:&quot;tsumiage.atljapanese.com&quot;,&quot;auto&quot;:true,&quot;allFrames&quot;:false,&quot;parseVisibleObserver&quot;:true,&quot;addedObserver&quot;:{&quot;notifyFor&quot;:&quot;#rTxt > .rch, .mblk&quot;,&quot;checkNested&quot;:&quot;.mpg&quot;}}]</pre><button type="button" id="jrCopy">Copy</button> <span id="jrMsg" class="mute small"></span>
       </details>
     </section>
+    <section class="sset" id="ytSet">
+      <h4 class="ssub">YouTube</h4>
+        <label class="chkrow"><input type="checkbox" id="ytHov"><span>Pause while I point at the subtitle line</span></label>
+    </section>
     <section class="sset" id="mnSet">
       <h4 class="ssub">Mining</h4>
         <label class="chkrow"><input type="checkbox" id="mnOn"><span>Count words as I read and underline the ones ready to add</span></label>
+        <p class="mute small">A word is ready once you've seen it 3 times and it's inside your cutoff. Only words with kanji are counted. The # on a word is its rank on Jiten, and a lower number is more common.</p>
         <label class="srsl">Frequency cutoff<select id="mnCut"><option value="auto">Auto, from your known words</option><option value="1000">Top 1,000 words</option><option value="3000">Top 3,000 words</option><option value="6000">Top 6,000 words</option><option value="10000">Top 10,000 words</option><option value="15000">Top 15,000 words</option><option value="20000">Top 20,000 words</option><option value="25000">Top 25,000 words</option><option value="30000">Top 30,000 words</option><option value="none">No limit</option></select></label>
         <p class="mute small" id="mnCutNow"></p>
         <div class="srsrow"><button type="button" id="mnReset">Bring back skipped words</button></div>

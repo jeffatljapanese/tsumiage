@@ -705,21 +705,3 @@ function mockOpen(lvP){const lv0=lvP||((st.mock||[]).slice(-1)[0]||{}).lv||'N3';
       (st.mock=st.mock||[]).push({d,lv,s});close();refresh();banner('Saved your '+lv+' practice test.');if(typeof gkAfterMock==='function')gkAfterMock()});
   sh.el.querySelector('#mL').onchange=e=>{sh.el.querySelector('#mS').innerHTML=secs(e.target.value)}};
 if($('mockAdd'))$('mockAdd').onclick=()=>mockOpen();
-// Post to Discord through a channel webhook the teacher pins in a members-only channel. Nothing is sent until the student presses the button.
-const DC_RE=/^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+\/?$/;
-function dcShow(){const c=st.dc||{},ok=DC_RE.test(c.u||'');if($('dcBtn'))$('dcBtn').hidden=false;$('dcEdit').hidden=!ok;if(ok&&!dcEd)$('dcSetup').hidden=true}
-// The button is always on the Share card. With no link yet, the first press opens a short setup right there.
-async function dcPost(){const c=st.dc||{},b=$('dcBtn'),m=$('shareMsg');if(!DC_RE.test(c.u||''))return;b.disabled=true;m.textContent='Posting…';
-  try{const r=await fetch(c.u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:shareText().slice(0,1990),username:(c.n||'Tsumiage').slice(0,80),allowed_mentions:{parse:[]}})});
-    m.textContent=r.ok?'Posted to Discord ✓':r.status===404?'That Discord link no longer works. Ask your teacher for the new one.':'Discord said no ('+r.status+'). Try again in a minute.';if(r.ok)pop(b)}
-  catch(e){m.textContent="Couldn't reach Discord. Check your connection."}b.disabled=false}
-// The same box changes or removes a saved link (Change Discord link). Then it saves without posting.
-let dcEd=false;
-function dcBox(ed){dcEd=ed;const c=st.dc||{};$('dcSetup').hidden=false;$('dcU2').value=ed?c.u||'':'';$('dcN2').value=c.n||'';$('dcGo').textContent=ed?'Save':'Post';$('dcClear').hidden=!ed;$('shareMsg').textContent='';$('dcU2').focus()}
-function dcShut(){dcEd=false;$('dcSetup').hidden=true;$('dcU2').value=''}
-$('dcEdit').onclick=()=>dcBox(true);$('dcClear').onclick=()=>{st.dc=null;save();dcShut();dcShow();$('shareMsg').textContent='Link removed.'};
-if($('dcBtn'))$('dcBtn').onclick=()=>{if(DC_RE.test((st.dc||{}).u||''))return dcPost();dcBox(false)};
-if($('dcGo'))$('dcGo').onclick=()=>{const u=$('dcU2').value.trim(),n=$('dcN2').value.trim(),m=$('shareMsg');
-  if(!DC_RE.test(u)){m.textContent="That doesn't look like a Discord posting link. It starts with https://discord.com/api/webhooks/";$('dcU2').focus();return}
-  st.dc={u,n};save();const ed=dcEd;dcShut();dcShow();if(ed){m.textContent='Saved.';return}wrPend?wrPost(wrPend,t=>{m.textContent=t}):dcPost()};
-if($('dcCancel'))$('dcCancel').onclick=()=>{wrPend='';dcShut();$('shareMsg').textContent=''};

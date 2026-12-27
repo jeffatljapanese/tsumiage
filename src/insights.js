@@ -42,17 +42,6 @@ function msDraw(){const el=$('nextMs');if(!el)return;const h=badgeVals().h,nx=MS
   const n=Math.ceil(left/avg),d=new Date(today().getTime()+n*864e5);
   el.hidden=false;el.innerHTML=`<p class="mute small" style="margin:0">On pace for ${nx.toLocaleString()} hours around ${d.toLocaleDateString('en-US',n<60?{month:'long',day:'numeric'}:{month:'long',year:'numeric'})}.</p>`}
 
-// ---------- Today: monthly and yearly goals (hours, off when blank) ----------
-function myDraw(){const t=today(),box=$('myBars');if(!box)return;$('mGoal').value=st.mgoal||'';$('yGoal').value=st.ygoal||'';
-  const s=series(),mk=key(new Date(t.getFullYear(),t.getMonth(),1)),yk=t.getFullYear()+'-01-01',sum=k=>s.filter(x=>key(x.d)>=k).reduce((p,x)=>p+tot(x),0);
-  // Pace counts the days before today, from the first day logged if that came later in the month or year, so starting mid-year doesn't read as far behind.
-  const first=s.find(x=>tot(x)>0),f0=first?new Date(first.d.getFullYear(),first.d.getMonth(),first.d.getDate()):t,
-    frac=(a,b)=>{const st0=f0>a?f0:a,span=(b-st0)/864e5,done=(t-st0)/864e5;return span>0?Math.max(0,done)/span:1};
-  const bar=(lab,m,g,frac)=>{const gm=g*60,on=m/gm,pace=on>=1?' · Done':on>=frac?' · On pace':'';return `<div class="lab"><span>${lab}${pace}</span><span>${dur(m)} of ${dur(gm)}</span></div><div class="trk"><div class="fill" style="width:${Math.min(100,on*100).toFixed(1)}%;background:#4ade80"></div></div>`};
-  box.innerHTML=(st.mgoal?bar(t.toLocaleDateString('en-US',{month:'long'}),sum(mk),st.mgoal,frac(new Date(t.getFullYear(),t.getMonth(),1),new Date(t.getFullYear(),t.getMonth()+1,1))):'')+(st.ygoal?bar(String(t.getFullYear()),sum(yk),st.ygoal,frac(new Date(t.getFullYear(),0,1),new Date(t.getFullYear()+1,0,1))):'');box.hidden=!box.innerHTML}
-function goalIn(id,k,max){$(id).onchange=()=>{const raw=$(id).value.trim(),v=parseFloat(raw);if(!raw||v===0){st[k]=null;refresh()}else if(v>0&&v<=max){st[k]=Math.round(v*4)/4;refresh()}else $(id).value=st[k]||''}}
-goalIn('mGoal','mgoal',744);goalIn('yGoal','ygoal',8784);
-
 // ---------- Today: weekly reading goal (characters, off when blank) ----------
 // With it on, the weekly time bar above says "Study time this week" (goal in main.js), so the two are easy to tell apart.
 // Counts the characters in this week's reader sessions (st.rs, speed.js): books and manga read here, and days brought in from ttsu and mokuro.
@@ -62,7 +51,7 @@ const rgCh=(a,b)=>(st.rs||[]).reduce((p,r)=>p+(r[1]>=a&&(!b||r[1]<b)&&!String(r[
 function rgUsual(){const m0=monday(today()),f=(st.rs||[]).reduce((p,r)=>+r[5]>0&&r[1]<p&&!String(r[0]).endsWith('|o')?r[1]:p,m0);if(f>=m0)return 0;
   let n=0,d=parse(m0);do{d.setDate(d.getDate()-7);n++}while(n<4&&key(d)>f);const v=rgCh(key(d),m0)/n;if(!(v>=1))return 0;const e=10**Math.max(0,Math.floor(Math.log10(v))-1);return Math.round(v/e)*e}
 function rgDraw(){const box=$('rdBar'),g=+st.rgoal||0;if(!box)return;if(document.activeElement!==$('rGoal'))$('rGoal').value=g?g.toLocaleString('en-US'):'';
-  const u=rgUsual();$('rGoalN').textContent='Weekly reading counts characters in the books and manga you read here. Manga pages with no text don\u2019t count.'+(u?` Lately you read about ${u.toLocaleString('en-US')} a week.`:'');
+  const u=rgUsual();$('rGoalN').textContent='Counts the books and manga you read here. Manga pages with no text don\u2019t count.'+(u?` Lately you read about ${u.toLocaleString('en-US')} a week.`:'');
   box.hidden=!g;if(!g){box.innerHTML='';return}const c=rgCh(monday(today()));
   box.innerHTML=`<div class="lab"><span>Characters this week${c>=g?' · Done':''}</span><span>${c.toLocaleString('en-US')} of ${g.toLocaleString('en-US')}</span></div><div class="trk"><div class="fill" style="width:${Math.min(100,c/g*100).toFixed(1)}%;background:#4ade80"></div></div>`}
 // 10,000, 10000 and 10k all work, and so do full-width digits from a Japanese keyboard.
@@ -71,4 +60,4 @@ $('rGoal').onchange=()=>{const el=$('rGoal'),raw=el.value.normalize('NFKC').repl
 
 // ---------- Settings: sessions as CSV ----------
 
-function insRefresh(){myDraw();rgDraw();msDraw();if(!$('p-charts').hidden)inDraw();if(!$('p-hist').hidden)histDraw()}
+function insRefresh(){rgDraw();msDraw();if(!$('p-charts').hidden)inDraw();if(!$('p-hist').hidden)histDraw()}
