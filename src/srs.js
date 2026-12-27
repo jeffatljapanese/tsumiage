@@ -926,7 +926,9 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   $('srsQ').oninput=e=>{clearTimeout(lt2);lt2=setTimeout(async()=>{const v=e.target.value.trim(),n=++ln,out=$('srsRes');wrow.hidden=true;wrow.innerHTML='';$('srsTr').hidden=true;if(!v){out.innerHTML='';return}
     const R=await boxShow(v,n);if(n!==ln||!R||R.kana||R.many||!dJa.test(v))return;
     let ws=[];try{ws=(await dSplitText(v)).filter(it=>it.s)}catch(x){}if(n!==ln||ws.length<2)return;
-    wrow.innerHTML=ws.map((it,i)=>`<button type="button" class="dw${cvSkip(it.e,it.s)?' dwq':''}${i===0&&v.startsWith(it.s)?' on':''}" data-dw="${esc(it.s)}">${esc(it.s)}</button>`).join('');wrow.hidden=false;trShow(v)},300)};
+    wrow.innerHTML=ws.map((it,i)=>`<button type="button" class="dw${cvSkip(it.e,it.s)?' dwq':''}${i===0&&v.startsWith(it.s)?' on':''}" data-dw="${esc(it.s)}">${esc(it.s)}</button>`).join('');wrow.hidden=false;trShow(v);
+    // The card under a sentence is its first word. A name there (上田さんが来た) shows as the name, as its button does.
+    if(ws[0].e[0]>=JNQ&&v.startsWith(ws[0].s))boxShow(ws[0].s,n)},300)};
   // Translate: a sentence (two words or more) gets a Translate link (trAsk in lookup.js).
   const trBox=$('srsTr'),trOut=$('srsTrOut');let trText='';
   function trShow(v){trText=v;trBox.hidden=false;const m=trMem.get(v);$('srsTrGo').hidden=!!m;trOut.innerHTML=m?trHtml({en:m}):''}
