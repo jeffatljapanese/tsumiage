@@ -126,7 +126,7 @@
     </section>
     <section class="card wide" id="testCard">
       <div class="mkhead"><h2>Practice tests <span class="jp">模試</span></h2><button type="button" class="prim" id="mockAdd">Add a result</button></div>
-      <p class="mute small" style="margin:10px 0">Take one timed JLPT practice test a month.</p>
+      <p class="mute small" style="margin:10px 0">Take a mock N5 after Genki I and a mock N4 after Genki II. If you're signed up for the JLPT, take a couple more before the test.</p>
       <div id="mockList"></div>
       <details class="shpv" style="margin:8px 0 0"><summary>Where to find practice tests</summary>
         <ul class="small" style="margin:4px 0 0;padding-left:18px">
@@ -219,14 +219,11 @@
     </section>
     <section class="card wide3" id="mnCard">
       <details class="fold" id="mnFold"><summary><span>Ready to mine <span class="jp">採掘</span><small id="mnSum">Words you've seen 3 times in immersion</small></span></summary><div class="fbox">
-      <details class="srsmore mntop"><summary>Mining rules</summary>
+      <button type="button" class="glink" id="mnSetGo">Mining settings ›</button>
+      <details class="srsmore mntop"><summary>How words get on this list</summary>
         <p class="mute small">As you read books, manga and subtitles here, Tsumiage counts each word you see that's written with kanji. Kana words aren't counted, since names and slang often split in the wrong place, but you can still tap and add them. A word shows up in this list, and gets a dotted underline in the reader, once you have seen it 3 times and it's inside your frequency cutoff. Grammar, old or rare words and words past your cutoff are left out. So is a kanji that's only part of a name or a longer word, like 浦 in 三浦. Easy loanwords, prefixes and suffixes, set phrases and compound verbs get an Acquire button in the word popup instead, since you can usually understand them without a card.</p>
-        <label class="chkrow"><input type="checkbox" id="mnOn"><span>Count words as I read and underline the ones ready to add</span></label>
-        <label class="srsl">Frequency cutoff<select id="mnCut"><option value="auto">Auto, from your known words</option><option value="1000">Top 1,000 words</option><option value="3000">Top 3,000 words</option><option value="6000">Top 6,000 words</option><option value="10000">Top 10,000 words</option><option value="15000">Top 15,000 words</option><option value="20000">Top 20,000 words</option><option value="25000">Top 25,000 words</option><option value="30000">Top 30,000 words</option><option value="none">No limit</option></select></label>
-        <p class="mute small" id="mnCutNow"></p>
         <p class="mute small">The # on each word is its rank on Jiten, and a lower number means a more common word. Your cutoff goes by it, so a word that isn't ranked only shows up with No limit. "New kanji" means the word has a kanji that isn't in your cards.</p>
-        <p class="mute small">Counts stay in this browser. The first time you read here, the reader downloads the parts of the dictionary it needs, a little at a time. Word ranks: <a href="https://github.com/rspeer/wordfreq" target="_blank" rel="noopener">wordfreq</a> and <a href="https://jiten.moe" target="_blank" rel="noopener">Jiten</a> (both CC BY-SA 4.0).</p>
-        <div class="srsrow"><button type="button" id="mnReset">Bring back skipped words</button></div>
+        <p class="mute small">The first time you read here, the reader downloads the parts of the dictionary it needs, a little at a time. Word ranks: <a href="https://github.com/rspeer/wordfreq" target="_blank" rel="noopener">wordfreq</a> and <a href="https://jiten.moe" target="_blank" rel="noopener">Jiten</a> (both CC BY-SA 4.0).</p>
       </details>
       <p class="small" id="mnHead"></p>
       <p class="mute small" id="mnFloor" hidden></p>
@@ -416,6 +413,14 @@
         <p class="small" style="margin:0 0 8px">So it colors and looks up words here without pressing Alt+P: open Jiten Reader's settings, find the <b>Extra Meta</b> box, paste this in, and save. If you added this site under Additional hosts, remove it from there.</p>
         <pre id="jrMeta" style="white-space:pre-wrap;word-break:break-all;font-size:12px;margin:0 0 8px">[{&quot;host&quot;:&quot;tsumiage.atljapanese.com&quot;,&quot;auto&quot;:true,&quot;allFrames&quot;:false,&quot;parseVisibleObserver&quot;:true,&quot;addedObserver&quot;:{&quot;notifyFor&quot;:&quot;#rTxt > .rch, .mblk&quot;,&quot;checkNested&quot;:&quot;.mpg&quot;}}]</pre><button type="button" id="jrCopy">Copy</button> <span id="jrMsg" class="mute small"></span>
       </details>
+    </section>
+    <section class="sset" id="mnSet">
+      <h4 class="ssub">Mining</h4>
+        <label class="chkrow"><input type="checkbox" id="mnOn"><span>Count words as I read and underline the ones ready to add</span></label>
+        <label class="srsl">Frequency cutoff<select id="mnCut"><option value="auto">Auto, from your known words</option><option value="1000">Top 1,000 words</option><option value="3000">Top 3,000 words</option><option value="6000">Top 6,000 words</option><option value="10000">Top 10,000 words</option><option value="15000">Top 15,000 words</option><option value="20000">Top 20,000 words</option><option value="25000">Top 25,000 words</option><option value="30000">Top 30,000 words</option><option value="none">No limit</option></select></label>
+        <p class="mute small" id="mnCutNow"></p>
+        <div class="srsrow"><button type="button" id="mnReset">Bring back skipped words</button></div>
+        <p class="mute small" id="mnResetSt" role="status" style="margin:6px 0 0"></p>
     </section>
     </details>
     <details class="setfold sarea" id="sfLevel"><summary><span><h3>Level and path</h3><small class="sval"></small></span></summary>

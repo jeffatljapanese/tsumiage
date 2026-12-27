@@ -523,7 +523,7 @@ $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('inpu
   if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet')||e.composedPath().includes($('sfSteam')))return; // a Steam tick redraws its row, so it's no longer in the page here
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
 // Settings is one fold per area, all closed when it opens. setGo opens it at one place: that fold (and any it sits in) open, scrolled to.
-function openSettings(){$('srsRsSt').textContent='';document.querySelectorAll('#settings .setfold,#settings .how').forEach(d=>{d.open=false});acct();try{srsSetFill();sSetMore()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
+function openSettings(){$('srsRsSt').textContent=$('mnResetSt').textContent='';document.querySelectorAll('#settings .setfold,#settings .how').forEach(d=>{d.open=false});acct();try{srsSetFill();sSetMore()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
 function setGo(id){openSettings();const t=$(id);if(!t)return;for(let d=t;d;d=d.parentElement)if(d.matches('.setfold'))d.open=true;t.scrollIntoView({block:'start'})}
 // One fold open at a time: opening one closes the others beside it, never the one it sits in. What's inside a closed fold stays as it was left.
 // The name that was pressed keeps its place on screen when a fold above it closes, unless Settings is already at its top.
@@ -538,13 +538,13 @@ const SETV={
   sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},
   sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),jaOn()?'Japanese labels':'',gWinOn('jing')?'':'jingles off',gWinOn('bal')?'':'badge alerts off',gWinOn('anim')?'':'animations off'].filter(Boolean).join(', ')},
   sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}`,
-  sfRead:()=>`Dictionary popup ${dOn()?'on':'off'}`,
+  sfRead:()=>['Dictionary popup '+(dOn()?'on':'off'),mnSay1()].filter(Boolean).join(', '),
   sfSteam:()=>{if(!stmOn())return'Not connected';const n=Object.keys(stmG()).length,s=stmSt();return s.hid&&n?['Steam is hiding your games',1]:n?`${n} ${n===1?'game':'games'} ticked`:'Connected, no games ticked yet'},
   sfLevel:()=>{const w=+st.words||0;return`${w.toLocaleString()} ${w===1?'word':'words'}, ${(+st.kanji||0).toLocaleString()} kanji, learning path ${st.noPath?'hidden':'shown'}`},
   sfShare:()=>{if(!everSigned()||!ls.get(K.sid))return'Sign in to share';const c=st.shc||{};return c.on?'Shared with Jeff'+(c.lb?', on the leaderboard':''):'Not shared'},
   viewSet:()=>{const d=lbData,on=d?d.on:lbOnNow;return[on==null?'':'Leaderboard '+(on?'on':'off'),d&&d.goal?`goal ${d.goal.toLocaleString()} ${d.goal===1?'hour':'hours'} a week`:'',clGet()?'library set':''].filter(Boolean).join(', ')||'Leaderboard, goal and library'},
   sfAcct:()=>{const last=+ls.get(K.last)||0;return!everSigned()?'Not signed in, saved on this device only':!live()?['Sign-in expired, reconnect to sync',1]:syncState==='bad'?['Sync problem',1]:syncState==='warn'?'Offline, will sync later':syncState==='busy'?'Saving…':'Synced'+(last?' '+ago(last):'')}};
-function setVals(){const s=$('settings');if(!s||s.hidden)return;
+function setVals(){const s=$('settings');if(!s||s.hidden)return;try{mnSetFill()}catch(e){}
   for(const k in SETV){let v='';try{v=SETV[k]()}catch(e){}const[t,bad]=Array.isArray(v)?v:[v],el=$(k).querySelector('.sval');if(el.textContent!==t)el.textContent=t;el.classList.toggle('bad',!!bad)}}
 ['change','click'].forEach(n=>$('settings').addEventListener(n,()=>setTimeout(setVals,0)));
 function closeSettings(){$('settings').hidden=true}

@@ -177,10 +177,14 @@ function mnAddedToday(){const t0=sMid(Date.now());let n=0;for(const c of SR.card
 // Each shows its Jiten number, and a tag when it has a kanji that's in none of your cards. No tag while mnFloor stands in for your word list,
 // since then your cards don't show which kanji you know.
 let mnMore=false,mnDrawN=0;
+// The controls are in Settings > Books, manga and video (Mining), and Ready to mine links there. mnSetFill shows the saved values, and mnSay1 is that area's
+// line while it's closed. Auto goes by the known words, so both wait for the cards (MN.sr): counting them sooner would keep an empty list.
+SR.ready.then(()=>{MN.sr=true;setVals()});
+function mnSetFill(){const pr=mnPref(),au=!pr.cut||pr.cut==='auto';$('mnOn').checked=!!pr.on;$('mnCut').value=pr.cut||'auto';$('mnCutNow').textContent=au&&MN.sr?`Auto is top ${mnK(mnCut())} for you now, from ${mnKnownN().toLocaleString()} known words.`:''}
+const mnSay1=()=>{if(!mnPref().on)return'mining off';if(!MN.sr)return'';const c=mnCut();return c===Infinity?'no mining cutoff':'mining cutoff top '+mnK(c)};
 // A word's Jiten # beside its count, here and in Words to know first.
 const mnNo=id=>MN.jt?` <span class="mnn"${jtRank(id)?` title="Jiten frequency rank">#${jtRank(id).toLocaleString()}`:'>not ranked'}</span>`:'';
-async function mnDraw(){const turn=++mnDrawN;const box=$('mnList');if(!box)return;const pr=mnPref();$('mnOn').checked=!!pr.on;$('mnCut').value=pr.cut||'auto';
-  const cut=mnCut();$('mnCutNow').textContent=pr.cut==='auto'||!pr.cut?`Auto is top ${mnK(cut)} for you now, from ${mnKnownN().toLocaleString()} known words.`:'';
+async function mnDraw(){const turn=++mnDrawN;const box=$('mnList');if(!box)return;const pr=mnPref();mnSetFill();await SR.ready;const cut=mnCut();
   if(!pr.on){box.innerHTML='<p class="mute small">Word counting is off.</p>';$('mnHead').textContent='';$('mnSum').textContent='Word counting is off';return}
   await mnLoad();await SR.ready;await mnRanks();
   const may=[...MN.w.values()].filter(r=>mnMaybe(r,cut));if(!box.children.length&&may.filter(r=>!mnSeen(r)).length>60)box.innerHTML='<p class="mute small">Checking your words…</p>';
@@ -209,8 +213,9 @@ async function mnDraw(){const turn=++mnDrawN;const box=$('mnList');if(!box)retur
     mnDraw()};
   $('mnOn').onchange=e=>{st.mine=Object.assign({},st.mine,{on:e.target.checked?1:0});save();if(!e.target.checked)mnClear();mnDraw()};
   $('mnCut').onchange=e=>{st.mine=Object.assign({},st.mine,{cut:e.target.value});save();MN.kw=null;mnClear();mnDraw()};
-  $('mnReset').onclick=async()=>{if(!confirm('Clear your skipped words, so they can come back to this list?'))return;await mnLoad();const ch=[];MN.w.forEach(r=>{if(r.sk){delete r.sk;mnTouch(r);ch.push(r)}});
-    if(ch.length)await mnPut(ch);banner(ch.length?`${ch.length} skipped word${ch.length===1?'':'s'} can come back.`:'No skipped words.');mnDraw()}})();
+  $('mnReset').onclick=async()=>{if(!confirm('Clear your skipped words, so they can come back to Ready to mine?'))return;await mnLoad();const ch=[];MN.w.forEach(r=>{if(r.sk){delete r.sk;mnTouch(r);ch.push(r)}});
+    if(ch.length)await mnPut(ch);$('mnResetSt').textContent=(ch.length?`${ch.length} skipped word${ch.length===1?'':'s'} can come back.`:'No skipped words.');mnDraw()};
+  $('mnSetGo').onclick=()=>setGo('mnSet')})();
 
 // ---------- Mining sync ----------
 // The sheet's Mining tab has one row per word met in immersion, and the Seen tab lists the sentences already counted (as short

@@ -24,4 +24,4 @@ If you're short on time, do 15 minutes of SRS and 15 minutes of immersion. If yo
 ## After Each Lesson
 - Watch the dialogue video, read the two graded readers, and do the workbook listening and reading.
 - Plan on 2-3 weeks for each chapter of Genki I and 3-4 weeks for each chapter of Genki II.
-- Take a mock N5 after Genki I and a mock N4 after Genki II.
+- Take a mock N5 after Genki I and a mock N4 after Genki II. If you're signed up for the JLPT, take a couple more before the test.
