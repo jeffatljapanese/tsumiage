@@ -1926,7 +1926,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 513</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 514</p>
     </section>
   </div>
 </div>
@@ -3705,13 +3705,13 @@ async function gvRead(i){const me=mg,id=me.meta.id,nm=me.names[i];
   const m=mg&&mg.meta.id===id?mg.meta:(await mMetaAll()).find(x=>x.id===id);if(!m)return true;
   (m.ocr=m.ocr||{})[nm]=(m.ocr[nm]||[]).filter(x=>!x.a).concat(out);(m.auto=m.auto||{})[nm]=MAUTO;await mMetaPut(m).catch(()=>{});if(!mg||mg.meta!==m)return true;
   mRedraw(i);mCount(i);gvDraw();mg.ocrMsg=`Read page ${i+1} with Google in ${Math.max(1,Math.round((performance.now()-t0)/1000))} s`;mStatus();return true}
-// The note before the first page goes to Google, with Turn off. Nothing is sent until it's answered or has been on screen for 5 seconds, and it stays up until it's tapped.
+// The note before the first page goes to Google, with Don't use Google. Nothing is sent until it's answered or has been on screen for 8 seconds, and it stays up until it's tapped.
 async function gvTell(me){let n=$('mGvN'),go=false;const w=$('mgr');if(!w)return;
   if(!n){n=document.createElement('div');n.id='mGvN';n.className='mscan mgvn';n.setAttribute('role','status');
-    n.innerHTML='<span>Pages with no text are sent to Google to be read. You can turn this off here or in the ⋯ menu.</span><span class="mgvb"><button type="button">Turn off</button><button type="button" class="prim">OK</button></span>';w.append(n)}
+    n.innerHTML='<span>'+(me.meta.mk?'Some pages in this manga are only images, so you can\'t look up words on them yet.':'This manga is only images, so you can\'t look up words yet.')+' Google can read the pages for you. The page you\'re on and the next two are sent to Google.</span><span class="mgvb"><button type="button">Don\'t use Google</button><button type="button" class="prim">OK</button></span>';w.append(n)}
   const [off,yes]=n.querySelectorAll('button'),end=()=>{go=true;n.remove();if(mg===me)$('mView').focus({preventScroll:true})};
   yes.onclick=end;off.onclick=()=>{end();if(mg===me){me.pref.gvs=true;gvSet(false)}};
-  for(let t=0;t<50&&!go&&mg===me&&me.pref.gv&&me.pref.auto;)await new Promise(r=>setTimeout(r,100)),document.visibilityState==='visible'&&!document.querySelector('.svnote')&&t++; // a saved-time note from the last manga can lie over it
+  for(let t=0;t<80&&!go&&mg===me&&me.pref.gv&&me.pref.auto;)await new Promise(r=>setTimeout(r,100)),document.visibilityState==='visible'&&!document.querySelector('.svnote')&&t++; // a saved-time note from the last manga can lie over it
   if(mg===me&&(go||me.pref.gv&&me.pref.auto)){me.pref.gvs=true;mPrefSet(me.pref)}}
 function gvOff(why,ms){gvWhy=why;gvStop=Date.now()+ms}
 const mClean=t=>t.replace(/\s+/g,'').replace(/…/g,'...').replace(/[・.]{2,}/g,m=>'.'.repeat(m.length)).replace(/[!-~]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0xFEE0));
