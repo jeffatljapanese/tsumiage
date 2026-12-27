@@ -59,11 +59,11 @@ async function cvGo(){if(cvRun)return;cvRun=true;
   cvRun=false}
 const cvSel=k=>`[data-cvw="${CSS.escape(k)}"]`;
 function cvProg(k,p){document.querySelectorAll(cvSel(k)).forEach(el=>el.textContent=`Checking words ${Math.round(p*100)}%`)}
-function cvDone(k){document.querySelectorAll(cvSel(k)).forEach(el=>{const v=cvMem.get(k),s=v&&cvScore(v);if(s)el.outerHTML=cvPill(k,s);else el.remove()});document.querySelectorAll(`.fwk[data-cvk="${CSS.escape(k)}"]`).forEach(b=>b.textContent=fwSay(k))}
+function cvDone(k){document.querySelectorAll(cvSel(k)).forEach(el=>{const v=cvMem.get(k),s=v&&cvScore(v);if(s){const f=el.parentElement&&el.parentElement.querySelector('.fwk');if(f&&f.dataset.cvk===k)f.remove();el.outerHTML=cvPill(k,s)}else el.remove()});document.querySelectorAll(`.fwk[data-cvk="${CSS.escape(k)}"]`).forEach(b=>b.textContent=fwSay(k))}
 // Each text a score or a word list was asked for, by its key, with how to get at it again.
 const cvJob=new Map();
 const cvBand=p=>p>=90?'g':p>=80?'y':'r';
-function cvPill(k,s){return `<button type="button" class="cvp ${cvBand(s.p)}" data-cvk="${esc(k)}" title="How many of the words you know. Tap for more.">${Math.floor(s.p)}% known</button>`}
+function cvPill(k,s){return `<button type="button" class="cvp ${cvBand(s.p)}" data-cvk="${esc(k)}" title="How many of the words you know. Tap for more.">${Math.floor(s.p)}% known${(cvJob.get(k)||{}).fw?` · ${fwSay(k).replace(/^W/,'w')}`:''}</button>`}
 // The score for one file, or a note that it's being checked (the check starts in the background), or nothing.
 function cvTag(j){cvJob.set(j.key,j);if(!cvHas())return '';const v=cvMem.get(j.key);
   if(v&&v.v===CVV&&v.sig===j.sig&&(v.full||!j.full)){const s=cvScore(v);return s?cvPill(j.key,s):''}
@@ -71,7 +71,7 @@ function cvTag(j){cvJob.set(j.key,j);if(!cvHas())return '';const v=cvMem.get(j.k
 // A book or manga saved on this device (k is 'b' or 'm', m its saved details). Manga need text on at least 5 pages.
 function cvOf(k,m){if(!m)return null;const t=m.title||m.name||'';if(k==='b')return{key:'b:'+m.id,sig:'b',t,k,id:m.id,get:async()=>((await fwBook(m.id))||{t:''}).t};
   const x=cvManga(m);return x.pg<5||x.t.length<300?null:{key:'m:'+m.id,sig:'m'+x.pg+':'+x.t.length,t,k,pg:x.pg,get:async()=>x.t}}
-const cvFor=(k,m)=>{const j=cvOf(k,m);if(j)j.full=fwNew(m)||!!(cvMem.get(j.key)||{}).full;return j?cvTag(j)+fwLink(j,m):''};
+const cvFor=(k,m)=>{const j=cvOf(k,m);if(!j)return '';j.fw=fwNew(m);j.full=j.fw||!!(cvMem.get(j.key)||{}).full;const t=cvTag(j);return t.includes('data-cvk')?t:t+fwLink(j,m)};
 // The sheet behind the score: the score, then the words to know first (first.js). A text with no score yet shows just the words.
 function cvSheet(k){const v=cvMem.get(k),j=cvJob.get(k),s=v&&cvHas()&&cvScore(v);if(!s&&!j)return;const p=s?Math.floor(s.p):0,b=s?cvBand(s.p):'';
   const say=p>=95?'You should be able to read this with very few lookups.':p>=90?"A good level for you. You'll look up a word every so often.":p>=80?'Readable with lookups. Expect a new word every line or two.':'Hard for now, with lots of lookups. It gets easier as your cards grow.';

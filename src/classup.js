@@ -91,7 +91,7 @@ async function csSign(b,draw){b.disabled=true;try{await requestToken(true);$('we
 // The same screen on its own, from Today or from the bottom of Settings.
 function csOpen(){if(!$('settings').hidden)closeSettings();
   const sh=lsheet('<div id="csBox"></div>',(e,close)=>{if(e.target.closest('[data-csim]')){close();return imOpen()}csTap(e,draw)},()=>{csUp=null;csOfferDraw()});
-  function draw(){const el=sh.el.querySelector('#csBox');if(el)el.innerHTML=`<h3>Class setup<button class="x" data-close aria-label="Close">×</button></h3>${csHtml()}<p class="small" style="margin:14px 0 0"><button type="button" class="linkbtn" data-csim>Bring in from another app</button></p><div class="obnav"><button type="button" class="prim" data-close>Done</button></div>`}
+  function draw(){const el=sh.el.querySelector('#csBox');if(el)el.innerHTML=`<h3>Class setup<button class="x" data-close aria-label="Close">×</button></h3>${csHtml()}<p class="small" style="margin:14px 0 0"><button type="button" class="linkbtn" data-csim>Bring in from another app</button></p>`}
   csWire(sh.el);csUp={draw};clLoad(true);draw()}
 // The end of the first tour for anyone who isn't his student: the good luck line and the Discord, once.
 function dcjEnd(){lsheet(`<h3>You're all set. Good luck!<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 14px">If you want to study with other people, you can join my Discord through Patreon.</p>

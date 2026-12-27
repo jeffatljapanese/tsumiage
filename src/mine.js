@@ -191,8 +191,8 @@ async function mnDraw(){const turn=++mnDrawN;const box=$('mnList');if(!box)retur
   const kc=new Set(kk),fl=mnFloor();for(const c of SR.cards.values())if(!c.x&&c.t==='k')kc.add(c.w);
   const nk=rec=>!fl&&[...(mnKj(rec.w)?rec.w:rec.f||'')].some(ch=>mnKj(ch)&&ch!=='々'&&!kc.has(ch));
   const list=may.filter(r=>mnGood(r,cut)).sort((a,b)=>b.n-a.n||kn(b)-kn(a)||(jtRank(a.id)||1e9)-(jtRank(b.id)||1e9)),today=mnAddedToday();gdReady=list.length;gdDraw();
-  $('mnHead').textContent=`${list.length} word${list.length===1?'':'s'} ready. Added today: ${today}. The guide says 5 to 10 new words a day.`;
-  $('mnSum').textContent=list.length?`${list.length.toLocaleString()} word${list.length===1?'':'s'} ready · ${today} added today`:'No words ready yet';
+  $('mnHead').textContent='The guide says 5 to 10 new words a day.';
+  $('mnSum').textContent=list.length?`${list.length.toLocaleString()} word${list.length===1?'':'s'} ready · ${today} added today`:today?`No words ready · ${today} added today`:'No words ready yet';
   $('mnFloor').hidden=!fl;if(fl)$('mnFloor').textContent=`You have fewer cards here than known words, so the ${fl.toLocaleString()} most common words count as known. Import your Jiten words in Settings and Tsumiage goes by your own list.`;
   if(!list.length){box.innerHTML=`<p class="mute small">${MN.w.size?'Nothing yet. Words with kanji show up here once you have seen them 3 times in immersion.':'Read a book, manga or subtitles here, and words with kanji you meet 3 times show up in this list.'}</p>`;return}
   const show=mnMore?list.slice(0,200):list.slice(0,12),sn=new Map(await Promise.all(show.map(async r=>[r.id,(await snList(r).catch(()=>[])).reverse()])));if(turn!==mnDrawN)return;

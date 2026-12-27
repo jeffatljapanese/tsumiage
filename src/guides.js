@@ -1,6 +1,6 @@
 // ---------- Guides ----------
 // Jeff's study guides, shortened from his Discord. The text lives in src/guides/*.md and build.py turns it into GDT, in reading order.
-// Each guide has a small card at the top of its section until it's read or closed, a link at the bottom of that section, and a line on the Guides
+// Each guide has a small card at the top of its section until it's read or closed, then a link at the bottom of that section, and a line on the Guides
 // page (Stats, Learning stage; and the end of Settings). A guide never locks anything. The kana guide is the Kana tab's own intro (KINTRO in kana.js).
 // Kept as {id: day read or closed} in -guides, synced as dev:guides.
 const GDK=STORE+'-guides';
@@ -27,8 +27,8 @@ const gdHold=()=>{try{return !!tourOn||(localStorage.getItem(STORE+'-touroffer')
 function gdDraw(){const o=gdSeen(),hold=gdHold();
   document.querySelectorAll('.gdslot').forEach(s=>{let id='';try{id=hold?'':GDW[s.dataset.gds](o)}catch(e){}if(s.dataset.on===id)return;s.dataset.on=id;const g=id&&gdOf(id);s.hidden=!g;
     s.innerHTML=g?`<section class="card gdcard" aria-label="Guide: ${esc(g.t)}"><div><span class="mute small">Guide · ${gdMins(g.m)}</span><b>${esc(g.t)}</b></div><button type="button" class="out" data-gdo="${id}">Read</button><button type="button" class="x" data-gdx="${id}" aria-label="Hide this guide">×</button></section>`:''});
-  document.querySelectorAll('.gdfoot').forEach(f=>{const k=f.dataset.gdf;f.hidden=k==='grammar'&&gV.v!=='home';if(f.firstChild)return;
-    f.innerHTML=(GDF[k].length>1?'Guides':'Guide')+GDF[k].map(id=>`<button type="button" class="linkbtn" data-gdo="${id}">${esc(gdOf(id).t)}</button>`).join('')+'<button type="button" class="linkbtn" data-gdo="">All guides</button>'})}
+  document.querySelectorAll('.gdfoot').forEach(f=>{const k=f.dataset.gdf,sl=document.querySelector(`.gdslot[data-gds="${k}"]`),ids=GDF[k].filter(id=>!sl||sl.dataset.on!==id);f.hidden=!ids.length||(k==='grammar'&&gV.v!=='home');if(f.dataset.ids===ids.join())return;f.dataset.ids=ids.join();
+    f.innerHTML=(ids.length>1?'Guides':'Guide')+ids.map(id=>`<button type="button" class="linkbtn" data-gdo="${id}">${esc(gdOf(id).t)}</button>`).join('')})}
 // Sheets, closed by ×, a tap outside, Escape or the phone's back button like the others. Closing puts the keyboard back where it was.
 function gdSheet(html,click){const was=document.activeElement,r=lsheet(html,click,()=>{if(was&&was.isConnected&&was!==document.body)was.focus({preventScroll:true})}),s=r.el.querySelector('.lsheet');s.classList.add('gdsheet');s.tabIndex=-1;s.focus({preventScroll:true});return r}
 function gdOpen(id,list){const g=gdOf(id);if(!g)return gdList();

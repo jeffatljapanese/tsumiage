@@ -46,7 +46,7 @@ async function lbDraw(noLoad){const card=$('lbCard');if(!card||!window.__syncRea
   if(goal){const h=Math.round(d.tm/60),done=d.tm>=d.goal*60;
     body=`<div class="bar lbgoal"><div class="lab"><span>${rank?'Class goal':'Everyone together'}${done?' · Done':''}</span><span>${h.toLocaleString()} of ${d.goal.toLocaleString()} hours</span></div><div class="trk"><div class="fill" style="width:${Math.min(100,d.tm/(d.goal*60)*100).toFixed(1)}%"></div></div></div>`+body}
   if(jeff&&$('lbGoal')&&document.activeElement!==$('lbGoal'))$('lbGoal').value=d&&d.goal?d.goal:'';
-  $('lbSub').textContent=d&&(d.on||goal)&&d.at?'Past 7 days · updated '+ago(d.at):'Past 7 days';$('lbRe').hidden=!(d&&(d.on||goal));
+  $('lbSub').textContent=d&&(d.on||goal)&&d.at?'Past 7 days · updated '+ago(d.at):'Past 7 days';
   $('lbBody').innerHTML=body;$('lbNote').textContent=note;$('lbNote').hidden=!note;
   if(!noLoad)lbLoad(false)}
 function lbSay(t){['lbSt','lbSt2'].forEach(i=>{if($(i))$(i).textContent=t||''})}
@@ -59,7 +59,6 @@ $('lbGoal').onchange=async()=>{const raw=$('lbGoal').value.trim(),h=raw?Math.rou
   catch(e){lbSay("Couldn't save it. Check your connection and try again.")}lbDraw(true)};
 $('lbOnB').onclick=()=>lbSet(true);
 $('lbOffB').onclick=()=>{if(confirm('Turn off the class leaderboard? Students stop seeing it. Their choice to be on it is kept for when you turn it back on.'))lbSet(false)};
-$('lbRe').onclick=async()=>{if(!tokenOk()){try{await connect(false)}catch(e){return}}await lbLoad(true)};
 
 // ----- Settings: the leaderboard tick, shown once sharing with Jeff is on -----
 function lbSetDraw(){const c=st.shc||{};$('lbOn').checked=!!c.lb}

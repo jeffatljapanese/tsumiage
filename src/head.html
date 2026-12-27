@@ -34,7 +34,7 @@ button{cursor:pointer;border-radius:8px;border:1px solid var(--line2);background
 /* Paper and Paper night draw dotted lines on the page itself, so a plain (clear) button there let the dots show through.
    There, plain and outline buttons get the card color, which keeps them solid. Low specificity on purpose: any button with
    its own background keeps it, and flat text buttons (tabs, links, ×, list rows) stay clear. */
-:where(html[data-theme=paper],html[data-theme=pnight]) button:where(:not(.nav button,.seg button,.lseg button,.ytseg button,.swtbl button,.x,.podh,.linkb,.kjback,.grpt,.tskip,.hirow,.grx,[style*="border:0"])){background-color:var(--card)}
+:where(html[data-theme=paper],html[data-theme=pnight]) button:where(:not(.nav button,.seg button,.lseg button,.ytseg button,.swtbl button,.x,.podh,.linkb,.kjback,.grpt,.hirow,.grx,[style*="border:0"])){background-color:var(--card)}
 button:active{transform:translateY(1px)}
 input,select{font-size:16px;min-height:44px;border:1px solid var(--line2);border-radius:8px;background:#0a0a0a;padding:0 12px;width:100%}
 input:focus{border-color:var(--pur)}
@@ -316,7 +316,7 @@ details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{mi
 .ytst{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;margin:0;width:max-content;max-width:88%;box-sizing:border-box;padding:6px 12px;border-radius:8px;background:rgba(0,0,0,.7);color:#fff;font-size:14px;line-height:1.4;text-align:center;pointer-events:none}.ytst:empty{display:none}
 @media (hover:none) and (pointer:coarse){#ytSubNote{color:var(--ink);font-size:14px}}
 .ytnote{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:10px 0 0}.ytkeys summary{margin:0;cursor:pointer;color:var(--mute);text-decoration:underline;text-underline-offset:3px}.ytkeys[open]{flex-basis:100%}.ytkeys .ythov{margin:8px 0}.ytkeyl{display:block}
-@media(hover:none){.ytkeyl{display:none}}
+@media(hover:none){.ytkeys{display:none}}
 .ytctl button,.ytctl .btnl{min-height:38px;padding:0 12px;cursor:pointer;font-size:16px;border-radius:3px;box-sizing:border-box}.ythov{display:flex;gap:6px;align-items:center}.ythov input{width:auto;min-height:0}
 body.haspod #podbar{z-index:95}
 #podbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:40;background:var(--card2);border-top:1px solid var(--line2);padding:8px 12px}
@@ -906,7 +906,7 @@ html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun
 .sih{margin:0}.sihp{margin:0;max-width:460px}.siform{width:min(100%,460px);text-align:left}.sifl{margin:0 0 14px}.sifl label{display:block;color:var(--mute);font-size:14px}.sifl input{display:block;width:100%;margin-top:4px;font-size:17px;min-height:46px}.siops{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.siops:empty{display:none}.siwhy{margin:6px 0 0}.siwhy:empty{display:none}
 .siop{min-height:44px;padding:4px 14px;border-radius:999px;font-size:17px;display:inline-flex;align-items:center;gap:8px}.siop small{color:var(--mute);font-size:13px}.siop[aria-pressed=true]{border-color:var(--pur);box-shadow:inset 0 0 0 1px var(--pur)}.siop rt{font-size:10px}
 /* Comprehension score */
-.cvp{display:inline-flex;align-items:center;width:max-content;margin:5px 0 2px;padding:3px 10px;min-height:0;border-radius:999px;border:1px solid var(--line2);font-size:13px;font-weight:600;line-height:1.3;color:var(--mute);background:transparent;vertical-align:middle}
+.cvp{display:inline-flex;align-items:center;width:max-content;max-width:100%;text-align:left;margin:5px 0 2px;padding:3px 10px;min-height:0;border-radius:999px;border:1px solid var(--line2);font-size:13px;font-weight:600;line-height:1.3;color:var(--mute);background:transparent;vertical-align:middle}
 .cvp.g{border-color:var(--grn);color:var(--grn)}.cvp.y{border-color:var(--amb);color:var(--amb)}.cvp.r{border-color:var(--red);color:var(--red)}
 .cvwt{font-weight:500;border-style:dashed;cursor:default}
 .cvbig{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.cvbig b{font-size:46px;line-height:1.1;font-variant-numeric:tabular-nums}.cvbig.g b{color:var(--grn)}.cvbig.y b{color:var(--amb)}.cvbig.r b{color:var(--red)}
@@ -1024,7 +1024,7 @@ body:not(.ja) .card h2 .jp,body:not(.ja) .lyrwrap h2 .jp,body:not(.ja) .pfold h2
 .tcard{position:fixed;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:14px;padding:12px 16px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .tcard .thd{display:flex;justify-content:space-between;align-items:center;margin:-4px -8px 0 0}.tcard .thd .x{min-height:36px}
 .tcard h3{margin:0 0 6px;font-size:17px}.tcard p{margin:0;line-height:1.5;font-size:15px}
-.tnav{display:flex;gap:8px;align-items:center;margin-top:14px}.tnav span{flex:1}.tnav .tskip{border:0;padding:0 4px;color:var(--mute);font-weight:400}
+.tnav{display:flex;gap:8px;align-items:center;margin-top:14px}.tnav span{flex:1}
 @media(prefers-reduced-motion:reduce){.tspot{transition:none}}
 /* Finished list (setup step 2 and Titles > Finished > Add a list) */
 .fltys{margin:0 0 8px}
