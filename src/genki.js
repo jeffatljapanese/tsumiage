@@ -64,7 +64,7 @@ function chQ(){const g=GKL(),L=GL();if(g.bk)return g.bk==='q';if(!g.qcur)return 
   return!g.cur&&!Object.keys(g.c).length&&!GDRILLS.some((d,i)=>d.l<100&&L.g[gPid(i)])||gkGramOK(+g.qcur)||GDRILLS.some((d,i)=>d.l>100&&L.g[gPid(i)])}
 const chCur=()=>chQ()&&qkHas(101)?qkCur():gkCur();
 const chN=l=>l>100?l-100:l,chBook=l=>l>100?qkBook(l):gkBook(l);
-function chHero(){const c=chCur(),l=c.l,card=(s,h,k)=>`<section class="card gkhero"><h2>Chapters <span class="jp">課</span></h2>
+function chHero(){const c=chCur(),l=c.l,card=(s,h,k)=>`<section class="card gkhero"><h2>Chapters</h2>
    <div class="knnext"><div><p class="mute small">${s}</p>${h}</div><button type="button" class="prim" data-gk="${k}">Open</button></div>
    <div class="gkbks">${chBooks().map(i=>`<button type="button" data-gg="chapters" data-b="${i}"${i===chBk(l)?' class="on" aria-current="true"':''}>${CHB[i][0]}</button>`).join('')}</div></section>`;
   const T=l>100?QKT[l]&&QKT[l][0]:GKT[l-1][0];
@@ -97,7 +97,7 @@ function gkLessonView(l){const T=GKT[l-1],c=GKL().c[l]||{},dOK=gkGramOK(l),xr=GL
 function gkMockView(l){const M=GKM[l],r=gkMock(M.lv),e=r&&typeof mockEst==='function'?mockEst(r):null,w=+st.words||0,k=+st.kanji||0;
   const when=r?parse(r.d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
   return`<div class="grtop"><span class="mute small">After ${M.book}</span>${gUpB()}</div>
-  <section class="card"><h2>Mock JLPT ${M.lv} <span class="jp">模試</span></h2>
+  <section class="card"><h2>Mock JLPT ${M.lv}</h2>
    <p class="small">Review for a class or two, then take a full ${M.lv} practice test, timed, start to finish. There's no grade. It shows what you've got down and what needs review.</p>
    ${r?`<p class="small gkdone">✓ Logged ${when}${e?`, about ${e.tot}/180`:''}</p>`:''}
    <div class="knbtns"><a class="gkgo prim" href="${GK_TESTS}" target="_blank" rel="noopener">Find a test</a><button type="button" data-gk="s${l}">${r?'Log another':'Log my score'}</button></div></section>

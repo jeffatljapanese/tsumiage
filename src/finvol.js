@@ -95,13 +95,13 @@ function fnGo(m,w,o,x,kind,had){const name=tagless(m.title||m.name||'').replace(
   if(vol){card=fnCard(x,m,kind);if(!card){card=fnAdd(x,m,o,fnRec(was)[0]||day);made=true}}
   all[key0]=[fnRec(was)[0]||day,...(vol?[card[2],...(kind==='keep'?[x.t]:[])]:[])].join('\t');fnPut(all);
   if(vol){const n=kind==='ser'?`${x.t}: ${x.r}${x.v?` of ${x.v} volumes`:x.r===1?' volume so far':' volumes so far'}.`:'';
-    if(add&&x.v&&x.r>=x.v){at=st.bc.indexOf(x);mv=libMove(at);line=`That was the last volume of ${x.t}. It's on your shelf.`}
-    else line=[made?"It's on your shelf.":'',had?made?'It was counted before, so the count stays the same.':'You finished it before, so it isn\'t counted again.':made?'':'It was on your shelf already.',n].filter(Boolean).join(' ')}
+    if(add&&x.v&&x.r>=x.v){at=st.bc.indexOf(x);mv=libMove(at);line=`That was the last volume of ${x.t}. It's under Finished now.`}
+    else line=[made?"It's under Finished now.":'',had?made?'It was counted before, so the count stays the same.':'You finished it before, so it isn\'t counted again.':made?'':'It was under Finished already.',n].filter(Boolean).join(' ')}
   else if(kind==='one'){at=st.bc.indexOf(x);
     // Read again: it's on the shelf already, so it goes back there and its time joins the time it had.
     old=had&&st.finished.find(f=>f[1]===x.y&&lnowKey(f[2])===lnowKey(x.t));
-    if(old){st.bc.splice(at,1);if(x.min)(old[3]=old[3]||{}).min=(old[3].min||0)+x.min;line="You finished it before, so it isn't counted again. It's back on your shelf."}
-    else{mv=libMove(at);line="It's on your shelf."}}
+    if(old){st.bc.splice(at,1);if(x.min)(old[3]=old[3]||{}).min=(old[3].min||0)+x.min;line="You finished it before, so it isn't counted again. It's back under Finished."}
+    else{mv=libMove(at);line="It's under Finished now."}}
   if(x)refresh();
   // Undo puts the title, its count and its finish date back. It looks titles up by name, since a sync can swap in the sheet's copy.
   const now=fe=>st.finished.find(f=>f===fe)||st.finished.find(f=>f[2]===fe[2]&&f[1]===fe[1]&&f[0]===fe[0]),off=fe=>{const i=st.finished.indexOf(now(fe));if(i>=0)st.finished.splice(i,1)};

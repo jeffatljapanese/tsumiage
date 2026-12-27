@@ -10,7 +10,7 @@ function snSpot(el){try{if(!el||!el.closest)return null;let b,p;
   if(rd&&rd.meta.fp&&(b=el.closest('#rTxt [data-c]'))){const h=`b ${rd.meta.fp} `,c=+b.dataset.c,t=b===el?mnText(el).t:'',id=spId(rd.meta);return i=>h+(c+spCj(t.slice(0,i)))+id}
   if(mg&&mg.meta.fp&&(b=el.closest('#mView .mblk'))&&b._fx){p=`m ${mg.meta.fp} ${b._fx.i} ${b._fx.x.toFixed(3)} ${b._fx.y.toFixed(3)}${spId(mg.meta)}`;return()=>p}
   if(yt&&el.closest('#ytSub')){const c=yt.cues&&yt.cues[yt.ci],v=ytVid();if(!c||!v)return null;p=`y ${v} ${spS(c.s+(yt.sd||0))} ${spS(c.e+(yt.sd||0))}`;return()=>p}
-  if(sc&&sc.now&&el.closest('#scSub')){const [s,e]=sc.now.map(spS);p=sc.kind==='y'?`y ${sc.o.v} ${s} ${e}`:`f ${sc.o.file.size} ${s} ${e} ${sc.o.file.name}`;return()=>p}}catch(e){}return null}
+  if(sc&&sc.now&&el.closest('#scSub')){const [s,e]=sc.now.map(spS);p=`f ${sc.o.file.size} ${s} ${e} ${sc.o.file.name}`;return()=>p}}catch(e){}return null}
 // The spot of a looked-up word (dPoint). In a card's sentence it's that sentence's.
 function snAt(p){const b=p.blk.closest&&p.blk.closest('.srvs');if(b)return b.dataset.p||'';const f=snSpot(p.blk);return f?f(p.i):''}
 function spRead(p){const a=String(p||'').split(' '),n=i=>+a[i]||0,rest=i=>a.slice(i).join(' ');

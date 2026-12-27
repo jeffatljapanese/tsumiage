@@ -21,7 +21,7 @@ function opNow(){const o=mg||rd||sc||yt;if(!o||vs)return null;const g=o.lg||o,r=
     if(mg)return Object.assign(r,{k:'m',p:mg.meta.page||0,an:mg.pref.scroll&&mg.anc?{i:mg.anc.i,o:mg.anc.o}:null,ch:mg.ch,tp:mg.tp,vw:[...mg.viewed],ct:[...mg.counted]});
     rMark();const a=rd.an;return Object.assign(r,{k:'b',p:rd.pos,an:a?{l:rd.leaves.indexOf(a.el),i:a.i,d:a.d}:null,ch:rd.chs,hi:rd.hi,pg:rd.pgA})}
   Object.assign(r,{n:o.title||o.name||'',ln:g.name,link:g.link||'',got:g.got});
-  if(sc)return Object.assign(r,sc.kind==='y'?{k:'s',v:sc.o.v,add:sc.o.add}:{k:'f',f:sc.o.file.name,z:sc.o.file.size,key:sc.k},{t:sc.ready?scT():sc.at||0});
+  if(sc)return Object.assign(r,{k:'f',f:sc.o.file.name,z:sc.o.file.size,key:sc.k},{t:sc.ready?scT():sc.at||0});
   // Before the first play YouTube gives 0, so the place it was opened at still holds.
   let s=-1;try{s=yt.p.getPlayerState()}catch(e){}let t=yt.o.t||0;if(s!==-1&&s!==5)try{t=yt.p.getCurrentTime()||t}catch(e){}const v=yt.cur&&yt.cur.v||ytVid()||yt.o.v||'',l=[yt.o.v,...(yt.o.ids||[])],i=l.indexOf(v);
   return Object.assign(r,{k:'y',v,list:yt.o.list||'',ids:i<0?[]:l.slice(i+1),add:yt.add,save:g.save,t})}
@@ -56,8 +56,7 @@ async function opStart(){const r=opGet();if(!r||r.tab!==opT&&!(r.app&&opApp))ret
     r.tab=opT;r.app=opApp?1:0;r.c=document.visibilityState==='visible'?1:0;opPut(r);
     if(r.k==='m')await mOpen(r.id,null,r);else if(r.k==='b')await rOpen(r.id,null,r);
     else if(r.k==='f'){if(await opVid(r))return}
-    else if(navigator.onLine){if(r.k==='s'){scOpen({kind:'y',v:r.v,t:r.t,name:r.n,add:r.add,link:r.link});opLg(sc.lg,r);$('scLink').innerHTML=lgOpts(sc.lg,r.add,'YouTube')}
-      else if(r.v||r.list){ytOpen({v:r.v,list:r.list,ids:r.ids,t:r.t},r.n,r.add);opLg(yt.lg,r);yt.lg.save=!!r.save;$('ytLink').innerHTML=ytLinkOpts(yt.lg)}}}
+    else if(navigator.onLine){if(r.k!=='s'&&(r.v||r.list)){ytOpen({v:r.v,list:r.list,ids:r.ids,t:r.t},r.n,r.add);opLg(yt.lg,r);yt.lg.save=!!r.save;$('ytLink').innerHTML=ytLinkOpts(yt.lg)}}}
   catch(e){console.warn('reopen',e);if(!mg&&$('mgr'))$('mgr').remove()}finally{clearTimeout(slow)}
   if(r.x)return;const o=mg||rd||sc||yt;opDone();if(!o){r.on?opClear():await opDrop(r);return}if(r.mt&&r.mt.length)o.met=new Set([...r.mt,...(o.met||[])]);opLast=o;opAt=opLeft=Date.now();opC=r.c;opSave()}
 // A video file isn't kept by the app. Where the browser still lets it open the file, it opens. Otherwise that takes a tap, so a sheet asks, once.

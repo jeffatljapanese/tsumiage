@@ -58,7 +58,7 @@ function qsDraw(){gkSoon();const box=$('qs');if(!box)return;const it=qsItems();b
 $('qs').onclick=async e=>{const b=e.target.closest('[data-q]');if(!b)return;const x=($('qs')._it||[])[+b.dataset.q];if(!x)return;
   if(x.id==='kana'){kV={v:'home'};show('kana');return}
   if(x.id==='srs'){show('words');try{await SR.ready}catch(e){}$('srsGo').click();return}
-  if(x.id==='find'){show('read');return}
+  if(x.id==='find'){imPrefSet({sec:'read'});show('read');return}
   if(x.id==='pod'){podGo(b);return}
   if(x.id==='title'){const t=st.bc.find(b=>b.t===x.t&&!b.st);if(!t)return;
     if(x.rd){rdOpen(x.rd,null);return}

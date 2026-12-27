@@ -9,7 +9,6 @@ Open the app: https://tsumiage.atljapanese.com
 - Set your own daily and weekly goals and keep a streak going
 - See every session in Stats > History, and fix or delete any of them
 - Track your stage on the ATLJapanese learning path
-- Keep a log for your book club
 - Check off each Genki chapter: grammar drills, dialogue video, two graded readers, My Kikitori listening (Genki I) and workbook, with mock JLPT N5 and N4 at the end of each book
 - Quartet I and II lesson cards with each lesson's grammar drills, mixed, and extra credit
 - See your 7-day, 30-day, and past-year averages, where your time goes (sources, time of day, session length), and your next hours milestone with a projected date
@@ -19,7 +18,7 @@ Open the app: https://tsumiage.atljapanese.com
 - Installs to the home screen on phones and laptops, and works offline
 - The Tsumiage extension for Chrome: logs Japanese watch time on Netflix, YouTube, Crunchyroll, Twitch and sites you add, and on Netflix lets you tap subtitles to look words up and save them to your cards. See [extension/README.md](extension/README.md)
 
-Your log is saved to a sheet called "Tsumiage" in your own Google Drive (drive.file access only). Books and manga stay on the device you added them on, unless you press Save to my Drive, which puts a copy in your own Drive for your other devices. There's no server, and nobody else can see your data unless you share the sheet. See the [privacy page](https://tsumiage.atljapanese.com/privacy.html).
+Your log is saved to a sheet called "Tsumiage" in your own Google Drive (drive.file access only). Books and manga stay on the device you added them on, unless you press Save to my Drive, which puts a copy in your own Drive for your other devices. Nobody else can see your data unless you turn on sharing with your teacher. See the [privacy page](https://tsumiage.atljapanese.com/privacy.html).
 
 ## Making changes
 1. Edit the files in `src/`, then run `python3 src/build.py` to rebuild `index.html`.

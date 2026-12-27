@@ -13,7 +13,7 @@ A Chrome extension that works with Tsumiage. (It was called Tsumiage for Netflix
 On Netflix:
 
 - **Tap lookups:** turn on Japanese subtitles and tap any word to see it in the dictionary (the same JMdict lookups as the app). The video pauses while the popup is open and plays again when you close it. Hold Shift and point to look up without pausing.
-- **Save words:** + Add saves the word with the subtitle line it came from. It goes into your cards on the Words tab the next time Tsumiage is open in the same Chrome.
+- **Save words:** + Add saves the word with the subtitle line it came from. It goes into your cards the next time Tsumiage is open in the same Chrome.
 
 On Tadoku (tadoku.org):
 

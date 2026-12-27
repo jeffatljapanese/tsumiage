@@ -45,8 +45,8 @@ function kjLike(k){if(!KJD||!KJD[k])return[];const A=new Set(KJD[k][8]);if(A.siz
   for(const x in KJD){if(x===k||used.has(x))continue;const v=KJD[x];if(!(v[3]||v[1])||Math.abs(v[0]-s0)>2)continue;const B=new Set(v[8]);let n=0;A.forEach(p=>{if(B.has(p))n++});
     const j=n/(A.size+B.size-n);if(j>=.5)out.push([x,j,v[3]||9999])}
   return out.sort((a,b)=>b[1]-a[1]||a[2]-b[2]).slice(0,8).map(x=>x[0])}
-// KANJIDIC writes kun readings as く.う (okurigana after the dot) and -prefixes as -; shown here as く(う).
-const kjKun=v=>String(v||'').split(/\s+/).filter(Boolean).map(x=>x.replace(/-/g,'').replace(/\.(.+)$/,'($1)')).join(' ');
+// KANJIDIC writes kun readings as く.う (okurigana after the dot) and -prefixes as -; shown here as く(う), each once.
+const kjKun=v=>[...new Set(String(v||'').split(/\s+/).filter(Boolean).map(x=>x.replace(/-/g,'').replace(/\.(.+)$/,'($1)')))].join(' ');
 const kjRead=k=>{const x=KJD&&KJD[k];return x?[x[5],kjKun(x[6])].filter(Boolean).join('、'):''};
 const kjChips=(list,cls='')=>list.map(k=>`<button type="button" class="kjc ${cls}" data-kj="${esc(k)}" lang="ja">${esc(k)}</button>`).join('');
 

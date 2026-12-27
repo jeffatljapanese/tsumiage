@@ -147,11 +147,9 @@ function sLocked(c,km,now){const need=c.t==='k'?[...(c.p||'')]:[...new Set([...c
 // Long-term is part of learned. Kanji cards are counted apart. Known words on Stats is the student's own total and stays separate.
 function srsStats(){let l=0,lt=0,a=0,n=0,p=0,k=0;for(const c of sLive()){if(c.sus===3)continue;if(c.t==='k'){if(!c.sus)k++;continue}
   if(c.sus===2)a++;else if(c.sus)p++;else if(c.q.reps>0){l++;if(c.q.st===2&&(c.q.ivl||0)>=21)lt++}else n++}return{l,lt,a,n,p,k}}
-function srsLA(){const x=srsStats();return{l:x.l,a:x.a}}
 function srsLAShow(){try{const box=$('wcCard');if(!box)return;const x=srsStats(),f=v=>v.toLocaleString(),all=x.l+x.a+x.n+x.p;
   const t0=sMid(Date.now()),rv=[...SR.revs.values()].filter(r=>!r.undone),td=rv.filter(r=>!r.jt&&r.t>=t0).length,m30=rv.filter(r=>r.st===2&&r.t>=Date.now()-30*SDAY);
   box.hidden=!(all||td);if(box.hidden)return;
-  $('wcTot').innerHTML='';
   const row=(v,h,t,t2)=>`<div class="wcrow"><b>${f(v)}</b><div><b>${h}</b><span>${t}</span>${t2?`<span>${t2}</span>`:''}</div></div>`;
   $('wcList').innerHTML=row(x.l,'In reviews','Words you study.',x.lt?`${f(x.lt)} come up 3+ weeks apart.`:'')
     +row(x.a,'Acquired','Known without study. Out of reviews.')
@@ -495,7 +493,7 @@ function sBack(c,x){const pr=sPref();
 function sKjRows(ks){if(!KJD)return kjChips(ks);return ks.map(k=>{const x=KJD[k];if(!x)return kjChips([k]);const m=String(x[7]||'').split('; ').slice(0,2).join('; ');
   return `<span class="srvkjr">${kjChips([k])}<span class="srvkjt"><span>${esc(m)}</span><span class="mute">${[x[10]?'JLPT N'+x[10]:'',x[0]?x[0]+' strokes':''].filter(Boolean).join(' · ')}</span></span></span>`}).join('')}
 // Your mnemonics for the kanji in a word card: the notes on those kanji's own cards (typed, or from Jiten). They stay hidden behind a
-// button until you ask, and are hidden again on the next card. No notes, no button. The text is in a pre, which Japanese labels leave alone.
+// button until you ask, and are hidden again on the next card. No notes, no button.
 function sMnHtml(ks,open){const l=ks.map(k=>[k,((sFindK(k)||{}).n||'').trim()]).filter(x=>x[1]);
   return l.length?`<button type="button" class="srvmnb" data-mnb aria-expanded="${!!open}">Mnemonics</button><div class="srvmnl"${open?'':' hidden'}>${l.map(([k,n])=>`<div><b lang="ja">${esc(k)}</b><pre>${esc(n)}</pre></div>`).join('')}</div>`:''}
 function sMnTog(b){const l=b.nextElementSibling,o=l.hidden;l.hidden=!o;b.setAttribute('aria-expanded',o);if(o)l.scrollIntoView({block:'nearest'})}
@@ -668,18 +666,18 @@ async function sSentAgain(c){const l=await snOf(c);if(!sv||sv.card!==c)return;co
   const h=sSentBox(c,x);if(h)$('srvB').insertAdjacentHTML('beforebegin',h)}
 // Edit a card.
 // after: runs once it closes, whichever way, to show what it was opened from again.
-// From Your cards it only edits: the sheet it came from has everything else. From a review it leaves out what's on the review screen.
-function srsEdit(id,inReview,after){const c=SR.cards.get(id);if(!c){after&&after();return}if(dPop)dClose();const list=!inReview&&!after,rev=inReview&&sv&&sv.card&&sv.card.id===c.id;
+// From Your cards it only edits: the sheet it came from has everything else. From a review or the word popup it leaves out what's already there.
+function srsEdit(id,inReview,after){const c=SR.cards.get(id);if(!c){after&&after();return}if(dPop)dClose();const list=!inReview&&!after,rev=!inReview||sv&&sv.card&&sv.card.id===c.id;
   const sh=lsheet(`<h3>${c.t==='k'?'Edit kanji card':'Edit card'}<button class="x" data-close aria-label="Close">×</button></h3>
     <label class="srsl">${c.t==='k'?'Kanji':'Word'}<input id="seW" data-nofocus lang="ja" value="${esc(c.w)}"></label><label class="srsl">Reading<input id="seR" lang="ja" value="${esc(c.r)}"></label>
     <label class="srsl">Meaning<textarea id="seM" rows="3">${esc(c.m)}</textarea></label>${c.t!=='k'?'<div class="srsl">Sentences<div id="seSn" class="snl"></div></div>':!c.s?'':`<label class="srsl">Sentence<textarea id="seS" lang="ja" rows="2">${esc(c.s)}</textarea></label>`}
     <label class="srsl">Notes (a mnemonic, a hint)<textarea id="seN" rows="2">${esc(c.n||'')}</textarea></label>
-    <p class="mute small">${c.sus===3?'Blacklisted: it stays out of your reviews and your stats.':c.sus===2?'Acquired: it stays out of your reviews.':c.q.st===0?'New, not studied yet.':`Reviewed ${c.q.reps} time${c.q.reps===1?'':'s'}, forgotten ${c.q.lap}. ${c.q.st===2?'Next review '+new Date(c.q.due).toLocaleDateString()+'.':'In learning.'}`}${sMined(c)?' Mined from '+esc(c.src)+'.':''}${' Deck: '+esc(sDeckName(sDeckOfC(c)))+'.'}${sLeech(c)?' This card is a leech.':''}</p>
+    <p class="mute small">${c.sus===3?'Blacklisted: it stays out of your reviews and your stats.':c.sus===2?'Acquired: it stays out of your reviews.':c.sus?"Suspended: it's paused until you unsuspend it.":c.q.st===0?'New, not studied yet.':`Reviewed ${c.q.reps} time${c.q.reps===1?'':'s'}, forgotten ${c.q.lap}. ${c.q.st===2?'Next review '+new Date(sBackAt(c)).toLocaleDateString()+'.':'In learning.'}`}${sMined(c)?' Mined from '+esc(c.src)+'.':''}${' Deck: '+esc(sDeckName(sDeckOfC(c)))+'.'}${sLeech(c)?' This card is a leech.':''}</p>
     ${sHist(c,list)}
-    <div class="srsrow"><button type="button" class="prim" id="seOk">Save</button>${list?'':`<button type="button" id="seSus">${c.sus===3?'Take off blacklist':c.sus===2?'Unacquire':c.sus?'Unsuspend':'Suspend'}</button>${c.sus||rev?'':'<button type="button" id="seKn" title="You understand it without studying it, so it leaves your reviews.">Acquire</button>'}${c.sus||rev||c.t==='k'?'':'<button type="button" id="seBl" title="You never want to study this word. It leaves your reviews and your stats.">Blacklist</button>'}<button type="button" id="seRe">Start over</button><button type="button" class="danger" id="seDel">Delete</button>`}</div>`,null,after);
+    <div class="srsrow"><button type="button" class="prim" id="seOk">Save</button>${list?'':`${!inReview&&c.sus>1?'':`<button type="button" id="seSus">${c.sus===3?'Take off blacklist':c.sus===2?'Unacquire':c.sus?'Unsuspend':'Suspend'}</button>`}${c.sus||rev?'':'<button type="button" id="seKn" title="You understand it without studying it, so it leaves your reviews.">Acquire</button>'}${c.sus||rev||c.t==='k'?'':'<button type="button" id="seBl" title="You never want to study this word. It leaves your reviews and your stats.">Blacklist</button>'}<button type="button" id="seRe">Start over</button><button type="button" class="danger" id="seDel">Delete</button>`}</div>`,null,after);
   const E=s=>sh.el.querySelector(s),sn=E('#seSn')&&snEdit(E('#seSn'),c),done=async()=>{await srsSave(c);sh.close();if(inReview&&sv&&sv.card&&sv.card.id===c.id){if(c.x||c.sus)sNext();else{await sSentAgain(c);sv.show=false;sShow(1)}}else if(c.t==='k')sMnRe()};
   E('#seOk').onclick=async()=>{E('#seOk').disabled=true;c.w=E('#seW').value.trim()||c.w;c.r=E('#seR').value.trim();c.m=E('#seM').value.trim();if(E('#seS'))c.s=E('#seS').value.trim();c.n=E('#seN').value.trim();if(sn)await sn.save();done()};
-  if(list)return;E('#seSus').onclick=()=>{c.sus=c.sus?0:1;done()};
+  if(list)return;const su=E('#seSus');if(su)su.onclick=()=>{c.sus=c.sus?0:1;done()};
   const kn=E('#seKn');if(kn)kn.onclick=()=>{c.sus=2;done()};const bl=E('#seBl');if(bl)bl.onclick=()=>{c.sus=3;done()};
   E('#seRe').onclick=()=>{if(confirm('Start this card over as new? Its review history stays.')){sFresh(c);done()}};
   E('#seDel').onclick=()=>{if(confirm(`Delete the card for ${c.w}?`)){c.x=1;done()}}}
@@ -805,14 +803,7 @@ let sJfill=0;
 // Clean-up jobs wait until the first screen is up and the phone is idle. The kanji clean-up runs once per kanji data version.
 const sIdle=f=>setTimeout(()=>'requestIdleCallback' in window?requestIdleCallback(f,{timeout:10000}):f(),3000);
 function srsJitenWire(){if(!sJfill){sJfill=1;SR.ready.then(()=>sIdle(()=>{const KF=STORE+'-kfix';if(localStorage.getItem(KF)!==String(KJV))srsKanjiFix().then(ok=>{if(ok)try{localStorage.setItem(KF,String(KJV))}catch(e){}}).catch(()=>{});
-  const miss=sMissGet(),need=sLive().filter(c=>c.t!=='k'&&!c.m&&sImpd(c)&&!miss.has(c.id));if(need.length)srsMeanings(need).catch(()=>{})}))}const f=$('srsJf');if(!f)return;const out=$('srsJs'),say=t=>{out.classList.remove('err');out.textContent=t};
-  f.onchange=async()=>{const file=f.files[0];if(!file)return;say('Reading the backup…');
-    try{const j=JSON.parse(await file.text()),r=await srsJiten(j,say);if($('srsJk')&&$('srsJk').checked){say('Marking the kanji in words you know…');try{r.kk=await srsKanjiKnown()}catch(e){}}
-      const parts=[r.add&&`${r.add.toLocaleString()} new word cards`,r.upd&&`${r.upd.toLocaleString()} word cards updated`,r.kan&&`${r.kan.toLocaleString()} kanji cards`,r.sent&&`${r.sent.toLocaleString()} of your sentences`,r.notes&&`${r.notes.toLocaleString()} notes`,r.logs&&`${r.logs.toLocaleString()} Jiten reviews into your card histories`,r.kk&&`${r.kk.toLocaleString()} kanji from words you know marked as known`].filter(Boolean);
-      let t=parts.length?'Brought in '+parts.join(', ')+'.':'Nothing new to bring in.';if(r.same)t+=` ${r.same.toLocaleString()} cards here were already up to date.`;if(r.back)t+=` ${r.back.toLocaleString()} cards got Jiten's due dates back.`;
-      if(r.noText)t+=` ${r.noText.toLocaleString()} words couldn't be found in the dictionary: export again with "Include word readings" ticked to bring them in.`;
-      if(r.black)t+=` ${r.black.toLocaleString()} blacklisted word${r.black===1?'':'s'} came in blacklisted.`;t+=' '+sRetMsg(r);say(t);f.value=''}
-    catch(e){out.classList.add('err');out.textContent="That doesn't look like a Jiten Complete Backup. On jiten.moe, go to Settings, then Vocabulary, switch Mode to Export, choose Complete Backup, tick Include word readings, and press Export Complete Vocabulary."}}}
+  const miss=sMissGet(),need=sLive().filter(c=>c.t!=='k'&&!c.m&&sImpd(c)&&!miss.has(c.id));if(need.length)srsMeanings(need).catch(()=>{})}))}}
 
 // Words page.
 // Deck rows: name, counts, new cards on or off, move up or down, show its cards, and for word lists, remove the unstarted cards.
@@ -865,9 +856,9 @@ function srsDraw(){const p=$('p-words');if(!p||p.hidden)return;const k=srsCounts
   // steps are counted on the line under it, and the minutes cover all of them.
   {const n=k.rev+k.lrnDue+k.nw,g=$('srsGo'),gl=sGoLabel(k);g.innerHTML=n?`<b>${esc(gl.t)}</b>${gl.s?`<small>${esc(gl.s)}</small>`:''}`:'No reviews due right now.';g.classList.toggle('prim',!!n);g.classList.toggle('off',!n);g.disabled=!n;$('srsHelp').hidden=k.total>0;
   // No cards at all: the one thing to do is add some, so that takes the place of the review buttons until there's a card.
-  const w=!sLive().length&&(gkWait()||gkKana()&&gkHas(gkKana())),z=!sLive().length&&!w;if(w)g.innerHTML=gkKana()?sDeckName(gkKana())+' starts once you can read kana.':gkErr?"Couldn't load your first words. Check your connection.":'Getting your first words…';$('srsZero').hidden=!z;g.hidden=z;$('srsMore').hidden=z}srsSetFill();
+  const w=!sLive().length&&(gkWait()||gkKana()&&gkHas(gkKana())),z=!sLive().length&&!w;if(w)g.innerHTML=gkKana()?sDeckName(gkKana())+' starts once you can read kana.':gkErr?"Couldn't load your first words. Check your connection.":'Getting your first words…';$('srsZero').hidden=!z;g.hidden=z;$('srsMore').hidden=z;$('srsMoreGo').hidden=!sLive().some(c=>c.q.st!==0)}srsSetFill();
   $('srsToday').textContent=((k.nw?'':k.nwAll?(k.nwOpen.length?'No new cards left today.':'No new cards can come up right now. Their decks may be off.'):'')+((()=>{const cu=sCatchUp(k);return cu?' '+cu:k.revAll>k.rev?` ${k.revAll-k.rev} due review${k.revAll-k.rev===1?' is':'s are'} over today's limit and will wait until tomorrow.`:''})())).trim();
-  ycDraw(true);try{wlDraw()}catch(e){}}
+  ycDraw(true);try{sDkDraw()}catch(e){}}
 function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Word','Reading','Meaning','Sentence','Source','Notes'],...sLive().map(c=>[c.w,c.r,c.m,c.s,c.src,c.n])];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='tsumiage-cards.csv';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 (function srsBind(){const p=$('p-words');if(!p)return;

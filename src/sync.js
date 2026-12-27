@@ -524,7 +524,7 @@ $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('inpu
   if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet')||e.composedPath().includes($('sfSteam')))return; // a Steam tick redraws its row, so it's no longer in the page here
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
 // Settings is one fold per area, all closed when it opens. setGo opens it at one place: that fold (and any it sits in) open, scrolled to.
-function openSettings(){$('srsRsSt').textContent=$('mnResetSt').textContent='';document.querySelectorAll('#settings .setfold,#settings .how').forEach(d=>{d.open=false});acct();try{srsSetFill();sSetMore()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
+function openSettings(){$('srsRsSt').textContent=$('mnResetSt').textContent='';document.querySelectorAll('#settings .setfold,#settings .how').forEach(d=>{d.open=false});acct();try{srsSetFill();sSetMore()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();$('ytSet').hidden=matchMedia('(any-pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
 function setGo(id){openSettings();const t=$(id);if(!t)return;for(let d=t;d;d=d.parentElement)if(d.matches('.setfold'))d.open=true;t.scrollIntoView({block:'start'})}
 // One fold open at a time: opening one closes the others beside it, never the one it sits in. What's inside a closed fold stays as it was left.
 // The name that was pressed keeps its place on screen when a fold above it closes, unless Settings is already at its top.
@@ -538,7 +538,7 @@ $('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d
 const SETV={
   sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},
   sfGoal:()=>{const h=wGoalH(),r=+st.rgoal||0;return[dGoal()?dGoal()+' min a day':'',h?wGoalV()+(h===1?' hour':' hours')+' a week':'',r?r.toLocaleString('en-US')+' characters a week':''].filter(Boolean).join(', ')||'No goals set'},
-  sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),jaOn()?'Japanese labels':'',gWinOn('jing')?'':'jingles off',gWinOn('bal')?'':'badge alerts off',gWinOn('anim')?'':'animations off'].filter(Boolean).join(', ')},
+  sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),gWinOn('jing')?'':'jingles off',gWinOn('bal')?'':'badge alerts off',gWinOn('anim')?'':'animations off'].filter(Boolean).join(', ')},
   sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}`,
   sfRead:()=>['Dictionary popup '+(dOn()?'on':'off'),mnSay1()].filter(Boolean).join(', '),
   sfSteam:()=>{if(!stmOn())return'Not connected';const n=Object.keys(stmG()).length,s=stmSt();return s.hid&&n?['Steam is hiding your games',1]:n?`${n} ${n===1?'game':'games'} ticked`:'Connected, no games ticked yet'},
@@ -559,6 +559,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidd
 $('wSign').onclick=()=>connect(true);
 $('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;gkStart();maybeSetup()};
 $('aSign').onclick=()=>connect(!everSigned());
+// The same button where signing in is the next step: Sharing, and the imports that read from Drive.
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-sign]');if(!b||b.disabled)return;b.disabled=true;await connect(!everSigned());b.disabled=false;if(!tokenOk())return;pshDraw();const p=b.closest('#csvPrev,#mkPickSt');if(p)p.textContent=''});
 $('rebarGo').onclick=()=>connect(false);
 $('aSync').onclick=()=>{resetTold=false;if(!live())connect(false);else sync()};
 // Signing out forgets this device's keys. It doesn't cancel the access at Google, because Google can only cancel it for every device at once.

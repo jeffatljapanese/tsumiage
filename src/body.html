@@ -91,7 +91,7 @@
 <section class="panel" id="p-progress" hidden>
   <div class="cols">
     <section class="card wide" id="swCard" hidden>
-      <h2>Your class <span class="jp">クラス</span></h2>
+      <h2>Your class</h2>
       <p id="swSub" class="mute small" style="margin:-6px 0 10px"></p>
       <p id="swEmpty" class="mute small" style="margin:0 0 10px">When a student turns on Share with Jeff in their Settings, they show up here the next time Tsumiage saves for them.</p>
       <input id="swFind" type="search" placeholder="Find a name" aria-label="Find a name" hidden>
@@ -99,14 +99,14 @@
       <div class="acctbtns" style="margin-top:12px"><button type="button" id="swRe">Refresh</button><button type="button" id="swExp" hidden>Export to a sheet</button><span id="swSt" class="mute small" role="status" style="align-self:center"></span></div>
     </section>
     <section class="card wide" id="lbCard" hidden>
-      <h2 id="lbH">Leaderboard <span class="jp">番付</span></h2>
+      <h2 id="lbH">Leaderboard</h2>
       <p id="lbSub" class="mute small" style="margin:-6px 0 10px">Past 7 days</p>
       <div id="lbBody"></div>
       <p id="lbNote" class="mute small" style="margin:0" hidden></p>
       <div class="acctbtns" style="margin-top:12px"><span id="lbSt" class="mute small" role="status" style="align-self:center"></span></div>
     </section>
     <section class="card" id="stageCard">
-      <h2><span id="stH">Learning stage</span> <span class="jp">段階</span></h2>
+      <h2><span id="stH">Learning stage</span></h2>
       <div class="stagehead"><div class="numeral" id="stNum">II</div><div><h3 id="stName">Intermediate</h3><div class="lvl" id="stLvl"></div></div></div>
       <div class="ladder" id="ladder"></div>
       <div id="stBars"></div>
@@ -116,14 +116,13 @@
       <button type="button" class="glink stset" id="knSet">Edit counts in Settings ›</button>
     </section>
     <section class="card" id="wcCard" hidden>
-      <h2>SRS progress <span class="jp">復習</span></h2>
-      <p class="wctot" id="wcTot"></p>
+      <h2>SRS progress</h2>
       <div class="wclist" id="wcList"></div>
       <p class="mute small" id="wcToday"></p>
       <details class="fold sub" id="srsFc"><summary><span>Forecast<small>Reviews due over the next 30 days</small></span></summary><div id="srsFcBody"></div></details>
     </section>
     <section class="card wide" id="testCard">
-      <div class="mkhead"><h2>Practice tests <span class="jp">模試</span></h2><button type="button" class="prim" id="mockAdd">Add a result</button></div>
+      <div class="mkhead"><h2>Practice tests</h2><button type="button" class="prim" id="mockAdd">Add a result</button></div>
       <p class="mute small" style="margin:10px 0">Take a mock N5 after Genki I and a mock N4 after Genki II. If you're signed up for the JLPT, take a couple more before the test.</p>
       <div id="mockList"></div>
       <details class="shpv" style="margin:8px 0 0"><summary>Where to find practice tests</summary>
@@ -133,7 +132,7 @@
         </ul></details>
     </section>
     <section class="card wide" id="badgeCard">
-      <h2 class="cnth">Badges <span class="jp">バッジ</span><span class="pfs" id="bdSum"></span></h2>
+      <h2 class="cnth">Badges<span class="pfs" id="bdSum"></span></h2>
       <div id="badges"></div>
     </section>
   </div>
@@ -149,7 +148,7 @@
 </section>
 <section class="panel" id="p-read" hidden>
   <div class="ltop"><h2>Immersion <span class="jp">多読多聴</span></h2></div>
-  <div class="lseg" id="imSeg" role="tablist" aria-label="Immersion sections"><button type="button" role="tab" data-s="read" aria-selected="true"><b lang="ja">読む</b><span>Read</span></button><button type="button" role="tab" data-s="watch" aria-selected="false"><b lang="ja">視聴</b><span>Watch &amp; listen</span></button><button type="button" role="tab" data-s="listen" aria-selected="false" hidden><b lang="ja">聴く</b><span>Listen</span></button></div>
+  <div class="lseg" id="imSeg" role="tablist" aria-label="Immersion sections"><button type="button" role="tab" data-s="read" aria-selected="true"><b lang="ja">読む</b><span>Read</span></button><button type="button" role="tab" data-s="watch" aria-selected="false"><b lang="ja">視聴</b><span>Watch &amp; listen</span></button></div>
   <div id="im-read">
     <div class="gdslot" data-gds="read" hidden></div>
     <div class="card imwp gmcard"><b>Game text</b><p class="mute small gmcardp">Lines from a game or visual novel, ready to look up. Works with YomiNinja on a computer.</p><div class="imwpf"><button type="button" class="prim" id="gmGo">Open</button></div></div>
@@ -163,9 +162,6 @@
       <div class="imwpf imwp2"><span class="mute small">Or play a file from this device</span><label class="btnl out">Video file<input type="file" id="scF" accept="video/*,.mkv,.mp4,.m4v,.webm,.mov" hidden></label></div></div>
     <div class="card imsec"><div class="imsech"><b>By level</b><span class="mute small">Time counts toward Listening</span></div><div id="im-watch-lv"></div></div>
     <p class="gdfoot small" data-gdf="watch"></p>
-  </div>
-  <div id="im-listen" hidden>
-    <div class="card imsec"><div class="imsech"><b>By level</b><span class="mute small">Tap a show to see its episodes, oldest first</span></div><div id="im-listen-lv"></div></div>
   </div>
 </section>
 <section class="panel" id="p-grammar" hidden>
@@ -183,19 +179,19 @@
   <div class="gdslot" data-gds="shadow" hidden></div>
   <div class="stack">
     <section class="card">
-      <h2>Shadowing <span class="jp">シャドーイング</span></h2>
+      <h2>Shadowing</h2>
       <p class="mute small">Listen to the audio, then record yourself saying it.</p>
       <div class="shstart"><button type="button" id="shWords"><b>Words</b><span id="shWn"></span></button><button type="button" id="shSents"><b>Sentences</b><span id="shSn"></span></button></div>
       <p class="mute small">Add words and sentences with the mic <span style="white-space:nowrap">button <svg class="shmici" width="15" height="15" viewBox="0 0 24 24" role="img" aria-label="the mic button"><rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21.5M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>.</span></p>
     </section>
     <section class="card">
-      <h2>Phrases <span class="jp">フレーズ</span></h2>
+      <h2>Phrases</h2>
       <p class="mute small">Read the English, then say it in Japanese from memory.</p>
       <div class="shstart one"><button type="button" id="shSay"><b>Start</b><span id="shYn"></span></button></div>
       <button type="button" class="lnk" id="shMe" hidden>Your details</button>
     </section>
     <section class="card" id="shListCard" hidden>
-      <h2>Your shadowing list <span class="jp">リスト</span></h2>
+      <h2>Your shadowing list</h2>
       <div id="shList"></div>
     </section>
     <p class="mute small shcf">When you're signed in, each recording is checked by Cloudflare's speech-to-text and isn't kept.</p>
@@ -244,7 +240,7 @@
 </section>
 <section class="panel" id="p-hist" hidden>
   <section class="card">
-    <h2>History <span class="jp">履歴</span></h2>
+    <h2>History</h2>
     <input id="hiFind" type="search" placeholder="Find a title or source" aria-label="Find a title or source" autocomplete="off">
     <div id="hiList" class="hilist"></div>
     <button type="button" id="hiMore" hidden>Show more</button>
@@ -254,7 +250,7 @@
 <section class="panel" id="p-charts" hidden>
   <div class="stack">
     <section class="card">
-      <h2>Averages <span class="jp">平均</span></h2>
+      <h2>Averages</h2>
       <div class="pempty" id="avEmpty" hidden><b>Your averages start with your first log</b><span>Time a session or add minutes on Today, and this fills in.</span><button type="button" id="avGo">Go to Today</button></div>
       <div class="figs" id="avFigs">
         <div class="fig1"><b id="k-7">0:00</b><span>7-day average</span></div>
@@ -266,24 +262,24 @@
       <details class="shpv recfold" id="recCard"><summary>Personal records</summary><div class="figs recs" id="recs"></div></details>
     </section>
     <section class="card" id="rsCard" hidden>
-      <h2>Reading speed <span class="jp">読書速度</span></h2>
+      <h2>Reading speed</h2>
       <div class="figs" id="rsFigs"></div>
       <details class="shpv rsfold"><summary id="rsTSum">By title</summary><div id="rsTitles" class="rstitles"></div></details>
       <details class="shpv rsfold"><summary>How it's counted</summary><p class="mute small" style="margin:4px 0 0">Counted by the book and manga readers in this app. Speed is characters per minute of logged time, so breaks the reader paused for don't count. Speed leaves out sessions under 5 minutes, manga where most pages had no text, and speeds over 600 characters per minute for manga or 1,000 for books, which come from skimming or jumping ahead. Those still count toward characters. Book pages are screens of text.</p></details>
     </section>
     <section class="card chonly" id="inCard" hidden>
-      <h2>Sessions <span class="jp">セッション</span></h2>
+      <h2>Sessions</h2>
       <p class="mute small" style="margin:-4px 0 10px">Last 30 days</p>
       <div id="inBody"></div>
     </section>
     <section class="card chonly">
-      <h2>Past year <span class="jp">カレンダー</span></h2>
+      <h2>Past year</h2>
       <div id="heat" class="heat"></div>
       <div class="heatkey" id="heatKey"></div>
       <p class="mute small" id="heatCap" style="margin:8px 0 0"></p>
     </section>
     <section class="card chonly">
-      <div class="tabs chsel"><select id="chSel" aria-label="Chart"><option value="recent">Last 90 days</option><option value="hours">Hours by month</option><option value="words">Words by month</option><option value="year">All time</option></select><select id="rsSel" aria-label="Which reading" hidden style="width:auto;margin-left:auto;max-width:14em"></select></div>
+      <div class="tabs chsel"><select id="chSel" aria-label="Chart"><option value="recent">Last 90 days</option><option value="hours">Hours by month</option><option value="words">Words by month</option><option value="year">All time</option></select></div>
       <div class="fig"><svg id="svg" role="img" aria-label="Chart"></svg></div>
       <div class="key" id="key"></div>
       <p class="mute small" id="cap" style="margin:8px 0 0"></p>
@@ -292,9 +288,9 @@
 </section>
 <section class="panel" id="p-recap" hidden>
   <div class="stack">
-    <section class="card" id="wrCard"><h2>Recap <span class="jp">振り返り</span></h2><div id="wrList"></div></section>
+    <section class="card" id="wrCard"><h2>Recap</h2><div id="wrList"></div></section>
     <section class="card" id="shareCard">
-      <h2>Share <span class="jp">共有</span></h2>
+      <h2>Share</h2>
       <div class="share2"><button type="button" id="shareBtn">Copy my week</button><button type="button" id="rpOpen2">Picture</button><span id="shareMsg" class="mute small"></span></div>
       <details class="shpv" style="margin:12px 0 0"><summary>Preview my week</summary><pre id="sharePrev" aria-label="What gets shared"></pre></details>
     </section>
@@ -365,20 +361,15 @@
       <p class="mute small" id="rGoalN" style="margin:-4px 0 0"></p>
     </section>
     </details>
-    <details class="setfold sarea" id="sfLook"><summary><span><h3>Theme, language and sound</h3><small class="sval"></small></span></summary>
+    <details class="setfold sarea" id="sfLook"><summary><span><h3>Theme and sound</h3><small class="sval"></small></span></summary>
     <section class="sset">
       <div class="throw"><span class="small mute">Style</span><div class="seg thseg" id="thStyle"><button type="button" data-ts="pop">City pop</button><button type="button" data-ts="paper">Paper</button><button type="button" data-ts="classic">Classic</button></div></div>
       <div class="throw" id="thTimeRow"><span class="small mute">Time</span><div class="seg thseg" id="thTime"><button type="button" data-tt="auto">Automatic</button><button type="button" data-tt="day">Day</button><button type="button" data-tt="night">Night</button></div></div>
     </section>
     <section class="sset">
-      <h4 class="ssub">Language</h4>
-      <label class="chkrow"><input type="checkbox" id="jaSet"><span>Show labels in Japanese (日本語表示)</span></label>
-      <p class="mute small" style="margin:6px 0 0">Good practice from Stage II on. Settings and import steps stay in English.</p>
-    </section>
-    <section class="sset">
       <h4 class="ssub">Sound, badges and animations</h4>
       <label class="chkrow"><input type="checkbox" id="jSet"><span>Jingles</span></label>
-      <p class="mute small" style="margin:2px 0 12px">For a right answer, the end of reviews, a finished Genki or Quartet lesson, a finished book or volume, all kana learned and a new badge.</p>
+      <p class="mute small" style="margin:2px 0 12px">For a right answer, the end of reviews, a finished Genki or Quartet lesson, a finished book or volume, all kana learned, a new badge and your monthly recap.</p>
       <label class="chkrow"><input type="checkbox" id="bSet"><span>Badge alerts</span></label>
       <p class="mute small" style="margin:2px 0 12px">When this is off, badges still collect on the Stats tab.</p>
       <label class="chkrow"><input type="checkbox" id="gAnim"><span>Animations</span></label>
@@ -439,7 +430,7 @@
     <section class="sset" id="pshSet">
       <h4 class="ssub">Share your progress</h4>
       <p class="mute small" style="margin:0 0 10px">Let your teacher follow your study. Nothing is shared until you turn it on.</p>
-      <p id="pshOff" class="mute small" style="margin:0">Sign in with Google to share your progress.</p>
+      <div id="pshOff"><p class="mute small" style="margin:0 0 10px">Sign in with Google to share your progress.</p><button type="button" class="prim" data-sign>Sign in with Google</button></div>
       <div id="pshOn" hidden>
         <label class="obh" for="pshName">Your name</label>
         <input id="pshName" autocomplete="name" maxlength="24" placeholder="First name">
@@ -452,7 +443,7 @@
         <p id="pshWho" class="small" style="margin:10px 0 0"></p>
         <p id="pshSt" class="mute small" style="margin:4px 0 0" role="status"></p>
         <details class="pshwhat"><summary>What Jeff sees</summary>
-          <p class="mute small" style="margin:8px 0">Your name, stage, known words and kanji, daily goal, streak, this week's listening, reading and SRS time, your 30-day average and all-time hours, your study time on each of the last 14 days, what's in Reading and watching now with your progress, how many titles you've finished, when you last studied, and whether you're on the class leaderboard. Jeff can also open your whole log. The summary is kept on Tsumiage's server, run on Cloudflare, and it's deleted the moment you stop sharing. Here it is right now:</p>
+          <p class="mute small" style="margin:8px 0">Your name, stage, known words and kanji, daily goal, streak, this week's listening, reading and SRS time, your 30-day average and all-time hours, your study time on each of the last 14 days, the titles under Now with your progress, how many titles you've finished, when you last studied, and whether you're on the class leaderboard. Jeff can also open your whole log. The summary is kept on Tsumiage's server, run on Cloudflare, and it's deleted the moment you stop sharing. Here it is right now:</p>
           <div id="pshPrev" class="pshprev"></div>
         </details>
       </div>
@@ -483,7 +474,7 @@
         <button type="button" id="aSync" hidden>Sync now</button>
         <a id="aSheet" class="btnlink" target="_blank" rel="noopener" hidden>Open my sheet</a>
       </div>
-      <p class="mute small" id="acctSheet" style="margin:12px 0 0" hidden>Your log is saved to a Google Sheet called Tsumiage in your own Google Drive. The app can only see files it created.</p>
+      <p class="mute small" id="acctSheet" style="margin:12px 0 0" hidden>Your log is saved to a Google Sheet called Tsumiage in your own Google Drive. The app can only see files it created and files you pick.</p>
     </section>
     <section class="sset" id="stmSet" hidden>
       <details class="setfold" id="sfSteam"><summary><span>Steam games<small class="sval"></small></span></summary><div id="stmBox"></div></details>
@@ -578,7 +569,7 @@
           </div>
         </div>
         <div class="ipan" data-src="anilist" hidden>
-          <ol><li>Enter your AniList username. Your lists need to be public.</li><li>Finished anime and manga go into Finished. Things you're watching or reading go into In progress.</li></ol>
+          <ol><li>Enter your AniList username. Your lists need to be public.</li><li>Finished anime and manga go into Finished. Things you're watching or reading go into Now.</li></ol>
           <div class="row"><input id="alUser" placeholder="AniList username" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="AniList username" style="flex:1;min-width:160px"><button type="button" id="alGet">Get my lists</button></div>
           <div id="alBox"></div>
         </div>
@@ -603,12 +594,12 @@
           </div>
           <div id="natLib" hidden>
             <h4 class="ih" style="margin-top:16px">Titles</h4>
-            <p class="mute small" style="margin:0 0 6px">Manga volumes from the same series share one row here. Each volume is still added to your shelf with its own date.</p>
+            <p class="mute small" style="margin:0 0 6px">Manga volumes from the same series share one row here. Each volume is still added to Finished with its own date.</p>
             <div id="natBox"></div>
           </div>
         </div>
         <div class="ipan" data-src="gr" hidden>
-          <ol><li>On goodreads.com, open My Books, then Import and export (under Tools on the left).</li><li>Choose Export Library. When the link appears, download the .csv file.</li><li>Choose it here. Books you've read go into Finished, and books you're reading go into Reading now.</li></ol>
+          <ol><li>On goodreads.com, open My Books, then Import and export (under Tools on the left).</li><li>Choose Export Library. When the link appears, download the .csv file.</li><li>Choose it here. Books you've read go into Finished, and books you're reading go into Now.</li></ol>
           <input type="file" id="grFile" accept=".csv,text/csv" aria-label="Goodreads export file">
           <div id="grBox"></div>
         </div>

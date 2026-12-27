@@ -94,7 +94,7 @@ function bdOpen(k){const K=BADGES[k],v=badgeVals(),bd=st.bd||{},when=d=>{if(!d||
   else if(k==='j'){top='How much of each level you know';const w=v.j||BDJ&&BDJ.n.map(n=>({k:0,n,p:0}));
     body=[0,1,2,3,4].map(i=>`<section class="bdjl"><h4>N${5-i}${w?` <b>${w[i].p}%</b><span>${bdN(w[i].k)} of ${bdN(w[i].n)}</span>`:''}</h4>${ul(K.lv.slice(i*4,i*4+4),' j4')}</section>`).join('')+note('Words and kanji together. A word is known when its card is acquired or its reviews are 3 weeks or more apart. A kanji is known when its own card is, or when you know a word written with it. Only cards in Tsumiage count.')
      +note('There’s no official JLPT list. These levels are Jonathan Waller’s.')}
-  else top=K.f(Math.floor(v[k])).replace(/^1 year of days$/,'365 days').replace(/^2 years of days$/,'730 days')+(k==='s'?', your longest':k==='w'||k==='k'?' known':K.y?' on your Finished shelf':' so far');
+  else top=K.f(Math.floor(v[k])).replace(/^1 year of days$/,'365 days').replace(/^2 years of days$/,'730 days')+(k==='s'?', your longest':k==='w'||k==='k'?' known':K.y?' finished':' so far');
   return lsheet(`<h3>${K.n}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${top}</p>${body}`)}
 // The JLPT sheet opens at once, and fills in its counts when the levels are here.
 async function bdOpenJ(){const r=bdOpen('j');if(BDJ)return;try{await bdJload()}catch(e){const p=r.el.querySelector('.lsheet>p');if(p)p.textContent='Couldn’t load the level lists. Check your connection and open this again.';return}
@@ -106,7 +106,7 @@ async function bdOpenJ(){const r=bdOpen('j');if(BDJ)return;try{await bdJload()}c
 const BDQK=STORE+'-bq';let BDQ=(()=>{try{return JSON.parse(localStorage.getItem(BDQK))||[]}catch(e){return[]}})(),bdT=0,bdIdle=0,bdUp=Date.now();
 const bdKeep=()=>{try{BDQ.length?localStorage.setItem(BDQK,JSON.stringify(BDQ)):localStorage.removeItem(BDQK)}catch(e){}};
 function bdDrop(ids){BDQ=BDQ.filter(q=>!ids.includes(q[0]));bdKeep()}
-// Badge alerts off (Settings > Theme, language and sound): nothing goes in line, so turning them back on doesn't bring old ones up. They're still kept in st.bd for Stats.
+// Badge alerts off (Settings > Theme and sound): nothing goes in line, so turning them back on doesn't bring old ones up. They're still kept in st.bd for Stats.
 function bdClear(){BDQ=[];bdKeep()}
 function bdAdd(ids,past){if(!gWinOn('bal')){if(st.bd)for(const m of ['_h',...ids.map(bdMark)])st.bd[m]=st.bd[m]||'0000-00-00';bdClear();return}for(const id of ids)if(!BDQ.some(q=>q[0]===id))BDQ.push([id,past?1:0]);bdKeep();bdWait();if(!quiet)wrHush=false;if(!quiet)setTimeout(()=>bdShow(),250)}
 // What's open right now. A saved note that asks how closely someone listened counts too, since the answer can change the hours. bdBusy also counts a month's or year's invite (wrapped.js), so the two never come together.

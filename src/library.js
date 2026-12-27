@@ -1,7 +1,7 @@
 // ---------- Library: reading now, shelf, stats, search-and-add ----------
 // st.bc: [{t,y,v,r,u?,st?('hold'|'drop'),c?,lv?,s?}]  st: stopped for now ('hold'; 'drop' from before v502 means the same).  st.finished: [date,type,title,meta?{c,lv,p,s}]
 const KIND=y=>y==='Manga'?'manga':y==='Anime'?'anime':y==='Movie'?'movie':y==='Drama'?'show':y==='Game'?'game':y==='YouTube'||y==='Podcast'?'web':'book';
-const KC={manga:'#7c9cff',book:'#fbbf24',anime:'#4ade80',movie:'#fb923c',show:'#2dd4bf',game:'#c084fc',web:'#f472b6'},KN={manga:'Manga',book:'Books',anime:'Anime series',movie:'Movies',show:'Dorama',game:'Games',web:'YouTube and podcasts'};
+const KN={manga:'Manga',book:'Books',anime:'Anime series',movie:'Movies',show:'Dorama',game:'Games',web:'YouTube and podcasts'};
 // File names often start with the author or group in brackets, like [三浦建太郎] ベルセルク 04. Shown without it.
 // A title that is in 【】 itself, like 【推しの子】 1, keeps it: only a number would be left.
 const tagless=t=>{const s=String(t??'').replace(/^(?:\s*[\[［【(（][^\]］】)）]{1,40}[\]］】)）])+\s*/,'').trim();return s&&!(/^\s*【/.test(t)&&NUMT.test(s))?s:String(t??'')};
@@ -52,7 +52,7 @@ const serArt=c=>/anilist\.co\//i.test(String(c||''));
 const serOf=(t,m)=>(m&&m.s)||String(t).replace(/[\s　]*[「【［\[][^」】］\]]*[」】］\]]\s*$/,'').replace(/[\s　]*[(（]?\s*(?:第\s*)?\d+\s*[)）]?\s*(巻|<完>|＜完＞)?\s*$/,'').trim()||t;
 // Edition words dropped when looking up a series cover: DRAGON BALL 完全版 is still DRAGON BALL.
 const edBase=s=>String(s).replace(/[\s　]*(完全版|新装版|愛蔵版|文庫版|ワイド版|カラー版|デラックス版|豪華版)[\s　]*/g,' ').trim();
-let libMode='now',libFilt='all',libGroup=true,libYear=String(today().getFullYear());
+let libMode='now',libFilt='all',libGroup=true;
 try{const o=JSON.parse(localStorage.getItem(STORE+'-lib')||'{}');if(o.m==='fin')libMode='fin';if(o.g===false)libGroup=false}catch(e){}
 const libSave=()=>{try{localStorage.setItem(STORE+'-lib',JSON.stringify({m:libMode,g:libGroup}))}catch(e){}};
 function hue(s){let h=0;for(const c of String(s))h=(h*31+c.codePointAt(0))%360;return h}
@@ -78,7 +78,6 @@ function lsheet(html,onclick,onclose){const s=document.createElement('div');s.cl
 const lt=m=>{banner(m)};
 // ---------- now ----------
 // Logging time against a title: the "What was it?" picker under Add time. The time added counts toward the title (x.min), and "Now at" moves its progress.
-const TTL=STORE+'-ttl';
 function ttlFill(){const sel=$('fT');if(!sel)return;const now=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st);$('ttlRow').hidden=!now.length;
   let want=sel.value?((st.bc[+sel.value]||{}).t):null;
   sel.innerHTML='<option value="">No specific title</option>'+now.map(([x,i])=>`<option value="${i}">${esc(x.t)}</option>`).join('');
@@ -239,7 +238,7 @@ function libMove(i,d){const x=st.bc.splice(i,1)[0],m={},vs=fnShelf(x);
   if(vs.length){const fe=vs[vs.length-1];if(x.min)(fe[3]=fe[3]||{}).min=(meta(fe).min||0)+x.min;return fe}
   if(x.c)m.c=x.c;if(x.min)m.min=x.min;if(x.lv)m.lv=x.lv;if(x.s)m.s=x.s;if(uOf(x)==='pages')m.p=x.v;
   const fe=[d||key(today()),x.y,x.t,...(Object.keys(m).length?[m]:[])];st.finished.push(fe);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);return fe}
-function libFinish(i,d,pre){const snap=pre||libSnap(),x=st.bc[i],vn=fnShelf(x).length,fe=libMove(i,d);refresh();if(vn)undoBar(`Finished ${x.t}. ${vn===1?'The volume':`The ${vn} volumes`} you finished ${vn===1?'is':'are'} on your shelf.`,snap);else undoBar(d?`Finished ${x.t}. It's on your shelf.`:`Finished ${x.t} today. It's on your shelf.`,snap,['Change date',()=>{const i=st.finished.indexOf(fe);if(i>=0)tileSheet([i])}]);setTimeout(()=>confetti(center(),140,1.6),30)}
+function libFinish(i,d,pre){const snap=pre||libSnap(),x=st.bc[i],vn=fnShelf(x).length,fe=libMove(i,d);refresh();if(vn)undoBar(`Finished ${x.t}. ${vn===1?'The volume':`The ${vn} volumes`} you finished ${vn===1?'is':'are'} under Finished.`,snap);else undoBar(d?`Finished ${x.t}. It's under Finished now.`:`Finished ${x.t} today. It's under Finished now.`,snap,['Change date',()=>{const i=st.finished.indexOf(fe);if(i>=0)tileSheet([i])}]);setTimeout(()=>confetti(center(),140,1.6),30)}
 $('lnow').onclick=e=>{let b=e.target.closest('button');
   // A tap on the card itself (cover, title or the line under it) does what its Read or Add file button does.
   if(!b&&!e.target.closest('input,select,textarea,a,details')){const c=e.target.closest('.lni[data-li]');if(c)b=c.querySelector('[data-rd],[data-af]')}
@@ -251,7 +250,7 @@ $('lnow').onclick=e=>{let b=e.target.closest('button');
     if(x.v&&x.r>=x.v)return libFinish(i,null,pre);if(step>0){floatAt(rc,rt?'+'+hm(rt):'+1','#7c9cff');confetti(rc,12,.8)}}
   else if(b.dataset.d)return libFinish(+b.dataset.d);
   else if(b.dataset.m)return libMore(+b.dataset.m);
-  else if(b.dataset.res){delete st.bc[+b.dataset.res].st;banner('Back in Reading now.')}
+  else if(b.dataset.res){delete st.bc[+b.dataset.res].st;banner('Back under Now.')}
   else if(b.dataset.rm){const snap=libSnap(),x=st.bc.splice(+b.dataset.rm,1)[0];refresh();return undoBar(`Removed ${x.t}.`,snap)}
   refresh()};
 $('lnow').onchange=e=>{const t=e.target.closest('[data-pg]');if(!t)return;const i=+t.dataset.pg,x=st.bc[i],v=parseInt(t.value,10);if(!(v>=0))return refresh();const before=x.r,pre=libSnap();x.r=x.v?Math.min(x.v,v):v;if(x.v&&x.r>=x.v)return libFinish(i,null,pre);if(x.r>before)floatAt(t.getBoundingClientRect(),'+'+(x.r-before)+' pages','#7c9cff');refresh()};
@@ -281,7 +280,7 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
    <div class="lform2"><label id="erl">done<input id="er" inputmode="numeric"></label><label id="evl">Out of<input id="ev" inputmode="numeric"></label><label id="ertl" style="grid-column:1/-1">Minutes per episode<input id="ert" inputmode="numeric"><small class="mute" style="display:block;font-weight:400">Tapping + also adds this much listening time to today. Use 0 to turn that off.</small></label>
    <label>Track progress by<select id="eu"></select></label><label>Type<select id="ey">${tyOpts()}</select></label></div>
    <p class="mute small" id="esv" style="margin:6px 0 0;min-height:1.2em"></p>
-   <div class="lopt">${noName(x.t)&&/^(manga|book)$/.test(KIND(x.y))?'<button data-o="name">Give it a title<small>Its time, your place and the file stay with it</small></button>':''}<button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to your shelf</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}${sdOpt(fs)}<button data-o="hold">Stop for now<small>Keeps how far you got. Pick it back up anytime.</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay.${keeps}</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it.${keeps}`:'Deletes it completely, like you never added it'}</small></button></div>`,
+   <div class="lopt">${noName(x.t)&&/^(manga|book)$/.test(KIND(x.y))?'<button data-o="name">Give it a title<small>Its time, your place and the file stay with it</small></button>':''}<button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to Finished</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}${sdOpt(fs)}<button data-o="hold">Stop for now<small>Keeps how far you got. Pick it back up anytime.</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay.${keeps}</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it.${keeps}`:'Deletes it completely, like you never added it'}</small></button></div>`,
   (e,close)=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;close();
     if(!cur()){refresh();banner(`${x.t} isn't on your list anymore.`);return}
     if(o==='cover')return coverPick([[null,x.y,x.t,x.s?{s:x.s}:{}]],c=>{x.c=c});
@@ -314,7 +313,7 @@ function libItems(){const out=[];st.finished.forEach((f,i)=>{const m=meta(f),k=K
   return [...g.values()].map(e=>({...e,lv:e.lvs.length?Math.round(e.lvs.reduce((a,b)=>a+b,0)/e.lvs.length):0}))}
 function drawShelf(){const items=libItems().sort((a,b)=>a.d<b.d?1:-1),by={};items.forEach(x=>{const y=/^\d{4}/.test(x.d)?x.d.slice(0,4):'';(by[y]=by[y]||[]).push(x)});
   const kinds=['all',...Object.keys(KN).filter(k=>st.finished.some(f=>KIND(f[1])===k))];if(!covRun&&!$('p-library').hidden&&st.finished.some(needsCover))setTimeout(findCovers,800);if(!afRun&&!$('p-library').hidden)setTimeout(animeRefile,3000);if(!$('p-library').hidden)setTimeout(checkCovers,1500);
-  $('lv-shelf').innerHTML=`<div class="lchips">${kinds.map(k=>`<button data-f="${k}" aria-pressed="${libFilt===k}">${k==='all'?'All':KN[k]}</button>`).join('')}<label><input type="checkbox" id="lgrp"${libGroup?' checked':''}>Group by series and channel</label></div>`
+  $('lv-shelf').innerHTML=`<div class="lchips">${kinds.map(k=>`<button data-f="${k}" aria-pressed="${libFilt===k}">${k==='all'?'All':KN[k]}</button>`).join('')}${st.finished.some(f=>(KIND(f[1])==='manga'||f[1]==='YouTube')&&(libFilt==='all'||KIND(f[1])===libFilt))?`<label><input type="checkbox" id="lgrp"${libGroup?' checked':''}>Group by series and channel</label>`:''}</div>`
    +`<p class="small mute lfind" id="lfindMsg">${covRun?'Finding covers…':''}</p>`
    +(Object.keys(by).sort().reverse().map(y=>`<div class="lyr"><b>${y||'Date unknown'}</b><span class="mute small">${by[y].reduce((p,x)=>p+x.n,0)} finished</span></div><div class="lgrid">${by[y].map(x=>`<button class="ltile" data-ids="${(x.ids||[x.i]).join(',')}" aria-label="${esc(x.t)}">${coverHTML(x.t,x.c,x.lv,x.n>1?`<span class="lstk">${x.n} ${x.k==='web'?'videos':'vols'}</span>`:'')}<span class="lcap">${esc(x.t)}</span></button>`).join('')}</div>`).join('')||'<p class="mute small">Nothing finished yet. When you finish something it shows up here.</p>')}
 $('lv-shelf').onclick=e=>{const f=e.target.closest('[data-f]');if(f){libFilt=f.dataset.f;return drawShelf()}
@@ -325,12 +324,12 @@ function tileSheet(ids){const fs=ids.map(i=>st.finished[i]).filter(Boolean);if(!
    <div class="lhead">${coverHTML(f[2],m.c,m.lv)}<div class="small mute">${esc(tyl(f[1]))}${LV&&m.lv?` · level ${m.lv}`:''}${m.p?` · ${m.p} pages`:''}${(()=>{const mn=fs.reduce((t,x)=>t+(meta(x).min||0),0)+[...new Set(fs.map(x=>x[2]))].reduce((t,n)=>t+stmPastMin(n),0);return mn?` · ${hm(mn)} logged`:''})()}<br>${one?(f[0]?'Finished '+esc(finLabel(f[0]).replace(/^Sometime/,'sometime')):'Finished, date unknown'):fs.length+' '+vw}</div></div>
    ${one?`${dpick('td',f[0])}<div class="lform2"><label>Type<select id="ty">${tyOpts(f[1])}</select></label></div><button id="tsv" style="width:100%;margin-top:10px">Save changes</button>`
      :`<ul class="lvols">${fs.map(x=>`<li>${esc(x[2])}<span class="mute small">${esc(finLabel(x[0]))}</span></li>`).join('')}</ul>`}
-   <div class="lopt"><button data-o="cover">${m.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button>${one&&rsHas(f[2])?rsOpt(f[2]):''}<button data-o="rm" class="lred">Remove from my shelf<small>${one?'Deletes this finished title':'Deletes all '+fs.length+' '+vw}</small></button></div>`,
+   <div class="lopt"><button data-o="cover">${m.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button>${one&&rsHas(f[2])?rsOpt(f[2]):''}<button data-o="rm" class="lred">Remove it<small>${one?'Deletes this finished title':'Deletes all '+fs.length+' '+vw}</small></button></div>`,
   (e,close)=>{const s=e.target.closest('.lsheet');
     if(e.target.id==='tsv'){f[0]=dpickVal(s.querySelector('#td'));f[1]=s.querySelector('#ty').value;st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);close();return refresh()}
     const b=e.target.closest('[data-o]');if(!b)return;
     if(b.dataset.o==='rs'){close();return rsToggle(f[2])}
-    if(b.dataset.o==='rm'){const snap=libSnap();close();ids.sort((a,b)=>b-a).forEach(i=>st.finished.splice(i,1));refresh();return undoBar(one?`Removed ${f[2]} from your shelf.`:`Removed ${fs.length} ${vw} from your shelf.`,snap)}
+    if(b.dataset.o==='rm'){const snap=libSnap();close();ids.sort((a,b)=>b-a).forEach(i=>st.finished.splice(i,1));refresh();return undoBar(one?`Removed ${f[2]} from Finished.`:`Removed ${fs.length} ${vw} from Finished.`,snap)}
     if(b.dataset.o==='cover'){close();coverPick(fs)}});dpickInit(document)}
 async function coverPick(fs,onSet){const f=fs[0],k=KIND(f[1]),q=String(f[2]).replace(/[\s　]*[「【［\[][^」】］\]]*[」】］\]]\s*$/,'');const sh=lsheet(`<h3>Pick a cover<button class="x" data-close aria-label="Close">×</button></h3><input id="cq" value="${esc(q)}" aria-label="Search for a cover">
    <div class="lform2" style="grid-template-columns:1fr auto;margin-top:10px"><input id="cl" placeholder="Or paste an Amazon link, ISBN, or image address" aria-label="Amazon link, ISBN, or image address"><button id="clgo">Use it</button></div><p class="small" style="margin:8px 0 0"><a id="cgi" href="#" target="_blank" rel="noopener" style="color:var(--pur)">Search Google Images</a>${k==='game'?' · <a id="cbl" href="#" target="_blank" rel="noopener" style="color:var(--pur)">Search Backloggd</a>':''}</p><p id="clmsg" class="mute small" style="margin:4px 0 0">On Google Images, right-click the picture you want (or press and hold on a phone), choose Copy image address, and paste it above.</p>
@@ -351,7 +350,7 @@ async function coverPick(fs,onSet){const f=fs[0],k=KIND(f[1]),q=String(f[2]).rep
   // Google Images opens in a new tab with the search box's words, plus 表紙 (cover) for books and manga or ポスター (poster) for movies and shows.
   const gi=()=>{const v=sh.el.querySelector('#cq').value.trim(),add=k==='manga'||k==='book'?' 表紙':k==='movie'||k==='show'||k==='anime'?' ポスター':'';sh.el.querySelector('#cgi').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(v+add);const bl=sh.el.querySelector('#cbl');if(bl)bl.href='https://www.backloggd.com/search/games/'+encodeURIComponent(v)};gi();sh.el.querySelector('#cq').addEventListener('input',gi);
   let tm;sh.el.querySelector('#cq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)};run()}
-const badCov=new Set();let covRun=false,covAuto=false;
+const badCov=new Set();let covRun=false;
 window.__lcf=src=>{if(badCov.has(src))return;badCov.add(src);clearTimeout(window.__lcfT);window.__lcfT=setTimeout(()=>findCovers(),1500)};
 const imgOK=u=>new Promise(r=>{if(!u)return r(false);const i=new Image();i.referrerPolicy='no-referrer';const t=setTimeout(()=>r(false),8000);i.onload=()=>{clearTimeout(t);r(i.naturalWidth>=10&&!(i.naturalWidth===128&&i.naturalHeight===184&&u.includes('books.google')))};i.onerror=()=>{clearTimeout(t);r(false)};i.src=u});
 const covFailed=new WeakSet();const needsCover=f=>{if(covFailed.has(f))return false;const m=meta(f);return (!m.c&&!m.nc)||(m.c&&badCov.has(fixC(m.c)))};
@@ -389,7 +388,6 @@ async function findCovers(){if(covRun)return;const todo=st.finished.filter(needs
     if(n%8===0){save();if(!$('p-library').hidden)drawShelf()}}
   covRun=false;say(fails?`Couldn't reach the cover search for ${fails} ${fails===1?'title':'titles'}. They'll be tried again next time you open the app.`:'');save();refresh()}
 // ---------- stats and year ----------
-const libYears=()=>[...new Set(st.finished.map(f=>f[0].slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort();
 // Finish dates can be a day (2024-05-03), a month (2024-05), a year (2024) or unknown (''). Unknown counts in all-time totals only,
 // a year counts in that year but no month, a month counts in that month but never toward a single day.
 function finLabel(d){if(!d)return'Date unknown';if(/^\d{4}$/.test(d))return'Sometime in '+d;if(/^\d{4}-\d{2}$/.test(d))return new Date(+d.slice(0,4),+d.slice(5,7)-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});return parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
@@ -406,30 +404,8 @@ function dpickVal(el){if(!el)return'';const m=el.dataset.mode,q=s=>el.querySelec
   if(m==='month')return q('[data-dp=yr]')+'-'+String(+q('[data-dp=mo]')+1).padStart(2,'0');if(m==='year')return q('[data-dp=yr]');return''}
 document.addEventListener('click',e=>{const b=e.target.closest('.dpick [data-dm]');if(!b)return;const el=b.closest('.dpick');el.dataset.mode=b.dataset.dm;dpickShow(el)});
 const dpickInit=root=>root.querySelectorAll('.dpick').forEach(dpickShow);
-function yearChips(ys){ys=ys||libYears();if(!ys.includes(libYear))libYear=ys[ys.length-1]||libYear;return `<div class="lchips">${ys.map(y=>`<button data-y="${y}" aria-pressed="${y===libYear}">${y}</button>`).join('')}</div>`}
-function lbars(series,keys,colors,h=170){const Wd=640,P=8,bw=(Wd-P)/12,max=Math.max(1,...series.map(s=>keys.reduce((p,k)=>p+(s[k]||0),0)));const mo='JFMAMJJASOND';let g='';
-  series.forEach((s,i)=>{let y=h-20;keys.forEach(k=>{const v=s[k]||0;if(!v)return;const bh=v/max*(h-42);y-=bh;g+=`<rect x="${P+i*bw+4}" y="${y}" width="${bw-8}" height="${bh}" rx="3" fill="${colors[k]}"/>`});
-    const t=keys.reduce((p,k)=>p+(s[k]||0),0);if(t)g+=`<text x="${P+i*bw+bw/2}" y="${y-5}" fill="#ccc" font-size="11" text-anchor="middle">${t.toLocaleString()}</text>`;g+=`<text x="${P+i*bw+bw/2}" y="${h-4}" fill="#888" font-size="11" text-anchor="middle">${mo[i]}</text>`});
-  return `<svg class="lch" viewBox="0 0 ${Wd} ${h}" role="img" aria-label="Bar chart by month">${g}</svg>`}
-const legend=ks=>`<div class="legend">${ks.map(k=>`<span><i style="background:${KC[k]}"></i>${KN[k]}</span>`).join('')}</div>`;
-function drawLStats(){if(!$('lv-stats'))return;const ys=libYears();if(!ys.length){$('lv-stats').innerHTML='<p class="mute small">Finish a few titles and your stats show up here.</p>';return}if(!ys.includes(libYear))libYear=ys[ys.length-1];
-  const f=st.finished.filter(x=>x[0].startsWith(libYear)&&KIND(x[1])!=='web'),per=Array.from({length:12},()=>({})),pg=Array.from({length:12},()=>({p:0}));
-  f.forEach(x=>{const mo=finMo(x[0]),k=KIND(x[1]);if(mo<0)return;per[mo][k]=(per[mo][k]||0)+1;pg[mo].p+=meta(x).p||0});const pages=f.reduce((p,x)=>p+(meta(x).p||0),0),noMo=f.filter(x=>finMo(x[0])<0).length,unk=st.finished.filter(x=>!x[0]&&KIND(x[1])!=='web').length;
-  const fd_=d=>d.length===7?d+'-15':d,lvAll=st.finished.filter(x=>meta(x).lv&&finMo(x[0])>=0).map(x=>[fd_(x[0]),...x.slice(1)]).sort((a,b)=>a[0]<b[0]?-1:1),fy=f.filter(x=>meta(x).lv),avg=fy.length?fy.reduce((p,x)=>p+meta(x).lv,0)/fy.length:0;
-  let diff='<p class="mute small">Levels come in with Natively imports, and from Jiten once it connects. Finished titles with a level show up here.</p>';
-  if(lvAll.length>1){const Wd=640,H=230,P=34,t0=parse(lvAll[0][0]).getTime(),t1=today().getTime()+1,ls=lvAll.map(x=>meta(x).lv),lo=Math.min(...ls)-3,hi=Math.max(...ls)+3,X=d=>P+(parse(d).getTime()-t0)/(t1-t0)*(Wd-P-8),Y=l=>H-24-(l-lo)/(hi-lo)*(H-40);let sc='';
-    for(let l=Math.ceil(lo/5)*5;l<=hi;l+=5)sc+=`<line x1="${P}" x2="${Wd}" y1="${Y(l)}" y2="${Y(l)}" stroke="#2a2a2a"/><text x="${P-6}" y="${Y(l)+4}" fill="#888" font-size="11" text-anchor="end">${l}</text>`;
-    libYears().forEach(y=>{const x=X(y+'-01-01');if(x>P+20)sc+=`<line x1="${x}" x2="${x}" y1="10" y2="${H-24}" stroke="#333" stroke-dasharray="3 4"/><text x="${x+4}" y="${H-8}" fill="#888" font-size="11">${y}</text>`});
-    lvAll.forEach(x=>sc+=`<circle cx="${X(x[0])}" cy="${Y(meta(x).lv)}" r="4.5" fill="${KC[KIND(x[1])]}" opacity=".85"><title>${esc(x[2])}: level ${meta(x).lv}</title></circle>`);
-    const tr=lvAll.map((x,i)=>{const w=lvAll.slice(Math.max(0,i-9),i+1).map(z=>meta(z).lv).sort((a,b)=>a-b);return X(x[0])+','+Y(w[w.length>>1])});sc+=`<polyline points="${tr.join(' ')}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`;
-    diff=`<svg class="lch" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Difficulty level of each finished title over time">${sc}</svg>${legend([...new Set(lvAll.map(x=>KIND(x[1])))])}<p class="mute small" style="margin:8px 0 0">Each dot is a finished title. The white line is your typical level over your last 10 titles. Higher is harder. Levels are Natively's for now.</p>`}
-  const kinds=[...new Set(f.map(x=>KIND(x[1])))];
-  $('lv-stats').innerHTML=yearChips()+`<div class="lnums"><div><b>${f.length}</b><span>titles finished in ${libYear}</span></div><div><b>${pages?pages.toLocaleString():'–'}</b><span>pages in finished books</span></div>${LV?`<div><b>${avg?avg.toFixed(1):'–'}</b><span>average level</span></div>`:''}</div>
-   <div class="card lcard"><h3>Titles finished by month</h3>${lbars(per,Object.keys(KC),KC)}${legend(kinds)}${noMo||unk?`<p class="mute small" style="margin:6px 0 0">${[noMo?`${noMo} finished sometime in ${libYear} with no month ${noMo===1?'is':'are'} in the totals but not the bars.`:'',unk?`${unk} with the date unknown ${unk===1?'counts':'count'} only in your all-time total.`:''].filter(Boolean).join(' ')}</p>`:''}</div>
-   ${pages?`<div class="card lcard"><h3>Pages finished by month</h3>${lbars(pg,['p'],{p:'#fbbf24'})}<p class="mute small" style="margin:6px 0 0">Pages of the books and manga volumes you finished each month.</p></div>`:''}
-   ${LV?`<div class="card lcard"><h3>Difficulty over time</h3>${diff}</div>`:''}`}
 function copyOld(t){const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;opacity:0;top:0';document.body.append(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}x.remove();return ok}
-function libDraw(){$('lm-now').hidden=libMode!=='now';$('lm-fin').hidden=libMode!=='fin';document.querySelectorAll('#lmode button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===libMode));drawShelf();if(libMode==='fin')try{drawLStats()}catch(e){}}
+function libDraw(){$('lm-now').hidden=libMode!=='now';$('lm-fin').hidden=libMode!=='fin';document.querySelectorAll('#lmode button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===libMode));drawShelf()}
 document.querySelectorAll('#lmode button').forEach(b=>b.onclick=()=>{libMode=b.dataset.mode;libSave();libDraw()});
 // ---------- search ----------
 async function alSearch(q,type){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:'query($q:String,$t:MediaType){Page(perPage:8){media(search:$q,type:$t,sort:SEARCH_MATCH){type format episodes duration volumes countryOfOrigin title{native romaji english} synonyms coverImage{large}}}}',variables:{q,t:type||null}})});
@@ -640,13 +616,13 @@ function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga
     const vol=s.querySelector('#avn'),title=scope==='one'&&isSeriesManga?`${t} ${parseInt(vol&&vol.value,10)||1}`:t;
     if(stt==='done'){const d=dpickVal(s.querySelector('#ad')),m={};if(h.c)m.c=h.c;const p=parseInt((s.querySelector('#ap')||{}).value,10);if(p>0)m.p=p;if(isSeriesManga&&scope==='series')m.s=t;
       const mins=s.querySelector('#atc').checked?atRead():0;if(mins==null)return;if(mins)m.min=mins;
-      const fe=[d,y,title,...(Object.keys(m).length?[m]:[])];st.finished.push(fe);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);close();if(!mins)banner(`Added ${title} to your shelf.`);
+      const fe=[d,y,title,...(Object.keys(m).length?[m]:[])];st.finished.push(fe);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);close();if(!mins)banner(`Added ${title} to Finished.`);
       // Its time: on the title, and with an exact day in that day's log too, as a session of its own. Undo takes back the title and the time.
       else{const c=atCat(y),ss=atDay(d)?ssLog(c,mins,{d,t:title,src:'By hand',past:true}):null;banner('');
-        undoBar(`Added ${title} to your shelf${ss?`, and ${hm(mins)} of ${ANM[c]} on ${finLabel(d)}`:` with ${hm(mins)}`}.`,()=>{let i=st.finished.indexOf(fe);if(i<0)i=st.finished.findIndex(f=>f[2]===title&&f[1]===fe[1]&&f[0]===fe[0]);if(i>=0)st.finished.splice(i,1);if(ss)ssEdit(ss[0],{del:1})})}
+        undoBar(`Added ${title} to Finished${ss?`, and ${hm(mins)} of ${ANM[c]} on ${finLabel(d)}`:` with ${hm(mins)}`}.`,()=>{let i=st.finished.indexOf(fe);if(i<0)i=st.finished.findIndex(f=>f[2]===title&&f[1]===fe[1]&&f[0]===fe[0]);if(i>=0)st.finished.splice(i,1);if(ss)ssEdit(ss[0],{del:1})})}
       refresh();return confetti(center(),60,1.2)}
     const u=s.querySelector('#au').value,open=y==='YouTube'||y==='Podcast'||u==='none',v=parseInt(s.querySelector('#av').value,10)||0;if(!(v>0)&&!open){s.querySelector('#av').classList.add('bad');s.querySelector('#av').focus();return}
-    const it={t:title,y,v,r:0};if(u!==defU(y))it.u=u;if(h.c)it.c=h.c;if(h.lv)it.lv=h.lv;if(isSeriesManga&&scope==='one')it.s=t;st.bc.unshift(it);close();banner(`Added ${title} to Reading now.`);refresh()});
+    const it={t:title,y,v,r:0};if(u!==defU(y))it.u=u;if(h.c)it.c=h.c;if(h.lv)it.lv=h.lv;if(isSeriesManga&&scope==='one')it.s=t;st.bc.unshift(it);close();banner(`Added ${title} to Titles.`);refresh()});
   // Add its time: off until it's ticked. A film's length is looked up the first time, and typed over or typed in if it isn't found.
   const Q=i=>sh.el.querySelector(i),AT='Minutes or hours: 45, 1:30 or 1.5h',atCat=y=>['book','manga','game'].includes(KIND(y))?2:1,atDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=key(today());let atGot=null,atAuto='';
   const atSay=(t,bad)=>{Q('#ath').textContent=t;Q('#ath').classList.toggle('err',!!bad);Q('#atl').classList.toggle('bad',!!bad)};
@@ -669,7 +645,7 @@ function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga
     s.querySelector('#aw').innerHTML=(one?`<label>Which volume?<input id="avn" inputmode="numeric" value="1"></label>`:'')+(stt==='done'?`${u==='pages'?`<label>Pages (optional)<input id="ap" inputmode="numeric" value="${len}"></label>`:''}`
       :`<label>Track progress by<select id="au">${(o=>(o.includes(u)?o:[u,...o]))(unitsFor(y,u!=='vols')).map(k=>`<option value="${k}"${k===u?' selected':''}>${ULAB(k)}</option>`).join('')}</select></label><label id="avl"${u==='none'?' hidden':''}>${y==='YouTube'||y==='Podcast'?'Total (optional)':`How many ${W[u]}?`}<input id="av" inputmode="numeric" value="${y==='YouTube'||y==='Podcast'?'':len}"></label>`);
     const au=s.querySelector('#au');if(au)au.onchange=()=>{s.querySelector('#avl').hidden=au.value==='none';if(!(y==='YouTube'||y==='Podcast')&&au.value!=='none')s.querySelector('#av').previousSibling.textContent='How many '+W[au.value]+'?'};
-    s.querySelector('#adp').hidden=stt!=='done';s.querySelector('#ago').textContent=stt==='done'?'Add a title':'Add to Reading now'};
+    s.querySelector('#adp').hidden=stt!=='done';s.querySelector('#ago').textContent=stt==='done'?'Add to Finished':'Add to Titles'};
   sh.el.querySelector('#ay').onchange=()=>{upd();atOpen()};dpickInit(sh.el);upd()}
 
 // Practice tests: scores typed as "got / out of" per section. Real JLPT scores are scaled, so the estimate converts each

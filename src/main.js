@@ -52,8 +52,9 @@ function tidyNum(s){if(s.dc&&s.dc.u)s.dc=s.dc.n?{n:s.dc.n}:null; // the posting 
   L(s.bc).forEach(b=>tidyN(b,['v','r','lv','min','rt']));L(s.finished).forEach(f=>tidyN(f&&f[3],['lv','p','min']));L(s.days).forEach(r=>tidyN(r,[1,2,3,4,5]));L(s.wH).concat(L(s.kH)).forEach(p=>tidyN(p,[1]));return s}
 function load(){try{const raw=localStorage.getItem(STORE),s=JSON.parse(raw);if(s&&s.days){tabSaw(raw,s);delete s.tv;return tidyNum(Object.assign(blank(),s))}}catch(e){}return blank()}
 const blank=()=>({days:[],goal:30,wgoal:null,words:0,kanji:0,kana:false,finished:[],bc:[],wH:[],kH:[],pace:false});
-// Theme, Japanese labels, the dictionary popup and the word audio voice are kept on the device for a fast start, and copied into st.ui so they
+// Theme, the dictionary popup and the word audio voice are kept on the device for a fast start, and copied into st.ui so they
 // follow the Google sign-in like the other settings. Only a change made here writes st.ui, so a new device takes the sheet's.
+// ja: a switch that's gone (labels in Japanese). Its saved value is carried along and nothing reads it.
 const UIK={th:'-theme',ja:'-ja',lk:'-look',wv:'-wvoice',hv:'-hover'};
 // Settings > Books, manga and video > YouTube: the video pauses while the mouse is on the subtitle line.
 function ytHovOn(){try{return localStorage.getItem(STORE+'-hover')!=='0'}catch(e){return true}}
@@ -61,7 +62,7 @@ function uiPut(){const u={};for(const k in UIK){try{const v=localStorage.getItem
 function uiPull(){const u=st.ui;if(!u||typeof u!=='object')return;let ch=false;
   for(const k in UIK){if(u[k]==null)continue;try{if(localStorage.getItem(STORE+UIK[k])!==String(u[k])){localStorage.setItem(STORE+UIK[k],String(u[k]));ch=true}}catch(e){}}
   if(!ch)return;try{window.__theme&&window.__theme();window.__thUi&&window.__thUi();typeof draw==='function'&&draw()}catch(e){}
-  try{const j=$('jaSet');if(j)j.checked=jaOn();jaApply()}catch(e){}try{$('srsLook').checked=dOn();$('ytHov').checked=ytHovOn()}catch(e){}try{wvFill()}catch(e){}}
+  try{$('srsLook').checked=dOn();$('ytHov').checked=ytHovOn()}catch(e){}try{wvFill()}catch(e){}}
 // The app can be open in two tabs of one browser, each with its own copy of the log in memory. Before a tab saves, it takes in what the
 // others saved since it last looked (tabIn in sync.js), so nobody's changes are written over. seen: the saved log as this tab last read
 // or wrote it. body: the same without tv. tv: for each tab, its last save that this copy includes. log: the copies of the last 15 seconds, in case
@@ -76,7 +77,7 @@ function save(){if(TAB.quiet)return;{const w=wipeGet();if(w&&!w.db)return}if(win
   if(window.__syncReady)afterSave()}
 // New students see a simpler app: Charts shows up after 14 days with study, records after 7.
 function trim(){const n=st.days.filter(r=>r[1]||r[2]||r[3]).length,pc=$('p-charts');if(pc)pc.classList.toggle('few',n<14);const rc=$('recCard');if(rc)rc.hidden=n<7;const hb=document.querySelector('#subnav [data-sub=hist]');if(hb)hb.dataset.off=(st.ss||[]).length?'':'1';try{kanaNav()}catch(e){}}
-function refresh(){try{filmFix()}catch(e){}st.days.sort((a,b)=>a[0]<b[0]?-1:1);map=new Map(st.days.map(r=>[r[0],r.slice(1)]));log.finished=st.finished;fill();stats();goal();stage();bookclub();badges();share();mockDraw();try{gdDraw()}catch(e){}records();speedCard();if(!$('p-charts').hidden)heatmap();save();draw();drawAll();trim();try{if(!$('p-shadow').hidden)shPanel()}catch(e){}try{swDraw(true)}catch(e){}try{lbDraw(true).catch(()=>{})}catch(e){}try{qsDraw()}catch(e){}try{insRefresh()}catch(e){}try{if(!$('p-recap').hidden)wrRecap()}catch(e){}}
+function refresh(){try{filmFix()}catch(e){}st.days.sort((a,b)=>a[0]<b[0]?-1:1);map=new Map(st.days.map(r=>[r[0],r.slice(1)]));log.finished=st.finished;fill();stats();goal();stage();bookclub();badges();share();mockDraw();try{gdDraw()}catch(e){}records();speedCard();if(!$('p-charts').hidden)heatmap();save();draw();trim();try{if(!$('p-shadow').hidden)shPanel()}catch(e){}try{swDraw(true)}catch(e){}try{lbDraw(true).catch(()=>{})}catch(e){}try{qsDraw()}catch(e){}try{insRefresh()}catch(e){}try{if(!$('p-recap').hidden)wrRecap()}catch(e){}}
 
 function toMin(s){s=String(s??'').trim().toLowerCase();if(!s)return 0;let m;
   if(m=s.match(/^(\d+):(\d{1,2})$/))return +m[1]*60+ +m[2];
@@ -94,7 +95,7 @@ function aSum(){const m=toMin($('fA').value),v=(map.get($('date').value)||[])[ac
   const g=$('go'),c=$('aClr');g.textContent=m>0?`Add ${hm(m)} to ${ANM[acat]}`:'Add time';g.classList.toggle('quiet',!(m>0));if(c)c.classList.toggle('off',!$('fA').value.trim())}
 const tot=x=>x.lis+x.read+x.srs, imm=x=>x.lis+x.read;
 function stats(){const s=series();
-  const sk=streaks(s);st._streak=sk.cur;st._best=sk.best;
+  const sk=streaks(s);st._best=sk.best;
   const avg=n=>{const a=s.slice(-n);return a.reduce((p,x)=>p+tot(x),0)/Math.max(1,a.length)};
   $('k-7').textContent=hm(avg(7));$('k-30').textContent=hm(avg(30));$('k-365').textContent=hm(avg(365));$('kYr').hidden=s.length<=30;
   $('k-all').textContent=Math.round(s.reduce((p,x)=>p+tot(x),0)/60+preOf(st));{const none=!s.some(x=>tot(x)>0)&&!preOf(st);$('avEmpty').hidden=!none;$('avFigs').hidden=none}const ph=$('preH');if(ph&&document.activeElement!==ph)ph.value=st.pre||''}
@@ -139,10 +140,10 @@ segs.forEach(b=>b.onclick=()=>{setCat(b.dataset.cat);if(st.timer){st.timer.cat=t
 // nothing; closing the question saves the time with no title. tAfter runs once the time is saved (the top bar's Save uses it).
 let tAfter=null;
 const tNote=nm=>{const d=key(today());return(m,c,t,got)=>{const lk=t&&st.bc.some(b=>b.t===t&&!b.st)?t:'';savedNote({m,cat:c,to:lk,from:lk?'':nm,got,undo:()=>ssBack(d,c,m,lk)});outDraw()}};
-$('tStop').onclick=()=>{if(podT()){tAfter=null;if(pod)pod.a.pause();podSave();$('status').textContent='Saved your listening time.';return}
+$('tStop').onclick=()=>{if(podT()){tAfter=null;if(pod)pod.a.pause();podSave();banner('Saved your listening time.');return}
   const t=tEl(),mins=Math.round(tElapsed()/60000),cat=+t.cat,L=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st);
-  // Listening saved on Today gets the same note, for its row about how closely it was listened to.
-  if(!tAfter&&cat===1&&mins>2)tAfter=tNote(t.n||t.t||'');
+  // Time saved on Today gets the same note as the readers and players: what was saved, and Undo.
+  if(!tAfter)tAfter=tNote(t.n||t.t||'');
   if(mins>=1&&st.timer&&!t.t&&cat!==0&&L.length){if(t.start){t.acc+=Date.now()-t.start;t.start=0}save();tLoop();tAsk(L,mins,cat);return}
   tDone()};
 function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;if(st.timer){if(x)st.timer.t=x;tDone()}};
@@ -150,7 +151,7 @@ function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;
     <div class="lopt">${L.map(([b,i])=>`<button type="button" data-ti="${i}">${esc(b.t)}<small>${esc(tyl(b.y))}</small></button>`).join('')}<button type="button" data-ti="">No specific title<small>Saves the time to the day only</small></button></div>`,
     (e,close)=>{const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(st.bc[+b.dataset.ti]||{}).t||'';fin(x);close()},()=>fin(''))}
 function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl().t,after=tAfter;tAfter=null;ssNext={d:key(today()),start:Date.now()-tElapsed(),n:tEl().n,src:tEl().src};st.timer=null;tLoop();
-  if(mins<1){ssNext=null;save();$('status').textContent='Less than a minute, so nothing was added.';if(after)after(mins,cat,tt);return}
+  if(mins<1){ssNext=null;save();if(after)after(mins,cat,tt);return}
   setDate(today());$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();addTime(cat,mins);if(after)after(mins,cat,tt,ssGot({},ssPut))}
 // A blank or 0 daily or weekly goal turns it off (stored as 0). Missing (older saves, older sheets) still means the default.
 const dGoal=()=>{const g=st.goal;return g==null?30:+g||0},
@@ -208,7 +209,6 @@ function confetti(r,n=70,spread=1){if(calm||!gWinOn('anim'))return;if(!r||!r.wid
     g.globalAlpha=1-k*k;ps.forEach(p=>{p.vy+=.22;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()});requestAnimationFrame(step)})(t0)}
 const center=()=>({left:innerWidth/2-1,top:innerHeight*.45,width:2,height:2});
 const defU=y=>y==='Anime'||y==='Drama'||y==='Podcast'?'eps':y==='YouTube'?'vids':y==='Novel'||y==='Graded reader'?'pages':y==='Movie'||y==='Game'?'none':'vols',uOf=b=>b.u||defU(b.y),unit=b=>uOf(b);
-const UW={vols:'volumes',pages:'pages',eps:'episodes',vids:'videos'};
 /*LIBRARY*/
 // Typing the five-day number goes back to following the daily goal.
 $('wGoal').onchange=()=>{const raw=$('wGoal').value.trim(),v=parseFloat(raw);
@@ -328,7 +328,7 @@ $('aFix').onclick=()=>{const d=$('date').value,was=dayV(d),dn=d===key(today())?'
   sh.el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();sh.el.querySelector('[data-cx]').click()}});
   const rd=()=>[0,1,2].map(c=>toMin($('cx'+c).value));
   [0,1,2].forEach(c=>$('cx'+c).addEventListener('input',()=>{const v=rd(),b=v.some(isNaN)?[]:tlBack(d,v,true);$('cxP').textContent=b.length?'Saving takes '+b.map(([t,m])=>hm(m)+' back off '+t).join(' and ')+'.':''}))};
-$('chSel').onchange=()=>{chart=$('chSel').value;$('rsSel').hidden=chart!=='speed'&&chart!=='chars';draw()};
+$('chSel').onchange=()=>{chart=$('chSel').value;draw()};
 const tabs=[...document.querySelectorAll('.nav button')];
 // Study holds Kana, Words, Grammar and Speaking (data-sub shadow); Stats holds Progress (with practice tests, which had their own part of Study before), Time (data-sub charts: averages, reading speed, charts), Recap (months and years, and sharing) and History (v205). Finished-title stats sit under Titles > Finished and the year in review on Progress (v199). Each part keeps its own panel (p-kana, p-words…), so show('words') still works.
 // A part marked data-off (Kana after Stage 0, History with no sessions; Time hides its charts before 14 logged days) isn't offered. The switcher shows only when a group has two or more parts.
@@ -341,11 +341,11 @@ function subSync(t){const g=grpOf(t),sn=$('subnav');if(!sn)return;const on=g?GRP
   sn.setAttribute('aria-label',g==='study'?'Study':'Stats')}
 function show(t){if(t==='tstats'){try{libMode='fin';libSave()}catch(e){}t='library'}if(t==='year')t='recap';if(t==='tests')t='progress';if(GRP[t])t=subPick(t);else{const g=grpOf(t);if(g&&!subOn(t))t=subPick(g)}
   const g=grpOf(t);if(g)try{localStorage.setItem(STORE+'-sub-'+g,t)}catch(e){}
-  tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(g||t)));subSync(t);document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+t);if(wkPick){wkPick=null;goalDay()}try{gdDraw()}catch(e){}if(t==='today')try{qsDraw()}catch(e){}try{runBar()}catch(e){}try{gFsSync()}catch(e){}try{localStorage.setItem(STORE+'-tab',t)}catch(e){};if(t==='charts')requestAnimationFrame(()=>{try{inDraw()}catch(e){}draw();drawAll();heatmap()});if(t==='hist')histDraw();if(t==='library'){libDraw();setTimeout(()=>{try{readDraw()}catch(e){}},0)}if(t==='recap')try{wrRecap()}catch(e){}if(t==='read')setTimeout(()=>imDraw(),0);if(t==='kana')setTimeout(()=>knDraw(),0);if(t==='grammar')setTimeout(()=>{try{grDraw()}catch(e){}},0);if(t==='progress')setTimeout(()=>{try{swDraw()}catch(e){}try{lbDraw()}catch(e){}},0);if(t==='shadow')setTimeout(()=>{try{shPanel()}catch(e){}},0);if(t==='words')setTimeout(()=>{try{srsDraw()}catch(e){}try{mnDraw()}catch(e){}},0);scrollTo(0,0)}
+  tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(g||t)));subSync(t);document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+t);if(wkPick){wkPick=null;goalDay()}try{gdDraw()}catch(e){}if(t==='today')try{qsDraw()}catch(e){}try{runBar()}catch(e){}try{gFsSync()}catch(e){}try{localStorage.setItem(STORE+'-tab',t)}catch(e){};if(t==='charts')requestAnimationFrame(()=>{try{inDraw()}catch(e){}draw();heatmap()});if(t==='hist')histDraw();if(t==='library'){libDraw();setTimeout(()=>{try{readDraw()}catch(e){}},0)}if(t==='recap')try{wrRecap()}catch(e){}if(t==='read')setTimeout(()=>imDraw(),0);if(t==='kana')setTimeout(()=>knDraw(),0);if(t==='grammar')setTimeout(()=>{try{grDraw()}catch(e){}},0);if(t==='progress')setTimeout(()=>{try{swDraw()}catch(e){}try{lbDraw()}catch(e){}},0);if(t==='shadow')setTimeout(()=>{try{shPanel()}catch(e){}},0);if(t==='words')setTimeout(()=>{try{srsDraw()}catch(e){}try{mnDraw()}catch(e){}},0);scrollTo(0,0)}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));
 $('subnav').onclick=e=>{const b=e.target.closest('[data-sub]');if(b)show(b.dataset.sub)};
 st=load();setDate(today());try{const t=localStorage.getItem(STORE+'-tab');if(t)show(t)}catch(e){}
-new ResizeObserver(draw).observe($('svg'));if($('svg2'))new ResizeObserver(drawAll).observe($('svg2'));
-quiet=true;refresh();quiet=false;try{podTimerFix()}catch(e){}tLoop();jaInit();
+new ResizeObserver(draw).observe($('svg'));
+quiet=true;refresh();quiet=false;try{podTimerFix()}catch(e){}tLoop();
 /*SYNC*/
 }

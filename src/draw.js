@@ -1,5 +1,8 @@
 const CC=()=>{const s=getComputedStyle(document.documentElement),g=(k,d)=>s.getPropertyValue(k).trim()||d;return{grid:g('--chgrid','#404040'),lab:g('--chlab','#a3a3a3'),avg:g('--chavg','#fff'),val:g('--chval','#f5f5f5'),imm:g('--chimm','#7c9cff'),read:g('--chread','#c3cfff'),srs:g('--chsrs','#fbbf24'),h:['--h0','--h1','--h2','--h3','--h4'].map((k,i)=>g(k,['#1f1f1f','#2e3a75','#4d5fb3','#7c9cff','#c3cfff'][i])),now:g('--hnow','#f5f5f5'),light:['day','paper','cday'].includes(document.documentElement.dataset.theme)}};
-function draw(){const cc=CC(),sv=$('svg'),W=sv.clientWidth,H=sv.clientHeight;if(!W)return;if(chart==='words'||chart==='weekday')return drawExtra(sv,W,H);if(chart==='speed'||chart==='chars')return drawSpeed(sv,W,H);const narrow=W<520,L=narrow?30:40,R=8,T=10,B=26,iw=W-L-R,ih=H-T-B;let g='',k=[],cap='';
+// Words by month needs two updates of your known words to compare, so it's in the list only then.
+function chWords(){const o=$('chSel').querySelector('[value=words]'),on=(st.wH||[]).length>1;if(on&&!o)$('chSel').querySelector('[value=year]').insertAdjacentHTML('beforebegin','<option value="words">Words by month</option>');
+  else if(!on&&o){o.remove();if(chart==='words')$('chSel').value=chart='recent'}}
+function draw(){chWords();const cc=CC(),sv=$('svg'),W=sv.clientWidth,H=sv.clientHeight;if(!W)return;if(chart==='words')return drawExtra(sv,W,H);const narrow=W<520,L=narrow?30:40,R=8,T=10,B=26,iw=W-L-R,ih=H-T-B;let g='',k=[],cap='';
   const axis=(max,fmt)=>{let o='';const st=niceStep(max);for(let v=0;v<=max+1e-9;v+=st){const y=T+ih-v/max*ih;o+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="${cc.grid}"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="${cc.lab}">${fmt(v)}</text>`}return o};
   const lab=(x,t)=>`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="11" fill="${cc.lab}">${t}</text>`;
   if(chart==='year'){const all=series(),ys=new Date(all[0].d),ye=today(),total=Math.round((ye-ys)/864e5)+1;
@@ -21,14 +24,12 @@ function draw(){const cc=CC(),sv=$('svg'),W=sv.clientWidth,H=sv.clientHeight;if(
       if(x.d.getDate()===1||i===0)g+=lab(L+i*bw+bw/2,x.d.toLocaleDateString('en-US',{month:'short',day:'numeric'}))});
     g+=`<polyline fill="none" stroke="${cc.avg}" stroke-width="2.5" points="${a7.map((v,i)=>(L+i*bw+bw/2).toFixed(1)+','+(T+ih-v/max*ih).toFixed(1)).join(' ')}"/>`;
     k=[[cc.imm,'Immersion'],[cc.srs,'SRS and Grammar'],[cc.avg,'7-day average, total']];cap=n<90?`Showing ${n} day${n===1?'':'s'} since you started.`:''}
-  else{const ms=months(),n=ms.length,bw=iw/n;const max=chart==='hours'?Math.max(1,...ms.map(m=>m.lis+m.read+m.srs))*1.08:31;
-    g+=axis(max,v=>chart==='hours'?Math.round(v)+'h':Math.round(v));const every=Math.ceil(n/(narrow?6:12));
+  else{const ms=months(),n=ms.length,bw=iw/n;const max=Math.max(1,...ms.map(m=>m.lis+m.read+m.srs))*1.08;
+    g+=axis(max,v=>Math.round(v)+'h');const every=Math.ceil(n/(narrow?6:12));
     ms.forEach((m,i)=>{const x=L+i*bw+bw*.15,w=Math.max(1,Math.min(60,bw*.7));const nm=m.d.toLocaleDateString('en-US',{month:'short'})+(m.d.getMonth()===0||i===0?" '"+String(m.d.getFullYear()).slice(2):'');
-      if(chart==='hours'){let y=T+ih;[[m.lis,cc.imm],[m.read,cc.read],[m.srs,cc.srs]].forEach(([v,c])=>{const h=v/max*ih;y-=h;g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`})}
-      else{const h=m.days/max*ih;g+=`<rect x="${x}" y="${T+ih-h}" width="${w}" height="${h}" rx="2" fill="${cc.imm}"/>`}
+      let y=T+ih;[[m.lis,cc.imm],[m.read,cc.read],[m.srs,cc.srs]].forEach(([v,c])=>{const h=v/max*ih;y-=h;g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`});
       if(i%every===0)g+=lab(x+w/2,nm)});
     const last=ms[n-1];
-    if(chart==='hours'){const t=last.lis+last.read+last.srs,pc=v=>Math.round(v/t*100);k=[[cc.imm,'Listening'],[cc.read,'Reading'],[cc.srs,'SRS and Grammar']];
+    const t=last.lis+last.read+last.srs,pc=v=>Math.round(v/t*100);k=[[cc.imm,'Listening'],[cc.read,'Reading'],[cc.srs,'SRS and Grammar']];
       cap=`This month so far: ${t.toFixed(1)}h.${t?` ${pc(last.lis)}% listening, ${pc(last.read)}% reading, ${pc(last.srs)}% SRS and Grammar.`:''}`}
-    else{k=[[cc.imm,'Days with any listening or reading']];cap=`This month so far: ${last.days} days.`}}
   sv.innerHTML=g;$('key').innerHTML=k.map(x=>`<span><i style="background:${x[0]}"></i>${x[1]}</span>`).join('');$('cap').textContent=cap}

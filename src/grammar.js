@@ -235,7 +235,7 @@ $('gRsGo').onclick=gRsAsk;
 function grCleared(){if(gFsOn())return;gD=null;gS=null;if(gV.v==='drill'||gV.v==='conj')gV={v:'home'};grDraw()}
 
 // ---------- A right answer: a jingle and a small pop ----------
-// The jingle is in jingle.js and goes by Jingles (Settings > Theme, language and sound), the one switch for every jingle in the app. The pop has its own
+// The jingle is in jingle.js and goes by Jingles (Settings > Theme and sound), the one switch for every jingle in the app. The pop has its own
 // switch in Settings > Kana and grammar. They're kept on this device, like the dictionary popup. The pop is the word "Right" growing in and the
 // answer glowing green once. Phones set to reduce motion get no pop.
 const gWinOn=k=>{try{return localStorage.getItem(STORE+'-g'+k)!=='0'}catch(e){return true}};
@@ -281,7 +281,7 @@ const gLes=l=>l>100?'Quartet lesson '+(l-100):'Lesson '+l;
 // First page: sentences to review when some are due, the chapter the student is on (genki.js), and Conjugation.
 function gHome(){const c=gCf(),fs=gForms(),due=gDueKeys().length,at=gLeft('due');
   return (due||at?`<section class="card grdue"><div class="knnext"><div><p class="mute small">Review</p><h3>${due?`${due} sentence${due>1?'s':''} to review`:'Sentences to review'}</h3></div><span class="grgo">${at?`<small class="mute">${at}</small>`:''}<button type="button" class="out" data-gg="due">${at?'Continue':'Start'}</button></span></div></section>`:'')
-   +chHero()+`<section class="card grhero"><h2>Conjugation <span class="jp">活用</span></h2>
+   +chHero()+`<section class="card grhero"><h2>Conjugation</h2>
    <div class="knnext"><div><p class="mute small">Words and forms</p><h3>${c.forms?esc(fs.length+' forms you picked'):'Up to lesson '+c.up}</h3></div><button type="button" class="out" data-gg="conj">Start</button></div>
    <button type="button" class="knmore" data-gg="forms">Change lesson</button></section>
   <p class="mute small grcredit">Practice here runs the timer for SRS and Grammar. It pauses after a minute with no answer.</p>`}

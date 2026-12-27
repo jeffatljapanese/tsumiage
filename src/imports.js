@@ -3,6 +3,7 @@ document.querySelectorAll('.srcs button').forEach(b=>b.onclick=()=>{document.que
 const ymd=(y,m,d)=>{if(!(m>=1&&m<=12&&d>=1&&d<=31&&y>=1980&&y<=2100))return null;const x=new Date(y,m-1,d);return x.getMonth()===m-1?key(x):null};
 const fmtD=d=>parse(d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 const nf=n=>Math.round(n).toLocaleString();
+const sayH=(id,h)=>{const e=$(id);if(e){e.innerHTML=h;e.classList.remove('err')}};
 const say=(id,t,bad)=>{const e=$(id);if(!e)return;e.textContent=t;e.classList.toggle('err',!!bad)};
 // rows: [[date,[srs,lis,read]]] in minutes; null means that column wasn't in the source
 function mergeDays(rows,rep){const m=new Map(st.days.map(r=>[r[0],r]));let added=0,changed=0;
@@ -75,7 +76,7 @@ async function csvReadTab(title){csvReset('Reading '+title+'…');
   catch(e){say('csvPrev',e&&e.auth?'Your Google sign-in expired. Choose the sheet again.':"Couldn't read that tab. It needs a date column and at least one time column.",true)}}
 $('csvTab').onchange=()=>csvReadTab($('csvTab').value);
 $('csvPick').onclick=async()=>{$('csvFile').value='';
-  if(!everSigned()){say('csvPrev','Sign in with Google at the top of this panel first, then choose your sheet.',true);return}
+  if(!everSigned()){sayH('csvPrev','<button type="button" data-sign>Sign in with Google</button> first, then choose your sheet.');return}
   try{if(!tokenOk())await requestToken(false);await loadPicker();const P=window.google.picker;
     new P.PickerBuilder().addView(new P.DocsView(P.ViewId.SPREADSHEETS).setMode(P.DocsViewMode.LIST)).setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP).setTitle('Choose your tracker')
       .setCallback(async d=>{if(d[P.Response.ACTION]!==P.Action.PICKED)return;const doc=d[P.Response.DOCUMENTS][0];pickId=doc[P.Document.ID];csvReset('Opening '+doc[P.Document.NAME]+'…');
@@ -111,10 +112,10 @@ function titleList(box,src,items,note){const have=new Set([...st.finished.map(f=
   const from=st.days.length?st.days[0][0]:'';
   const row=(x,i)=>`<label class="chk"><input type="checkbox" data-i="${i}"${x.dup?' disabled':''}><span>${esc(x.t)} <em>${esc(x.y)}${x.st==='done'?(x.d?' · '+fmtD(x.d):' · no finish date'):' · '+x.r+' / '+x.v+' '+unit(x)}${x.dup?' · already in your log':''}</em></span></label>`;
   const all=[...done,...cur];
-  box.innerHTML=`<p class="mute small" style="margin-top:12px">Found ${done.length} finished and ${cur.length+skip.length} in progress${note?'. '+note:''}.${skip.length?` ${skip.length} in progress ${skip.length===1?"doesn't":"don't"} have a known length yet, so add ${skip.length===1?'it':'those'} by hand in 作品.`:''}</p>
+  box.innerHTML=`<p class="mute small" style="margin-top:12px">Found ${done.length} finished and ${cur.length+skip.length} in progress${note?'. '+note:''}.${skip.length?` ${skip.length} in progress ${skip.length===1?"doesn't":"don't"} have a known length yet, so add ${skip.length===1?'it':'those'} by hand on Titles.`:''}</p>
     ${src==='al'?'<div class="maps"><label>Show titles in<select data-k="lang"><option value="ja">Japanese</option><option value="ro">Romaji</option><option value="en">English</option></select></label></div>':''}
     ${done.length?`<div class="row"><label class="mute small" for="${src}From">Check finished titles from</label><input type="date" id="${src}From" value="${from}"></div><p class="mute small" style="margin:6px 0 0">Older titles are often ones you watched or read in English. Uncheck anything you didn't do in Japanese.</p>`:''}
-    <div class="ilist">${done.length?'<h4>Finished</h4>':''}${done.map(x=>row(x,all.indexOf(x))).join('')}${cur.length?'<h4>In progress</h4>':''}${cur.map(x=>row(x,all.indexOf(x))).join('')}</div>
+    <div class="ilist">${done.length?'<h4>Finished</h4>':''}${done.map(x=>row(x,all.indexOf(x))).join('')}${cur.length?'<h4>Now</h4>':''}${cur.map(x=>row(x,all.indexOf(x))).join('')}</div>
     <p class="mute small" data-k="updmsg" style="margin:10px 0 4px"></p><div class="row"><button type="button" data-k="go">Add checked titles</button><span class="mute small" data-k="st"></span></div>`;
   const boxes=[...box.querySelectorAll('input[data-i]')];
   const check=()=>{const f=box.querySelector('input[type=date]');const v=f?f.value:'';boxes.forEach(c=>{const x=all[+c.dataset.i];if(x.dup)return;c.checked=x.st==='cur'||(!v?true:!!x.d&&x.d>=v)})};
@@ -127,7 +128,7 @@ function titleList(box,src,items,note){const have=new Set([...st.finished.map(f=
     let nf_=0,nc=0;pick.flatMap(x=>x.vols?x.vols.filter(v=>!v.dup):[x]).forEach(x=>{if(x.st==='done'){const m=x.m||{};st.finished.push([x.d||'',x.y,x.t,...(Object.keys(m).length?[m]:[])]);nf_++}else{const m=x.m||{},b={t:x.t,y:x.y,v:x.v,r:Math.min(x.r,x.v)};if(x.u&&x.u!==defU(x.y))b.u=x.u;if(m.c)b.c=m.c;if(m.lv)b.lv=m.lv;if(m.s)b.s=m.s;st.bc.push(b);nc++}x.dup=true});
     pick.forEach(x=>x.dup=true);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);refresh();csDone({al:'anilist'}[src]||src);
     boxes.forEach(c=>{const x=all[+c.dataset.i];if(x.dup){c.checked=false;c.disabled=true}});
-    box.querySelector('[data-k=st]').textContent=`Added ${nf_} finished${nc?` and ${nc} in progress`:''}. They're in 作品.`;confetti(e.target.getBoundingClientRect(),50,1.2)}}
+    box.querySelector('[data-k=st]').textContent=`Added ${nf_} finished${nc?` and ${nc} in progress`:''}. They're on Titles.`;confetti(e.target.getBoundingClientRect(),50,1.2)}}
 const AQ='query($u:String,$t:MediaType){MediaListCollection(userName:$u,type:$t){lists{entries{status progress progressVolumes completedAt{year month day} media{format episodes volumes countryOfOrigin title{native romaji english} coverImage{large}}}}}}';
 async function alFetch(u,t){let r;try{r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:AQ,variables:{u,t}})})}catch(e){throw new Error('net')}
   const j=await r.json().catch(()=>null);if(r.status===429)throw new Error('rate');
@@ -611,7 +612,7 @@ async function mkLoad(add){add.forEach(it=>{if(!mkHeld.has(it.key))mkHeld.set(it
   mk={rows,raw,map,vd:acc.vd,segs:acc.segs,add:!imTimed(),addO:!imTimed()};mkShow()}
 $('mkFile').onchange=()=>{const fs=[...$('mkFile').files];if(!fs.length)return;mkLoad(fs.map(f=>({key:'f:'+f.name+'|'+f.size+'|'+f.lastModified,name:f.name,buf:()=>f.arrayBuffer()})));$('mkFile').value=''};
 // Google's picker: pick the mokuro-reader folder (the app then looks inside it), or the files themselves.
-$('mkPick').onclick=async()=>{if(!everSigned()){say('mkPickSt','Sign in with Google first (Settings), then choose from your Drive.');return}
+$('mkPick').onclick=async()=>{if(!everSigned()){sayH('mkPickSt','<button type="button" data-sign>Sign in with Google</button> first, then choose from your Drive.');return}
   try{if(!tokenOk())await requestToken(false);await loadPicker();const P=window.google.picker;
     const v=new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(true).setMode(P.DocsViewMode.LIST),
       q=(t,l)=>{const x=new P.DocsView(P.ViewId.DOCS).setMode(P.DocsViewMode.LIST).setQuery(t);try{x.setLabel(l)}catch(e){}return x};

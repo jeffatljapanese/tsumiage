@@ -14,7 +14,7 @@ function wcCard(seq,w){const I=wcIdx();return seq&&I.s.get(+seq)||w&&!(seq>=JNQ)
 // nc not in your cards, new, lrn learning, due, kn studied and not due, acq acquired, sus suspended, bl blacklisted.
 function wcStat(c,now=Date.now()){if(!c)return 'nc';if(c.sus===3)return 'bl';if(c.sus===2)return 'acq';if(c.sus)return 'sus';
   if(c.q.st===0)return 'new';if(c.q.st!==2)return 'lrn';return c.q.due<=now?'due':'kn'}
-const WCL={nc:'Not in your cards',new:'New',lrn:'Learning',due:'Due',kn:'Known',acq:'Acquired',sus:'Suspended',bl:'Blacklisted'},WCC={nc:1,new:1,lrn:1,due:1};
+const WCL={new:'New',lrn:'Learning',due:'Due',kn:'Known',acq:'Acquired',sus:'Suspended',bl:'Blacklisted'},WCC={nc:1,new:1,lrn:1,due:1};
 // A word with no card that is among your most common known words (when your cards live in Jiten, say) counts as known.
 function wcKind(m,now){if(!wcOn())return null;let k=wcStat(wcCard(m.s,m.w),now);
   if(k==='nc'){if(m.s>=JNQ)return null;try{const r=mnRank(m.s),fl=mnFloor();if(fl&&r&&r<=fl)k='kn'}catch(e){}}return WCC[k]?k:null}
@@ -57,7 +57,7 @@ async function wcSus(c,v,ctx,sus){if(!c){await wcNew(v,ctx,sus);return}c.sus=c.s
 // Your status for a word, in the dictionary: the tag, then what it means for your reviews. A word with no card has none: + Add says that.
 const DLK={kn:'In your reviews'};
 function dYou(c,k){if(!c)return '';const d=Math.ceil((c.q.due-Date.now())/864e5);
-  return {lrn:'still learning',due:'due now',kn:d<=1?'next review tomorrow':'next review in '+d+' days',acq:'stays out of your reviews',sus:'out of your reviews for now',bl:'never colored or reviewed'}[k]||''}
+  return {kn:d<=1?'next review tomorrow':'next review in '+d+' days',acq:'stays out of your reviews',sus:'out of your reviews for now',bl:'never colored or reviewed'}[k]||''}
 // ctx: {x,y,sentence,src,f} for a tap, or null for a search from the Words page.
 // A manga lookup: the popup goes beside the tapped bubble (A, its box on screen), never over it. It takes the spot that shows
 // the most of it: right or left of the bubble when it fits there whole, otherwise below or above, and it scrolls inside
@@ -134,8 +134,9 @@ function jtShare(e){const s=MN.js&&MN.js.get(e[0])||'',fs=[...e[1],...e[2]],out=
 // Only shown: cards and lookups keep the kana.
 function dKanji(e,w){if(!e[1].length||e[1].some(k=>k[0]===w))return '';const r=e[2].find(x=>x[0]===w)||e[2].find(x=>dHira(x[0])===dHira(w)),ks=e[1].filter(k=>!r||!r[2]||r[2].includes(k[0])),top=jtShare(e).find(([f])=>ks.some(k=>k[0]===f));
   return top?top[0]:((ks.find(k=>!/[io]K/.test(k[2]))||ks[0]||e[1][0])[0])}
-// Kanji or kana, how often: About 45% きれい, 30% 綺麗, 20% キレイ.
-const dHow=e=>{const l=jtShare(e),ja=f=>`<span lang="ja">${esc(f)}</span>`;return !l.length?'':`<span class="dlhow" title="Estimated from Jiten's frequency list">${l[0][1]>99?'Almost always '+ja(l[0][0]):'About '+l.map(([f,p])=>`<span class="dlhp">${p}% ${ja(f)}</span>`).join(', ')}</span>`};
+// The spelling a word is usually written in, when that isn't the one shown (ありがとう for 有難う). Only when it's clearly the most used:
+// three in five or more, and at least twice the next one. Close ones, like きれい and 綺麗, get nothing.
+const dUsual=(e,w)=>{const [a,b]=jtShare(e);return a&&a[0]!==w&&a[1]>=60&&a[1]>=2*(b?b[1]:0)?a[0]:''};
 // The part of speech stands once beside the # when it's the same for every meaning listed. When it changes, it comes after each meaning.
 const dPosOne=l=>{const p=l.map(s=>dPosTxt(s[0]));return p.every(x=>x===p[0])?p[0]||'':''};
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
@@ -143,7 +144,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
   const card=v=>{const c=wcCard(v.seq,v.w);if(c)return c;const f=srsFind(v.w,v.r);return f&&f.seq&&jnIs(v.it.e)!==f.seq>=JNQ?null:f};
   // The cards the deck list is for: the words Add parts just added, the word + Add just added, or with ⋯ open the word that's showing.
   const dkCs=c=>undo?undo.ws.map(i=>SR.cards.get(i)).filter(x=>x&&!x.x):c&&(more||c.id===just)?[c]:[];
-  const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),dk=dkCs(c),ad=!undo&&!!c&&c.id===just,nt=note?`<div class="dlnote" role="status">${esc(note)}</div>`:'',k=wcStat(c),r=jtNum(v.it.e,v.w),kj=dKanji(v.it.e,v.w),how=v.it.nm&&v.reads.length>1&&v.w!==v.r?`<span class="dlhow">Can also be <span lang="ja">${esc(v.reads.slice(1,4).join('、'))}</span></span>`:dHow(v.it.e),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
+  const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),dk=dkCs(c),ad=!undo&&!!c&&c.id===just,nt=note?`<div class="dlnote" role="status">${esc(note)}</div>`:'',k=wcStat(c),r=jtNum(v.it.e,v.w),kj=dKanji(v.it.e,v.w),how=v.it.nm&&v.reads.length>1&&v.w!==v.r?`<span class="dlhow">Can also be <span lang="ja">${esc(v.reads.slice(1,4).join('、'))}</span></span>`:'',us=v.it.nm?'':dUsual(v.it.e,v.w),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
     const need=c?[]:dNeed(v),sn=v.senses.slice(0,3),ps=dPosOne(sn),pr=(x,on)=>`aria-pressed="${on?'true':'false'}"`;
     // After a tap, Also lists only other dictionary entries for the same text, not shorter pieces of it.
     const alt=views.map((x,i)=>i).filter(i=>i!==ix&&(!ctx||views[i].it.len===views[0].it.len));
@@ -152,7 +153,8 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     el.innerHTML=`<button type="button" class="dlkx" aria-label="Close">×</button>
       <div class="dlh">${back.length?`<button type="button" class="dlbk" data-bk lang="en" aria-label="Back to ${esc(back[back.length-1].views[back[back.length-1].ix].w)}">‹</button>`:''}<b class="dlw">${esc(v.w)}</b>${v.r!==v.w?`<span class="dlr">${esc(v.r)}</span>`:''}${kj?`<span class="dlr">${esc(kj)}</span>`:''}<button type="button" class="dlsay" data-say="${esc(v.r)}" aria-label="Say it">▶</button>${shWBtn(v.w,v.r)}</div>
       <div class="dlst" lang="en">${c?`<span class="dltag t-${k}">${DLK[k]||WCL[k]}</span>`:''}${dYou(c,k)?`<span class="dlyou">${dYou(c,k)}</span>`:''}${ps?`<span class="dlps">${esc(ps)}</span>`:''}${r?`<span class="dlfq" title="Jiten frequency rank: ${r.toLocaleString()}">#${r.toLocaleString()}</span>`:''}${how}${why?`<span class="dlx">${esc(why)}</span>`:''}</div>
-      <ol class="dls" lang="en">${sn.map(s=>{const pt=ps?'':dPosTxt(s[0]),mt=s[1].split(',').map(x=>DMISC[x]).filter(Boolean).join(', ');return `<li>${esc(s[2])}${pt?` <i>${esc(pt)}</i>`:''}${mt?` <em class="dlm">${esc(mt)}</em>`:''}</li>`}).join('')}</ol>
+      ${us?`<div class="dlus" lang="en">Usually written <span lang="ja">${esc(us)}</span></div>`:''}
+      <ol class="dls" lang="en">${sn.map(s=>{const pt=ps?'':dPosTxt(s[0]),mt=s[1].split(',').map(x=>x==='uk'&&us?'':DMISC[x]).filter(Boolean).join(', ');return `<li>${esc(s[2])}${pt?` <i>${esc(pt)}</i>`:''}${mt?` <em class="dlm">${esc(mt)}</em>`:''}</li>`}).join('')}</ol>
       ${v.mk&&v.mk.length?`<div class="dlmk"><span class="mute small" lang="en">${v.mk.from?'From':'Composed of'}</span><span class="dlmks">${v.mk.map((p,i)=>`<button type="button" class="dlmp" data-mk="${i}"><b>${esc(p.w)}</b>${dHira(p.r)!==dHira(p.w)?` <span class="dlmr">${esc(p.r)}</span>`:''} <span class="dlmg" lang="en">${esc(p.g)}${p.fw?`, from <span lang="ja">${esc(p.fw)}</span>`:''}</span></button>`).join('')}</span></div>`:''}
       ${kjAny(v.w)?`<div class="dlkj"><span class="mute small" lang="en">Kanji</span>${kjChips([...new Set([...v.w])].filter(ch=>kjAny(ch)))}</div>`:''}
       ${c?'':'<div class="dlmn" lang="en"></div>'}
@@ -195,8 +197,8 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     if(d==='add'){busy=true;try{just=(await srsAdd({w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',seq:v.seq,p:ctx&&ctx.p,wl:dkIn(ctx),
       // The popup says where it went, so there's no note at the top as well, unless the popup was closed meanwhile.
       say:(t,ks)=>{if(!el.isConnected)banner(t);else if(ks.length)note=`${ks.length>1?'New kanji come':'A new kanji comes'} first: ${ks.join('、')}.`}})).id}finally{busy=false}return dkSee()}
-    if(d==='acq'){await wcSus(c,v,ctx,2);note=wcStat(card(v))==='acq'?'Acquired: it stays out of your reviews.':'Back in your reviews.';return draw()}
-    if(d==='bl'){await wcSus(c,v,ctx,3);note=wcStat(card(v))==='bl'?'Blacklisted: it won\'t be colored or reviewed.':'Taken off the blacklist.';return draw()}
+    if(d==='acq'){await wcSus(c,v,ctx,2);const n=card(v);note=!n?'Taken back.':wcStat(n)==='acq'?'':'Back in your reviews.';return draw()}
+    if(d==='bl'){await wcSus(c,v,ctx,3);note=wcStat(card(v))==='bl'?'':'Taken off the blacklist.';return draw()}
     if(!c)return;
     if(d==='ed')srsEdit(c.id,false,dPark(el))};
   return el}

@@ -5,7 +5,7 @@
 // It answers with the top 10 and the asker's own spot, and only names, days and minutes. Jeff turns the board on or off in Settings.
 // The class goal bar is apart from the ranking: every student who shares with Jeff counts toward it and sees it, as one total with no names.
 const LBD_KEY=STORE+'-lbd2',ME_KEY=STORE+'-me',LB_TOP=10;
-let lbData=null,lbBusy=false,lbAt=0,lbMine=null,lbOnNow=null;
+let lbData=null,lbBusy=false,lbAt=0,lbOnNow=null;
 try{lbData=JSON.parse(ls.get(LBD_KEY))}catch(e){}
 // The signed-in Google account, kept with the sheet it belongs to so a switch of account is noticed.
 async function meEmail(){const sid=ls.get(K.sid)||'';try{const m=JSON.parse(ls.get(ME_KEY));if(m&&m.s===sid&&m.e)return m.e}catch(e){}
@@ -28,7 +28,7 @@ function lbRow(x){const me=!!x[4];return`<li class="lbrow${me?' me':''}"><span c
 async function lbDraw(noLoad){const card=$('lbCard');if(!card||!window.__syncReady)return;const signed=everSigned()&&!!ls.get(K.sid)&&cloudOk(),jeff=signed&&await lbJeff(),c=st.shc||{};
   if($('viewSet'))$('viewSet').hidden=!jeff;
   // rank: this student is on the ranking, or it's Jeff. Others who share get the card for the class goal alone.
-  const d=lbData,rank=!!(jeff||c.lb),goal=!!(d&&d.goal>0&&(jeff||c.on));card.hidden=!signed||!(rank||goal);$('lbH').firstChild.textContent=rank?'Leaderboard ':'Class goal ';$('lbH').lastElementChild.textContent=rank?'番付':'クラスの目標';
+  const d=lbData,rank=!!(jeff||c.lb),goal=!!(d&&d.goal>0&&(jeff||c.on));card.hidden=!signed||!(rank||goal);$('lbH').textContent=rank?'Leaderboard':'Class goal';
   const on=d?d.on:lbOnNow;let body='',note='';
   if(jeff){$('lbOnB').hidden=on!==false;$('lbOffB').hidden=on!==true;
     $('lbSetNote').textContent=on?`On. ${d&&d.total?d.total+(d.total===1?' student is':' students are')+' on it.':'No students have opted in yet.'} Students see the top ${LB_TOP} and their own spot.`

@@ -1,6 +1,6 @@
 // ---------- Charts > Sessions: sources, time of day, session length ----------
 // Built from the sessions in History, so imported time and time from before sessions were kept isn't in it.
-let inView='src',inRange=30;
+let inRange=30;
 function inSessions(){const a=st.ss||[];if(!inRange)return a.slice();const from=key(new Date(today().getTime()-(inRange-1)*864e5));return a.filter(s=>s[1]>=from)}
 const inRngName=()=>inRange===7?'the last 7 days':inRange===30?'the last 30 days':inRange===365?'the last 12 months':'all time';
 function inBar(lab,m,max,tot,extra,data){const w=max?Math.max(2,m/max*100):0;return `<${data?'button type="button" '+data:'div'} class="inrow"><span class="inl">${lab}${extra||''}</span><span class="inb"><i style="width:${w.toFixed(1)}%"></i></span><span class="inv">${dur(m)}${tot?` <small>${Math.round(m/tot*100)}%</small>`:''}</span></${data?'button':'div'}>`}
@@ -13,25 +13,6 @@ function inSrc(a){const tot=a.reduce((p,s)=>p+s[4],0),by=(f)=>{const m=new Map()
   const sMax=src.length?src[0][1]:0,tMax=ttl.length?ttl[0][1]:0;
   return `<h4 class="ih">Where</h4>${src.slice(0,8).map(([k,m])=>inBar(esc(k),m,sMax,tot)).join('')}
     ${ttl.length?`<h4 class="ih">What</h4>${ttl.slice(0,10).map(([k,m])=>inBar(esc(k),m,tMax,tot,'',`data-hi="${esc(k)}" title="See these sessions"`)).join('')}${ttl.length>10?`<p class="mute small" style="margin:6px 0 0">And ${ttl.length-10} more in History.</p>`:''}`:''}`}
-// Minutes spread over the hours each session ran, by weekday (Monday first) and hour.
-function inGrid(a){const g=Array.from({length:7},()=>new Array(24).fill(0));let n=0;
-  a.forEach(s=>{if(!s[2])return;n++;const st0=s[2],end=Math.max(s[8]||0,st0+s[4]*60000),span=end-st0;let t=st0;
-    while(t<end){const d=new Date(t),nx=new Date(d);nx.setMinutes(0,0,0);nx.setHours(nx.getHours()+1);const e=Math.min(end,nx.getTime());g[(d.getDay()+6)%7][d.getHours()]+=s[4]*(e-t)/span;t=e}});return{g,n}}
-const IN_DAY=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],IN_DAYL=['Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays','Sundays'];
-const inHr=h=>h===0?'12 am':h<12?h+' am':h===12?'12 pm':(h-12)+' pm';
-function inTime(a){const{g,n}=inGrid(a);if(!n)return '<p class="mute">None of these sessions has a start time. Sessions from the timer, players, readers and the extension do.</p>';
-  let max=0,bi=0,bh=0;g.forEach((r,i)=>r.forEach((v,h)=>{if(v>max){max=v;bi=i;bh=h}}));
-  const hrs=new Array(24).fill(0);g.forEach(r=>r.forEach((v,h)=>hrs[h]+=v));const part=h=>h<5?'late at night':h<12?'in the morning':h<17?'in the afternoon':h<21?'in the evening':'at night';
-  let pk=0;hrs.forEach((v,h)=>{if(v>hrs[pk])pk=h});
-  const cells=g.map((r,i)=>`<div class="ingr"><span class="ingd">${IN_DAY[i]}</span>${r.map((v,h)=>`<i${v?` style="opacity:${(.22+.78*v/max).toFixed(2)}"`:' class="z"'} title="${IN_DAY[i]} ${inHr(h)}: ${dur(v)}"></i>`).join('')}</div>`).join('');
-  return `<p class="ingcap">Most of your time is ${part(pk)}, around ${inHr(pk)}. Your busiest hour is ${IN_DAYL[bi]} at ${inHr(bh)}.</p>
-    <div class="ingrid" role="img" aria-label="Minutes by weekday and hour">${cells}<div class="ingr inax"><span class="ingd"></span>${hrs.map((v,h)=>`<b>${h%6===0?inHr(h).replace(' ',''):''}</b>`).join('')}</div></div>
-    <p class="mute small" style="margin:8px 0 0">The stronger the color, the more time in that hour. From ${n} ${n===1?'session':'sessions'} in ${inRngName()}.</p>`}
-function inLen(a){const B=[['Under 15 min',0,15],['15 to 30 min',15,30],['30 min to 1 hour',30,60],['1 to 2 hours',60,120],['2 hours or more',120,1e9]];
-  const c=B.map(([l,lo,hi])=>a.filter(s=>s[4]>=lo&&s[4]<hi).length),max=Math.max(...c),m=a.map(s=>s[4]).sort((x,y)=>x-y),med=m[Math.floor((m.length-1)/2)],L=a.reduce((p,s)=>s[4]>p[4]?s:p,a[0]);
-  return `<div class="figs infigs"><div class="fig1"><b>${dur(med)}</b><span>Typical session</span></div><div class="fig1"><b>${dur(L[4])}</b><span>Longest</span></div><div class="fig1"><b>${a.length}</b><span>Sessions</span></div></div>
-    ${B.map(([l],i)=>`<div class="inrow"><span class="inl">${l}</span><span class="inb"><i style="width:${max?Math.max(c[i]?2:0,c[i]/max*100).toFixed(1):0}%"></i></span><span class="inv">${c[i]}</span></div>`).join('')}
-    <p class="mute small" style="margin:8px 0 0">Longest: ${esc(ssLabel(L))}, ${parse(L[1]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}. Breaks under 30 minutes stay in one session.</p>`}
 $('inCard').onclick=e=>{const h=e.target.closest('[data-hi]');if(h)histFor(h.dataset.hi)};
 
 // ---------- Progress: next hours milestone ----------
@@ -57,7 +38,5 @@ function rgDraw(){const box=$('rdBar'),g=+st.rgoal||0;if(!box)return;if(document
 // 10,000, 10000 and 10k all work, and so do full-width digits from a Japanese keyboard.
 $('rGoal').onchange=()=>{const el=$('rGoal'),raw=el.value.normalize('NFKC').replace(/[,、\s]/g,'').toLowerCase(),m=raw.match(/^(\d+(?:\.\d+)?)(k)?$/),v=m?Math.round(+m[1]*(m[2]?1000:1)):NaN;
   if(!raw||v===0)st.rgoal=null;else if(v>0&&v<=5e6)st.rgoal=v;refresh();el.value=st.rgoal?st.rgoal.toLocaleString('en-US'):''};
-
-// ---------- Settings: sessions as CSV ----------
 
 function insRefresh(){rgDraw();msDraw();if(!$('p-charts').hidden)inDraw();if(!$('p-hist').hidden)histDraw()}

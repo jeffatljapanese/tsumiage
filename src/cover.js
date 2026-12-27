@@ -79,6 +79,6 @@ function cvSheet(k){const v=cvMem.get(k),j=cvJob.get(k),s=v&&cvHas()&&cvScore(v)
   const sh=lsheet(`<h3><span lang="ja">${esc((j||v).t||'Your score')}</span><button class="x" data-close aria-label="Close">×</button></h3>
     ${s?`<div class="cvbig ${b}"><b>${p}%</b><span>of the words are ones you know</span></div><p style="margin:10px 0" id="cvSay">${esc(say)}</p><div id="fwGoal" hidden></div>`:''}
     ${j?'<div id="fwBox"></div>':''}
-    ${s?`<p class="mute small" style="margin-top:14px">The score is counted from ${esc(from)}. Known words are your Words cards that are past learning, plus words marked known. Particles, numbers, names, loanwords and very rare words aren't counted.</p>`:''}`,(e,close)=>fwTap(e));
+    ${s?`<p class="mute small" style="margin-top:14px">The score is counted from ${esc(from)}. Known words are your cards that are past learning, plus words marked known. Particles, numbers, names, loanwords and very rare words aren't counted.</p>`:''}`,(e,close)=>fwTap(e));
   fwGoalDraw(k);if(j&&sh&&sh.el)fwDraw(sh.el.querySelector('#fwBox'),j)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cvk]');if(!b)return;e.stopPropagation();e.preventDefault();cvSheet(b.dataset.cvk)},true);

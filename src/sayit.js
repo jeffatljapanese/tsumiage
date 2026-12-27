@@ -25,7 +25,7 @@ function siMeSet(f,v){if(f==='allergy'){try{v?localStorage.setItem(SIAL,JSON.str
   const m=siSay().me;if(v)m[f]=v;else delete m[f];save()}
 let siP=null,siD=null;
 const siLoad=()=>siP||(siP=fetch('dict/say.json').then(r=>{if(!r.ok)throw new Error('say '+r.status);return r.json()}).then(j=>siD=j).catch(e=>{siP=null;throw e}));
-const siPlain=s=>String(s).replace(GRB,'$1'),siKana=s=>String(s).replace(GRB,'$2');
+const siPlain=s=>String(s).replace(GRB,'$1');
 // The lesson your grammar has reached: the furthest one finished here, or a whole book if your learning stage is past it (Genki before Tsumiage).
 function siTop(){const s=curStage();let t=s>=3?112:s>=2?23:0;for(let l=1;l<=112;l++)if((l<=23||l>100)&&l>t&&gkDr(l).length&&gkGramOK(l))t=l;return t}
 const siOff=f=>{const v=siMe(f);return f==='petn'&&(siMe('pet')||{}).no?true:v?!!v.no:!!SIF[f].u};

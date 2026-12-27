@@ -4,7 +4,6 @@
 // sel can be a list: the light then covers all of them that are on screen. x can be a function, for text that depends on this student.
 const tSigned=()=>{try{return everSigned()&&!!ls.get(K.sid)}catch(e){return false}};
 const tKana=()=>{const b=document.querySelector('#subnav [data-sub=kana]');return !!b&&!b.dataset.off};
-const tHist=()=>{const b=document.querySelector('#subnav [data-sub=hist]');return !!b&&!b.dataset.off};
 // The starter decks new cards are coming from, for the stop on cards.
 const tDecks=()=>{try{const o=sPref().dkx||[];return Object.keys(GKS).filter(k=>gkHas(k)&&!o.includes(k)&&(!GKW||gkLeft(k).length)).map(k=>SDKN[k])}catch(e){return[]}};
 const tCards=()=>{const d=tDecks();try{if(gkKana())return`Your first deck, ${SDKN[gkKana()]}, starts once you can read kana.`}catch(e){}

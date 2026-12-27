@@ -15,7 +15,6 @@ function imPref(){let p={};try{p=JSON.parse(localStorage.getItem(STORE+'-imm')||
 function imPrefSet(o){try{localStorage.setItem(STORE+'-imm',JSON.stringify(Object.assign(imPref(),o)))}catch(e){}}
 const imMine=()=>{const s=curStage();return s<=0?[6,5]:s===1?[5,4]:s===2?[3]:s===3?[2]:[1]};
 const onList=t=>st.bc.some(b=>b.t===t)||(st.finished||[]).some(f=>f[2]===t);
-function imAddTitle(t,y){if(onList(t)){banner(`${t} is already on your list.`);return}st.bc.unshift({t,y,v:0,r:0});refresh();banner(`Added ${t} to Reading now on the Titles tab.`);imDraw()}
 // Finished marks: one per item, kept in this browser. A value of 0 means the student took the mark off, so it isn't set again by itself.
 const imKey=x=>x.id||'t:'+x.t;
 const imDoneAll=()=>{try{return JSON.parse(localStorage.getItem(STORE+'-done')||'{}')}catch(e){return{}}};
@@ -39,8 +38,6 @@ function imRow(x,saved){const by=x.a?` <span class="mute small">${esc(x.a)}</spa
   if(x.k==='tdka'){const b=x.b0,g='tdk:'+b.id,P=epPos()[g]||{},q=tdkPos()[b.id]||{};if(P.done||b.yv&&imDoneAll()['ytv:'+b.yv])imDoneAuto(x.id);const dn=imIsDone(x);
     return `<div class="rdrow imrow${imCls(x)}">${imCk(x)}<img class="tdkcv" src="${TDK+b.cv}" alt="" loading="lazy" referrerpolicy="no-referrer"><div class="rdb"><b>${esc(b.t)}</b><div class="mute small">Tadoku · ${esc(b.n)}${dn?' · Finished':P.t||q.l?' · Started':''}</div></div>
     <span class="rdbtn"><button type="button" class="out" data-tdkl="${esc(b.id)}"${b.yv?' title="Tadoku\'s video of the book: the pages turn as it is read"':''}>Play</button></span></div>`}
-  if(x.k==='title'){const on=onList(x.t);return `<div class="rdrow imrow${imCls(x)}">${imCk(x)}<div class="rdb"><b>${esc(x.t)} <span class="mute small">${esc(x.y)}</span></b>${imSub(x)}</div>
-    <span class="rdbtn">${on?'<span class="mute small">On your list</span>':`<button type="button" data-imadd="${esc(x.t)}" data-y="${esc(x.y)}">Add to Titles</button>`}</span></div>`}
   if(x.k==='yt'){if(!x.ch&&!x.pl)return `<div class="rdrow imrow"><div class="rdb"><b>${esc(x.t)}</b>${imSub(x)}</div>
     <span class="rdbtn"><button type="button" data-ytgo="${esc(x.id)}">YouTube</button></span></div>`;
     const open=imPref().ytch===x.id;return `<div class="podshow"><button type="button" class="podh" data-ytch="${esc(x.id)}" aria-expanded="${open}"><span class="rdb"><b>${esc(x.t)}</b>${imSub(x)}</span><span class="podar" aria-hidden="true">›</span></button><div class="podeps ytvs" id="yv-${esc(x.id)}"${open?'':' hidden'}></div></div>`}
@@ -49,22 +46,20 @@ function imRow(x,saved){const by=x.a?` <span class="mute small">${esc(x.a)}</spa
 const WPBOX=`<div class="imwp"><b>Japanese Wikipedia</b><div class="mute small">Search for any topic. The article opens in the book reader, so time and characters count like a book.</div>
   <div class="imwpf"><input id="wpQ" type="search" placeholder="Search Wikipedia" aria-label="Search Japanese Wikipedia" enterkeyhint="search"><button type="button" id="wpGo">Search</button><button type="button" id="wpRand">Random</button></div><div id="wpRes"></div></div>`;
 // Watch and Listen share one tab: videos, podcasts and read-aloud books by level. All of it counts toward Listening.
-// IM_AV false brings back separate Watch and Listen tabs.
-const IM_AV=true;
-const imSec=s=>IM_AV&&s==='listen'?'watch':s||'read';
+const imSec=s=>s==='listen'?'watch':s||'read';
 // The level a title states, like N4, N5/N4 or N3-N4. A range sits at its harder level, before titles that state only that level.
 const imStated=x=>{const m=String(x.t||'').match(/N[0-6]/g);if(!m)return null;const v=m.map(z=>+z[1]);return{hi:Math.min(...v),lo:Math.max(...v)}};
 // The kinds inside a level, in the order they show after the Tadoku books and YomuJP articles: [kind, heading, one, more].
 // Things a student can finish come first, and sources that never end (websites) come last.
 const IM_KINDS=[['az','Aozora Bunko stories','story','stories'],['yt','YouTube channels','channel','channels'],['pod','Podcasts','show','shows'],['link','Websites','site','sites']];
 const imOrd=x=>{const s=imStated(x);return s?(s.lo>s.hi?0:1):2};
-async function imLevels(sec){const box=$('im-'+sec+'-lv');if(!box)return;const av=IM_AV&&sec==='watch',list=av?IMM.watch.concat(IMM.listen):IMM[sec],mine=imMine(),openSet=imPref()['open1-'+sec];
+async function imLevels(sec){const box=$('im-'+sec+'-lv');if(!box)return;const av=sec==='watch',list=av?IMM.watch.concat(IMM.listen):IMM[sec],mine=imMine(),openSet=imPref()['open1-'+sec];
   const saved=sec==='read'?new Map((await rMetaAll().catch(()=>[])).filter(m=>m.az).map(m=>[m.id,m])):new Map();
   const wq=$('wpQ')&&$('wpQ').value;
   const grp=imPref().grp||[],gOpen=g=>grp.includes(g)?' open':'';
   const cnt=pre=>`<span class="mute small imcnt" data-pre="${pre}">${pre}</span>`;
   // Listen also lists the Tadoku books that Tadoku reads aloud, as its videos with the pages turning. They count on the listening timer.
-  const tdl=sec==='listen'||av?IMM.read.filter(x=>x.k==='tdk'&&(x.yv||!x.na&&x.au)).map(b=>({id:'tdka:'+b.id,k:'tdka',lv:b.lv,nl:b.nl,t:b.t,b0:b})):[];
+  const tdl=av?IMM.read.filter(x=>x.k==='tdk'&&(x.yv||!x.na&&x.au)).map(b=>({id:'tdka:'+b.id,k:'tdka',lv:b.lv,nl:b.nl,t:b.t,b0:b})):[];
   // One level open at a time: the student's first level by default, and opening another closes the one before.
   const has=lv=>list.concat(tdl).some(x=>x.lv===lv)||(sec==='read'&&lv===1),first=[6,5,4,3,2,1,0].find(lv=>mine.includes(lv)&&has(lv));
   box.innerHTML=[6,5,4,3,2,1,0].map(lv=>{const all=list.concat(tdl).filter(x=>x.lv===lv).sort((a,b)=>imOrd(a)-imOrd(b)||(b.j||0)-(a.j||0)||(a.nl??99)-(b.nl??99)),me=mine.includes(lv),open=openSet?openSet.includes(lv):lv===first;
@@ -111,8 +106,7 @@ function imDoneUi(k,on){
 // ---- Drawing ----
 function imDraw(){if(!$('p-read')||$('p-read').hidden)return;const sec=imSec(imPref().sec);
   document.querySelectorAll('#imSeg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===sec));
-  const sl=document.querySelector('#imSeg [data-s="listen"]'),sw=document.querySelector('#imSeg [data-s="watch"]');if(sl&&sw){sl.hidden=IM_AV;sw.innerHTML=IM_AV?'<b lang="ja">視聴</b><span>Watch &amp; listen</span>':'<b lang="ja">見る</b><span>Watch</span>'}
-  ['read','watch','listen'].forEach(s=>{const el=$('im-'+s);if(el)el.hidden=s!==sec});
+  ['read','watch'].forEach(s=>{const el=$('im-'+s);if(el)el.hidden=s!==sec});
   imLevels(sec)}
 const imDrawListen=()=>imLevels(imSec('listen'));
 const imFind=id=>IMM.read.concat(IMM.watch,IMM.listen).find(x=>x.id===id);
@@ -237,7 +231,7 @@ const rdOpenNow=()=>rdLive(rd)||rdLive(mg);
 function lgTick(lg,pos,rate){if(!lg)return;const now=Date.now(),gap=lg.at?Math.max(0,(now-lg.at)/1000):1,mv=pos!=null&&lg.pos!=null?(pos-lg.pos)/(rate||1):null;lg.at=now;lg.pos=pos;
   if(!lg.on||lg.aud&&rdOpenNow())return;lg.sec+=Math.min(gap,mv>0?mv+1.5:1.5);if(lg.sec-lg.done>=60)lgCommit(lg,false)}
 function lgOpts(lg,addName,y){const now=st.bc.filter(b=>!b.st);return `<option value="">Don't count toward a title</option>`+now.map(b=>`<option value="${esc(b.t)}"${b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')+(addName&&!now.some(b=>b.t===addName)?`<option value="+add">Add “${esc(addName)}” to Titles as ${esc(y)}</option>`:'')}
-function lgPick(lg,sel,addName,y){let v=sel.value;if(v==='+add'){if(!onList(addName))st.bc.unshift({t:addName,y,v:0,r:0});v=addName;refresh();banner(`Added ${addName} to Reading now on the Titles tab.`)}lg.link=v||null;sel.innerHTML=lgOpts(lg,addName,y)}
+function lgPick(lg,sel,addName,y){let v=sel.value;if(v==='+add'){if(!onList(addName))st.bc.unshift({t:addName,y,v:0,r:0});v=addName;refresh();banner(`Added ${addName} to Titles.`)}lg.link=v||null;sel.innerHTML=lgOpts(lg,addName,y)}
 const lgClock=s=>Math.floor(s/60)+':'+pad(s%60);
 
 // ---- YouTube: the official embedded player (IFrame Player API) ----
@@ -259,7 +253,7 @@ async function ytOpen(o,name,addName){ytClose();if(o.sp)vsOn(o.sp);const lg=lgNe
   document.body.append(w);yt={lg,w,o,name,add:addName,fin0:JSON.stringify(st.finished),yp0:ypAll(),t:setInterval(ytTick,1000),sub:setInterval(subTick,200),kd:ytKey};
   $('ytX').onclick=()=>ytClose();$('ytRec').onclick=ytHold;$('ytFs').onclick=ytFull;$('ytFsX').onclick=ytFull;subBind();ybBind();subUi();document.addEventListener('keydown',ytKey);$('ytLink').onchange=e=>{const v=e.target.value;lg.save=v==='+vid';lg.link=lg.save?null:v||null;e.target.innerHTML=ytLinkOpts(lg)};
   try{const YT=await ytLoad();if(!yt||yt.w!==w)return;const pv={rel:0,playsinline:1,fs:0,iv_load_policy:3,hl:'ja',cc_lang_pref:'ja',cc_load_policy:1};if(o.t>1)pv.start=Math.floor(o.t);if(o.list&&!o.v){pv.listType='playlist';pv.list=o.list}else if(o.list)pv.list=o.list;if(o.ids&&o.ids.length)pv.playlist=o.ids.join(',');
-    yt.p=new YT.Player('ytP',{width:'100%',height:'100%',videoId:o.v||undefined,playerVars:pv,events:{onReady:()=>{if(yt)yt.ready=true;ytSay();ycPost({type:'ping'})},onStateChange:e=>{lg.on=e.data===1||e.data===2&&!!yt&&!!(yt.hp||yt.lp);if(yt)yt.look=lg.on&&e.data!==1;if(e.data===1&&yt)yt.lp=false;if(e.data===0||e.data===2)lgCommit(lg,false);if(e.data===0){try{const v=yt.p.getVideoData().video_id;if(v){if(yt&&yt.cur&&yt.cur.v===v)yt.cur.end=true;imDoneSet('ytv:'+v,true);imDoneUi('ytv:'+v,true)}}catch(_){}}ytSay()},onError:()=>{$('ytSt').textContent="YouTube can't play this here. The owner may have turned off playing on other sites. Use the YouTube button to watch it there."}}})}
+    yt.p=new YT.Player('ytP',{width:'100%',height:'100%',videoId:o.v||undefined,playerVars:pv,events:{onReady:()=>{if(yt)yt.ready=true;ytSay();ycPost({type:'ping'})},onStateChange:e=>{lg.on=e.data===1||e.data===2&&!!yt&&!!(yt.hp||yt.lp);if(yt)yt.look=lg.on&&e.data!==1;if(e.data===1&&yt)yt.lp=false;if(e.data===0||e.data===2)lgCommit(lg,false);if(e.data===0){try{const v=yt.p.getVideoData().video_id;if(v){if(yt&&yt.cur&&yt.cur.v===v)yt.cur.end=true;imDoneSet('ytv:'+v,true);imDoneUi('ytv:'+v,true)}}catch(_){}}ytSay()},onError:()=>{const v=ytVid();$('ytSt').innerHTML="YouTube can't play this here. The owner may have turned off playing on other sites."+(/^[\w-]{11}$/.test(v)?` <a href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Watch it on YouTube</a>`:'')}}})}
   catch(e){$('ytSt').textContent="The YouTube player didn't load. Check your connection and try again."}}
 // The timer in the player's top bar counts while the video plays, and also while it's stopped for a word: pointing at the line
 // or an open lookup from the line. That pause counts for up to 3 minutes, so a popup left open doesn't run the timer on.
@@ -303,7 +297,7 @@ function ytRec(){const c=yt&&yt.cur;if(!c||!yt.lg.save)return;const f=ytShelf(c)
   st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);{const a=ypAll();if(a[c.v]){delete a[c.v];ypPut(a)}}yt.saved=(yt.saved||0)+1;yt.savedT=c.t}
 function ytClose(toScene){if(!yt)return;dictAway();clearInterval(yt.t);clearInterval(yt.sub);clearTimeout(yt.ot);if(yt.ro)yt.ro.disconnect();document.removeEventListener('keydown',yt.kd);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   lgCommit(yt.lg,true);ytRec();const met=mtLine(yt),n=yt.saved,ch=n||yt.dirty,yp0=yt.yp0,nt=yt.savedT,lvs=yt.lvs||[],lg=yt.lg,fin0=yt.fin0,m=Math.round(lg.done/60),d=key(today());try{yt.p&&yt.p.destroy()}catch(e){}yt.w.remove();yt=null;if(ch)refresh();else save();
-  const v=vs;vsOff();opSave();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are on your Finished shelf.`:n?`${lg.link?nt:'It'} is on your Finished shelf.`:'',met,got:lg.got,lv:f=>lvs.forEach(x=>x(f)),undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
+  const v=vs;vsOff();opSave();if(!toScene&&!v||m>0||n)savedNote({m,cat:lg.cat||1,to:lg.link||(n===1?nt:''),more:n>1?`${n} videos are under Finished.`:n?`${lg.link?nt:'It'} is under Finished.`:'',met,got:lg.got,lv:f=>lvs.forEach(x=>x(f)),undo:()=>{if(ch)st.finished=JSON.parse(fin0);ypPut(yp0);ssBack(d,lg.cat||1,m,lg.link)}});if(!v)mnAfter()}
 // Player keys follow mpv's, with JitenMPV's line keys. YouTube's frame keeps the keyboard after a click on the video, so these work once the page has it back.
 function ytPaused(){try{return yt.p.getPlayerState()!==1}catch(e){return true}}
 function ytKey(e){if(!yt||!yt.p||!yt.p.getCurrentTime||e.metaKey||e.altKey||document.querySelector('.lscrim'))return;const tg=(e.target&&e.target.tagName)||'';
@@ -602,7 +596,7 @@ function ycNote(){if(yt&&yt.ext)return yt.ycNone?"YouTube has no Japanese captio
   // Phones can't run the extension, so they get the step that works there: a subtitle file the student saves from a site like DownSub.
   // The DownSub link opens with this video's address already in DownSub's box (it reads ?url=), set when tapped so a playlist gives the video playing now.
   if(matchMedia('(hover:none) and (pointer:coarse)').matches)return `On a phone, Tsumiage can't read YouTube's captions. To tap words, <a href="https://downsub.com/" target="_blank" rel="noopener" data-dsub>open this video on DownSub</a>, tap SRT next to Japanese, then come back and tap Add subtitles.`;
-  return "To tap the video's own Japanese captions, add the Tsumiage extension (Chrome, Edge or Brave on a computer). Or add a subtitle file (.srt, .vtt or .ass)."}
+  return "To tap the video's own Japanese captions, add the Tsumiage extension from Settings, under Account and data (Chrome, Edge or Brave on a computer). Or add a subtitle file (.srt, .vtt or .ass)."}
 // How many of the subtitles' words the student knows, kept by video.
 function cvSubs(){const v=ytVid(),c=yt&&yt.cues;if(!v||!c)return '';cvReady().then(()=>{const n=$('ytSubNote');if(n&&!n.querySelector('.cvp')&&yt&&yt.cues===c)n.insertAdjacentHTML('beforeend',cvTag({key:'y:'+v,sig:'y'+c.length,t:yt.title||yt.subName,k:'y',get:async()=>c.map(x=>x.t).join('\n')}))});return ''}
 function subTick(force){if(!yt||!yt.p||!yt.p.getCurrentTime)return;const v=ytVid();
@@ -674,7 +668,7 @@ if($('p-read')){
   $('imSeg').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;imPrefSet({sec:b.dataset.s});imDraw()};
   $('ytGo').onclick=()=>{const o=ytParse($('ytQ').value);if(!o){banner('Paste a YouTube video or playlist link, like https://www.youtube.com/watch?v=…',true);return}$('ytQ').value='';ytOpen(o,'YouTube video')};
   $('p-read').addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;
-    if(d.done!==undefined)imDoneTap(t);else if(d.azo)azOpen(d.azo,t);else if(d.wp)wpOpen(d.wp);else if(d.imadd)imAddTitle(d.imadd,d.y);
+    if(d.done!==undefined)imDoneTap(t);else if(d.azo)azOpen(d.azo,t);else if(d.wp)wpOpen(d.wp);
     else if(d.imgo){const x=imFind(d.imgo);if(x)outOpen(x.u,x.c,x.t)}
     else if(d.yt){const x=imFind(d.yt);if(x){if(ytPlain(x)&&x.pl)ytOpen({list:x.pl},x.t,x.t);else ytItemIds(x).then(v=>{if(v&&v.length)ytOpen({v:v[0],ids:v.slice(1,150)},x.t,x.t)}).catch(()=>{})}}
     else if(d.ytch){const open=imPref().ytch===d.ytch?'':d.ytch;imPrefSet({ytch:open});document.querySelectorAll('[data-ytch]').forEach(b=>b.setAttribute('aria-expanded',b.dataset.ytch===open));document.querySelectorAll('.ytvs').forEach(b=>b.hidden=b.id!=='yv-'+open);if(open)ytVids(open)}

@@ -144,7 +144,7 @@ function shDraw(){if(!sh)return;if(sh.kind==='p'){siDraw();return}const c=$('shC
   c.innerHTML=big+en+ip+`<div class="shmeter" aria-hidden="true"><i id="shM"></i></div><div class="shhd" id="shH" aria-live="polite"></div><p class="shmsg" id="shS" aria-live="polite"></p>`+cr+rm;
   shMsg();sttDraw();shUi()}
 function shMsg(t){if(sh&&sh.kind==='p'){siMsg(t);return}const s=$('shS');if(!s)return;if(t){s.textContent=t;return}const it=sh.items[sh.i];
-  s.textContent=sh.takes[sh.i]?(sttBase()&&!sttSigned()?'Sign in with Google under Sync to see which parts matched. ':'')+'Record again as often as you like.':'Listen, then tap Record. It plays once more, then it\'s your turn.';
+  s.textContent=sh.takes[sh.i]?(sttBase()&&!sttSigned()?'Sign in with Google in Settings, under Account and data, to see which parts matched. ':'')+'Record again as often as you like.':'Listen, then tap Record. It plays once more, then it\'s your turn.';
   if(it&&!it.au&&!shVoiceOk())s.textContent="This device has no Japanese voice, so words can't play here. Sentences use people's recordings and still work."}
 function shUi(){if(!sh)return;if(sh.kind==='p'){siUi();return}const has=sh.i<sh.items.length&&sh.items.length>0,busy=!!(sh.rec||sh.wait);
   $('shL').disabled=!has||busy;$('shL').textContent=sh.playing==='m'?'■ Stop':'▶ Listen';const mt=$('shM');if(mt)mt.parentNode.classList.toggle('on',!!sh.rec);
@@ -173,10 +173,6 @@ function shModel(it){if(!it.au&&it.say&&typeof vvHas==='function'&&vvHas(it.say)
   // Some browsers never fire the end event, so a timer ends it after a fair guess at the length.
   const cap=setTimeout(end,Math.max(2500,[...(it.say||it.j)].length*(slow?420:300)+1500));u.onend=u.onerror=()=>{clearTimeout(cap);end()};
   stop=()=>{clearTimeout(cap);speechSynthesis.cancel();end()};sh.stopM=stop;speechSynthesis.speak(u)}})}
-function shPlayTake(t){return new Promise(ok=>{let fin=0,stop;const done=()=>{if(fin)return;fin=1;if(sh&&sh.stopY===stop)sh.stopY=null;ok()};
-  const ac=shAc();if(t.buf&&ac){try{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=t.buf;g.gain.value=t.gain||1;s.connect(g).connect(ac.destination);s.onended=done;
-      stop=()=>{try{s.stop()}catch(e){}done()};sh.stopY=stop;s.start();setTimeout(done,t.buf.duration*1000+1500);return}catch(e){}}
-  const a=sh.ya;a.src=t.url;a.onended=a.onerror=done;stop=()=>{a.pause();done()};sh.stopY=stop;a.play().catch(done)})}
 // Stops whatever is playing or recording. Anything waiting on it sees the change and lets go.
 function shStopAll(){if(!sh)return;const f=sh.stopM,y=sh.stopY;sh.stopM=sh.stopY=null;sh.wait=false;sh.playing=null;try{sh.ya.pause()}catch(e){}
   if(sh.rec){sh.rec.drop=true;shRecEnd()}if(f)f();if(y)y()}
@@ -257,7 +253,7 @@ const STT_ERR="The check didn't answer this time. Record again to try once more.
 async function sttCheck(i,buf){const it=sh.items[i];if(!it)return;const me=sh,tk=sh.takes[i];sh.heard[i]={wait:1};if(sh.i===i)sttDraw();let h;
   try{const r=await fetch(sttBase()+'/stt',{method:'POST',headers:{Authorization:'Bearer '+tok.t,'Content-Type':'audio/wav'},body:sttWav(buf)});let j={};try{j=await r.json()}catch(e){}
     if(r.status===200&&typeof j.text==='string'){h={text:j.text.trim()};if(h.text)Object.assign(h,await sttDiff(it,h.text))}
-    else h={err:r.status===401?'Reconnect to Google under Sync to see which parts matched.':j.err==='cap'?"You've used today's checks. They come back tomorrow.":j.err==='day'?'Checks are full for today. They come back tomorrow.':STT_ERR}}
+    else h={err:r.status===401?'Reconnect to Google in Settings, under Account and data, to see which parts matched.':j.err==='cap'?"You've used today's checks. They come back tomorrow.":j.err==='day'?'Checks are full for today. They come back tomorrow.':STT_ERR}}
   catch(e){h={err:STT_ERR}}
   if(sh!==me||me.takes[i]!==tk)return;sh.heard[i]=h;if(sh.i===i)sttDraw()}
 

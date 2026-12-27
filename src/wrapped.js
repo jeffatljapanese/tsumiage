@@ -45,8 +45,6 @@ function wrBestTxt(D){const d=D.best.d,T=wrT(D.best),m=new Map();(st.ss||[]).for
   if(fin.length)return `You finished ${esc(wrCut(fin[0]))} that day.`;
   const i=D.best.k.indexOf(Math.max(...D.best.k));return D.best.k[i]>=T*.6&&D.best.k[i]<T?`Most of it was ${['listening','reading','SRS and grammar'][i]}.`:D.best.k[i]>=T?`All of it was ${['listening','reading','SRS and grammar'][i]}.`:''}
 // ---------- the cards ----------
-// Japanese labels (Settings) for the buttons here. They're kept out of ja.js, which would change the same words on other screens.
-const WRJ={'Skip to the end':'最後へ',Next:'次へ',Back:'戻る',Done:'完了',Chart:'グラフ',Hours:'時間',Titles:'作品','New words':'新しい単語',Save:'保存',Copy:'コピー',Share:'共有','Copy as text':'文字でコピー','See December':'12月を見る',Later:'あとで','See it':'見る',Earlier:'以前'},wrL=t=>jaOn()&&WRJ[t]||t;
 const wrCols=(D,cls='')=>{const mx=Math.max(1,...D.bars.map(wrT));return `<div class="wrcols${cls}" aria-hidden="true">${D.bars.map((b,i)=>`<i class="${i===D.hi?'hi':''}"><u style="height:${(wrT(b)/mx*100).toFixed(1)}%;animation-delay:${i*(D.P.yr?35:14)}ms"></u></i>`).join('')}</div>`};
 const wrOf=D=>D.days+(D.of?' of '+D.of:'')+' '+wrPl(D.of||D.days,'day'),wrBig=(m,yr)=>{const h=yr?Math.round(m/60):Math.floor(m/60),r=Math.round(m)%60;return yr&&h>=10?`<span data-n="${h}">${wrN(h)}</span><small>hours</small>`:Math.floor(m/60)?`<span data-n="${Math.floor(m/60)}">${wrN(Math.floor(m/60))}</span><small>${r?'h '+r+'m':Math.floor(m/60)===1?'hour':'hours'}</small>`:`<span data-n="${Math.round(m)}">${Math.round(m)}</span><small>minutes</small>`};
 // n: the number in Jeff's list of parts. f: which flat color. on: is there anything to show.
@@ -67,8 +65,8 @@ const WRC=[
    <p>The first was <b lang="ja">${esc(w[0][1])}</b> on ${wrDay(new Date(w[0][0]))}. The last was <b lang="ja">${esc(z[1])}</b> on ${wrDay(new Date(z[0]))}.</p>`}},
  {n:9,f:5,on:D=>D.ch>0,h:D=>`<span class="jp" lang="ja">読んだ文字数</span><div class="wrnum"><span data-n="${D.ch}">${wrN(D.ch)}</span></div><h3>characters read</h3><p>In Tsumiage’s book and manga readers${D.chFrom?`, since ${wrDay(parse(D.chFrom))}`:''}.</p>`},
  {n:7,f:7,on:()=>true,sh:true,h:D=>{const t=wrTicks(D);return `<h3 class="sr-only">Share</h3><canvas class="wrpic" role="img" aria-label="The picture to share"></canvas><div class="wrtk">${t.map(([k,l])=>`<label><input type="checkbox" data-wt="${k}"${wrPref()[k]?' checked':''}><span>${wrL(l)}</span></label>`).join('')}</div>
-   <div class="wrbt"><button type="button" data-wa="save">${wrL('Save')}</button><button type="button" data-wa="copy">${wrL('Copy')}</button>${rpCan()?'<button type="button" data-wa="share">'+wrL('Share')+'</button>':''}</div>
-   <div class="wrln"><button type="button" data-wa="text">${wrL('Copy as text')}</button>${D.P.yr&&wrMins('m'+D.P.y+'-12')>=WR_MIN?`<button type="button" data-wa="dec">${wrL('See December')}</button>`:''}</div><p class="wrsay" role="status"></p>`}}];
+   <div class="wrbt"><button type="button" data-wa="save">Save</button><button type="button" data-wa="copy">Copy</button>${rpCan()?'<button type="button" data-wa="share">'+wrL('Share')+'</button>':''}</div>
+   <div class="wrln"><button type="button" data-wa="text">Copy as text</button>${D.P.yr&&wrMins('m'+D.P.y+'-12')>=WR_MIN?`<button type="button" data-wa="dec">See December</button>`:''}</div><p class="wrsay" role="status"></p>`}}];
 // ---------- the picture ----------
 // Drawn by rpDraw (recappic.js), with the month's or year's own numbers. The ticks are kept with the Recap picture's (st.rcp).
 const wrPref=()=>Object.assign({wh:1,wc:1,wt:1,ww:1},st.rcp||{}),wrTicks=D=>[['wh','Hours'],['wc','Chart'],...(D.fin?[['wt','Titles']]:[]),...(D.words.length?[['ww','New words']]:[])];
@@ -93,7 +91,7 @@ function wrShow(play){const s=wrS,{el,D,L,i}=s,c=L[i],last=i===L.length-1,q=el.q
   q.innerHTML=`<div class="wrpg" aria-hidden="true">${L.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>
     <div class="wrhd"><span>${D.P.name}</span><span class="sr-only" role="status">Card ${i+1} of ${L.length}</span><button type="button" class="wrx" data-ws="x" aria-label="Close">×</button></div>
     <div class="wrbd${c.sh?' sh':''}"><div class="wrc">${c.h(D)}</div></div>
-    <div class="wrft">${i?`<button type="button" data-ws="-1">${wrL('Back')}</button>`:L.length>2?`<button type="button" data-ws="99">${wrL('Skip to the end')}</button>`:''}${last?`<button type="button" class="n" data-ws="x">${wrL('Done')}</button>`:`<button type="button" class="n" data-ws="1">${wrL('Next')}</button>`}</div>
+    <div class="wrft">${i?`<button type="button" data-ws="-1">Back</button>`:L.length>2?`<button type="button" data-ws="99">Skip to the end</button>`:''}${last?`<button type="button" class="n" data-ws="x">Done</button>`:`<button type="button" class="n" data-ws="1">Next</button>`}</div>
     <button type="button" class="wrar l" data-ws="-1" aria-label="Back"${i?'':' disabled'}>‹</button><button type="button" class="wrar r" data-ws="1" aria-label="Next"${last?' disabled':''}>›</button>`;
   const b=q.querySelector('.wrbd');b.onscroll=()=>b.classList.toggle('more',b.scrollHeight-b.scrollTop-b.clientHeight>6);wrFit();
   if(c.sh){const cv=q.querySelector('canvas');wrDraw(cv,D);(document.fonts?document.fonts.load('800 60px "Shippori Mincho"','12月').catch(()=>{}):Promise.resolve()).then(()=>{if(cv.isConnected){wrDraw(cv,D);wrFit()}})}
@@ -126,7 +124,7 @@ function wrWait(){if(wrTm||wrBd||!wrDue())return;wrTm=setInterval(()=>{if(wrBd){
 function wrAsk(){const id=wrDue();if(!id)return;const P=wrPer(id),w=st.wr=st.wr||{},d=key(today());w[id]=d;
   // A year that asks in February takes January's turn too, so there's one invite and not two.
   if(P.yr&&today().getMonth()===1)w['m'+today().getFullYear()+'-01']=d;save();wrHush=true;
-  const r=lsheet(`<span class="jp" lang="ja">${P.jp}</span><h3>Your ${P.short} is ready</h3><p>A few cards to tap through. Close it any time.</p><div><button type="button" data-close>${wrL('Later')}</button><button type="button" class="go" data-wo>${wrL('See it')}</button></div><small>It stays on Stats &gt; Recap.</small>`,(e,close)=>{if(e.target.closest('[data-wo]')){close();wrOpen(id)}});
+  const r=lsheet(`<span class="jp" lang="ja">${P.jp}</span><h3>Your ${P.short} is ready</h3><p>A few cards to tap through. Close it any time.</p><div><button type="button" data-close>Later</button><button type="button" class="go" data-wo>See it</button></div><small>It stays on Stats &gt; Recap.</small>`,(e,close)=>{if(e.target.closest('[data-wo]')){close();wrOpen(id)}});
   const el=r.el.firstChild;el.classList.add('wrinv');el.setAttribute('aria-label',`Your ${P.short} is ready`);el.tabIndex=-1;el.focus({preventScroll:true})}
 SR.ready.catch(()=>{}).then(()=>setTimeout(wrWait,0));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wrUp=Date.now();wrHush=wrBd=false;wrWait()}});
@@ -136,5 +134,5 @@ function wrRecap(){const box=$('wrList');if(!box)return;const t=today(),y=t.getF
   const hrs=(id,n)=>id[0]==='y'&&n>=600?wrHr(n)+' hours':wrD(n),now=[m0,y0].filter((id,i)=>sum.get(id)&&!(i&&sum.get(id)===sum.get(m0))).map(id=>`${wrPer(id).short} so far: <b>${hrs(id,sum.get(id))}</b>.`).join(' ');
   const end=id=>id[0]==='y'?id.slice(1)+'-13':id.slice(1),L=[...sum.keys()].filter(id=>id!==m0&&id!==y0&&end(id)<key(t)&&sum.get(id)>=WR_MIN).sort((a,b)=>end(a)<end(b)?1:-1),last=String(y-1);
   const row=id=>{const P=wrPer(id);return `<button type="button" class="wrrow" data-wrid="${id}"><b>${P.yr||P.y===y||P.y===y-1&&id>='m'+last?P.short:P.name}</b><span>${hrs(id,sum.get(id))}</span></button>`};
-  box.innerHTML=(now?`<p class="wrnow">${now}</p>`:'')+(L.length?`<div>${L.slice(0,6).map(row).join('')}</div>${L.length>6?`<details class="wrold"><summary>${wrL('Earlier')}</summary>${L.slice(6).map(row).join('')}</details>`:''}`:'<p class="mute small">Your first recap is ready when a month ends.</p>')}
+  box.innerHTML=(now?`<p class="wrnow">${now}</p>`:'')+(L.length?`<div>${L.slice(0,6).map(row).join('')}</div>${L.length>6?`<details class="wrold"><summary>Earlier</summary>${L.slice(6).map(row).join('')}</details>`:''}`:'<p class="mute small">Your first recap is ready when a month ends.</p>')}
 $('wrList').addEventListener('click',e=>{const b=e.target.closest('[data-wrid]');if(b)wrOpen(b.dataset.wrid)});

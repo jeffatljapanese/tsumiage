@@ -203,7 +203,7 @@ async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh()
   rSegBind('rDir',x=>{rMark();rd.pref.v=x==='v';rPrefSet(rd.pref);sc.classList.toggle('v',rd.pref.v);rKeep()});
   // The window changing size (full screen too, a moment after the switch) lays the page out again.
   const rz=()=>{if(!wrap.isConnected)return removeEventListener('resize',rz);if(rd&&rd.sp!=null&&Math.abs(rd.sp-rd.anS)>2)return;rKeep()};addEventListener('resize',rz);
-  $('rLink').onchange=e=>{let v=e.target.value;if(v==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Novel',v:0,r:0});v=t;refresh();banner(`Added ${t} to Reading now.`)}m.link=v||null;m.nolink=!v;rMetaPut(m).catch(()=>{});$('rLink').innerHTML=rLinkOpts(m,'Reading only')};
+  $('rLink').onchange=e=>{let v=e.target.value;if(v==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Novel',v:0,r:0});v=t;refresh();banner(`Added ${t} to Titles.`)}m.link=v||null;m.nolink=!v;rMetaPut(m).catch(()=>{});$('rLink').innerHTML=rLinkOpts(m,'Reading only')};
   rStatus()}
 // One chooser takes every kind of file (EPUB, CBZ, ZIP, page images, .mokuro). Phones hide files the accept list doesn't name,
 // so it lists the comic-book types too, and application/octet-stream for pickers that don't know .cbz.
@@ -255,7 +255,7 @@ async function rFilesIn(fs,to,path){const P=f=>path&&path.get(f)||f.name,is=re=>
     if(card)rName(got[0],nmVol(card.t,got[0].v));else await rAskNames(got);
     const seen=await rCards(got,card);refresh();
     const ts=got.map(g=>tagless(g.m.title)),nw=got.length-seen,q=l=>l.length<2?l[0]:l.slice(0,-1).join(', ')+' and '+l[l.length-1];
-    const msg=[nw?nw===1&&got.length===1?`Added ${ts[0]} to Reading now.`:`Added ${nw} ${nw===1?'title':'titles'} to Reading now.`:'',seen?got.length===1?`${ts[0]} is already on Titles.`:`${seen} ${seen===1?'was':'were'} already on Titles.`:'',
+    const msg=[nw?nw===1&&got.length===1?`Added ${ts[0]} to Titles.`:`Added ${nw} ${nw===1?'title':'titles'} to Titles.`:'',seen?got.length===1?`${ts[0]} is already on Titles.`:`${seen} ${seen===1?'was':'were'} already on Titles.`:'',
       bad.length?N===1?bad[0][1]:`Couldn't add ${q(bad.map(b=>b[0]))}.${bad.length===1||!bad[bad.length-1][1]||/out of room/.test(bad[bad.length-1][1])?' '+(bad.find(b=>/out of room/.test(b[1]))||bad[0])[1]:''}`:'',skip&&got.length?`Skipped ${skip} that ${skip===1?"isn't a CBZ, ZIP or EPUB file":"aren't CBZ, ZIP or EPUB files"}.`:'',off?`Couldn't tell which volume ${off===1?'a .mokuro file goes':off+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ');
     if(card&&!bad.length){(got[0].k==='b'?rOpen:mOpen)(got[0].m.id);return}
     const sv=got.filter(sdCan),z=sv.reduce((t,g)=>t+sdSize(g.m),0);banner(msg,!got.length||(bad.length||skip||off?'stay':false),nw&&sv.length&&z?[`Save to my Drive (${sdMb(z)})`,()=>sdGo(sv)]:null)}
@@ -288,7 +288,7 @@ async function rCards(got,card){let seen=0;const all=(await rMetaAll().catch(()=
 // What is this manga called? names: the files' names. Resolves to {t: the title, v: the volume or 0}, or null when it's closed.
 // w: 'file' or 'folder', or '' for loose pages.
 // Titles in Reading now with no file yet are listed until something is typed, then what AniList and Google Books have by that name.
-async function ttAsk(k,names,v,w='file'){const bk=k==='b',set=names.length>1,kd=bk?'book':'manga',all=(await(bk?rMetaAll():mMetaAll()).catch(()=>[])).map(m=>({m,k})),now=st.bc.filter(x=>!x.st&&KIND(x.y)===kd&&!noName(x.t)&&!lnFile(x,all,drvList())&&(!set||!isVolT(x.t))).slice(0,4).map(x=>({t:x.t,c:x.c,sub:'In Reading now'}));
+async function ttAsk(k,names,v,w='file'){const bk=k==='b',set=names.length>1,kd=bk?'book':'manga',all=(await(bk?rMetaAll():mMetaAll()).catch(()=>[])).map(m=>({m,k})),now=st.bc.filter(x=>!x.st&&KIND(x.y)===kd&&!noName(x.t)&&!lnFile(x,all,drvList())&&(!set||!isVolT(x.t))).slice(0,4).map(x=>({t:x.t,c:x.c,sub:'On Titles'}));
   return new Promise(res=>{let out=null,hits=now,tm,seq=0;const q=i=>sh.el.querySelector(i);
     const sh=lsheet(`<h3>What ${set?`are these ${names.length} volumes`:`is this ${kd}`} called?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 10px">${w==='card'?'':!w?'The page images only have numbers for names.':`The ${w}${set?'s are':' is'} named ${esc(names[0])}${set?' to '+esc(names[names.length-1]):''}.`}</p>
       <input id="nt" placeholder="Title" aria-label="Title" autocomplete="off"><div id="nr" aria-live="polite"></div>${set?'':`<div class="lform2" style="margin-top:10px"><label>Volume (optional)<input id="nv" inputmode="numeric" value="${v||''}"></label></div>`}<button class="prim" id="ngo" style="width:100%;margin-top:14px">Save</button>`,

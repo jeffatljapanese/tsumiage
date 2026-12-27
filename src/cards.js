@@ -137,12 +137,12 @@ const YCA={
   del:cs=>confirm(`Delete ${ycN(cs.length)}? You can bring them back from Recently deleted.`)&&ycApply(cs,c=>{c.x=1},`Deleted ${ycN(cs.length)}.`)};
 function ycMove(cs){const ws=cs.filter(c=>c.t!=='k'),ds=sDeckBase();
   const sh=ycSheet(`<h3>Move to deck<button class="x" data-close aria-label="Close">×</button></h3>
-    ${ws.length<cs.length?`<p class="mute small">Kanji cards follow the decks of the words that use them, so ${ycN(cs.length-ws.length)} stay where they are.</p>`:''}
-    <div class="ycpick">${ds.map(d=>`<button type="button" data-mv="${esc(d.k)}">${esc(sDeckName(d.k))}</button>`).join('')}</div>
-    <label class="srsl">Or a new deck<input id="ycNewDk" maxlength="60" placeholder="Deck name" data-nofocus></label><button type="button" id="ycNewDkOk">Move to the new deck</button>`,
+    ${ws.length<cs.length?`<p class="mute small">Kanji cards follow the decks of the words that use them, so ${ycN(cs.length-ws.length)} ${cs.length-ws.length===1?'stays where it is':'stay where they are'}.</p>`:''}
+    ${!ws.length?'':`<div class="ycpick">${ds.map(d=>`<button type="button" data-mv="${esc(d.k)}">${esc(sDeckName(d.k))}</button>`).join('')}</div>
+    <label class="srsl">Or a new deck<input id="ycNewDk" maxlength="60" placeholder="Deck name" data-nofocus></label><button type="button" id="ycNewDkOk">Move to the new deck</button>`}`,
     (e,close)=>{const b=e.target.closest('[data-mv]');if(b){close();go(b.dataset.mv)}});
   const go=k=>ycApply(ws,c=>{c.wl=k},`Moved ${ycN(ws.length)} to ${sDeckName(k)}.`);
-  sh.el.querySelector('#ycNewDkOk').onclick=()=>{const v=sh.el.querySelector('#ycNewDk').value.trim();if(!v)return;sh.close();go('f:'+v)}}
+  if(ws.length)sh.el.querySelector('#ycNewDkOk').onclick=()=>{const v=sh.el.querySelector('#ycNewDk').value.trim();if(!v)return;sh.close();go('f:'+v)}}
 function ycDue(cs){const sh=ycSheet(`<h3>Set due date<button class="x" data-close aria-label="Close">×</button></h3>
     <label class="srsl">Days from today: 0 is today, 7 is a week, 60-90 picks a day in that range<input id="ycDays" inputmode="numeric" placeholder="7" data-nofocus></label>
     <label class="chkrow"><input type="checkbox" id="ycKeep"><span>Keep each card's interval (only the date moves)</span></label>
@@ -162,7 +162,7 @@ function ycTag(cs,rm){const have=[...new Set(cs.flatMap(ycTags))].sort(),all=ycA
 // bar: opened from the bar under ticked cards, which has Move itself.
 function ycMoreSheet(cs,after,bar){const one=cs.length===1,c=cs[0],now=Date.now(),bur=cs.every(x=>x.bur>now);
   ycSheet(`<h3>${one?esc(c.w):ycN(cs.length)}<button class="x" data-close aria-label="Close">×</button></h3><div class="ycacts">
-    ${bar?'':'<button type="button" data-ya="move">Move to deck</button>'}<button type="button" data-ya="due">Set due date</button><button type="button" data-ya="bury">${bur?'Unbury':'Bury until tomorrow'}</button>
+    ${bar||c.t==='k'?'':'<button type="button" data-ya="move">Move to deck</button>'}<button type="button" data-ya="due">Set due date</button><button type="button" data-ya="bury">${bur?'Unbury':'Bury until tomorrow'}</button>
     <button type="button" data-ya="tag">Add a tag</button>${cs.some(x=>ycTags(x).length)?'<button type="button" data-ya="untag">Remove a tag</button>':''}
     ${cs.some(x=>x.q.lap)?'<button type="button" data-ya="clear">Clear times forgotten</button>':''}<button type="button" data-ya="reset">Start over</button>${bar||c.t==='k'?'':`<button type="button" data-ya="bl" title="Blacklist: you never want to study this word. It leaves your reviews and your stats.">${c.sus===3?'Take off blacklist':'Blacklist'}</button>`}<button type="button" class="danger" data-ya="del">Delete</button></div>`,
     (e,close)=>{const b=e.target.closest('[data-ya]');if(!b)return;close();const a=b.dataset.ya;

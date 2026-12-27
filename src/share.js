@@ -38,7 +38,7 @@ async function pshDraw(){const box=$('pshSet');if(!box)return;const signed=everS
   const c=st.shc||{};if(document.activeElement!==$('pshName'))$('pshName').value=c.n||(st.dc&&st.dc.n)||'';try{lbSetDraw()}catch(e){}
   $('pshPrev').innerHTML=swDetail(myCard(),true);
   $('pshJeff').checked=!!c.on;$('lbTick').hidden=!c.on;$('pshJeff').disabled=!cloudOk()||!tokenOk();
-  $('pshWho').textContent=!cloudOk()?"Sharing with Jeff isn't set up yet.":!tokenOk()?'Reconnect to Google to change sharing.':''}
+  $('pshWho').innerHTML=!cloudOk()?"Sharing with Jeff isn't set up yet.":!tokenOk()?'<button type="button" data-sign>Reconnect to Google</button> to change sharing.':''}
 function pshSay(t){$('pshSt').textContent=t||''}
 async function pshDo(f,busy,done){if(!tokenOk()){pshSay('Your Google sign-in expired. Reconnect to Google first.');return}
   const els=[...$('pshOn').querySelectorAll('button,input')];els.forEach(x=>x.disabled=true);pshSay(busy);
@@ -48,7 +48,7 @@ $('pshName').onchange=async()=>{const n=$('pshName').value.trim().slice(0,24),c=
   if(c.on&&tokenOk()){try{await cardWrite(true);if(c.lb){lbAt=0;lbLoad(true)}pshSay('Name updated.')}catch(e){pshSay(pshErr(e))}}pshDraw()};
 $('pshJeff').onchange=()=>{const on=$('pshJeff').checked;$('pshJeff').checked=!on;
   // One switch for Jeff: the summary and the whole log go together. Off also takes you off the leaderboard.
-  pshDo(async()=>{if(on){await pshTo();lbAt=0;lbLoad(true)}else await pshStop();lbMine=null;try{lbDraw(true)}catch(e){}},
+  pshDo(async()=>{if(on){await pshTo();lbAt=0;lbLoad(true)}else await pshStop();try{lbDraw(true)}catch(e){}},
     on?'Sharing with Jeff…':'Stopping…',on?'Shared with Jeff.':'Stopped sharing with Jeff. Your summary was deleted.')};
 
 // ----- Progress tab: Jeff's class list -----
@@ -97,7 +97,7 @@ function swDetail(c,self){const mx=Math.max(c.g||0,...(c.rec||[]).map(r=>r[1]+r[
     <div class="swfacts"><span><b>${c.path==='off'?'Off':esc(STAGES[c.stg]?STAGES[c.stg].n:'')}</b>${c.path==='off'?'learning path':esc(STAGES[c.stg]?STAGES[c.stg].name:'')}</span><span><b>${c.w.toLocaleString()}</b>words</span><span><b>${c.k.toLocaleString()}</b>kanji</span><span><b>${c.sk}</b>day streak${c.best>c.sk?` (best ${c.best})`:''}</span><span><b>${minTxt(c.a30)}</b>a day, last 30 days</span><span><b>${(c.h||0).toLocaleString()}</b>hours all time</span></div>
     <div class="swwk small"><b>This week:</b> ${minTxt(c.wl)} listening, ${minTxt(c.wr)} reading, ${minTxt(c.ws)} SRS and grammar${c.g?` · goal ${minTxt(c.g)} a day`:''}</div>
     ${(c.rec||[]).length?`<div class="swbars" role="img" aria-label="Study time, last 14 days">${bars}</div><div class="mute small swleg"><i></i> Listening and reading <i class="s"></i> SRS and grammar · last 14 days</div>`:''}
-    ${now?`<div class="small" style="margin-top:12px"><b>Reading and watching now</b></div><ul class="swnow small">${now}</ul>`:''}
+    ${now?`<div class="small" style="margin-top:12px"><b>Titles under Now</b></div><ul class="swnow small">${now}</ul>`:''}
     <div class="mute small" style="margin-top:8px">${c.fin} ${c.fin===1?'title':'titles'} finished · last studied ${dayTxt(c.last)}${self?'':c.whole?' · from their whole sheet':c.up?' · updated '+ago(Date.parse(c.up)):''}</div></div>`}
 $('swTbl').onclick=async e=>{const s=e.target.closest('[data-sws]');if(s){swSort=s.dataset.sws;swDraw(true);return}
   const ad=e.target.closest('[data-swadd]');if(ad){const id=ad.dataset.swadd,x=swRows.find(r=>r.e===id);if(!x)return;ad.disabled=true;
@@ -121,9 +121,9 @@ $('swExp').onclick=async()=>{if(!tokenOk()){try{await connect(false)}catch(e){re
   try{await swLoad(true);const d=new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
     const s=await api(SHEETS,{method:'POST',body:JSON.stringify({properties:{title:`Tsumiage class (${d})`},sheets:[
       {properties:{title:'Class',gridProperties:{frozenRowCount:1}}},{properties:{title:'Last 14 days',gridProperties:{frozenRowCount:1}}}]})});
-    const cls=[['Name','Google account','Learning stage','Known words','Known kanji','Daily goal (min)','Streak (days)','Longest streak (days)','This week listening (min)','This week reading (min)','This week SRS and grammar (min)','30-day average (min a day)','All-time hours','Titles finished','Last studied','On the leaderboard','Leaderboard name','Sharing since','Updated']];
+    const cls=[['Name','Google account','Learning stage','Known words','Known kanji','Daily goal (min)','Streak (days)','Longest streak (days)','This week listening (min)','This week reading (min)','This week SRS and grammar (min)','30-day average (min a day)','All-time hours','Titles finished','Last studied','On the leaderboard','Sharing since','Updated']];
     const days=[['Name','Date','Listening (min)','Reading (min)','SRS and grammar (min)']];
-    swRows.forEach(({e,f,c})=>{cls.push([c.n,e,stgTxt(c),c.w,c.k,c.g,c.sk,c.best,c.wl,c.wr,c.ws,c.a30,c.h,c.fin,c.last,c.lb?'Yes':'No',c.lbn,f.slice(0,10),c.up.slice(0,16).replace('T',' ')]);
+    swRows.forEach(({e,f,c})=>{cls.push([c.n,e,stgTxt(c),c.w,c.k,c.g,c.sk,c.best,c.wl,c.wr,c.ws,c.a30,c.h,c.fin,c.last,c.lb?'Yes':'No',f.slice(0,10),c.up.slice(0,16).replace('T',' ')]);
       c.rec.forEach(r=>days.push([c.n,r[0],r[1],r[2],r[3]]))});
     await api(`${SHEETS}/${s.spreadsheetId}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:[{range:'Class!A1',values:cls},{range:"'Last 14 days'!A1",values:days}]})});
     $('swSt').innerHTML=`Made "Tsumiage class (${esc(d)})" in your Drive. <a href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(s.spreadsheetId)}/edit" target="_blank" rel="noopener">Open it</a>`}

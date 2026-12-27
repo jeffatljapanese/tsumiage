@@ -16,7 +16,6 @@ const KROWS=[
  {id:'w',h:'わをん',k:'ワヲン',r:['wa','o','n'],snd:['"wa" in wasabi','like お','n'],note:'を sounds like お and is used almost only as a particle. In romaji it\'s sometimes written wo. ん is the only kana that\'s just a consonant. Hold it as long as any other kana.'}];
 // The 20 columns in teaching order: あ, ア, か, カ ...
 const KCOLS=KROWS.flatMap(R=>[{id:R.id,R,s:'h',ks:[...R.h]},{id:R.id.toUpperCase(),R,s:'k',ks:[...R.k]}]);
-const KCOL=Object.fromEntries(KCOLS.map(c=>[c.id,c]));
 const KROM={};KROWS.forEach(R=>{[...R.h].forEach((c,i)=>KROM[c]=R.r[i]);[...R.k].forEach((c,i)=>KROM[c]=R.r[i])});
 // Diacritics, small kana and the sounds built from them, for romaji and the spelling drills.
 (()=>{const add=(h,k,r)=>{[...h].forEach((c,i)=>KROM[c]=r[i]);[...k].forEach((c,i)=>KROM[c]=r[i])};
@@ -81,8 +80,6 @@ const KRULES=[
  {id:'fx',t:'Katakana for foreign sounds',p:['Katakana uses small vowels for sounds Japanese didn\'t have: テ + ィ is ティ (ti), フ + ァ is ファ (fa), ウ + ェ is ウェ (we). Like ゃゅょ, the pair is one sound.'],
   drill:'fx',
   w:[['Katakana',kW('カフェ||café;フォーク||fork;ファン||fan;ファイル||file;パーティー||party;ミルクティー||milk tea;ティッシュ||tissue;ウェブ||web;ソファ||sofa;シェフ||chef;チェック||check;フェリー||ferry')]]}];
-const KYO=(()=>{const o=[];['きしちにひみりぎじびぴ','キシチニヒミリギジビピ'].forEach(base=>[...base].forEach(c=>{const small=base[0]==='き'?'ゃゅょ':'ャュョ';o.push([...small].map(s=>c+s))}));return o})();
-const KFX=['ティ','ディ','ファ','フィ','フェ','フォ','ウィ','ウェ','ウォ','シェ','ジェ','チェ','トゥ','ヴァ'];
 // Everyday words and a challenge list, for reading practice once the spelling rules are done.
 const KWMORE=[
  ['Nouns',kW('かぞく|家族|family;こども|子供|child;おとこ|男|man;おとうと|弟|younger brother;いもうと|妹|younger sister;がくせい|学生|student;しごと|仕事|work, job;しゅみ|趣味|hobby;ことば|言葉|word, language;にほんご|日本語|Japanese;あした|明日|tomorrow;まいにち|毎日|every day;ひる|昼|noon, daytime;うち|家|home;でんわ|電話|phone;しんぶん|新聞|newspaper;めがね|眼鏡|glasses;くつした|靴下|socks;ちず|地図|map;くすり|薬|medicine;ほんや|本屋|bookstore;でぐち|出口|exit;いりぐち|入口|entrance;みず|水|water;さかな|魚|fish;くだもの|果物|fruit;あめ|雨|rain;き|木|tree;くさ|草|grass;もり|森|forest;さる|猿|monkey;うま|馬|horse')],
@@ -451,7 +448,7 @@ function knTest(){const t=kT;
   const N=t.items.length;
   if(t.i>=N){const sc=N-t.miss.length,pc=Math.round(sc/N*100),L=kLr(),full=sc===N;
     return `<section class="card knhero"><h2>${sc} of ${N} (${pc}%)</h2>
-     ${full?`<p>Every one right on the first try.</p><div class="knbtns"><button type="button" class="prim" data-go="home">Back</button></div>`:`<p>Get every one right on the first try to finish kana.</p>
+     ${full?`<p>Every one right on the first try.</p><div class="knbtns"><button type="button" class="prim" data-go="home">Back</button></div>`:`${kGrad()?'':'<p>Get every one right on the first try to finish kana.</p>'}
       <p class="small">Missed: <span lang="ja">${t.miss.map(x=>`${esc(x)} (${esc(kRoma(x))})`).join(', ')}</span></p>
       <div class="knbtns"><button type="button" class="prim" data-go="test">Take it again</button><button type="button" data-go="${kGrad()?'home':'testout'}">${kGrad()?'Back':'Not now'}</button></div>`}
      ${L.test&&L.test.best!=null?`<p class="small mute">Best: ${L.test.best}%</p>`:''}</section>`}

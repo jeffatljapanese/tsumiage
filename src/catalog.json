@@ -4935,10 +4935,12 @@
   {
    "id": "akane4",
    "k": "yt",
-   "t": "Akane: intermediate playlist",
+   "t": "Akane: 日本語トーク",
    "lv": 3,
    "j": 1,
-   "u": "https://www.youtube.com/results?search_query=Akane%20Japanese%20intermediate%20playlist",
+   "ch": "UCh-GhnQ7qDQmS6Bz3pGc1Mw",
+   "pl": "PL8iKsjnEftvaBRArkZ-i3mEC7xMzEhCLA",
+   "u": "https://www.youtube.com/playlist?list=PL8iKsjnEftvaBRArkZ-i3mEC7xMzEhCLA",
    "n": "Monologues on different subjects."
   },
   {
@@ -4947,7 +4949,9 @@
    "t": "Japanese Conversation",
    "lv": 4,
    "j": 1,
-   "u": "https://www.youtube.com/results?search_query=graded%20Japanese%20conversation%20videos",
+   "ch": "UCrmnV82dTHQC-cNZ5mbHopQ",
+   "pl": "PLPKqdq9XwOSQ7J35fVapUTBT9IZrETXBy",
+   "u": "https://www.youtube.com/playlist?list=PLPKqdq9XwOSQ7J35fVapUTBT9IZrETXBy",
    "n": "Graded conversation videos."
   },
   {
@@ -5095,8 +5099,13 @@
    "t": "Akane: themed conversations",
    "lv": 3,
    "j": 1,
-   "u": "https://www.youtube.com/results?search_query=Akane%20Japanese%20conversation",
-   "n": "Conversations on a theme."
+   "ch": "UCh-GhnQ7qDQmS6Bz3pGc1Mw",
+   "pls": [
+    "PL8iKsjnEftvZA5qXpOW-_o8r2nu89KpGP",
+    "PL8iKsjnEftvb1P7wCnjoHs0Vr7fbTq3mL"
+   ],
+   "u": "https://www.youtube.com/@Akane-JapaneseClass/playlists",
+   "n": "Conversations at cafes, restaurants and shops."
   },
   {
    "id": "dailyjp",
@@ -5104,7 +5113,8 @@
    "t": "Daily Japanese",
    "lv": 3,
    "j": 1,
-   "u": "https://www.youtube.com/results?search_query=Daily%20Japanese%20vlog%20illustrated",
+   "ch": "UCMNVKIaw8hV8ln3dDE5z-hA",
+   "u": "https://www.youtube.com/@dailyjapanese",
    "n": "Short vlog-style videos with drawings."
   },
   {
@@ -5149,7 +5159,8 @@
    "t": "Living Japanese 生きた日本語",
    "lv": 2,
    "j": 1,
-   "u": "https://www.youtube.com/results?search_query=Living%20Japanese%20%E7%94%9F%E3%81%8D%E3%81%9F%E6%97%A5%E6%9C%AC%E8%AA%9E%20Siara447",
+   "ch": "UC-okgyRtdFaxgEry0As8gkQ",
+   "u": "https://www.youtube.com/channel/UC-okgyRtdFaxgEry0As8gkQ",
    "n": "A documentary series on life in Japan, told through interviews. 20 parts."
   },
   {

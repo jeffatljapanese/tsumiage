@@ -1,13 +1,11 @@
 // Manga reader: CBZ or ZIP page images, kept in this browser. Text comes from a .mokuro file if you have one,
-// or from reading a speech bubble you drag a box around (manga-ocr running in the browser, downloaded once).
+// or from Scan all pages (manga-ocr running in the browser, downloaded once, or Google).
 const mMetaAll=()=>rStore('mmeta','readonly',o=>o.getAll()),mMetaPut=m=>rStore('mmeta','readwrite',o=>o.put(vsKeep(m))),mFileGet=id=>rStore('mfile','readonly',o=>o.get(id)),
   mFilePut=f=>rStore('mfile','readwrite',o=>o.put(f)),mDel=async id=>{await rStore('mmeta','readwrite',o=>o.delete(id));await rStore('mfile','readwrite',o=>o.delete(id))};
 const MIMG=/\.(jpe?g|png|webp|gif|avif)$/i,mColl=new Intl.Collator('en',{numeric:true});
 // Page order: numbers by value (2 before 10), full-width digits (１２) the same as plain ones.
 const mNat=(a,b)=>mColl.compare(String(a).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)),String(b).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)));
 function mNames(z){return z.names.filter(n=>MIMG.test(n)&&!/(^|\/)(__MACOSX|\.)/.test(n)).sort(mNat)}
-function mRow(m){const pct=m.pages?Math.min(100,Math.round(((m.page||0)+1)/m.pages*100)):0;
-  return `<div class="rbk"><div><b>${esc(tagless(m.title||m.name))}</b><br><span class="mute small">Page ${(m.page||0)+1} of ${m.pages} · ${pct}%${m.sec?' · '+hm(m.sec/60)+' in the reader':''}${m.mk?' · has text':''}</span></div><span><button type="button" data-mo="${esc(m.id)}">Read</button><button type="button" class="x" data-mdel2="${esc(m.id)}" aria-label="Remove from this browser">×</button></span></div>`}
 let mg=null,mOcrP=null;
 // The Genki readers and Quartet readings (lay in their .mokuro) open left to right, as printed, and keep their own page settings, so a manga
 // still opens the way it was. Genki pages were drawn as spreads: two at a time on a wide screen, one on a phone held upright. Quartet: one.
@@ -232,7 +230,7 @@ function mFxOpen(el,ctx,back){const c=ctx.fix,fx=c.fx,[a,b,at]=mFxSpan(fx.ln,c.i
 function mSelAll(b){const ls=b.querySelectorAll('.mln'),r=document.createRange(),s=getSelection();if(ls.length){r.setStart(ls[0],0);const z=ls[ls.length-1];r.setEnd(z,z.childNodes.length)}else r.selectNodeContents(b);s.removeAllRanges();s.addRange(r)}
 // A subtitle on two lines goes the same way: the browser would take only one of them.
 document.addEventListener('mousedown',e=>{const u=e.detail===3&&e.button===0&&e.target.closest&&e.target.closest('#ytSub,#scSub');if(u){e.preventDefault();const r=document.createRange();r.selectNodeContents(u);getSelection().removeAllRanges();getSelection().addRange(r);return}
-  if(!mg)return;mg.selOff=false;if(e.button!==0||mg.ocrMode||!e.target.closest)return;const b=e.target.closest('#mView .mblk'),s=getSelection();
+  if(!mg)return;mg.selOff=false;if(e.button!==0||!e.target.closest)return;const b=e.target.closest('#mView .mblk'),s=getSelection();
   if(b){if(e.detail===3){e.preventDefault();mSelAll(b)}return}
   if(!(s+'')||e.target.closest('.dlk')||!s.anchorNode||!$('mView').contains(s.anchorNode))return;s.removeAllRanges();mg.selOff=!!e.target.closest('#mView')},true);
 function mFxNone(full,ctx){const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');
@@ -331,7 +329,7 @@ function mPgOut(){const V=window.visualViewport,t=document.querySelector('meta[n
 // at the third: the zoom is taken back and all three turn a page.
 const MTAP=220,MRUN=600;
 function mTaps(v){let t=null,turned=0;const fin=run=>{const a=t;t=null;if(!a)return;clearTimeout(a.id);if(run&&a.go&&mg)a.go()};
-  v.addEventListener('pointerdown',e=>{if(!t)return;if(e.pointerType!=='mouse'&&e.isPrimary!==false&&!mg.ocrMode&&!e.target.closest('.mblk')&&e.timeStamp-t.at<MTAP&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<40){
+  v.addEventListener('pointerdown',e=>{if(!t)return;if(e.pointerType!=='mouse'&&e.isPrimary!==false&&!e.target.closest('.mblk')&&e.timeStamp-t.at<MTAP&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<40){
     // The second press. Held down or moved it won't end in a click, and then the first tap still counts.
     clearTimeout(t.id);t.two=true;t.id=setTimeout(()=>fin(true),350)}else fin(true)});
   v.addEventListener('pointercancel',()=>{if(t&&t.two)fin(true)});
@@ -378,10 +376,8 @@ function mPeek(wrap,h,e){if(!wrap.classList.contains('focus')||(e.type!=='mousem
 function mFocus(on){const w=$('mgr');if(!w)return;on=on===undefined?!w.classList.contains('focus'):on;w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('mFull'),on);
   if(on&&fsWin()){mg.fsOn=false;fsFill('#000000')}else if(on){mg.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(mg)mg.fsOn=true}).catch(()=>{})}else{mg.fsOn=false;fsFill('');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
   setTimeout(()=>{if(!mg)return;if(mg.pref.scroll){mKeep();document.querySelectorAll('#mView .mpg').forEach(x=>x._draw&&x._draw())}else mShow()},150);$('mView').focus()}
-// Scan a box: a note over the page says the mode is on, also in full screen, with Done (or Escape) to leave. It also shows how the reading goes.
-function mScan(on){mg.ocrMode=on;$('mgr').classList.toggle('ocr',on);$('mOcrB').textContent=on?'Stop scanning':'Scan a box';$('mScan').hidden=!on;mg.ocrMsg='';mStatus();$('mView').focus({preventScroll:true})}
-function mStatus(){if(!mg)return;if(mg.ocrMode)$('mScanT').textContent=mg.ocrMsg||'Drag a box around a speech bubble.';const sp=mg.sec>=60&&mg.ch?Math.round(mg.ch/(mg.sec/60)):0,last=mSpread().slice(-1)[0],pv=mg.viewed.size;
-  rRecPill(mg,$('mRec'));const why=gvSay();$('mSt').textContent=(why?why+' · ':'')+(mg.idle?'Logging paused after 5 minutes with no activity, and those last 3 minutes were taken off. Press Resume to go on. · ':'')+(mg.ocrMsg?mg.ocrMsg+' · ':(!mg.pref.auto&&!mg.meta.mk&&(mg.hinted===undefined||mg.hinted===(mg.meta.page||0))?(mg.hinted=mg.meta.page||0,'This manga has no text yet. To read it, use Scan all pages or Scan a box in the ⋯ menu. · '):''))+
+function mStatus(){if(!mg)return;const sp=mg.sec>=60&&mg.ch?Math.round(mg.ch/(mg.sec/60)):0,last=mSpread().slice(-1)[0],pv=mg.viewed.size;
+  rRecPill(mg,$('mRec'));const why=gvSay();$('mSt').textContent=(why?why+' · ':'')+(mg.idle?'Logging paused after 5 minutes with no activity, and those last 3 minutes were taken off. Press Resume to go on. · ':'')+(mg.ocrMsg?mg.ocrMsg+' · ':(!mg.pref.auto&&!mg.meta.mk&&(mg.hinted===undefined||mg.hinted===(mg.meta.page||0))?(mg.hinted=mg.meta.page||0,'This manga has no text yet. To read it, turn on Scan all pages in the ⋯ menu. · '):''))+
     `Page ${last+1} of ${mg.names.length}`+(pv?` · ${pv} page${pv===1?'':'s'} and ${mg.ch.toLocaleString()} characters this session`:'')+(sp?` · ${sp.toLocaleString()} per minute`:'')}
 function mCommit(final){if(!mg)return;rsNote(mg);const left=mg.sec-mg.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;mg.done+=m*60;
   ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh();opSave()}
@@ -450,14 +446,6 @@ async function mOcrTry(k){const S=MSETS[k];mg&&(mg.step='downloading manga-ocr (
 async function mOcrLoad(){if(!mOcrP)mOcrP=(async()=>{const want=(location.hash.match(/model=(q8|std)/)||[])[1]||'q8',order=want==='q8'?['q8','std']:['std','q8'];let err;
     for(const k of order){try{const r=await mOcrTry(k);return r}catch(e){err=e;console.warn('Tsumiage manga-ocr',MSETS[k].nm,MSETS[k].d,'failed:',e)}}throw err})();
   try{return await mOcrP}catch(e){mOcrP=null;throw e}}
-async function mOcr(w,r){const i=+w.dataset.i,im=w.querySelector('img'),nm=mg.names[i],W=im.naturalWidth,H=im.naturalHeight,sx=W/im.clientWidth,sy=H/im.clientHeight;
-  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(r.w*sx));c.height=Math.max(1,Math.round(r.h*sy));c.getContext('2d').drawImage(im,r.x*sx,r.y*sy,c.width,c.height,0,0,c.width,c.height);
-  mg.ocrMsg=mOcrP?'Reading the bubble…':'Getting the text reader ready. The first time it downloads about 120 MB, then it is saved in this browser.';mStatus();
-  try{const pipe=await mOcrLoad();mg&&(mg.ocrMsg='Reading the bubble…');mStatus();const out=await pipe(c);
-    let t=mClean((out&&out[0]&&out[0].generated_text)||'');
-    if(!mg)return;mg.ocrMsg=t?'':'No text found in that box.';if(t){const b={x:r.x/im.clientWidth,y:r.y/im.clientHeight,w:r.w/im.clientWidth,h:r.h/im.clientHeight,v:r.w<=r.h*1.6,t};
-      (mg.meta.ocr=mg.meta.ocr||{})[nm]=((mg.meta.ocr[nm])||[]).concat(b);mMetaPut(mg.meta).catch(()=>{});mRedraw(i);mCount(i)}}
-  catch(e){if(mg)mg.ocrMsg="Couldn't load the text reader. It needs an internet connection the first time.";}mStatus()}
 // op: the record of a manga that was open when the app was closed in the background (reopen.js). It opens at its own page, with its timer going on.
 async function mOpen(id,sp,op){opN++;try{await mOpen1(id,sp,op)}finally{opN--}}
 async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(op&&(op.x||!m||!f))return;if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.','stay');return}
@@ -466,9 +454,9 @@ async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();co
   const pref=mPref(m),wrap=document.createElement('div');wrap.id='mgr';wrap.className='rdrlike';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Manga reader');
   wrap.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="mRec"></button><button type="button" class="prim" id="mX" aria-label="${sp?vsLab():'Save your reading time and close the manga'}">${sp?vsLabH():'Save'}</button></span><b class="rttl">${esc(tagless(m.title||m.name))}</b>
     <span class="rtools">${rFsH('mFull','Fill the screen and hide the bars. Move the mouse to the top or bottom edge to see them again (F)')}<button type="button" class="rmore" aria-label="More reader options" title="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
-    <div class="rmenu" hidden>${rSegH('mScr','Pages',[['s','Scroll'],['f','Flip']],pref.scroll?'s':'f')}${rSegH('mTwo','At a time',[['1','One page'],['2','Two pages']],pref.two?'2':'1',pref.scroll)}${rSegH('mDir','Direction',[['r','Right to left'],['l','Left to right']],pref.rtl?'r':'l')}${rColH('mTh')}<button type="button" class="rsw" id="mAuto" role="switch" aria-checked="${!!pref.auto}" title="Find and read every speech bubble on each page"><span>Scan all pages</span><i aria-hidden="true"></i></button><div id="mGvW" class="rgv" hidden><button type="button" class="rsw" id="mGv" role="switch" aria-checked="${!!pref.gv}" aria-describedby="mGvT"><span>Read with Google</span><i aria-hidden="true"></i></button><small id="mGvT"></small></div><button type="button" id="mOcrB" title="Drag a box around a speech bubble to read its text">Scan a box</button><label class="rmlink">Counts toward<select id="mLink" aria-label="Count reading time toward">${rLinkOpts(m)}</select></label></div></span></div>
-    <div class="mview" id="mView" tabindex="0"></div><div class="rst" id="mSt" role="status"></div><div class="mscan" id="mScan" hidden><span id="mScanT" role="status"></span><button type="button" id="mScanX" title="Stop scanning (Esc)">Done</button></div><button type="button" class="posjump" id="mJump" hidden></button>`;
-  document.body.append(wrap);const z=await rUnzip(f.buf);if(op&&op.x){wrap.remove();return}mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:!!sp,last:Date.now(),seq:0,ocrMode:false,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};
+    <div class="rmenu" hidden>${rSegH('mScr','Pages',[['s','Scroll'],['f','Flip']],pref.scroll?'s':'f')}${rSegH('mTwo','At a time',[['1','One page'],['2','Two pages']],pref.two?'2':'1',pref.scroll)}${rSegH('mDir','Direction',[['r','Right to left'],['l','Left to right']],pref.rtl?'r':'l')}${rColH('mTh')}<button type="button" class="rsw" id="mAuto" role="switch" aria-checked="${!!pref.auto}" title="Find and read every speech bubble on each page"><span>Scan all pages</span><i aria-hidden="true"></i></button><div id="mGvW" class="rgv" hidden><button type="button" class="rsw" id="mGv" role="switch" aria-checked="${!!pref.gv}" aria-describedby="mGvT"><span>Read with Google</span><i aria-hidden="true"></i></button><small id="mGvT"></small></div><label class="rmlink">Counts toward<select id="mLink" aria-label="Count reading time toward">${rLinkOpts(m)}</select></label></div></span></div>
+    <div class="mview" id="mView" tabindex="0"></div><div class="rst" id="mSt" role="status"></div><button type="button" class="posjump" id="mJump" hidden></button>`;
+  document.body.append(wrap);const z=await rUnzip(f.buf);if(op&&op.x){wrap.remove();return}mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:!!sp,last:Date.now(),seq:0,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};
   if(op)op.on=1,Object.assign(mg,{sec:op.sec,done:op.done,held:!!op.held,ch:op.ch||0,tp:op.tp||0,sid:op.sid,d0:op.d0,viewed:new Set(op.vw),counted:new Map(op.ct)});
   if(rNowLink(m,'Manga'))$('mLink').innerHTML=rLinkOpts(m);
   if(!m.fp){try{const n=mg.names,a=await z.get(n[0]),b=await z.get(n[n.length-1]),L=x=>x?(x.byteLength||x.length||0):0;m.fp='m'+fpHash(n.length+'|'+n.map(x=>x.split('/').pop()).join('/')+'|'+L(a)+'|'+L(b));mMetaPut(m).catch(()=>{})}catch(e){}}
@@ -476,23 +464,19 @@ async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();co
   {const P=posNewer(m,m.page||0);if(P&&P.p<mg.names.length){m.page=P.p;m.pt=P.t;posTip('mJump','Picked up on page '+(P.p+1)+', where you stopped on your other device.')}}
   if((m.page||0)>=mg.names.length)m.page=0;mg.p0=op?op.p0||0:m.page||0;gvAsk();mShow();const v=$('mView');v.focus();
   if(op){wrap.classList.toggle('hb',!!op.hb);if(pref.scroll&&op.an&&m.page===op.p){mg.anc={i:op.an.i,o:op.an.o};mKeep()}}
-  let drag=null,box=null,pan=null,mouse=false,flip=0;
+  let pan=null,mouse=false,flip=0;
   // With the mouse, a drag that starts on the picture moves the pages: sideways in the scrolling view, any way when zoomed in. One that starts
   // on a bubble selects its text. Under 5 pixels it's still a click.
   // It moves by steps, so a picture that loads during the drag and shifts the row (mKeep) doesn't make the pages jump. Touch scrolls by itself.
-  v.addEventListener('pointerdown',e=>{mouse=e.pointerType==='mouse';if(!mg.zm&&!mg.pref.scroll||!mouse||e.button||mg.ocrMode||dPop&&dPop._fix||e.target.closest('.mblk')||e.target===v&&e.offsetY>=v.clientHeight)return;v.focus({preventScroll:true});pan={x:e.clientX,y:e.clientY,on:false}});
+  v.addEventListener('pointerdown',e=>{mouse=e.pointerType==='mouse';if(!mg.zm&&!mg.pref.scroll||!mouse||e.button||dPop&&dPop._fix||e.target.closest('.mblk')||e.target===v&&e.offsetY>=v.clientHeight)return;v.focus({preventScroll:true});pan={x:e.clientX,y:e.clientY,on:false}});
   v.addEventListener('mousedown',e=>{if(pan)e.preventDefault()});
   v.addEventListener('pointermove',e=>{if(!pan)return;if(!(e.buttons&1)){pan=null;v.classList.remove('drag');return}const x=e.clientX-pan.x,y=e.clientY-pan.y;if(!pan.on&&Math.hypot(x,y)<5)return;
     if(!pan.on){pan.on=true;if(dPop){dClose();dLast=null}v.classList.add('drag');try{v.setPointerCapture(e.pointerId)}catch(_){}}v.scrollLeft-=x;if(mg.zm)v.scrollTop-=y;pan.x=e.clientX;pan.y=e.clientY});
   ['pointerup','pointercancel'].forEach(k=>v.addEventListener(k,()=>{if(pan&&pan.on)mg.panned=Date.now();pan=null;v.classList.remove('drag')}));
-  v.addEventListener('dblclick',e=>{if(!mouse||mg.ocrMode||dPop&&dPop._fix||e.target.closest('.mblk')||Date.now()-(mg.panned||0)<300)return;clearTimeout(flip);e.preventDefault();getSelection().removeAllRanges();mZoom(e)});
-  v.addEventListener('pointerdown',e=>{const w=e.target.closest('.mpg');if(!w)return;if(mg.ocrMode){e.preventDefault();const R=w.getBoundingClientRect();drag={w,R,x:e.clientX-R.left,y:e.clientY-R.top};box=document.createElement('div');box.className='mbox';w.append(box);v.setPointerCapture(e.pointerId);return}});
-  v.addEventListener('pointermove',e=>{if(!drag)return;const x=Math.max(0,Math.min(drag.R.width,e.clientX-drag.R.left)),y=Math.max(0,Math.min(drag.R.height,e.clientY-drag.R.top));
-    Object.assign(box.style,{left:Math.min(x,drag.x)+'px',top:Math.min(y,drag.y)+'px',width:Math.abs(x-drag.x)+'px',height:Math.abs(y-drag.y)+'px'});drag.r={x:Math.min(x,drag.x),y:Math.min(y,drag.y),w:Math.abs(x-drag.x),h:Math.abs(y-drag.y)}});
-  const taps=mTaps(v);mPinch(v,()=>{taps.stop();if(drag){drag=null;box.remove()}});
+  v.addEventListener('dblclick',e=>{if(!mouse||dPop&&dPop._fix||e.target.closest('.mblk')||Date.now()-(mg.panned||0)<300)return;clearTimeout(flip);e.preventDefault();getSelection().removeAllRanges();mZoom(e)});
+  const taps=mTaps(v);mPinch(v,()=>taps.stop());
   v.addEventListener('pointerover',e=>{const b=e.target.closest('.mblk');if(b&&!(e.relatedTarget&&b.contains(e.relatedTarget)))mOver(b)});
-  v.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;box.remove();if(d.r&&d.r.w>8&&d.r.h>8)mOcr(d.w,d.r)});
-  v.addEventListener('click',e=>{if(mg.selOff){mg.selOff=false;return}if(Date.now()-(mg.panned||0)<300)return;if(mg.ocrMode||e.target.closest('.mblk')||getSelection().toString())return;const R=v.getBoundingClientRect(),fx=(e.clientX-R.left)/R.width;
+  v.addEventListener('click',e=>{if(mg.selOff){mg.selOff=false;return}if(Date.now()-(mg.panned||0)<300)return;if(e.target.closest('.mblk')||getSelection().toString())return;const R=v.getBoundingClientRect(),fx=(e.clientX-R.left)/R.width;
     // On a phone, a tap in the middle third of the page hides the bars above and below it, and the next one brings them back.
     if(rTapBars(e)&&fx>1/3&&fx<2/3){const bars=()=>wrap.classList.toggle('hb');if(mouse)bars();else taps.tap(e,bars);return}const left=fx<.5,go=()=>{if(mg)mGo((left===mg.pref.rtl)?1:-1)},turn=!mg.pref.scroll&&!mg.zm;
     if(!mouse){taps.tap(e,turn?go:null,turn);return}if(!turn)return;
@@ -500,21 +484,20 @@ async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();co
     clearTimeout(flip);if(e.detail<2)flip=setTimeout(go,250)});
   v.addEventListener('wheel',e=>{if(mg.zm)return;if(mg.pref.scroll){if(e.ctrlKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;e.preventDefault();const k=e.deltaMode===1?40:e.deltaMode===2?v.clientWidth:1;v.scrollBy({left:(mg.pref.rtl?-1:1)*e.deltaY*k});return}if(e.target.closest('.mblk'))return;e.preventDefault();if(Math.abs(e.deltaY)<20)return;clearTimeout(mg.wh);mg.wh=setTimeout(()=>mGo(e.deltaY>0?1:-1),60)},{passive:false});
   mg.act=e=>{if(!mg)return;if(e.type==='keydown'&&!document.querySelector('.lscrim:not([hidden])')&&$('mgr').contains(e.target)&&e.target.tagName!=='SELECT'&&!e.target.closest('.rmenu')&&!(e.key===' '&&e.target.closest('button'))){const fw=mg.pref.rtl?'ArrowLeft':'ArrowRight',bk=mg.pref.rtl?'ArrowRight':'ArrowLeft';
-      if(e.key===fw||e.key==='PageDown'||e.key===' '){e.preventDefault();mGo(1)}else if(e.key===bk||e.key==='PageUp'){e.preventDefault();mGo(-1)}else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey)mFocus();else if(e.key==='Escape'){if(mg.ocrMode)mScan(false);else if(mg.zm)mZoomOff();else if(wrap.classList.contains('focus'))mFocus(false);else mClose()}}
+      if(e.key===fw||e.key==='PageDown'||e.key===' '){e.preventDefault();mGo(1)}else if(e.key===bk||e.key==='PageUp'){e.preventDefault();mGo(-1)}else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey)mFocus();else if(e.key==='Escape'){if(mg.zm)mZoomOff();else if(wrap.classList.contains('focus'))mFocus(false);else mClose()}}
     mPeek(wrap,mg,e);
     mg.last=Date.now();if(mg.idle){mg.idle=false;mStatus()}};
   ['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,mg.act,{passive:ev!=='keydown'}));
   mg.tick=setInterval(()=>{if(!mg)return;const live=document.visibilityState==='visible'&&!mg.held;if(live&&Date.now()-mg.last>RIDLE*1000){if(!mg.idle){mg.idle=true;mg.sec=Math.max(mg.done,mg.sec-RHOLD);mStatus()}return}
     if(live){mg.sec++;if(mg.sec-mg.done>=60+RHOLD)mCommit(false);rRecPill(mg,$('mRec'))}},1000);
   $('mX').onclick=mClose;rMenuBind(wrap);rTheme(wrap,'mTh');rSegBind('mTh',x=>rTheme(wrap,'mTh',x));$('mRec').onclick=()=>{if(mg.idle){mg.idle=false;mg.last=Date.now()}else mg.held=!mg.held;mStatus()};
-  $('mOcrB').onclick=()=>mScan(!mg.ocrMode);$('mScanX').onclick=()=>mScan(false);
   $('mAuto').onclick=()=>{mg.pref.auto=!mg.pref.auto;mPrefSet(mg.pref);$('mAuto').setAttribute('aria-checked',!!mg.pref.auto);if(mg.pref.auto){mg.ocrMsg=mDetP||gvUse()?'':'Getting ready to read pages. The first time this downloads about 130 MB, then it is saved in this browser.';mShow()}else{mg.q=[];mg.ocrMsg='';mStatus()}gvDraw()};
   $('mGv').onclick=()=>gvSet(!mg.pref.gv);gvDraw();
   rSegBind('mScr',x=>{mg.pref.scroll=x==='s';mPrefSet(mg.pref);$('mTwo').hidden=mg.pref.scroll;mShow()});
   $('mFull').onclick=()=>mFocus();
   rSegBind('mTwo',x=>{mg.pref.two=x==='2';mPrefSet(mg.pref);mShow()});
   rSegBind('mDir',x=>{mg.pref.rtl=x==='r';mPrefSet(mg.pref);mShow()});
-  $('mLink').onchange=e=>{let val=e.target.value;if(val==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Manga',v:0,r:0});val=t;refresh();banner(`Added ${t} to Reading now.`)}m.link=val||null;m.nolink=!val;mMetaPut(m).catch(()=>{});$('mLink').innerHTML=rLinkOpts(m)};
+  $('mLink').onchange=e=>{let val=e.target.value;if(val==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Manga',v:0,r:0});val=t;refresh();banner(`Added ${t} to Titles.`)}m.link=val||null;m.nolink=!val;mMetaPut(m).catch(()=>{});$('mLink').innerHTML=rLinkOpts(m)};
   window.addEventListener('resize',()=>{if(!mg)return;if(mg.pref.scroll){mKeep();document.querySelectorAll('#mView .mpg').forEach(w=>w._draw&&w._draw())}else mShow()});
   document.addEventListener('fullscreenchange',()=>{if(mg&&!document.fullscreenElement&&wrap.classList.contains('focus')&&mg.fsOn)mFocus(false)});mStatus()}
 window.addEventListener('pagehide',()=>{if(mg){mCommit(true);mPosWrite(true);mMetaPut(mg.meta).catch(()=>{})}});
@@ -522,7 +505,6 @@ window.addEventListener('pagehide',()=>{if(mg){mCommit(true);mPosWrite(true);mMe
 // Scan all pages: a small bubble and lettering finder (ascon-bubble, YOLOX-tiny, Apache-2.0, about 6 MB) finds the text,
 // then manga-ocr reads each piece. Pages are cut into overlapping 448-pixel tiles at twice the size so small lettering is found.
 const MORT='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/',MDET='https://huggingface.co/drmzero/ascon-bubble/resolve/main/ascon-bubble-tiny-int8.onnx';let mDetP=null;
-function mScript(u){return new Promise((ok,no)=>{if(window.ort)return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('script'));document.head.append(s)})}
 async function mCached(u){let c=null;try{c=await caches.open('tsumiage-models');const hit=await c.match(u);if(hit)return new Uint8Array(await hit.arrayBuffer())}catch(e){}
   const r=await fetch(u);if(!r.ok)throw new Error('model '+r.status);if(c)try{await c.put(u,r.clone())}catch(e){}return new Uint8Array(await r.arrayBuffer())}
 async function mDetLoad(){if(!mDetP)mDetP=(async()=>{mg&&(mg.step='downloading the bubble finder');const buf=await mCached(MDET);mg&&(mg.step='starting the bubble finder');await mWork('loadDet',{buf},[buf.buffer]);return{run:a=>mWork('det',{a},[a.buffer])}})();
@@ -598,7 +580,8 @@ const gvUse=()=>gvWant()&&gvHas()&&Date.now()>=gvStop;
 const gvEnd=()=>Math.min(mg.names.length-1,mSpread().slice(-1)[0]+GV_AHEAD),gvNear=i=>i>=(mg.meta.page||0)&&i<=gvEnd();
 const gvBare=()=>mg.names.some((n,i)=>!mHasMk(i));
 const gvSay=()=>gvWhy&&gvWant()&&gvBare()?gvWhy+' Reading on this device instead.':'';
-function gvDraw(){const w=$('mGvW');if(!w||!mg)return;w.hidden=!(mg.pref.auto&&gvHas()&&gvBare());$('mGv').setAttribute('aria-checked',!!mg.pref.gv);
+function gvDraw(){const w=$('mGvW');if(!w||!mg)return;$('mAuto').hidden=!gvBare(); // every page came with its text: nothing to scan
+  w.hidden=!(mg.pref.auto&&gvHas()&&gvBare());$('mGv').setAttribute('aria-checked',!!mg.pref.gv);
   $('mGvT').textContent='Sends page pictures to Google. '+(gvN?`${Math.max(0,gvN[1]-gvN[0]).toLocaleString()} of ${gvN[1].toLocaleString()} pages left this month.`:'It can read a set number of pages a month.')}
 function gvSet(on){const n=$('mGvN');if(n&&!on)n.remove();mg.pref.gv=on;mPrefSet(mg.pref);gvStop=0;gvWhy='';mg.ocrMsg='';gvDraw();mStatus();if(on){const idx=mSpread();mQueue(idx.concat(mNextIdx(idx)).filter(i=>!mHasMk(i)))}}
 // Asked when a manga with pages without text opens: is this on for me, and how many pages are left?

@@ -83,7 +83,7 @@ async function rdCovs(bl){if(rdCovRun)return;const todo=bl.filter(m=>m.cov==null
 
 // Drive API helpers. The app only has drive.file access, so a folder lists the pages picked in it (or all of them, when Google grants the folder).
 async function drvApi(u){const r=await fetch(u,{headers:{Authorization:'Bearer '+tok.t}});if(r.status===401){tok=null;throw{auth:true}}
-  if(r.status===404||r.status===403)throw new Error("Google Drive won't share that with the app anymore. Pick it again with the Google Drive button.");if(!r.ok)throw new Error('Google Drive said '+r.status+'. Try again in a moment.');return r}
+  if(r.status===404||r.status===403)throw new Error("Google Drive won't share that with the app anymore. Pick it again with My Google Drive, under + Add.");if(!r.ok)throw new Error('Google Drive said '+r.status+'. Try again in a moment.');return r}
 const drvBlob=async id=>(await drvApi('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media&supportsAllDrives=true')).blob();
 // Download a Drive file with progress shown on its row, then save it like a file added by hand.
 // Downloads in progress, by Drive file id. A download keeps going when you leave Titles; its card shows how far it is whenever
@@ -99,7 +99,7 @@ function dlReady(msg,go){let el=$('dlBar');if(!el){el=document.createElement('di
 const curPanel=()=>{const p=document.querySelector('.panel:not([hidden])');return p?p.id:''};
 async function drvFetch(e,row){const say=t=>drvDlSay(e.i,t);
   say('Downloading…');const r=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(e.i)+'?alt=media',{headers:{Authorization:'Bearer '+tok.t}});
-  if(r.status===401){tok=null;throw{auth:true}}if(r.status===404||r.status===403)throw new Error("Google Drive won't share that file with the app anymore. Pick it again with the Google Drive button.");
+  if(r.status===401){tok=null;throw{auth:true}}if(r.status===404||r.status===403)throw new Error("Google Drive won't share that file with the app anymore. Pick it again with My Google Drive, under + Add.");
   if(!r.ok)throw new Error('Google Drive said '+r.status+'. Try again in a moment.');
   const tot=+r.headers.get('content-length')||e.z||0;let buf;
   // A file this big can't be held in a browser's memory (it fails with "Array buffer allocation failed"), so stop before reading it.
@@ -137,7 +137,7 @@ const VOL_MAX=1.5e9;
 const DRV_MEDIA=id=>'https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media&supportsAllDrives=true';
 async function drvRange(e,a,b,prog){const ac=typeof AbortController!=='undefined'?new AbortController():null;
   const r=await fetch(DRV_MEDIA(e.i),{headers:{Authorization:'Bearer '+tok.t,Range:'bytes='+a+'-'+(b-1)},signal:ac&&ac.signal});
-  if(r.status===401){tok=null;throw{auth:true}}if(r.status===404||r.status===403)throw new Error("Google Drive won't share that file with the app anymore. Pick it again with the Google Drive button.");
+  if(r.status===401){tok=null;throw{auth:true}}if(r.status===404||r.status===403)throw new Error("Google Drive won't share that file with the app anymore. Pick it again with My Google Drive, under + Add.");
   // Google sent the whole file, not the piece: stop at once.
   if(r.status!==206){try{ac&&ac.abort()}catch(x){}throw{norange:true}}
   const u=new Uint8Array(b-a);let n=0,lastT=0;if(r.body&&r.body.getReader){const rd_=r.body.getReader();for(;;){const {done,value}=await rd_.read();if(done)break;u.set(value.subarray(0,Math.max(0,u.length-n)),n);n+=value.length;
