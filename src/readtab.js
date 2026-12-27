@@ -263,7 +263,9 @@ async function rdDrop(id){id=rdVolId(id);const k=id.slice(0,1),key=id.slice(2);
 async function drvPick(o={}){if(!tokenOk()){if(!everSigned())return drvSignAsk(()=>drvPick(o));try{await requestToken(false)}catch(e){signErr(e);return}}
   try{await loadPicker();const P=window.google.picker,lb=(v,l)=>{try{v.setLabel(l)}catch(e){}return v};
     const b=new P.PickerBuilder().enableFeature(P.Feature.MULTISELECT_ENABLED).setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP);
-    if(o.parent)b.addView(new P.DocsView(P.ViewId.DOCS).setParent(o.parent).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST)).setTitle('Open a folder and select volumes, plus their .mokuro files for manga text');
+    // o.find: a search for one file by name, from a Read button in Grammar.
+    if(o.find)b.addView(new P.DocsView(P.ViewId.DOCS).setQuery(o.find).setMode(P.DocsViewMode.LIST)).setTitle('Select '+o.find);
+    else if(o.parent)b.addView(new P.DocsView(P.ViewId.DOCS).setParent(o.parent).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST)).setTitle('Open a folder and select volumes, plus their .mokuro files for manga text');
     else b.addView(lb(new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST),'My Drive'))
       .addView(lb(new P.DocsView(P.ViewId.DOCS).setOwnedByMe(false).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST),'Shared with me'))
       .setTitle('Select volumes, plus their .mokuro files for manga text');
@@ -285,7 +287,7 @@ function drvPicked(docs,P,o={}){const list=drvList();let add=0,skip=0,have=0;
           for(const f of mks){const k=bn(f.name),e=vols.find(e=>k&&bn(e.n)===k)||(mks.length===1&&vols.length===1?vols[0]:null);if(e)e.mk=f.id;else mkOff++}}
         // From a card's Add file: one volume joins that card.
         const one=fresh.concat(mine);if(o.title&&one.length===1&&st.bc.some(b=>b.t===o.title)){const e=one[0];e.t=o.title;if(noName(e.n))e.n=nmVol(o.title,nmNum(e.n)).slice(0,115)+e.n.match(RD_EXT)[0]}
-        st.drv=list;save();refresh();
+        st.drv=list;save();refresh();if(o.then){o.then();return}
         banner([add?`Added ${add} ${add===1?'volume':'volumes'}.`:'',have?`${have} ${have===1?'was':'were'} already on Titles.`:'',skip?`Skipped ${skip} that ${skip===1?"isn't a CBZ, ZIP or EPUB file":"aren't CBZ, ZIP or EPUB files"}.`:'',mkOff?`Couldn't tell which volume ${mkOff===1?'a .mokuro file goes':mkOff+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ')||'Nothing was added.',(!add&&!have)||(skip||mkOff?'stay':false))}
 // Not signed in yet: say what signing in does, then go on to the picker.
 function drvSignAsk(then){lsheet(`<h3>Sign in with Google<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">To open files from Google Drive, sign in with your Google account. Your log is saved there too, so it's on all your devices.</p><div class="afbtns"><button type="button" class="prim" id="dsGo">Sign in with Google</button></div>`,

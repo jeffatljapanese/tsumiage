@@ -1932,7 +1932,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 516</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 517</p>
     </section>
   </div>
 </div>
@@ -3184,7 +3184,12 @@ function mNames(z){return z.names.filter(n=>MIMG.test(n)&&!/(^|\/)(__MACOSX|\.)/
 function mRow(m){const pct=m.pages?Math.min(100,Math.round(((m.page||0)+1)/m.pages*100)):0;
   return `<div class="rbk"><div><b>${esc(tagless(m.title||m.name))}</b><br><span class="mute small">Page ${(m.page||0)+1} of ${m.pages} · ${pct}%${m.sec?' · '+hm(m.sec/60)+' in the reader':''}${m.mk?' · has text':''}</span></div><span><button type="button" data-mo="${esc(m.id)}">Read</button><button type="button" class="x" data-mdel2="${esc(m.id)}" aria-label="Remove from this browser">×</button></span></div>`}
 let mg=null,mOcrP=null;
-const mPref=()=>{let p={};try{p=JSON.parse(localStorage.getItem(STORE+'-mgr')||'{}')}catch(e){}return{two:p.two!==false,rtl:p.rtl!==false,auto:!!p.auto,scroll:!!p.scroll,gv:p.gv!==false,gvs:!!p.gvs}},mPrefSet=p=>{try{localStorage.setItem(STORE+'-mgr',JSON.stringify(p))}catch(e){}};
+// The Genki readers and Quartet readings (lay in their .mokuro) open left to right, as printed, and keep their own page settings, so a manga
+// still opens the way it was. Genki pages were drawn as spreads: two at a time on a wide screen, one on a phone held upright. Quartet: one.
+const mPrefGet=k=>{try{return JSON.parse(localStorage.getItem(STORE+'-mgr'+k)||'{}')}catch(e){return{}}},mPrefPut=(k,p)=>{try{localStorage.setItem(STORE+'-mgr'+k,JSON.stringify(p))}catch(e){}},
+  mPref=m=>{const p=mPrefGet(''),l=m&&m.mk&&/^(spread|page)$/.test(m.mk.lay)?m.mk.lay:'',o=l?mPrefGet('-'+l):p,r={two:o.two!==false,rtl:o.rtl!==false,auto:!!p.auto,scroll:!!o.scroll,gv:p.gv!==false,gvs:!!p.gvs};
+    if(l){r.lay=l;r.rtl=!!o.rtl;r.two=o.two!=null?o.two:l==='spread'&&innerWidth>innerHeight}return r},
+  mPrefSet=p=>{if(!p.lay)return mPrefPut('',p);mPrefPut('-'+p.lay,{two:p.two,rtl:p.rtl,scroll:p.scroll});mPrefPut('',Object.assign(mPrefGet(''),{auto:p.auto,gv:p.gv,gvs:p.gvs}))};
 // mokuro blocks for page i, matched by file name; plus any bubbles read in the app.
 function mBlocks(i){const m=mg.meta,out=[],nm=mg.names[i],base=nm.split('/').pop();
   if(m.mk&&m.mk.pages){const pg=m.mk.pages.find(p=>p.img_path&&p.img_path.split('/').pop()===base)||(m.mk.pages.length===mg.names.length?m.mk.pages[i]:null);
@@ -3632,7 +3637,7 @@ async function mOpen(id,sp,op){opN++;try{await mOpen1(id,sp,op)}finally{opN--}}
 async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(op&&(op.x||!m||!f))return;if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.','stay');return}
   if(sp){m.at0={page:m.page||0,pt:m.pt};m.page=sp.i;vsOn(sp)}
   if(op){m.page=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}
-  const pref=mPref(),wrap=document.createElement('div');wrap.id='mgr';wrap.className='rdrlike';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Manga reader');
+  const pref=mPref(m),wrap=document.createElement('div');wrap.id='mgr';wrap.className='rdrlike';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Manga reader');
   wrap.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="mRec"></button><button type="button" class="prim" id="mX" aria-label="${sp?vsLab():'Save your reading time and close the manga'}">${sp?vsLabH():'Save'}</button></span><b class="rttl">${esc(tagless(m.title||m.name))}</b>
     <span class="rtools">${rFsH('mFull','Fill the screen and hide the bars. Move the mouse to the top or bottom edge to see them again (F)')}<button type="button" class="rmore" aria-label="More reader options" title="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
     <div class="rmenu" hidden>${rSegH('mScr','Pages',[['s','Scroll'],['f','Flip']],pref.scroll?'s':'f')}${rSegH('mTwo','At a time',[['1','One page'],['2','Two pages']],pref.two?'2':'1',pref.scroll)}${rSegH('mDir','Direction',[['r','Right to left'],['l','Left to right']],pref.rtl?'r':'l')}${rColH('mTh')}<button type="button" class="rsw" id="mAuto" role="switch" aria-checked="${!!pref.auto}" title="Find and read every speech bubble on each page"><span>Scan all pages</span><i aria-hidden="true"></i></button><div id="mGvW" class="rgv" hidden><button type="button" class="rsw" id="mGv" role="switch" aria-checked="${!!pref.gv}" aria-describedby="mGvT"><span>Read with Google</span><i aria-hidden="true"></i></button><small id="mGvT"></small></div><button type="button" id="mOcrB" title="Drag a box around a speech bubble to read its text">Scan a box</button><label class="rmlink">Counts toward<select id="mLink" aria-label="Count reading time toward">${rLinkOpts(m)}</select></label></div></span></div>
@@ -4086,7 +4091,9 @@ async function rdDrop(id){id=rdVolId(id);const k=id.slice(0,1),key=id.slice(2);
 async function drvPick(o={}){if(!tokenOk()){if(!everSigned())return drvSignAsk(()=>drvPick(o));try{await requestToken(false)}catch(e){signErr(e);return}}
   try{await loadPicker();const P=window.google.picker,lb=(v,l)=>{try{v.setLabel(l)}catch(e){}return v};
     const b=new P.PickerBuilder().enableFeature(P.Feature.MULTISELECT_ENABLED).setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP);
-    if(o.parent)b.addView(new P.DocsView(P.ViewId.DOCS).setParent(o.parent).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST)).setTitle('Open a folder and select volumes, plus their .mokuro files for manga text');
+    // o.find: a search for one file by name, from a Read button in Grammar.
+    if(o.find)b.addView(new P.DocsView(P.ViewId.DOCS).setQuery(o.find).setMode(P.DocsViewMode.LIST)).setTitle('Select '+o.find);
+    else if(o.parent)b.addView(new P.DocsView(P.ViewId.DOCS).setParent(o.parent).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST)).setTitle('Open a folder and select volumes, plus their .mokuro files for manga text');
     else b.addView(lb(new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST),'My Drive'))
       .addView(lb(new P.DocsView(P.ViewId.DOCS).setOwnedByMe(false).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST),'Shared with me'))
       .setTitle('Select volumes, plus their .mokuro files for manga text');
@@ -4108,7 +4115,7 @@ function drvPicked(docs,P,o={}){const list=drvList();let add=0,skip=0,have=0;
           for(const f of mks){const k=bn(f.name),e=vols.find(e=>k&&bn(e.n)===k)||(mks.length===1&&vols.length===1?vols[0]:null);if(e)e.mk=f.id;else mkOff++}}
         // From a card's Add file: one volume joins that card.
         const one=fresh.concat(mine);if(o.title&&one.length===1&&st.bc.some(b=>b.t===o.title)){const e=one[0];e.t=o.title;if(noName(e.n))e.n=nmVol(o.title,nmNum(e.n)).slice(0,115)+e.n.match(RD_EXT)[0]}
-        st.drv=list;save();refresh();
+        st.drv=list;save();refresh();if(o.then){o.then();return}
         banner([add?`Added ${add} ${add===1?'volume':'volumes'}.`:'',have?`${have} ${have===1?'was':'were'} already on Titles.`:'',skip?`Skipped ${skip} that ${skip===1?"isn't a CBZ, ZIP or EPUB file":"aren't CBZ, ZIP or EPUB files"}.`:'',mkOff?`Couldn't tell which volume ${mkOff===1?'a .mokuro file goes':mkOff+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ')||'Nothing was added.',(!add&&!have)||(skip||mkOff?'stay':false))}
 // Not signed in yet: say what signing in does, then go on to the picker.
 function drvSignAsk(then){lsheet(`<h3>Sign in with Google<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">To open files from Google Drive, sign in with your Google account. Your log is saved there too, so it's on all your devices.</p><div class="afbtns"><button type="button" class="prim" id="dsGo">Sign in with Google</button></div>`,
@@ -11474,11 +11481,13 @@ const GKR=[[['1YSV2ZS_Ij-e3mfdUBKxcHfVI3ZAtxjjI','メアリーさんのともだ
  [['1epE8aEP2P1FmQXgSzfzMNV7oej5HefUu','犬寺'],['1weXK4Rn4iYnRTEgUq-djTnFXz0w2kulh','落語「死神」']],
  [['11K774gNgVbnvr4QZwuJ_aViXQYvGwoJh','猿の手'],['1FQfYkvnUXcqJIuYY7c-w96xG0sqVWPiZ','吉備真備の伝説']],
  [['1vDARzZ5OTQbyI2958sdXzoQZFkK0uT03','うば捨て山'],['12sY-hFq7DyxgBDwBmy80u2zI4-ygdtyO','やなせたかしとアンパンマン']]];
+// Readers that are in the app's files (GKB below), as 1-1, 1-2. The others open as PDFs in Google Drive until they're made.
+const GKIN=[];
 const GK_TESTS='https://www.jlpt.jp/e/samples/sampleindex.html';
 // Items a student ticks, per lesson. (An old Chapter review tick, id cr, may still sit in saved data; nothing counts it.) Grammar drills tick themselves from the drills. My Kikitori (mykikitori.com) is free listening practice for Genki I, lessons 1-12.
 // c is what the timer counts the time as (1 Listening, 2 Reading), on is the name it shows while it runs.
 const GKI=l=>[{id:'v',n:'Dialogue video',s:'Lesson '+l+' on the Genki site',a:'Watch',u:GK_VID,c:1,on:'Genki lesson '+l+' dialogue'},
- ...GKR[l-1].map((r,i)=>({id:'r'+(i+1),n:'Reader '+(i+1),s:r[1],a:'Read',u:'https://drive.google.com/file/d/'+r[0]+'/view',c:2,on:r[1]})),
+ ...GKR[l-1].map((r,i)=>GKIN.includes(l+'-'+(i+1))?{id:'r'+(i+1),n:'Reader '+(i+1),s:r[1],rd:(l<=12?'g1':'g2')+' L'+l+'-'+(i+1)}:{id:'r'+(i+1),n:'Reader '+(i+1),s:r[1],a:'Read',u:'https://drive.google.com/file/d/'+r[0]+'/view',c:2,on:r[1]}),
  ...(l<=12?[{id:'k',n:'Listening',s:'My Kikitori',a:'Listen',u:'https://www.mykikitori.com/lesson-'+l,c:1,on:'My Kikitori lesson '+l}]:[]),
  {id:'wl',n:'Workbook listening',s:'聞く練習'},{id:'wr',n:'Workbook reading',s:'読み書き'}];
 // Quartet I ends with a mock N3 (lesson 106 = Quartet lesson 6). Its goal is from the B Gumi syllabus.
@@ -11522,7 +11531,7 @@ function gkGo(a,l,w){const at=gLeft((a==='d'?'l':'r')+l);return`<span class="grg
 function gkLessonView(l){const T=GKT[l-1],c=GKL().c[l]||{},dOK=gkGramOK(l),xr=GL().gr[l];
   // The readers are for ATLJapanese students (Jeff shares the Drive folders), so a line above the two says so.
   const row=x=>{const on=!!c[x.id],link=x.u||'';
-    return`${x.id==='r1'?'<p class="gkrdn mute">Readers are only available to students</p>':''}<div class="gkitem${on?' on':''}"><label class="chkrow"><input type="checkbox" data-gkc="${x.id}" ${on?'checked':''}><span>${esc(x.n)}${x.s?`<small class="mute" lang="ja">${esc(x.s)}</small>`:''}</span></label>${link?`<a class="gkgo" href="${link}" target="_blank" rel="noopener" data-out="${x.c||1}" data-on="${esc(x.on||x.n)}">${x.a}</a>`:''}</div>`};
+    return`${x.id==='r1'?'<p class="gkrdn mute">Readers are only available to students</p>':''}<div class="gkitem${on?' on':''}"><label class="chkrow"><input type="checkbox" data-gkc="${x.id}" ${on?'checked':''}><span>${esc(x.n)}${x.s?`<small class="mute" lang="ja">${esc(x.s)}</small>`:''}</span></label>${link?`<a class="gkgo" href="${link}" target="_blank" rel="noopener" data-out="${x.c||1}" data-on="${esc(x.on||x.n)}">${x.a}</a>`:x.rd?gkRdB(x.rd):''}</div>`};
   return`<div class="grtop"><span class="mute small">Lesson ${l} · ${gkBook(l)}</span>${gUpB()}</div>
   <section class="card"><h2 class="grpth" lang="ja">${gRuby(T[0])}</h2><p class="mute small">${esc(T[1])}</p>
    <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':''}</span><span>Grammar drills<small class="mute">This lesson's grammar, mixed</small></span></div>${gkGo('d',l,dOK?'Again':'Start')}</div>
@@ -11543,28 +11552,61 @@ function gkMockView(l){const M=GKM[l],r=gkMock(M.lv),e=r&&typeof mockEst==='func
 // Lessons are kept as 101-112 so they never mix with Genki's. For now each card has the lesson's grammar, mixed, and extra
 // credit; Jeff adds the reading exercises later.
 const qkBook=l=>l<=106?'Quartet I':'Quartet II';
-// Quartet I lesson titles (B Gumi syllabus) and each lesson's two reading (読み物) titles (the book's word list). Quartet II: none yet.
+// Quartet I lesson titles (B Gumi syllabus) and each lesson's two reading (読み物) titles (the book's). Quartet II: none yet.
 const QKT={101:['日本[にほん]を代表[だいひょう]する有名人[ゆうめいじん]',['アニメ映画[えいが]監督[かんとく] 宮崎駿[みやざきはやお]','ノーベル賞[しょう]を取[と]った研究者[けんきゅうしゃ] 山中伸弥[やまなかしんや]教授[きょうじゅ]']],
  102:['メールと手紙[てがみ]',['留学先[りゅうがくさき]からのメール','先生[せんせい]への手紙[てがみ]']],
  103:['日本[にほん]を楽[たの]しむ',['留学生[りゅうがくせい]のための富士[ふじ]登山[とざん]ガイド','居酒屋[いざかや] ～日本[にほん]らしさが感[かん]じられる場所[ばしょ]～']],
  104:['外国[がいこく]での経験[けいけん]',['座談会[ざだんかい] ～留学[りゅうがく]を語[かた]る～','留学生[りゅうがくせい]の日本[にほん]体験[たいけん]']],
  105:['和食[わしょく]のすすめ',['回転[かいてん]ずし入門[にゅうもん]','肉[にく]じゃがの作[つく]り方[かた]']],
- 106:['日本[にほん]社会[しゃかい]への声[こえ]',[]]};
+ 106:['日本[にほん]社会[しゃかい]への声[こえ]',['投書文[とうしょぶん]を読[よ]む','大学生[だいがくせい]の声[こえ]']]};
+// The page each reading starts on in its lesson's volume (the first two pages are the questions before and after reading).
+const QKP=[[2,3],[2,4],[2,4],[2,4],[2,5],[2,4]];
+// ---------- Read on a lesson card: the Genki readers and Quartet readings, in the manga reader ----------
+// One ZIP per book in Jeff's Google Drive, shared with his students, with a folder of pages and a .mokuro for each reader or lesson.
+// The first Read opens Google's file window to pick that file once. After that a tap downloads only the reader that's asked for,
+// and it stays on the device. n is how the file's name starts, v how a volume's name starts.
+const GKB={g1:{n:'Genki I Readers',v:'Genki '},g2:{n:'Genki II Readers',v:'Genki '},q1:{n:'Quartet I 読み物',v:'Quartet I '}};
+const gkRdB=k=>`<button type="button" class="gkgo" data-rdg="${k}">Read</button>`;
+const gkRdRow=k=>{const b=document.querySelector(`[data-rdg="${k}"]`);return b&&b.closest('.gkitem')},gkRdSay=(k,t)=>{const r=gkRdRow(k);if(!r)return;if(t)rdNote(r,t);else r.querySelectorAll('.rdnote').forEach(n=>n.remove())};
+let gkRdOn=false;
+async function gkRead(k){const [bk,v,pg]=k.split(' '),B=GKB[bk];if(gkRdOn)return;
+  const m=(await mMetaAll().catch(()=>[])).find(m=>m.mk&&String(m.mk.volume||'').startsWith(B.v+v+' '));if(m)return gkRdOpen(m,pg);
+  const e=drvList().find(e=>e.k==='m'&&String(e.n).normalize('NFC').startsWith(B.n));
+  if(!e)return drvPick({find:B.n,then:()=>{if(drvList().some(e=>String(e.n).normalize('NFC').startsWith(B.n)))gkRead(k);else banner(`That wasn't ${B.n}. Tap Read to pick it.`,true)}});
+  if(!tokenOk()){try{await requestToken(false)}catch(x){banner('Sign in with Google to download this from your Drive.',true);return}}
+  const from=curPanel();gkRdOn=true;
+  try{gkRdSay(k,'Downloading…');const ix=await drvZipIndex(e),z0={names:ix?ix.ents.map(x=>x.n):[]},vs=ix&&mVols(z0,mNames(z0)),i=vs?vs.findIndex(x=>x.base.startsWith(v+' ')):-1;
+    if(i<0)throw new Error("That one isn't in the file yet.");
+    const z=await drvVolZip(e,ix,vs[i],(a,b)=>gkRdSay(k,`Downloading ${Math.min(99,Math.floor(a/b*100))}% of ${mb(b)}`));gkRdSay(k,'Opening…');
+    // The book has one card on Titles, and the time counts toward it.
+    if(!e.t||!st.bc.some(b=>b.t===e.t&&!b.st)){const t=tagless(e.n.replace(RD_EXT,'')),b=st.bc.find(b=>b.t===t);if(b)delete b.st;else st.bc.unshift({t,y:'Manga',v:0,r:0});e.t=t}
+    const id=await rdVolSave(e,i,vs[i],z);e.vt=vs.map(x=>x.base.slice(0,120));const l=await mMetaAll(),m=l.find(m=>m.id===id);
+    e.keep=[...new Set([...(e.keep||[]),i+1,...l.filter(m=>m.drv===e.i&&m.vol).map(m=>m.vol)])].sort((a,b)=>a-b);save();gkRdSay(k,'');
+    if(curPanel()===from&&!rd&&!mg&&!document.querySelector('.lscrim'))gkRdOpen(m,pg);else dlReady(tagless(m.title)+' is downloaded.',()=>gkRdOpen(m,pg))}
+  catch(x){const msg=x&&x.auth?'Your Google sign-in expired. Tap Read again to reconnect.':x&&x.norange?"Google Drive didn't send the file. Try again in a moment.":(x&&x.message)||'That file could not be downloaded.';
+    // Not shared anymore, or replaced with a new file: the next Read asks for it again.
+    if(/share that file/.test(msg)){st.drv=drvList().filter(x=>x!==e);save()}
+    if(gkRdRow(k)&&curPanel()===from)gkRdSay(k,/share that file/.test(msg)?"Google Drive won't share that file with the app anymore. Tap Read to pick it again.":msg);else banner(msg,true)}
+  finally{gkRdOn=false}}
+// A Quartet lesson's volume holds both readings: Read goes to the one asked for, or to your page if you're already in it.
+async function gkRdOpen(m,pg){if(pg){const q=QKP.find((p,i)=>String(m.mk.volume).startsWith('Quartet I L'+(i+1)+' ')),a=+pg,b=a===q[0]?q[1]:1e9,P=posNewer(m,m.page||0),at=P?P.p:m.page||0;if(at<a||at>=b){m.page=a;m.pt=Date.now()}}
+  m.opened=Date.now();await mMetaPut(m).catch(()=>{});mOpen(m.id)}
 const qkHas=l=>l>=101&&l<=112&&GDRILLS.some(d=>d.l===l);
 function qkCur(){const g=GKL();let l=+g.qcur||101;if(l<101||l>112)l=101;return gkGramOK(l)&&qkHas(l+1)?{l:l+1,next:true}:{l}}
 function qkLessonView(l){const dOK=gkGramOK(l),xr=GL().gr[l],n=l-100;
   return`<div class="grtop"><span class="mute small">Lesson ${n} · ${qkBook(l)}</span>${gUpB()}</div>
-  <section class="card">${QKT[l]?`<h2 class="grpth" lang="ja">${gRuby(QKT[l][0])}</h2>${QKT[l][1].map((r,i)=>`<p class="mute small" lang="ja">読み物${i+1}　${gRuby(r)}</p>`).join('')}`:`<h2 class="grpth">Lesson ${n}</h2><p class="mute small">${qkBook(l)}</p>`}
+  <section class="card">${QKT[l]?`<h2 class="grpth" lang="ja">${gRuby(QKT[l][0])}</h2>`:`<h2 class="grpth">Lesson ${n}</h2><p class="mute small">${qkBook(l)}</p>`}
    <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':''}</span><span>Grammar drills<small class="mute">This lesson's grammar, mixed</small></span></div>${gkGo('d',l,dOK?'Again':'Start')}</div>
    ${gkPts(l)}
-   ${n>=2?`<div class="gkitem gkx"><div class="chkrow"><span class="gkauto" aria-hidden="true">★</span><span>Extra credit<small class="mute">Review Quartet lessons 1 to ${n}${xr?` · best ${xr.b} of ${xr.n||10}`:''}</small></span></div>${gkGo('x',l,'Start')}</div>`:''}</section>
+   ${n>=2?`<div class="gkitem gkx"><div class="chkrow"><span class="gkauto" aria-hidden="true">★</span><span>Extra credit<small class="mute">Review Quartet lessons 1 to ${n}${xr?` · best ${xr.b} of ${xr.n||10}`:''}</small></span></div>${gkGo('x',l,'Start')}</div>`:''}
+   ${QKT[l]?`<p class="gkrdn mute">Readings are only available to students</p>`+QKT[l][1].map((r,i)=>`<div class="gkitem"><div class="chkrow"><span class="gkauto" aria-hidden="true"></span><span>読み物 ${i+1}<small class="mute" lang="ja">${gRuby(r)}</small></span></div>${gkRdB('q1 L'+n+' '+QKP[n-1][i])}</div>`).join(''):''}</section>
   ${qkHas(l+1)?`<button type="button" class="knlink" data-gk="l${l+1}">Lesson ${n+1}</button>`:''}`}
 // The next drill in the same lesson that isn't done yet, or -1.
 function gkNextIn(D){const L=GL();return gkDr(D.back.l).find(j=>j!==D.i&&!L.g[gPid(j)])??-1}
 function gkAfterMock(){if(gV&&gV.v==='gkm')grDraw()}
 // ---------- Events ----------
 (()=>{const p=$('p-grammar');if(!p)return;const go=v=>{gV=v;grDraw();scrollTo(0,0)};
-  p.addEventListener('click',e=>{const b=e.target.closest('[data-gk]');if(!b)return;const a=b.dataset.gk,t=a[0],l=+a.slice(1);
+  p.addEventListener('click',e=>{const r=e.target.closest('[data-rdg]');if(r){gkRead(r.dataset.rdg);return}const b=e.target.closest('[data-gk]');if(!b)return;const a=b.dataset.gk,t=a[0],l=+a.slice(1);
     if(t==='l'){const g=GKL();g[l>100?'qcur':'cur']=l;g.bk=l>100?'q':'g';save();go({v:'gk',l})}
     else if(t==='m')go({v:'gkm',l});
     else if(t==='s')mockOpen(GKM[l].lv);
