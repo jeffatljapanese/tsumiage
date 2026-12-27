@@ -254,7 +254,7 @@ async function mFxSync(id){const TK=STORE+'-fixtab',t0=Date.now();if(ls.get(TK)!
   if(add.length)await api(`${SHEETS}/${id}/values/Fixes!A1:H:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:add.map(mFxRow)})});ls.set(OKF,String(t0))}
 function mSpread(){const p=mg.pref,i=mg.meta.page||0;if(p.scroll)return[i];if(!p.two||i===0)return[i];return i+1<mg.names.length?[i,i+1]:[i]}
 function mPage(i,u){const w=document.createElement('div');w.className='mpg';w.dataset.i=i;const im=document.createElement('img');im.alt='';im.draggable=false;w.append(im);
-  w._draw=()=>{if(!im.complete||!im.naturalWidth)return;if(mg&&mg.pin){w._late=1;return}w._late=0;w._cw=im.clientWidth;w.querySelectorAll('.mblk').forEach(e=>e.remove());let fresh=false;const bs=mBlocks(i),fx=mFxOn(i,bs);for(const b of bs){if(!b.fs&&b.lv!==8){const r=mLines(im,b);if(r){b.v=r.v;b.L=r.L||0}else b.L=0;b.lv=8;fresh=true}mFxDraw(w,b,im,i,fx.get(b))}
+  w._draw=()=>{if(!im.complete||!im.naturalWidth)return;if(mg&&mg.pin){w._late=1;return}w._late=0;w._cw=im.clientWidth;w.querySelectorAll('.mblk').forEach(e=>e.remove());let fresh=mJoinPage(mg.meta,mg.names[i],im,i);const bs=mBlocks(i),fx=mFxOn(i,bs);for(const b of bs){if(!b.fs&&b.lv!==8){const r=mLines(im,b);if(r){b.v=r.v;b.L=r.L||0}else b.L=0;b.lv=8;fresh=true}mFxDraw(w,b,im,i,fx.get(b))}
     if(fresh)mMetaPut(mg.meta).catch(()=>{});vsBub(w,i);mnManga(i,false)};
   im.onload=()=>{if(mg&&!mg.ar){mg.ar=im.naturalHeight/im.naturalWidth;$('mView').style.setProperty('--ar',mg.ar)}w.classList.add('in');w._draw()};if(u)im.src=u;w._img=im;
   // The picture can change size after its text was laid out (the page beside it loads, a bar opens), so the text is laid out again.
@@ -560,7 +560,7 @@ function mDetMerge(found,W,H){
 const MAUTO=2;
 // The pages on screen go to the front of the line. Once they are read, the rest of the volume is read ahead from the current page while the
 // reader is open (on a phone only the next 5 pages, to save battery), so later pages already have text when they come up.
-// With Google reading on, only the next 2 are, since each page counts toward the month's.
+// With Google reading on, the next GV_AHEAD pages are, since each page counts toward the month's.
 function mQueue(list){mg.qa=Date.now();const add=list.filter(i=>!(mg.meta.auto&&mg.meta.auto[mg.names[i]]>=MAUTO));mg.q=add.concat(mg.q.filter(i=>!add.includes(i)));if(!mg.qRun)mRunQ()}
 function mAhead(){const from=mg.meta.page||0,end=gvUse()?Math.min(mg.names.length,gvEnd()+1):matchMedia('(pointer:coarse)').matches?Math.min(mg.names.length,from+6):mg.names.length;
   for(let j=from;j<end;j++){if(mHasMk(j))continue;if(!(mg.meta.auto&&mg.meta.auto[mg.names[j]]>=MAUTO))return j}return -1}
@@ -568,7 +568,7 @@ async function mRunQ(){if(!mg)return;mg.qRun=true;const me=mg;
   // This device hasn't heard yet whether Jeff turned Google reading on for you: wait a moment for that, rather than start the big download.
   if(gvWant()&&ls.get(GV_K)===null&&gvP)await gvP;
   try{while(me===mg&&mg.pref.auto){if(!mg.q.length){const j=mAhead();if(j<0)break;mg.q.push(j)}const i=mg.q.shift(),nm=mg.names[i];if(mg.meta.auto&&mg.meta.auto[nm]>=MAUTO)continue;
-      if(gvUse()){const g=await gvRead(i);if(me!==mg)return;if(g)continue}
+      if(gvUse()){mg.q.unshift(i);await gvMany(me);if(me!==mg)return;continue}
       const t0=performance.now(),img=new Image();img.src=await mUrl(i);await img.decode();mg.ocrMsg=`Finding text on page ${i+1}…`;mStatus();const boxes=await mDetect(img);if(me!==mg)return;
       mg.step='loading manga-ocr';const pipe=await mOcrLoad(),res=[];let k=0;mg.step='reading bubbles';const outs=new Array(boxes.length);let nx=0;
       const one=async()=>{while(nx<boxes.length){const j=nx++,b=boxes[j];if(me!==mg||!mg.pref.auto)return;mg.ocrMsg=`Reading page ${i+1}: ${++k} of ${boxes.length} bubbles`;mStatus();
@@ -589,12 +589,12 @@ async function mRunQ(){if(!mg)return;mg.qRun=true;const me=mg;
 // for the student, and keeps the limits: pages a month for each student, pages a day for everyone.
 // The switch shows only for people Jeff turned it on for, once the server has a key, and only on a manga with pages that have no text of their own.
 // For them it's on to begin with (pref.gv). A note says so before the first page is sent (gvTell), once per person (pref.gvs). Off stays off, also if Jeff unticks and ticks again.
-// Pages a .mokuro file has text for are never sent, and neither are pages that were read before. Only the pages on screen and the next two are.
+// Pages a .mokuro file has text for are never sent, and neither are pages that were read before. Only the pages on screen and the next GV_AHEAD are, a few at a time.
 // Anything in the way (signed out, offline, a limit, no answer) and the page is read on this device as before, with the reason in the line under it.
-const GV_K=STORE+'-gv',GV_WAIT=700;let gvStop=0,gvWhy='',gvN=null,gvP=null; // gvN: [pages read this month, the month's limit]
+const GV_K=STORE+'-gv',GV_WAIT=700,GV_AHEAD=10,GV_MANY=3,GV_TRY=8;let GV_BUSY=9e3;let gvPut=Promise.resolve();let gvStop=0,gvWhy='',gvN=null,gvP=null; // gvN: [pages read this month, the month's limit]
 const gvHas=()=>ls.get(GV_K)==='1',gvWant=()=>!!(mg&&mg.pref.auto&&mg.pref.gv);
 const gvUse=()=>gvWant()&&gvHas()&&Date.now()>=gvStop;
-const gvEnd=()=>Math.min(mg.names.length-1,mSpread().slice(-1)[0]+2),gvNear=i=>i>=(mg.meta.page||0)&&i<=gvEnd();
+const gvEnd=()=>Math.min(mg.names.length-1,mSpread().slice(-1)[0]+GV_AHEAD),gvNear=i=>i>=(mg.meta.page||0)&&i<=gvEnd();
 const gvBare=()=>mg.names.some((n,i)=>!mHasMk(i));
 const gvSay=()=>gvWhy&&gvWant()&&gvBare()?gvWhy+' Reading on this device instead.':'';
 function gvDraw(){const w=$('mGvW');if(!w||!mg)return;w.hidden=!(mg.pref.auto&&gvHas()&&gvBare());$('mGv').setAttribute('aria-checked',!!mg.pref.gv);
@@ -604,16 +604,31 @@ function gvSet(on){const n=$('mGvN');if(n&&!on)n.remove();mg.pref.gv=on;mPrefSet
 const gvAsk=()=>{gvP=Promise.race([gvAsk1(),new Promise(r=>setTimeout(r,6e3))])};
 async function gvAsk1(){if(!mg||!gvBare()||!everSigned()||!navigator.onLine)return;try{const was=gvHas(),j=await cloud('/status'),on=!!(j.google&&j.approved);ls.set(GV_K,on?'1':'0');gvN=on?[+j.used||0,+j.cap||0]:null;
     const y=gvWhy;if(was&&!on)gvWhy="Google reading isn't on for your account.";else if(on&&/isn't on/.test(gvWhy))gvWhy='';if(mg){gvDraw();if(gvWhy!==y)mStatus()}}catch(e){}}
+// Reads the pages that are waiting, then ahead, up to GV_MANY at once: the page you're on goes first. It ends when there's nothing left to send,
+// or when Google can't be used; the pages that didn't get read go back in line for this device.
+async function gvMany(me){const on=me.gvOn=new Set(),back=[],done=i=>me.meta.auto&&me.meta.auto[me.names[i]]>=MAUTO;
+  const next=()=>{while(me.q.length){const i=me.q.shift();if(!done(i)&&!on.has(i)&&!mHasMk(i))return i}for(let j=me.meta.page||0;j<=gvEnd();j++)if(!done(j)&&!on.has(j)&&!mHasMk(j))return j;return -1};
+  const one=async()=>{while(me===mg&&gvUse()){const i=next();if(i<0)return;on.add(i);let g=true;try{g=await gvRead(i)}finally{on.delete(i)}if(!g)back.push(i)}};
+  // The first page of all waits for the note's answer, so nothing else is on its way yet.
+  if(!me.pref.gvs){const i=next();if(i>=0){on.add(i);const g=await gvRead(i);on.delete(i);if(!g)back.push(i)}}
+  await Promise.all(Array.from({length:GV_MANY},one));if(me===mg&&back.length)me.q=back.filter(i=>!done(i)).sort((a,b)=>a-b).concat(me.q.filter(i=>!back.includes(i)))}
+// The line under the page: the page you're on while it's being read, then how far ahead it has got.
+function gvLine(me,go){if(mg!==me||!gvUse())return;const p=mSpread().filter(i=>me.gvOn&&me.gvOn.has(i)&&!(me.meta.auto&&me.meta.auto[me.names[i]]>=MAUTO));let j=me.meta.page||0;
+  if(p.length)me.ocrMsg=`Reading page ${p[0]+1} with Google…`;else{while(j<me.names.length&&(mHasMk(j)||me.meta.auto&&me.meta.auto[me.names[j]]>=MAUTO))j++;me.ocrMsg=j>(me.meta.page||0)?`Google has read up to page ${j}`+(go||me.gvOn&&me.gvOn.size>1?', reading on…':''):''}mStatus()}
 // Reads page i with Google and saves its text. True when that's done, or when you've moved on and the page isn't needed now. False: read it on this device.
 async function gvRead(i){const me=mg,id=me.meta.id,nm=me.names[i];
   // Turning pages quickly sends nothing until you stop on one.
   while(mg===me&&Date.now()-me.qa<GV_WAIT)await new Promise(r=>setTimeout(r,100));if(mg!==me||!gvUse()||!gvNear(i)||mHasMk(i))return mg===me&&gvUse();
   if(!navigator.onLine){gvOff("You're offline.",15e3);return false}
   if(!me.pref.gvs){await gvTell(me);if(mg!==me||!gvUse()||!gvNear(i))return mg===me&&gvUse()}
-  const t0=performance.now();me.ocrMsg=`Reading page ${i+1} with Google…`;mStatus();let j;
-  try{const img=new Image();img.src=await mUrl(i);await img.decode();const W=img.naturalWidth,H=img.naturalHeight,k=Math.min(1,2400/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);
+  gvLine(me,true);let j,img;
+  try{img=new Image();img.src=await mUrl(i);await img.decode();const W=img.naturalWidth,H=img.naturalHeight,k=Math.min(1,2400/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);
     const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);if(mg!==me)return true;
-    j=await cloud('/ocr',{method:'POST',body:JSON.stringify({img:c.toDataURL('image/jpeg',.85).split(',')[1]}),...(window.AbortSignal&&AbortSignal.timeout?{signal:AbortSignal.timeout(3e4)}:{})})}
+    const body=JSON.stringify({img:c.toDataURL('image/jpeg',.85).split(',')[1]});c.width=c.height=0;
+    // Google takes a set number of pages a minute. When it's full, the page waits its turn rather than going to this device.
+    for(let n=0;;n++)try{j=await cloud('/ocr',{method:'POST',body,...(window.AbortSignal&&AbortSignal.timeout?{signal:AbortSignal.timeout(3e4)}:{})});break}
+      catch(e){if(!/^503 busy/.test(String((e&&e.message)||''))||n>=GV_TRY)throw e;if(mg!==me)return true;me.ocrMsg='Google is busy. Trying again in a moment…';mStatus();
+        await new Promise(r=>setTimeout(r,GV_BUSY*(1+Math.random()*.3)));if(mg!==me||!gvUse()||!gvNear(i))return mg===me&&gvUse()}}
   catch(e){const m=String((e&&e.message)||'');if(mg!==me)return true;
     if(e&&e.auth)gvOff('Sign in with Google to use Google reading.',6e4);
     else if(/^429 cap/.test(m)){if(gvN)gvN[0]=gvN[1];gvOff("This month's Google pages are used up.",36e5)}
@@ -625,13 +640,47 @@ async function gvRead(i){const me=mg,id=me.meta.id,nm=me.names[i];
   const N=x=>Math.max(0,Math.min(1,+x||0)),out=(Array.isArray(j.boxes)?j.boxes:[]).map(b=>{const L=(Array.isArray(b.L)?b.L:[]).map(l=>({x:N(l.x),y:N(l.y),w:N(l.w),h:N(l.h),t:mClean(String(l.t||''))})).filter(l=>l.t&&l.w&&l.h);
     return{x:N(b.x),y:N(b.y),w:N(b.w),h:N(b.h),v:!!b.v,t:L.map(l=>l.t).join('\n'),fs:N(b.fs)||.02,L,a:1,g:1}}).filter(b=>b.t);
   // The page was read, so its text is kept even if the manga was closed while it was on its way.
-  const m=mg&&mg.meta.id===id?mg.meta:(await mMetaAll()).find(x=>x.id===id);if(!m)return true;
-  (m.ocr=m.ocr||{})[nm]=(m.ocr[nm]||[]).filter(x=>!x.a).concat(out);(m.auto=m.auto||{})[nm]=MAUTO;await mMetaPut(m).catch(()=>{});if(!mg||mg.meta!==m)return true;
-  mRedraw(i);mCount(i);gvDraw();mg.ocrMsg=`Read page ${i+1} with Google in ${Math.max(1,Math.round((performance.now()-t0)/1000))} s`;mStatus();return true}
+  // One page at a time, so pages that come back together don't write over each other.
+  let m;gvPut=gvPut.then(async()=>{m=mg&&mg.meta.id===id?mg.meta:(await mMetaAll()).find(x=>x.id===id);if(!m)return;
+  (m.ocr=m.ocr||{})[nm]=(m.ocr[nm]||[]).filter(x=>!x.a).concat(out);mJoinPage(m,nm,img,i);(m.auto=m.auto||{})[nm]=MAUTO;await mMetaPut(m)}).catch(()=>{});await gvPut;if(!m||!mg||mg.meta!==m)return true;
+  mRedraw(i);mCount(i);gvDraw();gvLine(me);return true}
+// Google often hands back one bubble as several pieces, a column or two in each. They're put back together, so a word or a sentence that runs over
+// the columns is whole. Two pieces belong together when they run the same way, their letters are about the same size, and the space between them is
+// the space between two columns of one bubble. Where that space is wider (furigana, loose lettering), or a bubble's outline could fit in it, the
+// picture decides: an outline crosses the whole space between two pieces, furigana and a clean bubble don't. Done once for each page (j).
+const GVJ=1;
+function mJoin(bs,W,H,line){
+  const P=bs.map(b=>{const V=!!b.v,L=(b.L&&b.L.length?b.L:[b]).map(l=>({x0:l.x*W,y0:l.y*H,x1:(l.x+l.w)*W,y1:(l.y+l.h)*H,t:l.t})),n=[...mFlat(b.t)].length;return{b,V,L,one:n<2,z:Math.max(1,b.fs*H)}});
+  // Two lines, seen as columns (or as rows, across). 2: one goes on where the other ends. 1: they stand side by side. 0: not together.
+  const near=(p,q,V,z)=>{const c=l=>V?(l.x0+l.x1)/2:(l.y0+l.y1)/2,a0=l=>V?l.y0:l.x0,a1=l=>V?l.y1:l.x1,s0=l=>V?l.x0:l.y0,s1=l=>V?l.x1:l.y1,d=Math.abs(c(p)-c(q))/z,ov=Math.min(a1(p),a1(q))-Math.max(a0(p),a0(q));
+    if(d<.45&&ov<=z*.3)return -ov<=z*.9&&!(ov<-z*.35&&line&&line(V?{x0:Math.min(p.x0,q.x0),x1:Math.max(p.x1,q.x1),y0:Math.min(p.y1,q.y1),y1:Math.max(p.y0,q.y0)}:{x0:Math.min(p.x1,q.x1),x1:Math.max(p.x0,q.x0),y0:Math.min(p.y0,q.y0),y1:Math.max(p.y1,q.y1)},!V))?2:0;
+    if(d<.75||d>(V?2.3:1.9)||ov<Math.min(a1(p)-a0(p),a1(q)-a0(q))*.4)return 0;
+    // Rows of one paragraph start at the same edge (give or take an indent) or share a middle.
+    if(!V&&Math.abs(p.x0-q.x0)>z*1.3&&Math.abs(p.x0+p.x1-q.x0-q.x1)/2>z*.7)return 0;
+    if(d<=1.4)return 1;const f=s0(p)<s0(q)?p:q,g=f===p?q:p,lo=Math.max(a0(p),a0(q)),hi=Math.min(a1(p),a1(q)),gap=s0(g)-s1(f);if(gap<=z*.2)return 1;if(!line)return d<=1.75?1:0;
+    return line(V?{x0:s1(f),x1:s0(g),y0:lo,y1:hi}:{y0:s1(f),y1:s0(g),x0:lo,x1:hi},V)?0:1};
+  const dir=(p,q)=>p.one&&!q.one?q.V:q.one&&!p.one?p.V:p.V===q.V?p.V:null,up=P.map((_,i)=>i),top=i=>{while(up[i]!==i)i=up[i];return i};
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const p=P[i],q=P[j],V=dir(p,q),r=p.z/q.z;if(V===null||r<.68||r>1/.68||top(i)===top(j))continue;
+    if(p.L.some(a=>q.L.some(b=>near(a,b,V,(p.z+q.z)/2))))up[top(j)]=top(i)}
+  const out=[];P.forEach((p,i)=>{if(top(i)!==i)return;const g=P.filter((_,k)=>top(k)===i);if(g.length<2){out.push(p.b);return}
+    const V=(g.find(x=>!x.one)||p).V,z=Math.max(...g.map(x=>x.z)),c=l=>V?-(l.x0+l.x1)/2:(l.y0+l.y1)/2,a=l=>V?l.y0:l.x0,L=g.flatMap(x=>x.L).sort((x,y)=>c(x)-c(y)),R=[];
+    // Pieces of the same column go end to end; then the columns, right to left (or the rows, from the top).
+    for(const l of L){const k=R.find(r=>Math.abs(c(r[0])-c(l))<z*.45);k?k.push(l):R.push([l])}
+    const J=R.map(r=>{r.sort((x,y)=>a(x)-a(y));const x0=Math.min(...r.map(l=>l.x0)),y0=Math.min(...r.map(l=>l.y0));return{x:x0/W,y:y0/H,w:(Math.max(...r.map(l=>l.x1))-x0)/W,h:(Math.max(...r.map(l=>l.y1))-y0)/H,t:r.map(l=>l.t).join('')}});
+    const x=Math.min(...J.map(l=>l.x)),y=Math.min(...J.map(l=>l.y));out.push({...p.b,x,y,w:Math.max(...J.map(l=>l.x+l.w))-x,h:Math.max(...J.map(l=>l.y+l.h))-y,v:V,t:J.map(l=>l.t).join('\n'),fs:z/H,L:J})});
+  return out}
+// Is there an outline between two pieces? True when nearly every row (or column) of the space holds something that stands out from its background.
+function mLineIn(im){const W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,1600/Math.max(W,H));let g;try{const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);g.getImageData(0,0,1,1)}catch(e){return null}
+  return(r,V)=>{const x=Math.floor(r.x0*k),y=Math.floor(r.y0*k),w=Math.ceil(r.x1*k)-x,h=Math.ceil(r.y1*k)-y;if(w<2||h<2)return false;const d=g.getImageData(x,y,w,h).data,m=new Uint8Array(w*h),n=new Uint32Array(16);
+    for(let i=0;i<m.length;i++){m[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;n[m[i]>>4]++}const bg=n.indexOf(Math.max(...n))*16+8,R=V?h:w,C=V?w:h;let hit=0;
+    for(let a=0;a<R;a++){let on=0;for(let b=0;b<C&&!on;b++)if(Math.abs(m[V?a*w+b:b*w+a]-bg)>70)on=1;hit+=on}return hit>=R*.93}}
+// Pages read before this was here are put together when they're next shown, without asking Google again. A piece you corrected with Fix text stays as it is.
+function mJoinPage(m,nm,im,i){const all=(m.ocr&&m.ocr[nm])||[];if(!all.some(b=>b.g&&b.j!==GVJ))return false;const fx=mg&&mg.meta===m?new Set(Object.values(mFxAll()).filter(f=>f.k===mFxVol()&&f.i===i&&f.n).map(f=>f.o)):new Set(),ok=b=>b.g&&!fx.has(b.t),go=all.filter(ok);
+  m.ocr[nm]=all.filter(b=>!ok(b)).concat(go.length>1?mJoin(go,im.naturalWidth,im.naturalHeight,mLineIn(im)):go);m.ocr[nm].forEach(b=>{if(b.g)b.j=GVJ});return true}
 // The note before the first page goes to Google, with Don't use Google. Nothing is sent until it's answered or has been on screen for 8 seconds, and it stays up until it's tapped.
 async function gvTell(me){let n=$('mGvN'),go=false;const w=$('mgr');if(!w)return;
   if(!n){n=document.createElement('div');n.id='mGvN';n.className='mscan mgvn';n.setAttribute('role','status');
-    n.innerHTML='<span>'+(me.meta.mk?'Some pages in this manga are only images, so you can\'t look up words on them yet.':'This manga is only images, so you can\'t look up words yet.')+' Google can read the pages for you. The page you\'re on and the next two are sent to Google.</span><span class="mgvb"><button type="button">Don\'t use Google</button><button type="button" class="prim">OK</button></span>';w.append(n)}
+    n.innerHTML='<span>'+(me.meta.mk?'Some pages in this manga are only images, so you can\'t look up words on them yet.':'This manga is only images, so you can\'t look up words yet.')+' Google can read the pages for you. The page you\'re on and the next 10 are sent to Google.</span><span class="mgvb"><button type="button">Don\'t use Google</button><button type="button" class="prim">OK</button></span>';w.append(n)}
   const [off,yes]=n.querySelectorAll('button'),end=()=>{go=true;n.remove();if(mg===me)$('mView').focus({preventScroll:true})};
   yes.onclick=end;off.onclick=()=>{end();if(mg===me){me.pref.gvs=true;gvSet(false)}};
   for(let t=0;t<80&&!go&&mg===me&&me.pref.gv&&me.pref.auto;)await new Promise(r=>setTimeout(r,100)),document.visibilityState==='visible'&&!document.querySelector('.svnote')&&t++; // a saved-time note from the last manga can lie over it

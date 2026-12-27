@@ -21,7 +21,7 @@ It turns on once the repository has the secret GOOGLE_CLIENT_SECRET and the depl
 ## Read with Google (manga pages)
 A backup for manga with no .mokuro file. It turns on once the repository has the secret VISION_KEY and the deploy job has run again. The job has Google read tools/vision-check.png with the key and gives it to the Worker tsumiage. Until then the app doesn't show it.
 
-Setting it up, in the Google Cloud project the app's sign-in uses:
+Setting it up, in a Google Cloud project of its own, apart from the one the app's sign-in uses (when a free trial ends, Google stops every project linked to it):
 1. Billing > Manage billing accounts: make a billing account if there is none, and link the project to it. A free trial account stops after 90 days unless it's upgraded to a paid one.
 2. APIs & Services > Library: find Cloud Vision API and press Enable.
 3. Billing > Budgets & alerts > Create budget: Alerts only, monthly, a small amount. It sends email and doesn't stop spending. The limits below do.
@@ -30,7 +30,7 @@ Setting it up, in the Google Cloud project the app's sign-in uses:
 6. GitHub > Actions > Cloudflare Workers > Run workflow.
 
 - Who can use it: Jeff's account, and each student he ticks in the class list on Stats. It is on for them from then, with a note before the first page is sent, and they can switch it off. A student's tick goes when they stop sharing or Jeff removes them.
-- Limits: 100 pages a month for each student and 300 a day for everyone together (PAGE_CAP and DAY_CAP). Each page is counted before Google is asked. At 300 a day, a 31-day month is 9,300 pages, or about $12.45 at $1.50 per 1,000 after the first 1,000 (Google's price list, December 2026).
+- Limits: 100 pages a month for each student, 500 for Jeff's account, and 300 a day for everyone together (PAGE_CAP, ADMIN_CAP and DAY_CAP). The app reads the page on screen and the next 10, three at a time. If Google says too many came in one minute, the page isn't counted and the app tries it again. Each page is counted before Google is asked. At 300 a day, a 31-day month is 9,300 pages, or about $12.45 at $1.50 per 1,000 after the first 1,000 (Google's price list, December 2026).
 - What's kept: how many pages each account had read this month. Never a picture or the text.
 - To turn it off: disable the key in Google Cloud, which stops it at once. Then delete the repository secret VISION_KEY, and VISION_KEY from the Worker tsumiage in Cloudflare, and the switch disappears.
 - For a leaked key: make a new one, save it over VISION_KEY, run the job, then delete the old one in Google Cloud.

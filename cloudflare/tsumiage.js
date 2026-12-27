@@ -6,6 +6,7 @@
 //   CLIENT_ID             the app's Google sign-in client id (default: Tsumiage's, same as in src/sync.js)
 //   ADMINS                comma-separated Google accounts that approve page reading and see the class (default: the teacher in src/sync.js)
 //   PAGE_CAP              pages per student per month (default 100)
+//   ADMIN_CAP             the same for the accounts in ADMINS (default 500)
 //   DAY_CAP               pages for everyone together per day, the hard stop on spending (default 300). Months and days are UTC.
 //   ORIGINS               comma-separated sites allowed to call this (default https://tsumiage.atljapanese.com)
 // Binding: a D1 database named DB. The tables are made on the first request.
@@ -36,7 +37,7 @@ async function who(req,env,fx){const m=(req.headers.get('Authorization')||'').ma
 async function state(env,email){const admin=list(env.ADMINS||TEACHER).includes(email);
   const ok=admin||!!(await env.DB.prepare('SELECT 1 FROM students WHERE email=?').bind(email).first());
   const u=await env.DB.prepare('SELECT n FROM usage WHERE email=? AND month=?').bind(email,MONTH()).first(),d=await env.DB.prepare('SELECT n FROM daily WHERE day=?').bind(DAY()).first();
-  return{google:!!vKey(env),admin,approved:ok,used:u?u.n:0,cap:+env.PAGE_CAP||100,dayUsed:d?d.n:0,dayCap:+env.DAY_CAP||300}}
+  return{google:!!vKey(env),admin,approved:ok,used:u?u.n:0,cap:admin?+env.ADMIN_CAP||500:+env.PAGE_CAP||100,dayUsed:d?d.n:0,dayCap:+env.DAY_CAP||300}}
 
 // Counts a page before Google is asked, in one step each, so pages sent at the same moment can't slip past a limit together.
 // Gives back '' when the page may go, or which limit is reached.
@@ -179,7 +180,7 @@ export async function handle(req,env,fx=fetch){const h=cors(req,env),J=(o,s=200)
       for(const e of list((b.add||[]).join(',')).filter(ok))await env.DB.prepare('INSERT OR IGNORE INTO students (email, added) VALUES (?, ?)').bind(e,DAY()).run();
       for(const e of list((b.remove||[]).join(',')))await env.DB.prepare('DELETE FROM students WHERE email=?').bind(e).run()}
     const r=await env.DB.prepare('SELECT s.email, s.added, COALESCE(u.n,0) AS used FROM students s LEFT JOIN usage u ON u.email=s.email AND u.month=? ORDER BY s.email').bind(MONTH()).all();
-    return J({students:r.results||[],cap:st.cap,dayUsed:st.dayUsed,dayCap:st.dayCap})}
+    return J({students:r.results||[],cap:+env.PAGE_CAP||100,dayUsed:st.dayUsed,dayCap:st.dayCap})}
   if(url.pathname==='/ocr'&&req.method==='POST'){
     if(!st.approved)return J({err:'not approved'},403);
     if(!vKey(env))return J({err:'off'},503);
@@ -188,6 +189,8 @@ export async function handle(req,env,fx=fetch){const h=cors(req,env),J=(o,s=200)
     const bad=async(o)=>{await giveBack(env,email);return J({err:'vision',...o},502)};let a;
     try{const v=await fx('https://vision.googleapis.com/v1/images:annotate',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':vKey(env)},
         body:JSON.stringify({requests:[{image:{content:b.img},features:[{type:'DOCUMENT_TEXT_DETECTION'}],imageContext:{languageHints:['ja']}}]})});
+      // Too many pages in one minute for Google's own limit: nothing was read or charged, so the page isn't counted, and the app tries it again.
+      if(v.status===429){await env.DB.prepare('UPDATE daily SET n=n-1 WHERE day=? AND n>0').bind(DAY()).run();await giveBack(env,email);return J({err:'busy'},503)}
       if(!v.ok)return bad({status:v.status});a=((await v.json()).responses||[])[0]||{}}catch(e){return bad({})}
     if(a.error)return bad({code:+a.error.code||0});
     const u=await env.DB.prepare('SELECT n FROM usage WHERE email=? AND month=?').bind(email,MONTH()).first();
