@@ -325,16 +325,16 @@ $('aFix').onclick=()=>{const d=$('date').value,was=dayV(d),dn=d===key(today())?'
   [0,1,2].forEach(c=>$('cx'+c).addEventListener('input',()=>{const v=rd(),b=v.some(isNaN)?[]:tlBack(d,v,true);$('cxP').textContent=b.length?'Saving takes '+b.map(([t,m])=>hm(m)+' back off '+t).join(' and ')+'.':''}))};
 $('chSel').onchange=()=>{chart=$('chSel').value;$('rsSel').hidden=chart!=='speed'&&chart!=='chars';draw()};
 const tabs=[...document.querySelectorAll('.nav button')];
-// Study holds Kana, Words, Grammar, Shadowing and Tests (practice tests, v204; scores also on Progress); Stats holds Progress, Time (data-sub charts: averages, reading speed, charts), Recap (months and years, and sharing) and History (v205). Finished-title stats sit under Titles > Finished and the year in review on Progress (v199). Each part keeps its own panel (p-kana, p-words…), so show('words') still works.
+// Study holds Kana, Words, Grammar and Shadowing; Stats holds Progress (with practice tests, which had their own part of Study before), Time (data-sub charts: averages, reading speed, charts), Recap (months and years, and sharing) and History (v205). Finished-title stats sit under Titles > Finished and the year in review on Progress (v199). Each part keeps its own panel (p-kana, p-words…), so show('words') still works.
 // A part marked data-off (Kana after Stage 0, History with no sessions; Time hides its charts before 14 logged days) isn't offered. The switcher shows only when a group has two or more parts.
-const GRP={study:['kana','words','grammar','shadow','tests'],stats:['progress','charts','recap','hist']};
+const GRP={study:['kana','words','grammar','shadow'],stats:['progress','charts','recap','hist']};
 const grpOf=t=>Object.keys(GRP).find(g=>GRP[g].includes(t));
 const subOn=t=>{const b=document.querySelector('#subnav [data-sub='+t+']');return !!b&&!b.dataset.off};
 function subPick(g){let last='';try{last=localStorage.getItem(STORE+'-sub-'+g)||''}catch(e){}return GRP[g].includes(last)&&subOn(last)?last:GRP[g].find(subOn)||GRP[g][0]}
 function subSync(t){const g=grpOf(t),sn=$('subnav');if(!sn)return;const on=g?GRP[g].filter(subOn):[];
   sn.querySelectorAll('button').forEach(b=>{b.hidden=!on.includes(b.dataset.sub);b.setAttribute('aria-selected',b.dataset.sub===t)});sn.hidden=on.length<2;
   sn.setAttribute('aria-label',g==='study'?'Study':'Stats')}
-function show(t){if(t==='tstats'){try{libMode='fin';libSave()}catch(e){}t='library'}if(t==='year')t='recap';if(GRP[t])t=subPick(t);else{const g=grpOf(t);if(g&&!subOn(t))t=subPick(g)}
+function show(t){if(t==='tstats'){try{libMode='fin';libSave()}catch(e){}t='library'}if(t==='year')t='recap';if(t==='tests')t='progress';if(GRP[t])t=subPick(t);else{const g=grpOf(t);if(g&&!subOn(t))t=subPick(g)}
   const g=grpOf(t);if(g)try{localStorage.setItem(STORE+'-sub-'+g,t)}catch(e){}
   tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(g||t)));subSync(t);document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+t);if(wkPick){wkPick=null;goalDay()}try{gdDraw()}catch(e){}if(t==='today')try{qsDraw()}catch(e){}try{runBar()}catch(e){}try{gFsSync()}catch(e){}try{localStorage.setItem(STORE+'-tab',t)}catch(e){};if(t==='charts')requestAnimationFrame(()=>{try{inDraw()}catch(e){}draw();drawAll();heatmap()});if(t==='hist')histDraw();if(t==='library'){libDraw();setTimeout(()=>{try{readDraw()}catch(e){}},0)}if(t==='recap')try{wrRecap()}catch(e){}if(t==='read')setTimeout(()=>imDraw(),0);if(t==='kana')setTimeout(()=>knDraw(),0);if(t==='grammar')setTimeout(()=>{try{grDraw()}catch(e){}},0);if(t==='progress')setTimeout(()=>{try{swDraw()}catch(e){}try{lbDraw()}catch(e){}},0);if(t==='shadow')setTimeout(()=>{try{shPanel()}catch(e){}},0);if(t==='words')setTimeout(()=>{try{srsDraw()}catch(e){}try{mnDraw()}catch(e){}},0);scrollTo(0,0)}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));

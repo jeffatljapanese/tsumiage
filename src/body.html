@@ -26,7 +26,6 @@
   <button type="button" role="tab" data-sub="words" aria-selected="false"><b lang="ja">復習</b><span>SRS</span><i class="nbadge srsb" hidden></i></button>
   <button type="button" role="tab" data-sub="grammar" aria-selected="false"><b lang="ja">文法</b><span>Grammar</span></button>
   <button type="button" role="tab" data-sub="shadow" aria-selected="false"><b lang="ja">話す</b><span>Shadowing</span></button>
-  <button type="button" role="tab" data-sub="tests" aria-selected="false"><b lang="ja">模試</b><span>JLPT</span></button>
   <button type="button" role="tab" data-sub="progress" aria-selected="false"><b lang="ja">成長</b><span>Progress</span></button>
   <button type="button" role="tab" data-sub="charts" aria-selected="false"><b lang="ja">時間</b><span>Time</span></button>
   <button type="button" role="tab" data-sub="recap" aria-selected="false"><b lang="ja">振り返り</b><span>Recap</span></button>
@@ -125,9 +124,15 @@
       <p class="mute small" id="wcToday"></p>
       <details class="fold sub" id="srsFc"><summary><span>Forecast<small>Reviews due over the next 30 days</small></span></summary><div id="srsFcBody"></div></details>
     </section>
-    <section class="card wide" id="mockCard" hidden>
-      <h2>Practice tests <span class="jp">模試</span></h2>
-      <div id="mockSum"></div>
+    <section class="card wide" id="testCard">
+      <div class="mkhead"><h2>Practice tests <span class="jp">模試</span></h2><button type="button" class="prim" id="mockAdd">Add a result</button></div>
+      <p class="mute small" style="margin:10px 0">Take one timed JLPT practice test a month.</p>
+      <div id="mockList"></div>
+      <details class="shpv" style="margin:8px 0 0"><summary>Where to find practice tests</summary>
+        <ul class="small" style="margin:4px 0 0;padding-left:18px">
+          <li><a href="https://www.jlpt.jp/e/samples/sampleindex.html" target="_blank" rel="noopener">JLPT official sample tests</a>, two full tests per level from the people who make the exam</li>
+          <li><a href="https://nihonez.com/jlpt-test/" target="_blank" rel="noopener">Nihonez</a>, past tests, timed and graded online (unofficial site)</li>
+        </ul></details>
     </section>
     <section class="card wide" id="badgeCard">
       <h2 class="cnth">Badges <span class="jp">バッジ</span><span class="pfs" id="bdSum"></span></h2>
@@ -192,20 +197,6 @@
     </section>
   </div>
   <p class="gdfoot small" data-gdf="shadow"></p>
-</section>
-<section class="panel" id="p-tests" hidden>
-  <div class="stack">
-    <section class="card" id="testCard">
-      <div class="mkhead"><h2>Practice tests <span class="jp">模試</span></h2><button type="button" class="prim" id="mockAdd">Add a result</button></div>
-      <p class="mute small" style="margin:10px 0">Take one timed JLPT practice test a month. Your scores also show in Stats.</p>
-      <div id="mockList"></div>
-      <details class="shpv" style="margin:8px 0 0"><summary>Where to find practice tests</summary>
-        <ul class="small" style="margin:4px 0 0;padding-left:18px">
-          <li><a href="https://www.jlpt.jp/e/samples/sampleindex.html" target="_blank" rel="noopener">JLPT official sample tests</a>, two full tests per level from the people who make the exam</li>
-          <li><a href="https://nihonez.com/jlpt-test/" target="_blank" rel="noopener">Nihonez</a>, past tests, timed and graded online (unofficial site)</li>
-        </ul></details>
-    </section>
-  </div>
 </section>
 <div class="ycbulk" id="ycBulk" hidden><div class="ycbt"><b id="ycBn">0 selected</b><button type="button" class="linkbtn" id="ycAll">Select all</button><button type="button" class="linkbtn" id="ycBX">Done</button></div>
   <div class="ycbb"><button type="button" data-yb="sus" id="ycBSus">Suspend</button><button type="button" data-yb="acq" id="ycBAcq">Acquire</button><button type="button" data-yb="move">Move</button><button type="button" data-yb="more" aria-label="More actions">More</button></div></div>
