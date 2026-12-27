@@ -8,14 +8,17 @@ const qsTimerOn=()=>!!(st.timer&&(st.timer.start||st.timer.acc||st.timer.dn));
 // A title read in Tsumiage's reader on another device (its place syncs by file, with the file's name) but with no file here
 // and no copy in the Drive list: the tap says so and offers to add the file, rather than starting a timer.
 // The same check marks the title's card on the Titles tab. One volume only matches its own file (ベルセルク 04 isn't ベルセルク 41).
-const qsPos=x=>{if(!/^(manga|book)$/.test(KIND(x.y)))return[];const kt=lnowKey(x.t),vt=isVolT(x.t);if(kt.length<3)return[];
-  return Object.values(st.pos||{}).filter(P=>{const kp=lnowKey((P&&P.n)||'');return kp.length>2&&(kp===kt||!vt&&(kp.includes(kt)||kt.includes(kp)))}).sort((a,b)=>(+b.t||0)-(+a.t||0))};
+// A file named nothing like its title (ベルセルク 05 on Berserk) is known from the reading sessions, which keep the file's name and its title. They're in the
+// sheet and in a backup, so this still works after a restore, when the Drive list is another account's and stays behind.
+const qsRead=x=>new Set((st.ss||[]).filter(s=>s[9]===x.t&&/^(Manga|Book) reader$/.test(s[6])).map(s=>s[5].slice(0,60)));
+const qsPos=x=>{if(!/^(manga|book)$/.test(KIND(x.y)))return[];const kt=lnowKey(x.t),vt=isVolT(x.t),rd=qsRead(x);
+  return Object.values(st.pos||{}).filter(P=>{const n=String((P&&P.n)||''),kp=lnowKey(n);return n&&rd.has(n)||kt.length>2&&kp.length>2&&(kp===kt||!vt&&(kp.includes(kt)||kt.includes(kp)))}).sort((a,b)=>(+b.t||0)-(+a.t||0))};
 const qsElsewhere=x=>qsPos(x).length>0;
 // The name of the file that matched, so the sheet can say which one.
 const qsElseName=x=>{const P=qsPos(x)[0];return P?String(P.n||''):''};
 // What a tap does on such a title, from its cover on Today or the Add file button on its Titles card: add the file here, or just time it.
 function qsMiss(t){lsheet(`<h3>${esc(t.t)} isn't on this device<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 12px">${(n=>n?`You read ${esc(n)} in Tsumiage on another device or in another browser`:'You read it in Tsumiage on another device')(qsElseName(t))}, and the file stays where you added it. Add the file here to keep reading from your place. A file added from Google Drive opens on every device you sign in on.</p><div class="share2"><button type="button" class="prim" data-m="drv">My Google Drive</button><button type="button" data-m="dev">This device</button><button type="button" data-m="tm">Just time it</button></div>`,
-  (e,close)=>{const m=e.target.closest('[data-m]');if(!m)return;close();const v=m.dataset.m;if(v==='drv')drvPick({title:t.t});else if(v==='dev')rDevPick();else{if($('timer').offsetParent===null)show('today');setTimeout(()=>qsTime(t),0)}})}
+  (e,close)=>{const m=e.target.closest('[data-m]');if(!m)return;close();const v=m.dataset.m;if(v==='drv')drvPick({title:t.t});else if(v==='dev')rDevPick(t.t);else{if($('timer').offsetParent===null)show('today');setTimeout(()=>qsTime(t),0)}})}
 // ---- The covers ----
 // Up to three, always in this order: a game, something to watch, something to read. Each is the one used last of its kind, so there's nothing to set up.
 // Show on Today (Titles ⋯) keeps a title there: those come first, whatever their kind, and the rest fills with the kinds not there yet.

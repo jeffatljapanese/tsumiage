@@ -1926,7 +1926,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 511</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 513</p>
     </section>
   </div>
 </div>
@@ -3052,14 +3052,15 @@ async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh()
 const R_ACC='.epub,.cbz,.zip,.mokuro,application/epub+zip,application/zip,application/x-zip-compressed,application/x-cbz,application/vnd.comicbook+zip,application/octet-stream,image/jpeg,image/png,image/webp,image/gif,image/avif';
 // This device (in + Add > Read a file, and on a card's Add file) opens the device's file chooser straight away. Several page
 // images picked together, with their .mokuro file, make one volume; a folder of them can be zipped and picked as one file. Files stay in this browser.
-function rDevPick(){let i=$('rDevIn');if(!i){i=document.createElement('input');i.type='file';i.id='rDevIn';i.multiple=true;i.hidden=true;
-    i.accept=R_ACC;i.onchange=()=>{const fs=[...i.files];i.value='';if(fs.length)rFilesIn(fs)};document.body.append(i)}
-  i.click()}
+// t: the title whose Add file was pressed. The file joins that card, as one picked from Google Drive does.
+function rDevPick(t){let i=$('rDevIn');if(!i){i=document.createElement('input');i.type='file';i.id='rDevIn';i.multiple=true;i.hidden=true;
+    i.accept=R_ACC;i.onchange=()=>{const fs=[...i.files];i.value='';if(fs.length)rFilesIn(fs,i._t)};document.body.append(i)}
+  i._t=typeof t==='string'?t:'';i.click()}
 // EPUBs open as books; anything else (CBZ, ZIP, pages, .mokuro) as one manga volume. It gets a card in Now when Titles draws, and opens in the reader.
-async function rFilesIn(fs){const bad=t=>banner(t,true),go=()=>{try{if(!$('settings').hidden)closeSettings()}catch(e){}};
+async function rFilesIn(fs,to){const tie=(m,k)=>{if(to&&st.bc.some(x=>x.t===to&&KIND(x.y)===k))m.link=to},bad=t=>banner(t,true),go=()=>{try{if(!$('settings').hidden)closeSettings()}catch(e){}};
   const ep=fs.find(f=>/\.epub$/i.test(f.name));
   if(ep){try{const list=await rMetaAll().catch(()=>[]),buf=await ep.arrayBuffer(),bk=await rEpub(buf),id=ep.name+'|'+ep.size,old=list.find(x=>x.id===id);
-      const m=old||{id,name:ep.name,title:bk.title||ep.name.replace(/\.epub$/i,''),pos:0,total:0,sec:0,ch:0};m.opened=Date.now();await rCovFill(m,bk);
+      const m=old||{id,name:ep.name,title:bk.title||ep.name.replace(/\.epub$/i,''),pos:0,total:0,sec:0,ch:0};m.opened=Date.now();tie(m,'book');await rCovFill(m,bk);
       await rFilePut({id,buf});await rMetaPut(m);go();rOpen(id)}
     catch(x){bad(x&&x.name==='QuotaExceededError'?'This browser is out of room for books. Remove one and try again.':(x.message||'That file could not be opened.'))}return}
   if(!fs.some(f=>/\.(cbz|zip)$/i.test(f.name)||MIMG.test(f.name))){bad("That isn't a file the app can open. Pick an EPUB, a CBZ or ZIP, or page images.");return}
@@ -3071,7 +3072,7 @@ async function rFilesIn(fs){const bad=t=>banner(t,true),go=()=>{try{if(!$('setti
   try{const mlist=await mMetaAll().catch(()=>[]),buf=await zf.arrayBuffer(),z=await rUnzip(buf),names=mNames(z);if(!names.length)throw new Error('No page images were found in that file.');
     let mk=null;if(mf){try{mk=JSON.parse(await mf.text())}catch(x){throw new Error("That .mokuro file couldn't be read.")}}else mk=await mkInZip(z);
     const id=zf.name+'|'+zf.size,old=mlist.find(x=>x.id===id),m=old||{id,name:zf.name,title:(mk&&(mk.volume||mk.title))||zf.name.replace(/\.(cbz|zip)$/i,''),page:0,pages:names.length,sec:0,ch:0,ocr:{}};
-    if(mk)m.mk=mk;m.opened=Date.now();if(!m.cov)m.cov=await rdCover(z,names[0])||'';await mFilePut({id,buf});await mMetaPut(m);go();mOpen(id);
+    if(mk)m.mk=mk;m.opened=Date.now();tie(m,'manga');if(!m.cov)m.cov=await rdCover(z,names[0])||'';await mFilePut({id,buf});await mMetaPut(m);go();mOpen(id);
     if(!/\.(cbz|zip)$/i.test((fs.find(f=>/\.(cbz|zip)$/i.test(f.name))||{}).name||''))banner(`Added ${names.length} ${names.length===1?'page':'pages'}.`)}
   catch(x){bad(x&&x.name==='QuotaExceededError'?'This browser is out of room. Remove a book or manga and try again.':(x.message||'That file could not be opened.'))}}
 if($('jrCopy'))$('jrCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('jrMeta').textContent);ok=true}catch(e){}$('jrMsg').textContent=ok?'Copied.':'Select the text above and copy it.'};
@@ -11726,14 +11727,17 @@ const qsTimerOn=()=>!!(st.timer&&(st.timer.start||st.timer.acc||st.timer.dn));
 // A title read in Tsumiage's reader on another device (its place syncs by file, with the file's name) but with no file here
 // and no copy in the Drive list: the tap says so and offers to add the file, rather than starting a timer.
 // The same check marks the title's card on the Titles tab. One volume only matches its own file (ベルセルク 04 isn't ベルセルク 41).
-const qsPos=x=>{if(!/^(manga|book)$/.test(KIND(x.y)))return[];const kt=lnowKey(x.t),vt=isVolT(x.t);if(kt.length<3)return[];
-  return Object.values(st.pos||{}).filter(P=>{const kp=lnowKey((P&&P.n)||'');return kp.length>2&&(kp===kt||!vt&&(kp.includes(kt)||kt.includes(kp)))}).sort((a,b)=>(+b.t||0)-(+a.t||0))};
+// A file named nothing like its title (ベルセルク 05 on Berserk) is known from the reading sessions, which keep the file's name and its title. They're in the
+// sheet and in a backup, so this still works after a restore, when the Drive list is another account's and stays behind.
+const qsRead=x=>new Set((st.ss||[]).filter(s=>s[9]===x.t&&/^(Manga|Book) reader$/.test(s[6])).map(s=>s[5].slice(0,60)));
+const qsPos=x=>{if(!/^(manga|book)$/.test(KIND(x.y)))return[];const kt=lnowKey(x.t),vt=isVolT(x.t),rd=qsRead(x);
+  return Object.values(st.pos||{}).filter(P=>{const n=String((P&&P.n)||''),kp=lnowKey(n);return n&&rd.has(n)||kt.length>2&&kp.length>2&&(kp===kt||!vt&&(kp.includes(kt)||kt.includes(kp)))}).sort((a,b)=>(+b.t||0)-(+a.t||0))};
 const qsElsewhere=x=>qsPos(x).length>0;
 // The name of the file that matched, so the sheet can say which one.
 const qsElseName=x=>{const P=qsPos(x)[0];return P?String(P.n||''):''};
 // What a tap does on such a title, from its cover on Today or the Add file button on its Titles card: add the file here, or just time it.
 function qsMiss(t){lsheet(`<h3>${esc(t.t)} isn't on this device<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 12px">${(n=>n?`You read ${esc(n)} in Tsumiage on another device or in another browser`:'You read it in Tsumiage on another device')(qsElseName(t))}, and the file stays where you added it. Add the file here to keep reading from your place. A file added from Google Drive opens on every device you sign in on.</p><div class="share2"><button type="button" class="prim" data-m="drv">My Google Drive</button><button type="button" data-m="dev">This device</button><button type="button" data-m="tm">Just time it</button></div>`,
-  (e,close)=>{const m=e.target.closest('[data-m]');if(!m)return;close();const v=m.dataset.m;if(v==='drv')drvPick({title:t.t});else if(v==='dev')rDevPick();else{if($('timer').offsetParent===null)show('today');setTimeout(()=>qsTime(t),0)}})}
+  (e,close)=>{const m=e.target.closest('[data-m]');if(!m)return;close();const v=m.dataset.m;if(v==='drv')drvPick({title:t.t});else if(v==='dev')rDevPick(t.t);else{if($('timer').offsetParent===null)show('today');setTimeout(()=>qsTime(t),0)}})}
 // ---- The covers ----
 // Up to three, always in this order: a game, something to watch, something to read. Each is the one used last of its kind, so there's nothing to set up.
 // Show on Today (Titles ⋯) keeps a title there: those come first, whatever their kind, and the rest fills with the kinds not there yet.

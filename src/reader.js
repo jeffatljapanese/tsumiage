@@ -210,14 +210,15 @@ async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh()
 const R_ACC='.epub,.cbz,.zip,.mokuro,application/epub+zip,application/zip,application/x-zip-compressed,application/x-cbz,application/vnd.comicbook+zip,application/octet-stream,image/jpeg,image/png,image/webp,image/gif,image/avif';
 // This device (in + Add > Read a file, and on a card's Add file) opens the device's file chooser straight away. Several page
 // images picked together, with their .mokuro file, make one volume; a folder of them can be zipped and picked as one file. Files stay in this browser.
-function rDevPick(){let i=$('rDevIn');if(!i){i=document.createElement('input');i.type='file';i.id='rDevIn';i.multiple=true;i.hidden=true;
-    i.accept=R_ACC;i.onchange=()=>{const fs=[...i.files];i.value='';if(fs.length)rFilesIn(fs)};document.body.append(i)}
-  i.click()}
+// t: the title whose Add file was pressed. The file joins that card, as one picked from Google Drive does.
+function rDevPick(t){let i=$('rDevIn');if(!i){i=document.createElement('input');i.type='file';i.id='rDevIn';i.multiple=true;i.hidden=true;
+    i.accept=R_ACC;i.onchange=()=>{const fs=[...i.files];i.value='';if(fs.length)rFilesIn(fs,i._t)};document.body.append(i)}
+  i._t=typeof t==='string'?t:'';i.click()}
 // EPUBs open as books; anything else (CBZ, ZIP, pages, .mokuro) as one manga volume. It gets a card in Now when Titles draws, and opens in the reader.
-async function rFilesIn(fs){const bad=t=>banner(t,true),go=()=>{try{if(!$('settings').hidden)closeSettings()}catch(e){}};
+async function rFilesIn(fs,to){const tie=(m,k)=>{if(to&&st.bc.some(x=>x.t===to&&KIND(x.y)===k))m.link=to},bad=t=>banner(t,true),go=()=>{try{if(!$('settings').hidden)closeSettings()}catch(e){}};
   const ep=fs.find(f=>/\.epub$/i.test(f.name));
   if(ep){try{const list=await rMetaAll().catch(()=>[]),buf=await ep.arrayBuffer(),bk=await rEpub(buf),id=ep.name+'|'+ep.size,old=list.find(x=>x.id===id);
-      const m=old||{id,name:ep.name,title:bk.title||ep.name.replace(/\.epub$/i,''),pos:0,total:0,sec:0,ch:0};m.opened=Date.now();await rCovFill(m,bk);
+      const m=old||{id,name:ep.name,title:bk.title||ep.name.replace(/\.epub$/i,''),pos:0,total:0,sec:0,ch:0};m.opened=Date.now();tie(m,'book');await rCovFill(m,bk);
       await rFilePut({id,buf});await rMetaPut(m);go();rOpen(id)}
     catch(x){bad(x&&x.name==='QuotaExceededError'?'This browser is out of room for books. Remove one and try again.':(x.message||'That file could not be opened.'))}return}
   if(!fs.some(f=>/\.(cbz|zip)$/i.test(f.name)||MIMG.test(f.name))){bad("That isn't a file the app can open. Pick an EPUB, a CBZ or ZIP, or page images.");return}
@@ -229,7 +230,7 @@ async function rFilesIn(fs){const bad=t=>banner(t,true),go=()=>{try{if(!$('setti
   try{const mlist=await mMetaAll().catch(()=>[]),buf=await zf.arrayBuffer(),z=await rUnzip(buf),names=mNames(z);if(!names.length)throw new Error('No page images were found in that file.');
     let mk=null;if(mf){try{mk=JSON.parse(await mf.text())}catch(x){throw new Error("That .mokuro file couldn't be read.")}}else mk=await mkInZip(z);
     const id=zf.name+'|'+zf.size,old=mlist.find(x=>x.id===id),m=old||{id,name:zf.name,title:(mk&&(mk.volume||mk.title))||zf.name.replace(/\.(cbz|zip)$/i,''),page:0,pages:names.length,sec:0,ch:0,ocr:{}};
-    if(mk)m.mk=mk;m.opened=Date.now();if(!m.cov)m.cov=await rdCover(z,names[0])||'';await mFilePut({id,buf});await mMetaPut(m);go();mOpen(id);
+    if(mk)m.mk=mk;m.opened=Date.now();tie(m,'manga');if(!m.cov)m.cov=await rdCover(z,names[0])||'';await mFilePut({id,buf});await mMetaPut(m);go();mOpen(id);
     if(!/\.(cbz|zip)$/i.test((fs.find(f=>/\.(cbz|zip)$/i.test(f.name))||{}).name||''))banner(`Added ${names.length} ${names.length===1?'page':'pages'}.`)}
   catch(x){bad(x&&x.name==='QuotaExceededError'?'This browser is out of room. Remove a book or manga and try again.':(x.message||'That file could not be opened.'))}}
 if($('jrCopy'))$('jrCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('jrMeta').textContent);ok=true}catch(e){}$('jrMsg').textContent=ok?'Copied.':'Select the text above and copy it.'};
