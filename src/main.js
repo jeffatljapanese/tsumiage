@@ -317,7 +317,8 @@ $('form').onsubmit=e=>{e.preventDefault();const raw=$('fA').value,m=toMin(raw);
 $('fA').addEventListener('input',()=>aSay(''));
 const dayV=d=>{const r=st.days.find(x=>x[0]===d);return r?[+r[1]||0,+r[2]||0,+r[3]||0]:[0,0,0]};
 function addTime(cat,mins){const d=$('date').value,v=dayV(d);v[cat]+=mins;const tsel=$('fT').value?(st.bc[+$('fT').value]||{}).t:'';
-  dayPut(d,v,tsel,()=>{const tx=ttlApply(mins);return ()=>{if(tx&&tx.v&&tx.r>=tx.v)banner(`That's the end of ${tx.t}. Mark it finished with the Finished button in Library.`);
+  dayPut(d,v,tsel,()=>{// Now at the end: the title is finished, as with +1 episode. Undo puts it back at the place it was, with this time kept.
+    const tp=st.bc[+$('fT').value],r0=tp?tp.r:0,tx=ttlApply(mins),end=tx&&tx.v&&tx.r>=tx.v&&r0<tx.v;let pre;if(end){tx.r=r0;pre=libSnap();tx.r=tx.v}return ()=>{if(end){const i=st.bc.indexOf(tx);if(i>=0)libFinish(i,d===key(today())?null:d,pre)}
     aSay(`Added ${hm(mins)} to ${ANM[cat]}, now ${hm(v[cat])} ${d===key(today())?'today':'on '+parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})}.`)}})}
 // Sets a day's three totals, keeps its sessions in step and celebrates a goal.
 function dayPut(d,v,tsel,mid){const r=st.days.find(x=>x[0]===d),was3=dayV(d),was=was3[0]+was3[1]+was3[2],now=v[0]+v[1]+v[2],g=dGoal();if(r)r.splice(1,5,...v,0,0);else st.days.push([d,...v,0,0]);

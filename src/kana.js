@@ -369,6 +369,8 @@ function kUp(){kV={v:kUpOf(kV.v)||'home'};knDraw();scrollTo(0,0)}
 const knWords=list=>`<div class="knws">${list.map(w=>`<div class="knw" lang="ja"><button type="button" class="knwt"><b>${esc(w.k)}</b><span class="knwr">${esc(w.r)}${w.j?` · <span lang="ja">${esc(w.j)}</span>`:''}<br>${esc(w.m)}</span></button>${kPlay(w.k)}</div>`).join('')}</div>`;
 function knHome(){const L=kLr();
   if(kGrad())return knGrad();
+  // A perfect test from before it finished kana by itself.
+  if((L.test||{}).best===100&&!kT)setTimeout(()=>{if(!kGrad())kGraduate()},0);
   const n=kNext();if(n.t==='intro')return knIntro(L.ip||0,true);
   const known=kKnownIds(),td=key(today());let top='';
   const old=KALL.some(c=>{const x=kCol(c.id),d=x.a||x.w;return d&&d<td});
@@ -449,7 +451,7 @@ function knTest(){const t=kT;
   const N=t.items.length;
   if(t.i>=N){const sc=N-t.miss.length,pc=Math.round(sc/N*100),L=kLr(),full=sc===N;
     return `<section class="card knhero"><h2>${sc} of ${N} (${pc}%)</h2>
-     ${full?`<p>Every one right on the first try.</p><button type="button" class="kngradbtn" data-go="graduate">All kana and additional sounds mastered</button>`:`<p>Get every one right on the first try to finish kana.</p>
+     ${full?`<p>Every one right on the first try.</p><div class="knbtns"><button type="button" class="prim" data-go="home">Back</button></div>`:`<p>Get every one right on the first try to finish kana.</p>
       <p class="small">Missed: <span lang="ja">${t.miss.map(x=>`${esc(x)} (${esc(kRoma(x))})`).join(', ')}</span></p>
       <div class="knbtns"><button type="button" class="prim" data-go="test">Take it again</button><button type="button" data-go="${kGrad()?'home':'testout'}">${kGrad()?'Back':'Not now'}</button></div>`}
      ${L.test&&L.test.best!=null?`<p class="small mute">Best: ${L.test.best}%</p>`:''}</section>`}
@@ -462,7 +464,9 @@ function knTest(){const t=kT;
 function kTestStart(){kT={items:kTestItems(),i:0,r:0,miss:[],wrong:false};kV={v:'test'};knDraw();scrollTo(0,0);setTimeout(()=>{const i=$('kntIn');if(i)i.focus()},50)}
 function kTestAns(v){const t=kT;if(!t||t.wrong)return;const id=t.items[t.i];if(!v.trim())return;
   if(kCanon(v)===kCanon(kRoma(id))){t.i++;t.r++;kTestFin()}else{t.miss.push(id);t.wrong=true}knDraw();const i=$('kntIn');if(i)i.focus();else{const b=$('knBody').querySelector('[data-tnext]');if(b)b.focus()}}
-function kTestFin(){const t=kT;if(t.i<t.items.length)return;const L=KL(),pc=Math.round((t.items.length-t.miss.length)/t.items.length*100);L.test=Object.assign({},L.test||{});L.test.last=pc;L.test.best=Math.max(pc,L.test.best||0);L.test.d=key(today());save()}
+function kTestFin(){const t=kT;if(t.i<t.items.length)return;const L=KL(),pc=Math.round((t.items.length-t.miss.length)/t.items.length*100);L.test=Object.assign({},L.test||{});L.test.last=pc;L.test.best=Math.max(pc,L.test.best||0);L.test.d=key(today());save();
+  // Every one right finishes kana here, with nothing more to press. Once finished, a retake only shows its score.
+  if(!t.miss.length&&!kGrad()){kT=null;kV={v:'home'};kGraduate()}}
 
 // ---------- Graduation ----------
 function kCheer(){jingle('kana');
@@ -579,7 +583,6 @@ function kClose(){$('knDrill').hidden=true;$('knDrill').innerHTML='';document.bo
       if(v==='sentdone'){L.sent=key(today());save();go({v:'home'});return}
       if(v==='test'){kTestStart();return}
       if(v==='testout'){kT=null;go({v:'home'});return}
-      if(v==='graduate'){kT=null;kGraduate();return}
       go({v});return}
     const col=t.closest('[data-col]');if(col){go({v:'col',id:col.dataset.col,step:'listen'});return}
     const n=kNext(),id=kV.v==='col'?kV.id:n.t==='col'?n.c.id:null;

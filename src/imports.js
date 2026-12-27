@@ -271,9 +271,9 @@ $('jxGo').onclick=async()=>{const k=$('jxKey').value.trim();if(!k){$('jxKey').fo
   catch(e){jxShow(jxErr(e),true)}$('jxGo').disabled=false};
 $('jxNow').onclick=()=>jxPull(true);
 $('jxOut').onclick=()=>{jxSet(null);jxShow('Disconnected. To fully remove access, delete the key on jiten.moe too.')};
-(async()=>{let on=!!jxGet();if(!on)try{await jx('stats/site');on=true}catch(e){on=e.message!=='net'}
-  if(!on)return;$('jx').hidden=false;jxShow();
-  const due=()=>{const c=jxGet();return c&&(!c.at||Date.now()-c.at>6*3600e3)};if(due())jxPull(false);
+// With no account connected, Jiten is only asked whether it allows the connection once Import is opened, not every time the app is.
+(()=>{const due=()=>{const c=jxGet();return c&&(!c.at||Date.now()-c.at>6*3600e3)},go=()=>{$('jx').hidden=false;jxShow();if(due())jxPull(false)},D=$('impDet');let asked=false;
+  if(jxGet())go();else D.addEventListener('toggle',async()=>{if(asked||!D.open)return;asked=true;let on;try{await jx('stats/site');on=true}catch(e){on=e.message!=='net'}if(on)go()});
   addEventListener('focus',()=>{if(due())jxPull(false)})})();
 
 // ----- Toggl Track (Reports > Detailed > export CSV) -----

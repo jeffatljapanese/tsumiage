@@ -11,7 +11,7 @@ function drawExtra(sv,W,H){const cc=CC(),narrow=W<520,L=narrow?34:44,R=8,T=10,B=
     const last=ms[n-1],lt=last.lis+last.read+last.srs,pc=v=>lt?Math.round(v/lt*100):0;
     k=[[C.lis,'Listening'],[C.read,'Reading'],[C.srs,'SRS and Grammar']];cap=lt?`This month so far: ${pc(last.lis)}% listening, ${pc(last.read)}% reading, ${pc(last.srs)}% SRS and Grammar.`:'Each bar shows how your time split that month.'}
   else if(chart==='words'){const h=[...(st.wH||[])].sort((a,b)=>a[0]<b[0]?-1:1);
-    if(h.length<2){sv.innerHTML='';$('key').innerHTML='';$('cap').textContent='Import from Jiten in Settings, or update your known words on Progress now and then, and your monthly word gains show up here.';return}
+    if(h.length<2){sv.innerHTML='';$('key').innerHTML='';$('cap').textContent='Import from Jiten in Settings, or update your known words there now and then, and your monthly word gains show up here.';return}
     const end=new Map();h.forEach(([d,v])=>end.set(d.slice(0,7),v));const keys=[...end.keys()];const s=parse(keys[0]+'-01'),e=today();const ms=[];let prev=null;
     for(let d=new Date(s.getFullYear(),s.getMonth(),1);d<=e;d.setMonth(d.getMonth()+1)){const kk=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');const v=end.has(kk)?end.get(kk):prev;ms.push({d:new Date(d),gain:prev==null||v==null?0:Math.max(0,v-prev)});if(v!=null)prev=v}
     const view=ms.slice(-24),n=view.length,bw=iw/n,max=Math.max(10,...view.map(m=>m.gain))*1.1,every=Math.ceil(n/(narrow?6:12));g+=axis(max,v=>Math.round(v).toLocaleString());
