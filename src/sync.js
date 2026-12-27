@@ -333,7 +333,7 @@ const addUp=(x,y,z)=>{x=+x||0;y=+y||0;return z==null?Math.max(x,y):Math.max(0,x+
 // The shadowing list (st.shd): words and sentences one by one, the times added up. One taken off the list on either device stays off.
 function mergeShd(l,b,r){const it=(x,y,z)=>{const o=Object.assign({},y,x,{l:Math.max(x.l||0,y.l||0),n:addUp(x.n,y.n,z&&z.n)});if(x.ls||y.ls)o.ls=Math.max(x.ls||0,y.ls||0);return o},f=(k,key)=>mergeList((l||{})[k],(b||{})[k],(r||{})[k],key,it);
   return{w:f('w',x=>x.w+'|'+(x.r||'')),s:f('s',x=>String(x.id))}}
-// Say it (st.say). p: a phrase said on both devices keeps the one further along. me: the student's details, one at a time.
+// Phrases (st.say). p: a phrase said on both devices keeps the one further along. me: the student's details, one at a time.
 function mergeSay(l,b,r){return merge3(l,b,r,(x,y,z,k)=>k==='p'?merge3(x,z,y,(m,n)=>!m||!n?m||n:m[0]!==n[0]?(m[0]>n[0]?m:n):m[1]>=n[1]?m:n):k==='me'?merge3(x,z,y,mine3):x||y)}
 const mergeSet=(l,b,r)=>merge3(l,b,r,mine3),mergeHist=(l,b,r)=>mergeList(l,b,r,x=>x[0],mine3).sort((x,y)=>x[0]<y[0]?-1:1);
 // A session changed on both (one sitting picked up again on the other device): its minutes add up, from the earlier start to the later end.

@@ -14,7 +14,7 @@ const tCards=()=>{const d=tDecks();try{if(gkKana())return`Your first deck, ${SDK
 const TOUR=[
   {tab:'today',sel:'#qs',h:'Start here',x:()=>'The first button is always the next thing to do.'+(tKana()?" For now, that's kana.":'')},
   {tab:'today',sel:['#tmFold','#manFold'],h:'Your study time',x:'Study in the app is counted for you. Use Timer or Add time for anything else, like a paper book.'},
-  {tab:'words',sel:'#subnav',h:'Study 勉強',x:()=>(tKana()?'Kana is hiragana and katakana. ':'')+'SRS is your flashcards. Grammar follows Genki, then Quartet. Shadowing is speaking practice.'},
+  {tab:'words',sel:'#subnav',h:'Study 勉強',x:()=>(tKana()?'Kana is hiragana and katakana. ':'')+'SRS is your flashcards. Grammar follows Genki, then Quartet. Speaking is shadowing and phrases you say from memory.'},
   {tab:'words',sel:'#p-words .stack>section:first-child',h:'Your cards 復習',x:()=>'SRS brings a word back right before you forget it. '+tCards()},
   {tab:'read',sel:'#imSeg',h:'Immersion 多読多聴',x:'Free stories, articles, YouTube and podcasts, sorted by level. N6 is the easiest.'},
   {tab:'read',sel:'#dictBtn',h:'Dictionary 辞書',x:'Look up a word from any page. You can also tap words in books, manga and subtitles.'},

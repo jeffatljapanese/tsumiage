@@ -7,7 +7,7 @@ Conversation takes longer. Most people aren't ready to speak with native speaker
 ## In Tsumiage
 1. **Word shadowing.** Tap the microphone on a card to add the word to **Shadowing**. Work on clear pronunciation first, then speed.
 2. **Sentence shadowing.** Move on to full sentences.
-3. **Say it.** Read the English and say the phrase in Japanese from memory.
+3. **Phrases.** Read the English and say it in Japanese from memory.
 
 A few minutes a day is enough.
 

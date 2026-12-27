@@ -325,7 +325,7 @@ $('aFix').onclick=()=>{const d=$('date').value,was=dayV(d),dn=d===key(today())?'
   [0,1,2].forEach(c=>$('cx'+c).addEventListener('input',()=>{const v=rd(),b=v.some(isNaN)?[]:tlBack(d,v,true);$('cxP').textContent=b.length?'Saving takes '+b.map(([t,m])=>hm(m)+' back off '+t).join(' and ')+'.':''}))};
 $('chSel').onchange=()=>{chart=$('chSel').value;$('rsSel').hidden=chart!=='speed'&&chart!=='chars';draw()};
 const tabs=[...document.querySelectorAll('.nav button')];
-// Study holds Kana, Words, Grammar and Shadowing; Stats holds Progress (with practice tests, which had their own part of Study before), Time (data-sub charts: averages, reading speed, charts), Recap (months and years, and sharing) and History (v205). Finished-title stats sit under Titles > Finished and the year in review on Progress (v199). Each part keeps its own panel (p-kana, p-words…), so show('words') still works.
+// Study holds Kana, Words, Grammar and Speaking (data-sub shadow); Stats holds Progress (with practice tests, which had their own part of Study before), Time (data-sub charts: averages, reading speed, charts), Recap (months and years, and sharing) and History (v205). Finished-title stats sit under Titles > Finished and the year in review on Progress (v199). Each part keeps its own panel (p-kana, p-words…), so show('words') still works.
 // A part marked data-off (Kana after Stage 0, History with no sessions; Time hides its charts before 14 logged days) isn't offered. The switcher shows only when a group has two or more parts.
 const GRP={study:['kana','words','grammar','shadow'],stats:['progress','charts','recap','hist']};
 const grpOf=t=>Object.keys(GRP).find(g=>GRP[g].includes(t));

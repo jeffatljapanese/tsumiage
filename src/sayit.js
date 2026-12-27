@@ -1,5 +1,5 @@
-// ---------- Say it: read the English and the situation, say it in Japanese from memory, then check ----------
-// The third button on Shadowing. It isn't a deck: nothing here is due, and there are no cards. The phrases (dict/say.json) are 5 for each Genki and
+// ---------- Phrases (named Say it before): read the English and the situation, say it in Japanese from memory, then check ----------
+// The second part of Speaking. It isn't a deck: nothing here is due, and there are no cards. The phrases (dict/say.json) are 5 for each Genki and
 // Quartet lesson, in words and grammar the student has by then. A phrase opens once its lesson's grammar is done and its words are known (cvKnown), so
 // the first ones open a lesson into Genki. The first time a phrase comes up it's heard and repeated, and it comes back from memory at the end of the
 // same session. Said on 3 different days (2, then 7 days apart), it's finished. The student decides: the same meaning in other words counts.
@@ -31,13 +31,13 @@ function siPick(){const P=siSay().p,now=key(today()),o=siOpen(),nw=o.filter(p=>!
   return[...back.map(p=>siItem(p,'r')),...fresh.map(p=>siItem(p,'h')),...fresh.map(p=>siItem(p,'r'))]}
 const siExtra=()=>shShuf(siOpen().filter(p=>siSay().p[p[0]])).slice(0,5).map(p=>Object.assign(siItem(p,'r'),{x:1}));
 
-// ----- The button on Shadowing -----
+// ----- The button on Speaking -----
 async function siPanel(){const b=$('shSay'),n=$('shYn');if(!b)return;const dt=$('shMe');if(dt)dt.hidden=!siSay().ok;
-  try{await siLoad();await SR.ready;const o=siOpen().length;n.textContent=o?`${o} ${o===1?'phrase':'phrases'} open`:'From English'}catch(e){n.textContent='From English'}}
+  try{await siLoad();await SR.ready;const o=siOpen().length;n.textContent=o?`${o} ${o===1?'phrase':'phrases'} open`:'None open yet'}catch(e){n.textContent=''}}
 if($('shSay')){$('shSay').onclick=()=>shOpen({kind:'p'});$('shMe').onclick=()=>siBox()}
 
 // ----- The practice screen, in Shadowing's own (shOpen) -----
-async function siStart(extra){const tok=sh.tok;$('shN').textContent='Say it';$('shC').innerHTML='<p class="mute">Getting your phrases…</p>';siFoot('');
+async function siStart(extra){const tok=sh.tok;$('shN').textContent='Phrases';$('shC').innerHTML='<p class="mute">Getting your phrases…</p>';siFoot('');
   try{await siLoad();await SR.ready}catch(e){if(sh&&tok===sh.tok){$('shC').innerHTML='<p class="mute">The phrases didn\'t load. Check your connection and try again.</p>'}return}
   if(!sh||tok!==sh.tok)return;if(!siSay().ok&&!extra&&siOpen().length){siAsk();return}
   sh.items=extra?siExtra():siPick();sh.takes=[];sh.heard=[];sh.i=0;sh.done=new Set();sh.face=0;siDraw();if(sh.items[0]&&sh.items[0].m==='h')shListen()}
@@ -46,7 +46,7 @@ const siSlot=(t,f,ja)=>{const m=/^([^{]*)\{(.*?)\}(.*)$/.exec(t),h=s=>ja?gRuby(s
 function siDraw(){if(!sh)return;const c=$('shC');c.scrollTop=0;if(!sh.items.length){siNone();return}
   if(sh.i>=sh.items.length){const said=sh.said||new Set(),x=sh.items.some(q=>q.x);$('shN').textContent='Done';
     c.innerHTML=`<div class="srvdone"><b>${said.size?`You said ${said.size} from memory`:'End of the list'}</b><p class="mute">${x?'':'Each phrase comes back on another day, until you\'ve said it on 3 days.'}</p></div>`;siFoot('<button type="button" class="prim srvshow" data-si="end">Close</button>');return}
-  const it=sh.items[sh.i],hear=it.m==='h',back=hear||sh.face===1;$('shN').textContent=`${sh.i+1} / ${sh.items.length} · Say it`;
+  const it=sh.items[sh.i],hear=it.m==='h',back=hear||sh.face===1;$('shN').textContent=`${sh.i+1} / ${sh.items.length} · Phrases`;
   c.innerHTML=`<p class="mute sis">${esc(it.s)}</p><div class="sie${back?' sm':''}">${siSlot(it.e,it.f)}</div>`+(back
     ?`<div class="siln"></div><div class="srvs sij" lang="ja">${siSlot(it.jr,it.f,true)}</div><div class="shbtns sibt"><button type="button" id="shL">▶ Listen</button><button type="button" id="shR">● Record</button></div>
       <label class="sisl"><input type="checkbox" id="shSlow" ${shPref().slow?'checked':''}> Slow</label>`:`<div class="shbtns sibt one"><button type="button" id="shR">● Record</button></div>`)
@@ -58,7 +58,7 @@ function siDraw(){if(!sh)return;const c=$('shC');c.scrollTop=0;if(!sh.items.leng
   siMsg();sttDraw();shUi()}
 function siMsg(t){const s=$('shS');if(!s)return;const it=sh.items[sh.i];s.textContent=t||(!it?'':it.m==='h'?"New. Listen and repeat it. You'll say it from memory in a minute.":sh.face===1?'Other words with the same meaning count too.':'Say it out loud first.')}
 // Nothing to do: either no phrase is open yet, or today's are done.
-function siNone(){const P=siSay().p,o=siOpen(),c=$('shC');$('shN').textContent='Say it';
+function siNone(){const P=siSay().p,o=siOpen(),c=$('shC');$('shN').textContent='Phrases';
   if(!o.length){const t=siTop(),K=cvKnown(),p=siD.p.find(x=>!siHid(x)&&(x[1]>t||siMiss(x,K).length)),l=p?p[1]:1,w=[...new Map(siD.p.filter(x=>x[1]===l).flatMap(x=>siMiss(x,K)).map(x=>[x[0],x[1]])).values()].slice(0,5);
     c.innerHTML=`<div class="srvdone"><b>Phrases open as you study</b><p class="mute">The next ones open with ${l>100?'Quartet':'Genki'} lesson ${l>100?l-100:l}, once you ${[l>t?'finish its grammar drills':'',w.length?'know the words in them':''].filter(Boolean).join(' and ')}.</p>${w.length?`<p class="mute" lang="ja">${w.map(esc).join('、')}</p>`:''}</div>`;
     siFoot('<button type="button" class="prim srvshow" data-si="end">Close</button>');return}
@@ -118,10 +118,10 @@ function siField(f,cur,lb){const F=SIF[f],w=document.createElement('div');w.clas
 // all: the words changed inside a phrase are here too, so No pet can be undone.
 function siForm(all){const w=document.createElement('div');w.className='siform';const fs=[...SI_BOX,...(all?Object.keys(SIF).filter(f=>!SI_BOX.includes(f)&&siMe(f)):[])].map(f=>{const x=siField(f,siMe(f),SI_BOX.includes(f)?'':SIF[f].t);if(!(siMe(f)||{}).t)x._box();w.append(x);return[f,x]});
   w._ok=()=>{const v=[];for(const [f,x] of fs){const y=x._val();if(y===undefined)return false;v.push([f,y])}for(const [f,y] of v)if(y||!(siMe(f)||{}).no)siMeSet(f,y);return true};return w}
-// Asked once, the first time Say it opens. Skipping keeps the names and places the phrases were written with.
-function siAsk(){const c=$('shC');$('shN').textContent='Say it';c.innerHTML='<h2 class="sih">Your details</h2><p class="mute sihp">Some phrases are about you. Type these in English and pick the Japanese.</p>';c.append(siForm());c.scrollTop=0;
+// Asked once, the first time Phrases opens. Skipping keeps the names and places the phrases were written with.
+function siAsk(){const c=$('shC');$('shN').textContent='Phrases';c.innerHTML='<h2 class="sih">Your details</h2><p class="mute sihp">Some phrases are about you. Type these in English and pick the Japanese.</p>';c.append(siForm());c.scrollTop=0;
   siFoot('<div class="sigr"><button type="button" data-si="skip">Skip</button><button type="button" class="prim" data-si="start">Start</button></div>')}
-async function siBox(){try{await siLoad()}catch(e){banner("Your details didn't load. Check your connection.",true);return}const s=lsheet('<h3>Your details <button type="button" data-close aria-label="Close">×</button></h3><p class="mute small">Some phrases in Say it are about you. Type these in English and pick the Japanese.</p><div id="siB"></div><div class="srsrow"><button type="button" class="prim" data-sisave>Save</button></div>',
+async function siBox(){try{await siLoad()}catch(e){banner("Your details didn't load. Check your connection.",true);return}const s=lsheet('<h3>Your details <button type="button" data-close aria-label="Close">×</button></h3><p class="mute small">Some phrases are about you. Type these in English and pick the Japanese.</p><div id="siB"></div><div class="srsrow"><button type="button" class="prim" data-sisave>Save</button></div>',
   (e,close)=>{if(e.target.closest('[data-sisave]')&&fm._ok()){close();banner('Saved.')}}),fm=siForm(true);s.el.querySelector('#siB').append(fm)}
 // The underlined word in a phrase: change just that one.
 function siChange(f){const F=SIF[f],v=siMe(f);shStopAll();shUi();const s=lsheet(`<h3>${esc(F.t)} <button type="button" data-close aria-label="Close">×</button></h3>${F.s?`<p class="mute small">${F.s}</p>`:''}<div id="siB"></div><div class="srsrow">${F.no?`<button type="button" data-sino>${F.no}</button>`:''}<button type="button" class="prim" data-sisave>Save</button></div>`,(e,close)=>{

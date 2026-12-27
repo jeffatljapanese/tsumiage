@@ -889,7 +889,7 @@ html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun
 .subnav button>*,.nav button>*{flex:none}.subnav button{min-width:max-content}
 @media(min-width:760px){.subnav{max-width:100%!important;width:fit-content;min-width:min(100%,640px);overflow-x:auto;scrollbar-width:none}.subnav button{flex:1 0 auto;padding:0 16px;gap:8px}.subnav .nbadge{margin-left:0}}
 @media(max-width:759px){.subnav{gap:2px}.subnav button{flex:1 1 auto;flex-direction:column;gap:0;font-size:13px;min-height:48px;padding:0 6px}.subnav button b{font-size:14px}.subnav .nbadge{position:absolute;top:-8px;left:calc(50% + 15px);right:auto;margin:0}}
-.shv{z-index:57}.shstart{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.shstart button{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:17px}.shstart span{font-size:12px;color:var(--mute)}
+.shstart.one{grid-template-columns:1fr}.shcf{margin:18px 0 0}#p-shadow .card>p:last-child{margin-bottom:0}.shv{z-index:57}.shstart{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.shstart button{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:17px}.shstart span{font-size:12px;color:var(--mute)}
 .shbtns{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}.shbtns button{min-height:56px;font-size:16px}.shbtns .shon{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
 .shopts{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:14px;color:var(--mute)}.shopts label{display:flex;align-items:center;gap:6px}.shopts input{width:auto;margin:0}
 .shnav{min-height:40px;width:48px;padding:0;font-size:22px}.shnav[hidden]{visibility:hidden;display:block}
@@ -1167,7 +1167,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
    The page is 1200px wide at most and doesn't shrink as the window grows (the side space used to come out of the width). Both rows of tabs sit in the middle. */
 @media(min-width:760px){.topin,.nav,.wrap{max-width:none;padding-left:max(4vw,16px,calc(50% - 600px));padding-right:max(4vw,16px,calc(50% - 600px))}
   .nav{justify-content:center}.subnav{margin-left:auto;margin-right:auto}#imSeg,.lmode{width:min(640px,100%);margin-left:auto;margin-right:auto}}
-/* One thing at a time: Kana, Shadowing and JLPT are a column in the middle, as open grammar lessons already are */
+/* One thing at a time: Kana, Speaking and JLPT are a column in the middle, as open grammar lessons already are */
 @media(min-width:760px){#knBody,#p-shadow>.stack{max-width:720px;margin-left:auto;margin-right:auto}}
 @media(min-width:900px){
   /* SRS: Review, Review ahead and Review settings in one row, as on Today */

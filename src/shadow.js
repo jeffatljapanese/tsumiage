@@ -79,7 +79,7 @@ async function shSents(){const d=shD();if(!d.w.length&&!d.s.length)return{items:
   const items=shShuf(own.concat(got));
   return{items,note:items.length?'':'Tatoeba has no recorded sentences with your shadowing words yet. Add more words, or add a sentence with the mic button on a Tatoeba example.'}}
 
-// ----- The Shadowing tab -----
+// ----- The Speaking tab: Shadowing (words, sentences) and Phrases (sayit.js) -----
 function shPanel(){siPanel();const d=shD(),wn=$('shWn'),sn=$('shSn'),l=$('shList');if(!wn)return;
   wn.textContent=d.w.length?`${d.w.length} added`:'None yet';sn.textContent=d.s.length?`i+1 · ${d.s.length} added`:'i+1, with your words';
   $('shWords').disabled=!d.w.length;$('shSents').disabled=!d.w.length&&!d.s.length;
@@ -91,8 +91,8 @@ if($('shList')){$('shList').onclick=e=>{const d=shD(),w=e.target.closest('[data-
   $('shWords').onclick=()=>shOpen({kind:'w'});$('shSents').onclick=()=>shOpen({kind:'s'})}
 
 // ----- The practice screen -----
-function shOpen(o){if(sh)shClose();const el=document.createElement('div');el.className='srv shv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Shadowing');
-  el.innerHTML=`<div class="srvbar"><button type="button" class="srvx" aria-label="Close shadowing">×</button><span class="srvn" id="shN"></span><span class="srvt" id="shT">0:00</span></div>
+function shOpen(o){if(sh)shClose();const el=document.createElement('div');el.className='srv shv';el.setAttribute('role','dialog');el.setAttribute('aria-label',o.kind==='p'?'Phrases':'Shadowing');
+  el.innerHTML=`<div class="srvbar"><button type="button" class="srvx" aria-label="Close">×</button><span class="srvn" id="shN"></span><span class="srvt" id="shT">0:00</span></div>
     <div class="srvc" id="shC"></div>
     <div class="srvf shf"><div class="shbtns"><button type="button" id="shL">▶ Listen</button><button type="button" class="prim" id="shR">● Record</button></div>
       <div class="shopts"><button type="button" class="shnav" id="shB" aria-label="Back">‹</button><label><input type="checkbox" id="shSlow"> Slow</label><button type="button" class="shnav" id="shF" aria-label="Next">›</button></div></div>`;
@@ -110,7 +110,7 @@ function shOpen(o){if(sh)shClose();const el=document.createElement('div');el.cla
   shLoad()}
 // Minutes go to Listening, a whole minute at a time while the screen is open and in use.
 function shCommit(final){if(!sh)return;const left=sh.ms-sh.cm*6e4,m=Math.floor(left/6e4)+(final&&left%6e4>=3e4?1:0);if(m<1)return;sh.cm+=m;
-  ssLog(1,m,{src:'Shadowing'});refresh()}
+  ssLog(1,m,{src:sh.kind==='p'?'Phrases':'Shadowing'});refresh()}
 function shClose(){if(!sh)return;shStopAll();shCommit(true);clearInterval(sh.tick);document.removeEventListener('keydown',sh.kd,true);sh.takes.forEach(t=>t&&URL.revokeObjectURL(t.url));
   try{if(sh.ac)sh.ac.close()}catch(e){}const n=sh.done.size,el=sh.el,p=sh.kind==='p';sh=null;el.remove();shPanel();if(n&&!p)banner(`You shadowed ${n} ${n===1?'item':'items'}.`)}
 async function shLoad(){const tok=++sh.tok;sh.items=[];sh.takes=[];sh.heard=[];sh.i=0;sh.done=new Set();sh.note='';
