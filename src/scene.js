@@ -17,7 +17,7 @@ function scFromYt(){if(!yt)return;let t=0,v='';try{t=yt.p.getCurrentTime()||0;v=
 function scFile(f){if(!f)return;if(f.type&&!/^video\//.test(f.type)&&!/\.(mkv|mp4|m4v|webm|mov)$/i.test(f.name)){banner('Pick a video file, like an MP4, MKV or WebM.',true);return}
   scOpen({kind:'f',file:f,name:f.name.replace(/\.[^.]+$/,'')})}
 // A video file of the student's own counts toward the title in Now that its file name contains (葬送のフリーレン 03.mkv
-// counts toward 葬送のフリーレン). One that's on hold or dropped goes back to Now. A file name is no title, so none is added.
+// counts toward 葬送のフリーレン). One under Stopped for now goes back to Now. A file name is no title, so none is added.
 function scNowHit(o){if(o.kind!=='f'||!o.name)return null;const k=lnowKey(o.name),has=b=>{const q=lnowKey(b.t);return q.length>1&&k.includes(q)};
   const b=st.bc.filter(b=>!b.st).find(has)||st.bc.find(b=>b.st&&has(b));if(b&&b.st&&o.sp)return null;if(b&&b.st){delete b.st;refresh()}return b||null}
 function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();if(o.sp)vsOn(o.sp);

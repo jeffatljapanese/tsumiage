@@ -1,5 +1,5 @@
 // ---------- Library: reading now, shelf, stats, search-and-add ----------
-// st.bc: [{t,y,v,r,u?,st?('hold'|'drop'),c?,lv?,s?}]  st.finished: [date,type,title,meta?{c,lv,p,s}]
+// st.bc: [{t,y,v,r,u?,st?('hold'|'drop'),c?,lv?,s?}]  st: stopped for now ('hold'; 'drop' from before v502 means the same).  st.finished: [date,type,title,meta?{c,lv,p,s}]
 const KIND=y=>y==='Manga'?'manga':y==='Anime'?'anime':y==='Movie'?'movie':y==='Drama'?'show':y==='Game'?'game':y==='YouTube'||y==='Podcast'?'web':'book';
 const KC={manga:'#7c9cff',book:'#fbbf24',anime:'#4ade80',movie:'#fb923c',show:'#2dd4bf',game:'#c084fc',web:'#f472b6'},KN={manga:'Manga',book:'Books',anime:'Anime series',movie:'Movies',show:'Dorama',game:'Games',web:'YouTube and podcasts'};
 // File names often start with the author or group in brackets, like [三浦建太郎] ベルセルク 04. Shown without it.
@@ -127,6 +127,8 @@ $('preH').onchange=()=>{st.pre=Math.max(0,parseInt($('preH').value.replace(/,/g,
 $('fT').onchange=()=>{$('fTr').value='';ttlShow()};
 // The time shown on a title: what was logged to it, and past Steam hours that count toward it.
 const lnMin=x=>(x.min||0)+stmPastMin(x.t);
+// How far a stopped title got: 3 of 12 episodes. Empty when nothing is counted.
+const lnAt=x=>{const u=uOf(x);return u==='none'?'':x.v?`${x.r} of ${x.v} ${W[u]}`:x.r?`${x.r} ${x.r===1?W1[u]:W[u]}`:''};
 function bookclub(){ttlFill();
   // Manga volumes added from a file used to count volumes, which showed "+1 volume" on a single volume. They count pages now, like a volume added from search.
   {let ch=0;st.bc.forEach(x=>{if(x.y==='Manga'&&!x.u&&!x.v&&!x.r&&isVolT(x.t)){x.u='pages';ch=1}});if(ch)save()}
@@ -134,7 +136,7 @@ function bookclub(){ttlFill();
   $('lnow').innerHTML=(now.length?now.map(([x,i])=>{const u=uOf(x);return `<div class="lni" data-li="${i}">${coverHTML(x.t,x.c,x.lv)}<div class="lnb"><div class="lnh"><b>${esc(tagless(x.t))}</b><button class="x" data-m="${i}" aria-label="More options for ${esc(x.t)}">⋯</button></div>
     <div class="mute small">${esc(tyl(x.y))}${u==='none'?(lnMin(x)?` · ${hm(lnMin(x))} logged`:' · log time to it on the Today tab'):`${x.v?` · ${x.r} of ${x.v} ${W[u]}`:x.r?` · ${x.r} ${x.r===1?W1[u]:W[u]} so far`:''}${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`}</div>${u!=='none'&&x.v?`<div class="lbar"><i style="width:${Math.min(100,x.r/x.v*100)}%"></i></div>`:'<div style="height:12px"></div>'}
     <div class="lstep">${u==='pages'&&x.v&&x.r>=x.v?`<button class="lplus" data-d="${i}" aria-label="Mark ${esc(x.t)} finished">Mark finished</button>`:u==='none'||u==='pages'?'':`<button class="lplus" data-a="1" data-i="${i}" aria-label="One more ${W1[u]} of ${esc(x.t)}">+1 ${W1[u]}</button>`}</div></div></div>`}).join(''):'<div class="pempty lempty"><b>What are you reading or watching?</b><span>Add a show, book, manga or game to track it here.</span><button type="button" class="prim" data-libadd>+ Add a title</button></div>')
-  +(paused.length?`<details class="lpaused"><summary class="small mute">On hold and dropped (${paused.length})</summary>${paused.map(([x,i])=>`<div class="lprow"><span>${esc(tagless(x.t))} <span class="small mute">· ${x.st==='hold'?'on hold':'dropped'}${uOf(x)==='none'?'':` at ${x.r} of ${x.v} ${W[uOf(x)]}`}</span></span><button data-res="${i}">Pick back up</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.t)}">×</button></div>`).join('')}</details>`:'');
+  +(paused.length?`<details class="lpaused"><summary class="small mute">Stopped for now (${paused.length})</summary>${paused.map(([x,i])=>`<div class="lprow"><span>${esc(tagless(x.t))}${lnAt(x)?` <span class="small mute">· ${lnAt(x)}</span>`:''}</span><button data-res="${i}">Pick back up</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.t)}">×</button></div>`).join('')}</details>`:'');
   {const ea=$('lnow').querySelector('[data-libadd]');if(ea)ea.onclick=()=>$('libAdd').onclick()}
   libDraw();lnowRead();readDraw()}
 // Titles in Reading now that have a book or manga saved in this browser get a Read button that opens it in the reader.
@@ -219,7 +221,7 @@ $('lnow').onclick=e=>{let b=e.target.closest('button');
   else if(b.dataset.rm){const snap=libSnap(),x=st.bc.splice(+b.dataset.rm,1)[0];refresh();return undoBar(`Removed ${x.t}.`,snap)}
   refresh()};
 $('lnow').onchange=e=>{const t=e.target.closest('[data-pg]');if(!t)return;const i=+t.dataset.pg,x=st.bc[i],v=parseInt(t.value,10);if(!(v>=0))return refresh();const before=x.r,pre=libSnap();x.r=x.v?Math.min(x.v,v):v;if(x.v&&x.r>=x.v)return libFinish(i,null,pre);if(x.r>before)floatAt(t.getBoundingClientRect(),'+'+(x.r-before)+' pages','#7c9cff');refresh()};
-// Undo for finishing, removing, holding or dropping: a bar at the bottom for 10 seconds that puts the library back how it was.
+// Undo for finishing, removing or stopping: a bar at the bottom for 10 seconds that puts the library back how it was.
 // snap is that library (libSnap), or a function that takes back just what was done.
 function libSnap(){return JSON.stringify({bc:st.bc,fin:st.finished})}
 function undoBar(msg,snap,extra){let el=$('undoBar');if(!el){el=document.createElement('div');el.id='undoBar';el.className='undobar';el.setAttribute('role','status');document.body.append(el)}
@@ -234,10 +236,8 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
    <div class="lform2"><label id="erl">done<input id="er" inputmode="numeric"></label><label id="evl">Out of<input id="ev" inputmode="numeric"></label><label id="ertl" style="grid-column:1/-1">Minutes per episode<input id="ert" inputmode="numeric"><small class="mute" style="display:block;font-weight:400">Tapping + also adds this much listening time to today. Use 0 to turn that off.</small></label>
    <label>Track progress by<select id="eu"></select></label><label>Type<select id="ey">${tyOpts()}</select></label></div>
    <p class="mute small" id="esv" style="margin:6px 0 0;min-height:1.2em"></p>
-   <button id="sv" class="prim" style="width:100%;margin-top:6px">Done</button>
-   <div class="lopt"><button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to your shelf</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}<button data-o="hold">Put it on hold<small>Takes it out of Reading now. Pick it back up anytime.</small></button><button data-o="drop">Stop, I'm dropping it<small>Keeps a record of how far you got</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay. Google Drive keeps its copy.</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it. Google Drive keeps its copy.`:'Deletes it completely, like you never added it'}</small></button></div>`,
-  (e,close)=>{if(e.target.id==='sv'){close();return}
-    const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;close();
+   <div class="lopt"><button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to your shelf</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}<button data-o="hold">Stop for now<small>Keeps how far you got. Pick it back up anytime.</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay. Google Drive keeps its copy.</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it. Google Drive keeps its copy.`:'Deletes it completely, like you never added it'}</small></button></div>`,
+  (e,close)=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;close();
     if(!cur()){refresh();banner(`${x.t} isn't on your list anymore.`);return}
     if(o==='cover')return coverPick([[null,x.y,x.t,x.s?{s:x.s}:{}]],c=>{x.c=c});
     if(o==='done')return libFinish(st.bc.indexOf(x));
@@ -246,7 +246,10 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
     if(o==='rmf'){if(fid&&confirm(`Remove the file from ${x.t}? The title and your logged time stay. Google Drive keeps its copy.`))rdDrop(fid).then(refresh);return}
     const snap=libSnap();
     if(o==='rm'){st.bc.splice(st.bc.indexOf(x),1);if(fid)(async()=>{for(const f of fids)await rdDrop(f)})().then(refresh);else refresh();return undoBar(`Removed ${x.t}.`,snap)}
-    x.st=o;refresh();undoBar(o==='hold'?`${x.t} is on hold, under "On hold and dropped."`:`Dropped ${x.t}. It's under "On hold and dropped."`,snap)});
+    x.st='hold';refresh();undoBar(`Stopped ${x.t}. It's under "Stopped for now."`,snap)},
+  // Closed with a number typed and the box never left (back, Escape, some phones' ×): it saves too, before anything the tap goes on to do.
+  ()=>{if(typed)typed.onchange()});
+  let typed=null;sh.el.addEventListener('input',e=>{typed=e.target.tagName==='INPUT'?e.target:null});sh.el.addEventListener('change',()=>{typed=null});
   const q=id=>sh.el.querySelector(id),open=()=>x.y==='YouTube'||x.y==='Podcast';
   const paint=()=>{const u=uOf(x),none=u==='none',opts=unitsFor(x.y,isOne(x));if(!opts.includes(u))opts.unshift(u);q('#eu').innerHTML=opts.map(k=>`<option value="${k}">${ULAB(k)}</option>`).join('');q('#eu').value=u;q('#ey').value=x.y;q('#erl').hidden=q('#evl').hidden=none;
     q('#erl').firstChild.textContent=(W[u][0].toUpperCase()+W[u].slice(1))+' done';q('#evl').firstChild.textContent='Out of'+(open()?' (optional)':'');q('#er').value=x.r;q('#ev').value=x.v||'';const eps=u==='eps'||u==='vids';q('#ertl').hidden=!eps;if(eps){q('#ertl').firstChild.textContent=u==='vids'?'Minutes per video':'Minutes per episode';q('#ert').value=rtOf(x)}};
