@@ -3,7 +3,7 @@
 const RDB='tsumiage-books',RIDLE=300,RHOLD=180,CJ=/[0-9A-Z○◯々-〇〻ぁ-ゖゝ-ゞァ-ヺー０-９Ａ-Ｚｦ-ﾝ\p{Radical}\p{Unified_Ideograph}]/gu;
 function rIdb(){return wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(RDB,2);r.onupgradeneeded=()=>{const d=r.result;['meta','file','mmeta','mfile'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function rStore(s,mode,fn){const db=await rIdb();return new Promise((ok,no)=>{const t=db.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
-// Reading places sync through the sheet by a fingerprint of the file's contents, so the same file on two devices shares one place. The files themselves stay in each browser.
+// Reading places sync through the sheet by a fingerprint of the file's contents, so the same file on two devices shares one place. The files themselves stay in each browser, unless one is saved to Drive (savedrive.js).
 function fpHash(s){let a=0x811c9dc5,b=0x9e3779b9;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822507)^(b>>>13)}return(a>>>0).toString(36)+(b>>>0).toString(36)}
 async function posFresh(){try{if(window.__syncReady&&everSigned()&&tokenOk()&&navigator.onLine&&!syncing)await Promise.race([sync(),new Promise(r=>setTimeout(r,2500))])}catch(e){}}
 function posPut(m,p,k){if(!m||!m.fp)return false;const a=m.at0,o=(st.pos=st.pos||{})[m.fp];if(a){if(!vs||vs.at==null||o&&(+o.t||0)>a.pt)return false;p=vs.at}if(o&&o.p===p)return false;const t=Date.now();st.pos[m.fp]={p,t,n:String(m.title||m.name||'').slice(0,60),k};m.pt=t;if(a)a.pt=t;save();return true}
@@ -257,7 +257,8 @@ async function rFilesIn(fs,to,path){const P=f=>path&&path.get(f)||f.name,is=re=>
     const ts=got.map(g=>tagless(g.m.title)),nw=got.length-seen,q=l=>l.length<2?l[0]:l.slice(0,-1).join(', ')+' and '+l[l.length-1];
     const msg=[nw?nw===1&&got.length===1?`Added ${ts[0]} to Reading now.`:`Added ${nw} ${nw===1?'title':'titles'} to Reading now.`:'',seen?got.length===1?`${ts[0]} is already on Titles.`:`${seen} ${seen===1?'was':'were'} already on Titles.`:'',
       bad.length?N===1?bad[0][1]:`Couldn't add ${q(bad.map(b=>b[0]))}.${bad.length===1||!bad[bad.length-1][1]||/out of room/.test(bad[bad.length-1][1])?' '+(bad.find(b=>/out of room/.test(b[1]))||bad[0])[1]:''}`:'',skip&&got.length?`Skipped ${skip} that ${skip===1?"isn't a CBZ, ZIP or EPUB file":"aren't CBZ, ZIP or EPUB files"}.`:'',off?`Couldn't tell which volume ${off===1?'a .mokuro file goes':off+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ');
-    if(card&&!bad.length){(got[0].k==='b'?rOpen:mOpen)(got[0].m.id);return}banner(msg,!got.length||(bad.length||skip||off?'stay':false))}
+    if(card&&!bad.length){(got[0].k==='b'?rOpen:mOpen)(got[0].m.id);return}
+    const sv=got.filter(sdCan),z=sv.reduce((t,g)=>t+sdSize(g.m),0);banner(msg,!got.length||(bad.length||skip||off?'stay':false),nw&&sv.length&&z?[`Save to my Drive (${sdMb(z)})`,()=>sdGo(sv)]:null)}
   finally{lnAsking=false;readDraw()}}
 // Both save the file in this browser and give {m: its record, k, v: the volume number in a name that is only a number, no: there's no title in it, old}.
 async function rAddBook({f}){const buf=await f.arrayBuffer(),bk=await rEpub(buf),id=f.name+'|'+f.size,old=(await rMetaAll().catch(()=>[])).find(x=>x.id===id),base=f.name.replace(RD_EXT,'');

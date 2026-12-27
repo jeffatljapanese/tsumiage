@@ -18,7 +18,7 @@ function initTc(){if(tc||!(window.google&&google.accounts&&google.accounts.oauth
 loadGis().then(initTc).catch(()=>{});
 // Keeps the hour of access Google gives, and renews it a few minutes before it runs out.
 let tokLast=tok?tok.t:'',rkT=0;
-function setTok(t,sec){tok={t,exp:Date.now()+((+sec||3600)-60)*1000};tokLast=t;ls.set(K.tok,JSON.stringify(tok));ls.set(K.acct,'1');rkFail=false;rkSoon()}
+function setTok(t,sec){tok={t,exp:Date.now()+((+sec||3600)-60)*1000};tokLast=t;ls.set(K.tok,JSON.stringify(tok));ls.set(K.acct,'1');rkFail=false;rkSoon();setTimeout(()=>{try{sdKick()}catch(e){}},1500)}
 function rkSoon(){clearTimeout(rkT);if(tok&&rkHas())rkT=setTimeout(()=>{renew(true)},Math.max(5e3,tok.exp-Date.now()-5*60e3))}
 
 // ---------- staying signed in ----------
@@ -92,10 +92,10 @@ async function who1(t){const r=await fetch('https://www.googleapis.com/drive/v3/
   if(e||p)ls.set(WHO,JSON.stringify({e,p,t:fpHash(t)}))}
 
 async function api(url,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};await whoOk();
-  const r=await fetch(url,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':opt.type||'application/json'}}));
+  const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+tok.t,'Content-Type':opt.type||'application/json'},opt.h)}));
   if(r.status===401){tok=null;ls.del(K.tok);if(!opt.again&&await renew())return api(url,Object.assign({},opt,{again:1}));throw{auth:true}}
   if(!r.ok){const t=await r.text();throw new Error(r.status+' '+t.slice(0,160))}
-  return r.status===204?null:opt.blob?r.blob():r.json()}
+  return opt.raw?r:r.status===204?null:opt.blob?r.blob():r.json()}
 
 let freshSheet=false,sheetChecked=false;
 async function newSheet(props){const s=await api(SHEETS,{method:'POST',body:JSON.stringify({properties:{title:'Tsumiage'},sheets:[
@@ -460,7 +460,7 @@ async function resetAsk(){const b=$('rsGo'),signed=everSigned();if(b.disabled)re
   const B={data:st,cards:sLive(),reviews:[...SR.revs.values()],mined:[...MN.w.values()]},c=bkSaysC(B),jeff=signed&&lbIsJeff===true;
   const sh=lsheet(`<h3>Reset your account?<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 6px">This erases everything, and you start over:</p>
     <ul class="rslist"><li>${bkSays(B)}</li>${c.length?`<li>${listed(c)}</li>`:''}<li>Your settings, badges, and kana and grammar progress</li>${f?`<li>${f===1?'1 book or manga file':f+' book and manga files'} saved in this browser</li>`:''}</ul>
-    ${signed?`<p class="mute small" style="margin:0 0 12px">You'll be signed out, and your other devices clear themselves when they're next online.${(st.shc||{}).on?' Sharing with Jeff stops.':''}${stmOn()?' Steam is disconnected.':''} Your sheet and recorded lines go to the trash in your Google Drive, and Google deletes them for good after 30 days.${jeff?' Your class list and class settings stay.':''}</p>`:''}
+    ${signed?`<p class="mute small" style="margin:0 0 12px">You'll be signed out, and your other devices clear themselves when they're next online.${(st.shc||{}).on?' Sharing with Jeff stops.':''}${stmOn()?' Steam is disconnected.':''} Your sheet and recorded lines go to the trash in your Google Drive, and Google deletes them for good after 30 days.${drvList().some(e=>e.o)?' Books and manga you saved to your Drive stay there.':''}${jeff?' Your class list and class settings stay.':''}</p>`:''}
     <div class="acctbtns"><button type="button" id="rsBk">Download a backup</button></div><p id="rsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
     <label class="chkrow"><input type="checkbox" id="rsOk" data-nofocus><span>I have a backup, or I don't need one</span></label>
     <div class="obnav"><button type="button" data-close>Cancel</button><button type="button" class="danger" id="rsDo" disabled>Reset account</button></div>`,async e=>{const t=e.target;
@@ -495,7 +495,8 @@ const listed=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.
 async function syncDone(){const end=Date.now()+60e3,nap=()=>new Promise(r=>setTimeout(r,150));clearTimeout(syncTimer);while(syncing&&Date.now()<end)await nap();
   await Promise.race([sync(),new Promise(r=>setTimeout(r,Math.max(0,end-Date.now())))]);while((syncing||again)&&Date.now()<end)await nap()}
 // Books and manga the person added here. Their files are only in this browser.
-async function filesHere(){try{const [a,b]=await Promise.all([rMetaAll(),mMetaAll()]);return[...a,...b].filter(m=>!/^(az|wp):/.test(m.id)).length}catch(e){return 0}}
+// off: only those with no copy in Google Drive.
+async function filesHere(off){try{const [a,b]=await Promise.all([rMetaAll(),mMetaAll()]);return[...a,...b].filter(m=>!/^(az|wp):/.test(m.id)&&!(off&&sdHas(m))).length}catch(e){return 0}}
 async function connect(first){try{await requestToken(first);$('welcome').hidden=true;await sync();if(first)maybeSetup()}catch(e){signErr(e)}}
 function signErr(e){if(e&&(e.type==='popup_closed'||e.error==='access_denied'))banner('Sign-in was canceled. Your log is still saved on this device.',true);
     else if(e&&e.type==='popup_failed_to_open')banner('Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.',true);
@@ -561,9 +562,9 @@ $('rebarGo').onclick=()=>connect(false);
 $('aSync').onclick=()=>{resetTold=false;if(!live())connect(false);else sync()};
 // Signing out forgets this device's keys. It doesn't cancel the access at Google, because Google can only cancel it for every device at once.
 // First everything is saved to the sheet. Anything that couldn't be is named, so nothing is lost without a word.
-$('aOut').onclick=async()=>{const b=$('aOut');if(b.disabled)return;b.disabled=true;b.textContent='Checking…';let un=[],f=0;
-  try{if(live()&&navigator.onLine)await syncDone();un=await unsaved();f=await filesHere()}catch(e){un=['your latest changes']}finally{b.disabled=false;b.textContent='Sign out'}
-  const files=f?`\n\n${f===1?'The book or manga file':'The '+f+' book and manga files'} saved in this browser will be removed too. You'd add ${f===1?'it':'them'} again.`:'',
+$('aOut').onclick=async()=>{const b=$('aOut');if(b.disabled)return;b.disabled=true;b.textContent='Checking…';let un=[],f=0,o=0;
+  try{if(live()&&navigator.onLine)await syncDone();un=await unsaved();f=await filesHere();o=await filesHere(true)}catch(e){un=['your latest changes']}finally{b.disabled=false;b.textContent='Sign out'}
+  const files=f?`\n\n${f===1?'The book or manga file':'The '+f+' book and manga files'} saved in this browser will be removed too. ${o===f?`You'd add ${f===1?'it':'them'} again.`:(o?`${o===1?`1 isn't`:`${o} aren't`} in your Google Drive, so you'd add ${o===1?'it':'them'} again. `:'')+`${o?'The rest':f===1?'It':'They'} can be opened from your Drive once you sign in again.`}`:'',
     con=[['-jx','Jiten'],['-wk','WaniKani']].filter(x=>ls.get(STORE+x[0])).map(x=>x[1]),more=files+(con.length?`\n\nYou'd connect ${listed(con)} again too.`:'');
   if(!confirm(un.length?`Sign out and lose what isn't saved?\n\nNot in your Google Sheet yet: ${listed(un)}. If you sign out now, that's gone for good.\n\nTo keep it, press Cancel, then ${un.length===1&&/^the timer/.test(un[0])?'save the timer':!navigator.onLine?'sign out once you\'re online':live()?'press Sync now':'press Reconnect to Google'}.${more}`
     :`Sign out?\n\nEverything is saved in your Google Sheet. This browser's copy will be cleared: your log, cards, reviews and mined words.${more}`))return;

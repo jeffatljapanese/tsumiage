@@ -19,7 +19,7 @@ Open the app: https://tsumiage.atljapanese.com
 - Installs to the home screen on phones and laptops, and works offline
 - The Tsumiage extension for Chrome: logs Japanese watch time on Netflix, YouTube, Crunchyroll, Twitch and sites you add, and on Netflix lets you tap subtitles to look words up and save them to your cards. See [extension/README.md](extension/README.md)
 
-Your log is saved to a sheet called "Tsumiage" in your own Google Drive (drive.file access only). There's no server, and nobody else can see your data unless you share the sheet. See the [privacy page](https://tsumiage.atljapanese.com/privacy.html).
+Your log is saved to a sheet called "Tsumiage" in your own Google Drive (drive.file access only). Books and manga stay on the device you added them on, unless you press Save to my Drive, which puts a copy in your own Drive for your other devices. There's no server, and nobody else can see your data unless you share the sheet. See the [privacy page](https://tsumiage.atljapanese.com/privacy.html).
 
 ## Making changes
 1. Edit the files in `src/`, then run `python3 src/build.py` to rebuild `index.html`.

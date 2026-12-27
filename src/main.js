@@ -242,7 +242,9 @@ var bnT=0;
 let bnTap=0;['pointerdown','keydown','wheel','touchmove'].forEach(k=>addEventListener(k,()=>{bnTap=Date.now()},{capture:true,passive:true}));
 function bnGo(ms){clearTimeout(bnT);bnT=setTimeout(()=>{const b=$('banner');if(document.hidden)return document.addEventListener('visibilitychange',()=>bnGo(ms),{once:true});
     if(b.matches(':focus-within')||(matchMedia('(hover:hover)').matches&&b.matches(':hover'))||Date.now()-bnTap<800)return bnGo(1000);banner('')},ms)}
-function banner(t,bad){const b=$('banner'),ov=!!t&&!!document.querySelector('#ytw,#scw,#mgr,#rdr');clearTimeout(bnT);b.classList.toggle('over',ov);if(ov)bnT=setTimeout(()=>banner(''),bad?7000:3500);else if(t&&!bad)bnGo(Math.max(6000,String(t).length*60));let s=b.querySelector('.bnt');if(!s){b.textContent='';s=document.createElement('span');s.className='bnt';b.append(s);noteX(b,()=>banner(''))}
+// act: [label, what it does], a button in the note.
+function banner(t,bad,act){const b=$('banner'),ov=!!t&&!!document.querySelector('#ytw,#scw,#mgr,#rdr');clearTimeout(bnT);b.classList.toggle('over',ov);if(ov)bnT=setTimeout(()=>banner(''),bad?7000:3500);else if(t&&!bad)bnGo(Math.max(act?12000:6000,String(t).length*60));let s=b.querySelector('.bnt');if(!s){b.textContent='';s=document.createElement('span');s.className='bnt';b.append(s);noteX(b,()=>banner(''))}
+  {const o=b.querySelector('.bna');if(o)o.remove();if(act){const a=document.createElement('button');a.type='button';a.className='bna';a.textContent=act[0];a.onclick=()=>{banner('');act[1]()};s.after(a)}}
   s.textContent=t||'';b.classList.toggle('on',!!t);b.classList.toggle('bad',!!bad&&bad!=='stay')}
 /*CHARTS*/
 let imp=null,impJ=null,impWords=0,impHist=null,impKanji=0,impKHist=null;

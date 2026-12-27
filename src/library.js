@@ -198,7 +198,7 @@ async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{
   const used=new Set();let redo=false;$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{const x=st.bc[+el.dataset.li];if(!x)return;const had=el.querySelector('[data-rd]');if(had){used.add(had.dataset.rd);return}
     // One volume only matches its own file (ベルセルク 04 isn't ベルセルク 41).
     const dl0=(typeof drvList==='function'?drvList():[]),hit=lnFile(x,all,dl0);if(!hit||!hit.m)return;
-    const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd=hit.k+':'+hit.m.id;b.textContent='Read';b.title='Open '+(hit.m.title||hit.m.name)+' in the reader';{const fs=lnTwins(x,hit,all,dl0);if(fs.length>1)b._fs=[x,fs]}
+    const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd=hit.k+':'+hit.m.id;b.textContent='Read';b.title='Open '+(hit.m.title||hit.m.name)+' in the reader';{const fs=lnTwins(x,hit,all,dl0);if(fs.length>1)b._fs=[x,fs];b._f=fs}
     const s=el.querySelector('.lstep');if(s)s.prepend(b);used.add(hit.k+':'+hit.m.id);
     // No cover saved for the title: use the file's own cover (its first page, or the EPUB's cover). A title that names one volume
     // also swaps series art for it, since that shows volume 1. It's saved to the title (a small picture, about 15 KB),
@@ -222,7 +222,7 @@ async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{
   // A title with no file anywhere, like a paper copy, gets nothing, since a file was never part of it.
   $('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd],[data-af]'))return;const i=+el.dataset.li,x=st.bc[i];if(!x)return;let miss=false;try{miss=qsElsewhere(x)}catch(e){}if(!miss)return;
     const s=el.querySelector('.lstep');if(!s)return;s.insertAdjacentHTML('afterbegin',`<button type="button" class="laf" data-af="${i}" aria-label="Add the file for ${esc(x.t)}">Add file</button><span class="small mute">Not on this device</span>`)});try{qsDraw()}catch(e){}
-  try{drvDlDraw()}catch(e){}
+  try{drvDlDraw();sdDraw();sdKick()}catch(e){}
   if(redo){refresh();return}
   if(!$('p-library').hidden)fwReach().catch(()=>{});
   if(!nowCovRun)setTimeout(nowCovers,2000)}
@@ -271,7 +271,9 @@ async function ttName(x,t){const a=x.t,ch=[],set=(o,k,v)=>{ch.push([o,k,o[k]]);o
   for(const m of ms)await mp(m).catch(()=>{});refresh();if(y)return banner(`${a} is now part of ${t}.`);
   undoBar(`${a} is now ${t}.`,()=>{ch.reverse().forEach(([o,k,v])=>{if(v===undefined)delete o[k];else o[k]=v});ms.forEach(m=>mp(m).catch(()=>{}))})}
 // Edit sheet: changes save as you make them. Switching what you track by clears the numbers, since 241 pages isn't 241 volumes.
-function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`),fid=fb&&fb.dataset.rd,fids=fb&&fb._fs?fb._fs[1].map(lnId):fid?[fid]:[],nf=fids.length;
+function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`),fid=fb&&fb.dataset.rd,fids=fb&&fb._fs?fb._fs[1].map(lnId):fid?[fid]:[],nf=fids.length,
+    // Whether Google Drive has it. A file added from this device stays here only, unless it was saved to Drive.
+    fs=(fb&&fb._f)||[],inD=/^d:/.test(fid||'')||fs.some(f=>f.e||/^drv:/.test(f.m.id)||sdHas(f.m)),keeps=inD?' Google Drive keeps its copy.':'';
   // A sync can swap in the sheet's copy of the title while this is open. Find it again by name, so Remove, Finished and edits act on the
   // title shown here and never on another one. Null when it's gone (removed on another device).
   const cur=()=>{if(!st.bc.includes(x)){const y=st.bc.find(b=>b.t===x.t);if(!y)return null;x=y}return x};
@@ -279,7 +281,7 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
    <div class="lform2"><label id="erl">done<input id="er" inputmode="numeric"></label><label id="evl">Out of<input id="ev" inputmode="numeric"></label><label id="ertl" style="grid-column:1/-1">Minutes per episode<input id="ert" inputmode="numeric"><small class="mute" style="display:block;font-weight:400">Tapping + also adds this much listening time to today. Use 0 to turn that off.</small></label>
    <label>Track progress by<select id="eu"></select></label><label>Type<select id="ey">${tyOpts()}</select></label></div>
    <p class="mute small" id="esv" style="margin:6px 0 0;min-height:1.2em"></p>
-   <div class="lopt">${noName(x.t)&&/^(manga|book)$/.test(KIND(x.y))?'<button data-o="name">Give it a title<small>Its time, your place and the file stay with it</small></button>':''}<button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to your shelf</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}<button data-o="hold">Stop for now<small>Keeps how far you got. Pick it back up anytime.</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay. Google Drive keeps its copy.</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it. Google Drive keeps its copy.`:'Deletes it completely, like you never added it'}</small></button></div>`,
+   <div class="lopt">${noName(x.t)&&/^(manga|book)$/.test(KIND(x.y))?'<button data-o="name">Give it a title<small>Its time, your place and the file stay with it</small></button>':''}<button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to your shelf</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}${sdOpt(fs)}<button data-o="hold">Stop for now<small>Keeps how far you got. Pick it back up anytime.</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay.${keeps}</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it.${keeps}`:'Deletes it completely, like you never added it'}</small></button></div>`,
   (e,close)=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;close();
     if(!cur()){refresh();banner(`${x.t} isn't on your list anymore.`);return}
     if(o==='cover')return coverPick([[null,x.y,x.t,x.s?{s:x.s}:{}]],c=>{x.c=c});
@@ -287,9 +289,10 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
     if(o==='rs')return rsToggle(x.t);
     if(o==='tdy')return qcToggle(x);
     if(o==='name')return ttAsk(KIND(x.y)==='book'?'b':'m',[x.t],nmNum(x.t)>1?nmNum(x.t):0,'card').then(a=>{if(a&&cur())ttName(x,(a.t+(a.v?' '+a.v:'')).slice(0,120))});
-    if(o==='rmf'){if(fid&&confirm(`Remove the file from ${x.t}? The title and your logged time stay. Google Drive keeps its copy.`))rdDrop(fid).then(refresh);return}
+    if(o==='sd')return void sdGo(fs);if(o==='sdx')return void sdStop(fs.map(lnId));
+    if(o==='rmf'){if(fid&&confirm(`Remove the file from ${x.t}? The title and your logged time stay.${keeps}`))rdDrop(fid).then(refresh);return}
     const snap=libSnap();
-    if(o==='rm'){st.bc.splice(st.bc.indexOf(x),1);if(fid)(async()=>{for(const f of fids)await rdDrop(f)})().then(refresh);else refresh();return undoBar(`Removed ${x.t}.`,snap)}
+    if(o==='rm'){st.bc.splice(st.bc.indexOf(x),1);if(fid)(async()=>{for(const f of [...fids,...fs.map(f=>f.m&&sdHas(f.m)).filter(Boolean).map(e=>'d:'+e.i)])await rdDrop(f)})().then(refresh);else refresh();return undoBar(`Removed ${x.t}.`,snap)}
     x.st='hold';refresh();undoBar(`Stopped ${x.t}. It's under "Stopped for now."`,snap)},
   // Closed with a number typed and the box never left (back, Escape, some phones' ×): it saves too, before anything the tap goes on to do.
   ()=>{if(typed)typed.onchange()});

@@ -27,6 +27,8 @@ async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false
   if(dl.some(e=>e.g)){st.drv=dl.filter(e=>!e.g);save();return refresh()}
   const all=bl.map(m=>({m,k:'b'})).concat(ml.map(m=>({m,k:'m'}))),titles=st.bc.concat(st.finished.map(f=>({t:f[2],y:f[1]}))),taken=new Set();
   for(const x of titles){const f=lnFile(x,all,dl);if(f)taken.add(f.e?'d:'+f.e.i:f.k+':'+f.m.id)}
+  // A file saved to Drive from another device, that this device has too (or whose record an open reader wrote over): they're the same file.
+  for(const e of dl)if(e.o)for(const h of all)if(h.k===e.k&&h.m.id===e.o&&h.m.drv!==e.i){h.m.drv=e.i;sdMeta(e.k,e.o,m=>{m.drv=e.i}).catch(()=>{})}
   const loose=[];
   for(const e of dl){const loc=all.find(({m})=>m.drv===e.i);if(taken.has('d:'+e.i)||loc&&taken.has(loc.k+':'+loc.m.id))continue;loose.push({id:'d:'+e.i,e,k:e.k,n:tagless(e.n.replace(RD_EXT,''))})}
   for(const h of all){const m=h.m;if(m.drv||/^(az|wp):/.test(m.id)||m.link==='-'||taken.has(h.k+':'+m.id)||m.fp&&dl.some(e=>e.f===m.fp))continue;loose.push({id:h.k+':'+m.id,m,k:h.k,n:tagless(m.title||m.name||'')})}
@@ -102,16 +104,18 @@ async function drvFetch(e,row){const say=t=>drvDlSay(e.i,t);
   const tot=+r.headers.get('content-length')||e.z||0;let buf;
   // A file this big can't be held in a browser's memory (it fails with "Array buffer allocation failed"), so stop before reading it.
   if(tot>VOL_MAX){try{r.body&&r.body.cancel()}catch(x){}throw new Error(`${tagless(e.n.replace(RD_EXT,''))} is ${mb(tot)}, too big to download whole in the app. One CBZ per volume works.`)}
-  if(r.body&&r.body.getReader){const rd_=r.body.getReader(),parts=[];let n=0,lastT=0;for(;;){const {done,value}=await rd_.read();if(done)break;parts.push(value);n+=value.length;
+  if(r.body&&r.body.getReader){const rd_=r.body.getReader();let u=new Uint8Array(tot||1048576),n=0,lastT=0;for(;;){const {done,value}=await rd_.read();if(done)break;
+      // Straight into its place, so a big file is in memory once and not twice. It grows only when Google didn't say how big the file is.
+      if(n+value.length>u.length){const w=new Uint8Array(Math.max(u.length*2,n+value.length));w.set(u);u=w}u.set(value,n);n+=value.length;
       if(Date.now()-lastT>300){lastT=Date.now();say(tot?`Downloading ${Math.min(99,Math.floor(n/tot*100))}% of ${mb(tot)}`:`Downloading ${mb(n)}`)}}
-    const u=new Uint8Array(n);let o=0;for(const p of parts){u.set(p,o);o+=p.length}buf=u.buffer}
+    buf=n===u.length?u.buffer:u.slice(0,n).buffer}
   else buf=await r.arrayBuffer();
   say('Opening…');const id='drv:'+e.i;
   if(e.k==='b'){const bk=await rEpub(buf);const m={id,name:e.n,title:bk.title||e.n.replace(RD_EXT,''),pos:0,total:0,sec:0,ch:0,drv:e.i,opened:Date.now()};await rCovFill(m,bk);await rFilePut({id,buf});await rMetaPut(m)}
   else{const z=await rUnzip(buf),names=mNames(z);if(!names.length)throw new Error('No page images were found in that file.');
     // A whole series in one ZIP: each volume is saved on its own, with its own text, and its reading time counts toward the series card.
     // The ZIP itself isn't kept, so it takes no extra room.
-    const vols=mVols(z,names);if(vols){const want=Array.isArray(e.keep)?e.keep:vols.map((v,j)=>j+1);
+    const vols=e.o?null:mVols(z,names);if(vols){const want=Array.isArray(e.keep)?e.keep:vols.map((v,j)=>j+1);
       for(const [j,v] of vols.entries()){if(!want.includes(j+1))continue;say(`Getting volume ${j+1} of ${vols.length} ready…`);await rdVolSave(e,j,v,z)}
       return id+'#'+want[0]}
     let mk=null;if(e.mk){say('Getting the .mokuro file…');try{mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}if(!mk)mk=await mkInZip(z);
@@ -229,8 +233,8 @@ async function rdOpen(id,btn,wait){id=rdVolId(id);const row=btn&&btn.closest('.l
   if(k==='d'){const e=drvList().find(x=>x.i===key);if(!e)return;const list=await(e.k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),loc=list.find(m=>m.drv===e.i)||(e.f&&list.find(m=>!m.drv&&m.fp===e.f));
     // Already downloading: show how far it is, and let it carry on.
     if(drvDl.has(e.i)){drvDlSay(e.i,drvDl.get(e.i).msg);if(!row)banner(drvDl.get(e.i).msg);return}
-    // A series ZIP (or a manga ZIP not opened here yet): its volumes, picked and downloaded one by one.
-    if(e.k==='m'&&(!loc||loc.vol)&&await rdSerOpen(e,row,wait?'-':curPanel(),list))return;
+    // A series ZIP (or a manga ZIP not opened here yet): its volumes, picked and downloaded one by one. A file saved from a device opens as it did there.
+    if(e.k==='m'&&!e.o&&(!loc||loc.vol)&&await rdSerOpen(e,row,wait?'-':curPanel(),list))return;
     // A .mokuro picked after the volume was downloaded: fetch it now so this copy gets its text.
     if(loc&&e.k==='m'&&e.mk&&!loc.mk&&tokenOk()){try{loc.mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}
     if(loc){loc.opened=Date.now();await(e.k==='b'?rMetaPut(loc):mMetaPut(loc)).catch(()=>{});e.k==='b'?rOpen(loc.id):mOpen(loc.id);return}
@@ -254,7 +258,7 @@ async function rdDrop(id){id=rdVolId(id);const k=id.slice(0,1),key=id.slice(2);
   if(k==='d'){const e=drvList().find(x=>x.i===key);if(!e)return;const list=await(e.k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),loc=list.find(m=>m.drv===e.i)||(e.f&&list.find(m=>!m.drv&&m.fp===e.f));
     for(const m of list.filter(m=>m.drv===e.i&&m.vol))await mDel(m.id).catch(()=>{});
     if(loc)await(e.k==='b'?rDel(loc.id):mDel(loc.id)).catch(()=>{});st.drv=drvList().filter(x=>x.i!==key);save();return}
-  await(k==='b'?rDel(key):mDel(key)).catch(()=>{})}
+  sdStop([id]);await(k==='b'?rDel(key):mDel(key)).catch(()=>{})}
 
 // Google's file picker: open your manga or books folder and select the volumes. The app can only see files picked here.
 // A file picked from a folder someone shared with you counts the same as your own. Folders can be opened but not picked,
@@ -290,7 +294,7 @@ function drvPicked(docs,P,o={}){const list=drvList();let add=0,skip=0,have=0;
         st.drv=list;save();refresh();if(o.then){o.then();return}
         banner([add?`Added ${add} ${add===1?'volume':'volumes'}.`:'',have?`${have} ${have===1?'was':'were'} already on Titles.`:'',skip?`Skipped ${skip} that ${skip===1?"isn't a CBZ, ZIP or EPUB file":"aren't CBZ, ZIP or EPUB files"}.`:'',mkOff?`Couldn't tell which volume ${mkOff===1?'a .mokuro file goes':mkOff+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ')||'Nothing was added.',(!add&&!have)||(skip||mkOff?'stay':false))}
 // Not signed in yet: say what signing in does, then go on to the picker.
-function drvSignAsk(then){lsheet(`<h3>Sign in with Google<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">To open files from Google Drive, sign in with your Google account. Your log is saved there too, so it's on all your devices.</p><div class="afbtns"><button type="button" class="prim" id="dsGo">Sign in with Google</button></div>`,
+function drvSignAsk(then,why='To open files from Google Drive, sign in with your Google account.'){lsheet(`<h3>Sign in with Google<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${why} Your log is saved there too, so it's on all your devices.</p><div class="afbtns"><button type="button" class="prim" id="dsGo">Sign in with Google</button></div>`,
   async(e,close)=>{if(e.target.id!=='dsGo')return;close();try{await requestToken(true)}catch(x){signErr(x);return}$('welcome').hidden=true;sync();then()})}
 
 // ----- The Add a file sheet, and the class library -----

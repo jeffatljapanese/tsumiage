@@ -6,7 +6,7 @@
 // A clip has an id of its own, which its sentence carries (au on its row, sents.js). The sheet can't hold sound, so clips are small files in a folder named
 // Tsumiage audio in your own Drive. Sharing with a teacher shares the sheet only, so nobody else gets them. A device that doesn't have a clip yet gets it
 // when its card comes up. c in the video database: {id, b: the sound, n: 1 until it's in your Drive}.
-const CL={q:Promise.resolve(),ac:null,a:null,get:new Map(),no:new Set(),dir:null},CLMAX=20,CLDIR='application/vnd.google-apps.folder',CLUP='https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
+const CL={q:Promise.resolve(),ac:null,a:null,get:new Map(),no:new Set(),dir:{}},CLMAX=20,CLDIR='application/vnd.google-apps.folder',CLUP='https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
 const clTx=(mode,fn)=>vidTx(mode,fn,'c');
 // The sound of file f from second a to second b, or null.
 async function clRec(f,a,b){const mt=['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));if(!mt)return null;
@@ -34,12 +34,13 @@ async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clipGet(id);if(
 const clHush=()=>{if(CL.a){CL.a.pause();CL.a=null}};
 
 // ----- your Drive -----
-async function clDir(){if(CL.dir)return CL.dir;const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&orderBy=createdTime&fields=files(id)&pageSize=1`),f=((r&&r.files)||[])[0];
-  return CL.dir=(f||await api(DRV.slice(0,-1),{method:'POST',body:JSON.stringify({name:'Tsumiage audio',mimeType:CLDIR,appProperties:{tsumiageApp:'audio'}})})).id}
-async function clSync(){const l=(await clTx('readonly',o=>o.getAll())||[]).filter(c=>c.n);for(const c of l){const B='ts'+c.id,dir=await clDir(),
+// A folder the app makes in your Drive, found again by its tag. One deleted or renamed there is no trouble: the tag stays, and a deleted one is made again.
+async function drvDir(tag,name){if(CL.dir[tag])return CL.dir[tag];const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='${tag}' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&orderBy=createdTime&fields=files(id)&pageSize=1`),f=((r&&r.files)||[])[0];
+  return CL.dir[tag]=(f||await api(DRV.slice(0,-1),{method:'POST',body:JSON.stringify({name,mimeType:CLDIR,appProperties:{tsumiageApp:tag}})})).id}
+async function clSync(){const l=(await clTx('readonly',o=>o.getAll())||[]).filter(c=>c.n);for(const c of l){const B='ts'+c.id,dir=await drvDir('audio','Tsumiage audio'),
     body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:c.id,parents:[dir]})}\r\n--${B}\r\nContent-Type: ${c.b.type}\r\n\r\n`,c.b,`\r\n--${B}--`]);
     // A folder deleted in Drive is made again next time.
-    try{await api(CLUP,{method:'POST',body,type:'multipart/related; boundary='+B})}catch(e){CL.dir=null;throw e}
+    try{await api(CLUP,{method:'POST',body,type:'multipart/related; boundary='+B})}catch(e){CL.dir={};throw e}
     await clTx('readwrite',o=>o.put({id:c.id,b:c.b}))}}
 // An account reset puts the folder in the trash with the sheet.
 async function clTrash(){const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);

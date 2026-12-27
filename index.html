@@ -347,7 +347,7 @@ body.haspod{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
 .lres:hover,.lres:focus-visible{background:var(--card2)}.lres .lcv{width:46px}
 .lsrc{font-size:11px;border:1px solid var(--line2);border-radius:5px;padding:0 5px;color:var(--mute);margin-left:6px;font-weight:400}
 .lopt{display:flex;flex-direction:column;gap:8px;margin:12px 0}.lopt button{text-align:left;padding:10px 14px;min-height:52px}.lopt button[aria-pressed=true]{border-color:var(--pur);background:var(--ind)}
-.lopt small{display:block;color:var(--mute);font-weight:400;font-size:13px}.lopt button.prim small{color:inherit;opacity:.9}.lfmt{display:block;color:var(--mute);opacity:.75;font-size:12px;letter-spacing:.02em}.lopt small.lfmt{font-size:12px;margin-top:2px}.lred{color:var(--red)}
+.lopt small{display:block;color:var(--mute);font-weight:400;font-size:13px}.sdok{padding:6px 14px;font-weight:600}.banner:has(.bna){flex-wrap:wrap}.banner .bnt{flex:1 1 0;min-width:0}.banner .bna{order:3;margin:4px auto 4px 0;padding:8px 14px;font-size:14px}@media(max-width:759px){.banner:has(.bna)::after{content:'';flex-basis:100%;order:2}}@media(min-width:760px){.banner .bna{order:0;margin:-4px 8px -4px 0}}.lopt button.prim small{color:inherit;opacity:.9}.lfmt{display:block;color:var(--mute);opacity:.75;font-size:12px;letter-spacing:.02em}.lopt small.lfmt{font-size:12px;margin-top:2px}.lred{color:var(--red)}
 .lform2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lform2 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .obimp{min-height:36px;color:var(--pur)}
 .obnav{display:flex;gap:10px;margin-top:16px}.obnav button{flex:1;min-height:44px}.obnav .prim{flex:2}.obnav a.prim{justify-content:center}
@@ -1932,7 +1932,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 517</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 518</p>
     </section>
   </div>
 </div>
@@ -2347,7 +2347,7 @@ async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{
   const used=new Set();let redo=false;$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{const x=st.bc[+el.dataset.li];if(!x)return;const had=el.querySelector('[data-rd]');if(had){used.add(had.dataset.rd);return}
     // One volume only matches its own file (ベルセルク 04 isn't ベルセルク 41).
     const dl0=(typeof drvList==='function'?drvList():[]),hit=lnFile(x,all,dl0);if(!hit||!hit.m)return;
-    const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd=hit.k+':'+hit.m.id;b.textContent='Read';b.title='Open '+(hit.m.title||hit.m.name)+' in the reader';{const fs=lnTwins(x,hit,all,dl0);if(fs.length>1)b._fs=[x,fs]}
+    const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd=hit.k+':'+hit.m.id;b.textContent='Read';b.title='Open '+(hit.m.title||hit.m.name)+' in the reader';{const fs=lnTwins(x,hit,all,dl0);if(fs.length>1)b._fs=[x,fs];b._f=fs}
     const s=el.querySelector('.lstep');if(s)s.prepend(b);used.add(hit.k+':'+hit.m.id);
     // No cover saved for the title: use the file's own cover (its first page, or the EPUB's cover). A title that names one volume
     // also swaps series art for it, since that shows volume 1. It's saved to the title (a small picture, about 15 KB),
@@ -2371,7 +2371,7 @@ async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{
   // A title with no file anywhere, like a paper copy, gets nothing, since a file was never part of it.
   $('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd],[data-af]'))return;const i=+el.dataset.li,x=st.bc[i];if(!x)return;let miss=false;try{miss=qsElsewhere(x)}catch(e){}if(!miss)return;
     const s=el.querySelector('.lstep');if(!s)return;s.insertAdjacentHTML('afterbegin',`<button type="button" class="laf" data-af="${i}" aria-label="Add the file for ${esc(x.t)}">Add file</button><span class="small mute">Not on this device</span>`)});try{qsDraw()}catch(e){}
-  try{drvDlDraw()}catch(e){}
+  try{drvDlDraw();sdDraw();sdKick()}catch(e){}
   if(redo){refresh();return}
   if(!$('p-library').hidden)fwReach().catch(()=>{});
   if(!nowCovRun)setTimeout(nowCovers,2000)}
@@ -2420,7 +2420,9 @@ async function ttName(x,t){const a=x.t,ch=[],set=(o,k,v)=>{ch.push([o,k,o[k]]);o
   for(const m of ms)await mp(m).catch(()=>{});refresh();if(y)return banner(`${a} is now part of ${t}.`);
   undoBar(`${a} is now ${t}.`,()=>{ch.reverse().forEach(([o,k,v])=>{if(v===undefined)delete o[k];else o[k]=v});ms.forEach(m=>mp(m).catch(()=>{}))})}
 // Edit sheet: changes save as you make them. Switching what you track by clears the numbers, since 241 pages isn't 241 volumes.
-function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`),fid=fb&&fb.dataset.rd,fids=fb&&fb._fs?fb._fs[1].map(lnId):fid?[fid]:[],nf=fids.length;
+function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`),fid=fb&&fb.dataset.rd,fids=fb&&fb._fs?fb._fs[1].map(lnId):fid?[fid]:[],nf=fids.length,
+    // Whether Google Drive has it. A file added from this device stays here only, unless it was saved to Drive.
+    fs=(fb&&fb._f)||[],inD=/^d:/.test(fid||'')||fs.some(f=>f.e||/^drv:/.test(f.m.id)||sdHas(f.m)),keeps=inD?' Google Drive keeps its copy.':'';
   // A sync can swap in the sheet's copy of the title while this is open. Find it again by name, so Remove, Finished and edits act on the
   // title shown here and never on another one. Null when it's gone (removed on another device).
   const cur=()=>{if(!st.bc.includes(x)){const y=st.bc.find(b=>b.t===x.t);if(!y)return null;x=y}return x};
@@ -2428,7 +2430,7 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
    <div class="lform2"><label id="erl">done<input id="er" inputmode="numeric"></label><label id="evl">Out of<input id="ev" inputmode="numeric"></label><label id="ertl" style="grid-column:1/-1">Minutes per episode<input id="ert" inputmode="numeric"><small class="mute" style="display:block;font-weight:400">Tapping + also adds this much listening time to today. Use 0 to turn that off.</small></label>
    <label>Track progress by<select id="eu"></select></label><label>Type<select id="ey">${tyOpts()}</select></label></div>
    <p class="mute small" id="esv" style="margin:6px 0 0;min-height:1.2em"></p>
-   <div class="lopt">${noName(x.t)&&/^(manga|book)$/.test(KIND(x.y))?'<button data-o="name">Give it a title<small>Its time, your place and the file stay with it</small></button>':''}<button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to your shelf</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}<button data-o="hold">Stop for now<small>Keeps how far you got. Pick it back up anytime.</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay. Google Drive keeps its copy.</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it. Google Drive keeps its copy.`:'Deletes it completely, like you never added it'}</small></button></div>`,
+   <div class="lopt">${noName(x.t)&&/^(manga|book)$/.test(KIND(x.y))?'<button data-o="name">Give it a title<small>Its time, your place and the file stay with it</small></button>':''}<button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to your shelf</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}${sdOpt(fs)}<button data-o="hold">Stop for now<small>Keeps how far you got. Pick it back up anytime.</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay.${keeps}</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it.${keeps}`:'Deletes it completely, like you never added it'}</small></button></div>`,
   (e,close)=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;close();
     if(!cur()){refresh();banner(`${x.t} isn't on your list anymore.`);return}
     if(o==='cover')return coverPick([[null,x.y,x.t,x.s?{s:x.s}:{}]],c=>{x.c=c});
@@ -2436,9 +2438,10 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
     if(o==='rs')return rsToggle(x.t);
     if(o==='tdy')return qcToggle(x);
     if(o==='name')return ttAsk(KIND(x.y)==='book'?'b':'m',[x.t],nmNum(x.t)>1?nmNum(x.t):0,'card').then(a=>{if(a&&cur())ttName(x,(a.t+(a.v?' '+a.v:'')).slice(0,120))});
-    if(o==='rmf'){if(fid&&confirm(`Remove the file from ${x.t}? The title and your logged time stay. Google Drive keeps its copy.`))rdDrop(fid).then(refresh);return}
+    if(o==='sd')return void sdGo(fs);if(o==='sdx')return void sdStop(fs.map(lnId));
+    if(o==='rmf'){if(fid&&confirm(`Remove the file from ${x.t}? The title and your logged time stay.${keeps}`))rdDrop(fid).then(refresh);return}
     const snap=libSnap();
-    if(o==='rm'){st.bc.splice(st.bc.indexOf(x),1);if(fid)(async()=>{for(const f of fids)await rdDrop(f)})().then(refresh);else refresh();return undoBar(`Removed ${x.t}.`,snap)}
+    if(o==='rm'){st.bc.splice(st.bc.indexOf(x),1);if(fid)(async()=>{for(const f of [...fids,...fs.map(f=>f.m&&sdHas(f.m)).filter(Boolean).map(e=>'d:'+e.i)])await rdDrop(f)})().then(refresh);else refresh();return undoBar(`Removed ${x.t}.`,snap)}
     x.st='hold';refresh();undoBar(`Stopped ${x.t}. It's under "Stopped for now."`,snap)},
   // Closed with a number typed and the box never left (back, Escape, some phones' ×): it saves too, before anything the tap goes on to do.
   ()=>{if(typed)typed.onchange()});
@@ -2874,7 +2877,7 @@ if($('dcCancel'))$('dcCancel').onclick=()=>{wrPend='';dcShut();$('shareMsg').tex
 const RDB='tsumiage-books',RIDLE=300,RHOLD=180,CJ=/[0-9A-Z○◯々-〇〻ぁ-ゖゝ-ゞァ-ヺー０-９Ａ-Ｚｦ-ﾝ\p{Radical}\p{Unified_Ideograph}]/gu;
 function rIdb(){return wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(RDB,2);r.onupgradeneeded=()=>{const d=r.result;['meta','file','mmeta','mfile'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function rStore(s,mode,fn){const db=await rIdb();return new Promise((ok,no)=>{const t=db.transaction(s,mode),q=fn(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}
-// Reading places sync through the sheet by a fingerprint of the file's contents, so the same file on two devices shares one place. The files themselves stay in each browser.
+// Reading places sync through the sheet by a fingerprint of the file's contents, so the same file on two devices shares one place. The files themselves stay in each browser, unless one is saved to Drive (savedrive.js).
 function fpHash(s){let a=0x811c9dc5,b=0x9e3779b9;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822507)^(b>>>13)}return(a>>>0).toString(36)+(b>>>0).toString(36)}
 async function posFresh(){try{if(window.__syncReady&&everSigned()&&tokenOk()&&navigator.onLine&&!syncing)await Promise.race([sync(),new Promise(r=>setTimeout(r,2500))])}catch(e){}}
 function posPut(m,p,k){if(!m||!m.fp)return false;const a=m.at0,o=(st.pos=st.pos||{})[m.fp];if(a){if(!vs||vs.at==null||o&&(+o.t||0)>a.pt)return false;p=vs.at}if(o&&o.p===p)return false;const t=Date.now();st.pos[m.fp]={p,t,n:String(m.title||m.name||'').slice(0,60),k};m.pt=t;if(a)a.pt=t;save();return true}
@@ -3128,7 +3131,8 @@ async function rFilesIn(fs,to,path){const P=f=>path&&path.get(f)||f.name,is=re=>
     const ts=got.map(g=>tagless(g.m.title)),nw=got.length-seen,q=l=>l.length<2?l[0]:l.slice(0,-1).join(', ')+' and '+l[l.length-1];
     const msg=[nw?nw===1&&got.length===1?`Added ${ts[0]} to Reading now.`:`Added ${nw} ${nw===1?'title':'titles'} to Reading now.`:'',seen?got.length===1?`${ts[0]} is already on Titles.`:`${seen} ${seen===1?'was':'were'} already on Titles.`:'',
       bad.length?N===1?bad[0][1]:`Couldn't add ${q(bad.map(b=>b[0]))}.${bad.length===1||!bad[bad.length-1][1]||/out of room/.test(bad[bad.length-1][1])?' '+(bad.find(b=>/out of room/.test(b[1]))||bad[0])[1]:''}`:'',skip&&got.length?`Skipped ${skip} that ${skip===1?"isn't a CBZ, ZIP or EPUB file":"aren't CBZ, ZIP or EPUB files"}.`:'',off?`Couldn't tell which volume ${off===1?'a .mokuro file goes':off+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ');
-    if(card&&!bad.length){(got[0].k==='b'?rOpen:mOpen)(got[0].m.id);return}banner(msg,!got.length||(bad.length||skip||off?'stay':false))}
+    if(card&&!bad.length){(got[0].k==='b'?rOpen:mOpen)(got[0].m.id);return}
+    const sv=got.filter(sdCan),z=sv.reduce((t,g)=>t+sdSize(g.m),0);banner(msg,!got.length||(bad.length||skip||off?'stay':false),nw&&sv.length&&z?[`Save to my Drive (${sdMb(z)})`,()=>sdGo(sv)]:null)}
   finally{lnAsking=false;readDraw()}}
 // Both save the file in this browser and give {m: its record, k, v: the volume number in a name that is only a number, no: there's no title in it, old}.
 async function rAddBook({f}){const buf=await f.arrayBuffer(),bk=await rEpub(buf),id=f.name+'|'+f.size,old=(await rMetaAll().catch(()=>[])).find(x=>x.id===id),base=f.name.replace(RD_EXT,'');
@@ -3855,6 +3859,8 @@ async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false
   if(dl.some(e=>e.g)){st.drv=dl.filter(e=>!e.g);save();return refresh()}
   const all=bl.map(m=>({m,k:'b'})).concat(ml.map(m=>({m,k:'m'}))),titles=st.bc.concat(st.finished.map(f=>({t:f[2],y:f[1]}))),taken=new Set();
   for(const x of titles){const f=lnFile(x,all,dl);if(f)taken.add(f.e?'d:'+f.e.i:f.k+':'+f.m.id)}
+  // A file saved to Drive from another device, that this device has too (or whose record an open reader wrote over): they're the same file.
+  for(const e of dl)if(e.o)for(const h of all)if(h.k===e.k&&h.m.id===e.o&&h.m.drv!==e.i){h.m.drv=e.i;sdMeta(e.k,e.o,m=>{m.drv=e.i}).catch(()=>{})}
   const loose=[];
   for(const e of dl){const loc=all.find(({m})=>m.drv===e.i);if(taken.has('d:'+e.i)||loc&&taken.has(loc.k+':'+loc.m.id))continue;loose.push({id:'d:'+e.i,e,k:e.k,n:tagless(e.n.replace(RD_EXT,''))})}
   for(const h of all){const m=h.m;if(m.drv||/^(az|wp):/.test(m.id)||m.link==='-'||taken.has(h.k+':'+m.id)||m.fp&&dl.some(e=>e.f===m.fp))continue;loose.push({id:h.k+':'+m.id,m,k:h.k,n:tagless(m.title||m.name||'')})}
@@ -3930,16 +3936,18 @@ async function drvFetch(e,row){const say=t=>drvDlSay(e.i,t);
   const tot=+r.headers.get('content-length')||e.z||0;let buf;
   // A file this big can't be held in a browser's memory (it fails with "Array buffer allocation failed"), so stop before reading it.
   if(tot>VOL_MAX){try{r.body&&r.body.cancel()}catch(x){}throw new Error(`${tagless(e.n.replace(RD_EXT,''))} is ${mb(tot)}, too big to download whole in the app. One CBZ per volume works.`)}
-  if(r.body&&r.body.getReader){const rd_=r.body.getReader(),parts=[];let n=0,lastT=0;for(;;){const {done,value}=await rd_.read();if(done)break;parts.push(value);n+=value.length;
+  if(r.body&&r.body.getReader){const rd_=r.body.getReader();let u=new Uint8Array(tot||1048576),n=0,lastT=0;for(;;){const {done,value}=await rd_.read();if(done)break;
+      // Straight into its place, so a big file is in memory once and not twice. It grows only when Google didn't say how big the file is.
+      if(n+value.length>u.length){const w=new Uint8Array(Math.max(u.length*2,n+value.length));w.set(u);u=w}u.set(value,n);n+=value.length;
       if(Date.now()-lastT>300){lastT=Date.now();say(tot?`Downloading ${Math.min(99,Math.floor(n/tot*100))}% of ${mb(tot)}`:`Downloading ${mb(n)}`)}}
-    const u=new Uint8Array(n);let o=0;for(const p of parts){u.set(p,o);o+=p.length}buf=u.buffer}
+    buf=n===u.length?u.buffer:u.slice(0,n).buffer}
   else buf=await r.arrayBuffer();
   say('Opening…');const id='drv:'+e.i;
   if(e.k==='b'){const bk=await rEpub(buf);const m={id,name:e.n,title:bk.title||e.n.replace(RD_EXT,''),pos:0,total:0,sec:0,ch:0,drv:e.i,opened:Date.now()};await rCovFill(m,bk);await rFilePut({id,buf});await rMetaPut(m)}
   else{const z=await rUnzip(buf),names=mNames(z);if(!names.length)throw new Error('No page images were found in that file.');
     // A whole series in one ZIP: each volume is saved on its own, with its own text, and its reading time counts toward the series card.
     // The ZIP itself isn't kept, so it takes no extra room.
-    const vols=mVols(z,names);if(vols){const want=Array.isArray(e.keep)?e.keep:vols.map((v,j)=>j+1);
+    const vols=e.o?null:mVols(z,names);if(vols){const want=Array.isArray(e.keep)?e.keep:vols.map((v,j)=>j+1);
       for(const [j,v] of vols.entries()){if(!want.includes(j+1))continue;say(`Getting volume ${j+1} of ${vols.length} ready…`);await rdVolSave(e,j,v,z)}
       return id+'#'+want[0]}
     let mk=null;if(e.mk){say('Getting the .mokuro file…');try{mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}if(!mk)mk=await mkInZip(z);
@@ -4057,8 +4065,8 @@ async function rdOpen(id,btn,wait){id=rdVolId(id);const row=btn&&btn.closest('.l
   if(k==='d'){const e=drvList().find(x=>x.i===key);if(!e)return;const list=await(e.k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),loc=list.find(m=>m.drv===e.i)||(e.f&&list.find(m=>!m.drv&&m.fp===e.f));
     // Already downloading: show how far it is, and let it carry on.
     if(drvDl.has(e.i)){drvDlSay(e.i,drvDl.get(e.i).msg);if(!row)banner(drvDl.get(e.i).msg);return}
-    // A series ZIP (or a manga ZIP not opened here yet): its volumes, picked and downloaded one by one.
-    if(e.k==='m'&&(!loc||loc.vol)&&await rdSerOpen(e,row,wait?'-':curPanel(),list))return;
+    // A series ZIP (or a manga ZIP not opened here yet): its volumes, picked and downloaded one by one. A file saved from a device opens as it did there.
+    if(e.k==='m'&&!e.o&&(!loc||loc.vol)&&await rdSerOpen(e,row,wait?'-':curPanel(),list))return;
     // A .mokuro picked after the volume was downloaded: fetch it now so this copy gets its text.
     if(loc&&e.k==='m'&&e.mk&&!loc.mk&&tokenOk()){try{loc.mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}
     if(loc){loc.opened=Date.now();await(e.k==='b'?rMetaPut(loc):mMetaPut(loc)).catch(()=>{});e.k==='b'?rOpen(loc.id):mOpen(loc.id);return}
@@ -4082,7 +4090,7 @@ async function rdDrop(id){id=rdVolId(id);const k=id.slice(0,1),key=id.slice(2);
   if(k==='d'){const e=drvList().find(x=>x.i===key);if(!e)return;const list=await(e.k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),loc=list.find(m=>m.drv===e.i)||(e.f&&list.find(m=>!m.drv&&m.fp===e.f));
     for(const m of list.filter(m=>m.drv===e.i&&m.vol))await mDel(m.id).catch(()=>{});
     if(loc)await(e.k==='b'?rDel(loc.id):mDel(loc.id)).catch(()=>{});st.drv=drvList().filter(x=>x.i!==key);save();return}
-  await(k==='b'?rDel(key):mDel(key)).catch(()=>{})}
+  sdStop([id]);await(k==='b'?rDel(key):mDel(key)).catch(()=>{})}
 
 // Google's file picker: open your manga or books folder and select the volumes. The app can only see files picked here.
 // A file picked from a folder someone shared with you counts the same as your own. Folders can be opened but not picked,
@@ -4118,7 +4126,7 @@ function drvPicked(docs,P,o={}){const list=drvList();let add=0,skip=0,have=0;
         st.drv=list;save();refresh();if(o.then){o.then();return}
         banner([add?`Added ${add} ${add===1?'volume':'volumes'}.`:'',have?`${have} ${have===1?'was':'were'} already on Titles.`:'',skip?`Skipped ${skip} that ${skip===1?"isn't a CBZ, ZIP or EPUB file":"aren't CBZ, ZIP or EPUB files"}.`:'',mkOff?`Couldn't tell which volume ${mkOff===1?'a .mokuro file goes':mkOff+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ')||'Nothing was added.',(!add&&!have)||(skip||mkOff?'stay':false))}
 // Not signed in yet: say what signing in does, then go on to the picker.
-function drvSignAsk(then){lsheet(`<h3>Sign in with Google<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">To open files from Google Drive, sign in with your Google account. Your log is saved there too, so it's on all your devices.</p><div class="afbtns"><button type="button" class="prim" id="dsGo">Sign in with Google</button></div>`,
+function drvSignAsk(then,why='To open files from Google Drive, sign in with your Google account.'){lsheet(`<h3>Sign in with Google<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${why} Your log is saved there too, so it's on all your devices.</p><div class="afbtns"><button type="button" class="prim" id="dsGo">Sign in with Google</button></div>`,
   async(e,close)=>{if(e.target.id!=='dsGo')return;close();try{await requestToken(true)}catch(x){signErr(x);return}$('welcome').hidden=true;sync();then()})}
 
 // ----- The Add a file sheet, and the class library -----
@@ -4163,6 +4171,93 @@ $('clPick').onclick=()=>folderPick('Choose the class library folder',false,clSay
 $('clClear').onclick=()=>{if(confirm('Remove the class library? Students stop seeing the row on Titles. The folder stays in your Google Drive.'))clSet(null)};
 
 
+// ---------- Save to my Drive ----------
+// A book or manga added from this device can be copied to your own Google Drive, so your other devices open it too. Only when you press it: in the note
+// after adding a file, or in a title's ⋯ menu. The copies go in a folder named Tsumiage books and manga, shared with nobody. The app may open them because
+// it made them (drive.file), so no extra permission is needed. Once a copy is in, the title gets an entry in the Drive list (st.drv) like a file picked from
+// Drive, with o: the file's id on the device it came from. The list syncs, Read on another device downloads it, and the place goes by the file's fingerprint.
+// Big files go up in pieces (Google's resumable upload), one file at a time. What's still to go is kept in SDK, with the address Google gave for the upload, so
+// a lost connection or a closed app goes on from the last piece the next time the app is open. {'m:<file id>': {k, id, t: its title, u: the address, mk: its .mokuro}}
+const SDK=STORE+'-sdq',SD={run:false,msg:new Map(),miss:0,t:0,ac:null,key:'',ok:[]},SDUP='https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id';
+const sdQ=()=>{try{return JSON.parse(ls.get(SDK))||{}}catch(e){return{}}},sdQPut=q=>Object.keys(q).length?ls.set(SDK,JSON.stringify(q)):ls.del(SDK);
+const sdSize=m=>+(String(m.id).match(/\|(\d+)$/)||[])[1]||0,sdMb=n=>n>=1073741824?(n/1073741824).toFixed(1)+' GB':mb(n);
+// The Drive entry of a file on this device, whether it was saved from here, saved from another device that has the same file, or picked from Drive.
+const sdHas=m=>drvList().find(e=>e.i===m.drv||e.o&&e.o===m.id||e.f&&e.f===m.fp);
+const sdCan=f=>!!f.m&&!/^(az|wp|drv):/.test(f.m.id)&&sdSize(f.m)>0&&!sdHas(f.m);
+// Changes a file's record, and the copy an open reader holds, which it writes back when it closes.
+async function sdMeta(k,id,fn){await rStore(k==='b'?'meta':'mmeta','readwrite',o=>{const q=o.get(id);q.onsuccess=()=>{if(q.result){fn(q.result);o.put(q.result)}};return q});const r=k==='b'?rd:mg;if(r&&r.meta.id===id)fn(r.meta)}
+
+// ----- its place in a title's ⋯ menu, and in the note after adding -----
+// fs: the title's files, as lnTwins gives them. Nothing for a file that came from Drive.
+function sdOpt(fs){fs=fs||[];const q=sdQ(),go=fs.filter(f=>f.m&&q[lnId(f)]),can=fs.filter(f=>sdCan(f)&&!q[lnId(f)]),n=can.reduce((t,f)=>t+sdSize(f.m),0);
+  if(go.length)return`<button data-o="sdx">Stop saving to my Drive<small>${esc(SD.msg.get(lnId(go[0]))||'Waiting to save')}</small></button>`;
+  if(can.length)return`<button data-o="sd">Save to my Drive<small>Opens on your other devices at your page. Takes ${sdMb(n)} of your Google storage${can.length>1?` for ${can.length} files`:''}.</small></button>`;
+  return fs.some(f=>f.m&&(sdHas(f.m)||{}).o)?'<div class="sdok">✓ Saved to my Drive<small>Opens on your other devices at your page.</small></div>':''}
+// Pressed. Signs in first if needed, and checks that everything fits before anything is sent.
+async function sdGo(fs){if($('banner').querySelector('.bna'))banner('');if(!tokenOk()){if(!everSigned())return drvSignAsk(()=>sdGo(fs),'To save files to your Google Drive, sign in with your Google account.');try{await requestToken(false)}catch(e){signErr(e);return}}
+  fs=fs.filter(sdCan);const big=fs.filter(f=>sdSize(f.m)>VOL_MAX);
+  if(big.length)banner(`${tagless(big[0].m.title)} is ${sdMb(sdSize(big[0].m))}, too big to open from your Drive. One CBZ per volume works.`,true);fs=fs.filter(f=>!big.includes(f));if(!fs.length)return;
+  const n=fs.reduce((t,f)=>t+sdSize(f.m),0);let s=null;try{s=((await api('https://www.googleapis.com/drive/v3/about?fields=storageQuota(limit,usage)'))||{}).storageQuota}catch(e){}
+  const free=s&&+s.limit?Math.max(0,s.limit-s.usage):Infinity;if(free<n){banner(`Your Google storage has ${sdMb(free)||'no space'} left, and this needs ${sdMb(n)}. Nothing was saved.`,true);return}
+  const q=sdQ();for(const f of fs){const id=lnId(f);if(!q[id])q[id]={k:f.k,id:f.m.id,t:f.m.link||''}}sdQPut(q);SD.miss=0;sdDraw();sdKick()}
+async function sdStop(ids){const q=sdQ(),off=ids.filter(id=>q[id]);if(!off.length)return;const js=off.map(id=>q[id]);off.forEach(id=>{delete q[id];SD.msg.delete(id)});sdQPut(q);if(off.includes(SD.key)&&SD.ac)SD.ac.abort();sdDraw();
+  // What had gone up so far is thrown away.
+  for(const j of js){if(j.u)fetch(j.u,{method:'DELETE'}).catch(()=>{});if(j.mk)api(DRV+j.mk,{method:'PATCH',body:JSON.stringify({trashed:true})}).catch(()=>{})}}
+
+// ----- progress, on the title's card -----
+const sdRows=id=>[...document.querySelectorAll('#lnow [data-rd]')].filter(b=>b.dataset.rd===id||b._fs&&b._fs[1].some(f=>lnId(f)===id)).map(b=>b.closest('.lni')).filter(Boolean);
+function sdSay(id,t){SD.msg.set(id,t);sdRows(id).forEach(r=>{rdNote(r,t);r.querySelector('.rdnote')._sd=id})}
+function sdDraw(){const q=sdQ();document.querySelectorAll('#lnow .rdnote').forEach(n=>{if(n._sd&&!q[n._sd])n.remove()});for(const id in q)sdSay(id,SD.msg.get(id)||'Waiting to save to your Drive')}
+
+// ----- sending -----
+function sdKick(){if(SD.run||!everSigned()||!navigator.onLine||!live()||!Object.keys(sdQ()).length)return;clearTimeout(SD.t);sdRun()}
+async function sdRun(){if(SD.run)return;SD.run=true;let again=0;
+  // One tab sends at a time. Another tab waits its turn, and by then there's usually nothing left.
+  const go=async()=>{for(;;){const q=sdQ(),id=Object.keys(q)[0];if(!id)return;again=await sdOne(id,q[id]);if(again)return}};
+  try{await(navigator.locks?navigator.locks.request('tsumiage-savedrive',go):go())}catch(e){console.warn('save to Drive',e);again=60e3}
+  SD.run=false;sdDraw();if(again)SD.t=setTimeout(sdKick,again);else sdTold()}
+// Sends one file. Gives 0 when it's settled (saved, stopped, or it can't be), or how long to wait before going on.
+async function sdOne(id,j){const keep=o=>{const q=sdQ();if(q[id]){Object.assign(q[id],o);sdQPut(q)}},there=()=>!!sdQ()[id],drop=msg=>{const q=sdQ();delete q[id];sdQPut(q);SD.msg.delete(id);if(msg)banner(msg,true);return 0};
+  const get=async()=>(await(j.k==='b'?rMetaAll():mMetaAll())).find(m=>m.id===j.id);SD.key=id;SD.ac=new AbortController();let name='';
+  try{let m=await get();if(!m||sdHas(m))return drop();name=tagless(m.title||m.name);sdSay(id,'Saving to your Drive…');
+    const f=await sdFile(j.k,m);if(!f)return drop();const tag=fpHash(id);
+    // Already there from before (its last answer got lost, or its entry was removed): that copy is used.
+    let did=!j.u&&await sdFind(tag,f.b.size);
+    if(!did){if(f.mk&&!j.mk){j.mk=await sdSend(f.mk,f.n.replace(RD_EXT,'')+'.mokuro',tag+'k','',()=>{},()=>{});keep({mk:j.mk})}
+      if(!there())return 0;did=await sdSend(f.b,f.n,tag,j.u,u=>{j.u=u;keep({u})},(at,n)=>{SD.miss=0;if(there())sdSay(id,`Saving to your Drive, ${Math.min(99,Math.floor(at/n*100))}% of ${sdMb(n)}`)})}
+    else if(f.mk&&!j.mk)j.mk=await sdFind(tag+'k',f.mk.size)||await sdSend(f.mk,f.n.replace(RD_EXT,'')+'.mokuro',tag+'k','',()=>{},()=>{});
+    // Read again: its title or page can have changed while it was going up.
+    m=await get();if(!there()||!m){api(DRV+did,{method:'PATCH',body:JSON.stringify({trashed:true})}).catch(()=>{});return drop()}
+    const e={i:did,n:f.n,z:f.b.size,k:j.k,o:j.id};if(m.link||j.t)e.t=m.link||j.t;if(m.fp)e.f=m.fp;if(m.pages)e.p=m.pages;if(j.mk)e.mk=j.mk;
+    drvList().unshift(e);save();await sdMeta(j.k,j.id,x=>{x.drv=did}).catch(()=>{});SD.ok.push(name);drop();SD.miss=0;refresh();return 0}
+  catch(x){CL.dir={};if(!there())return 0;const s=String(x&&x.message||x);
+    if(x&&x.auth){sdSay(id,'Reconnect to Google to finish saving to your Drive');return 60e3}
+    if(/storage ?quota/i.test(s))return drop(`Your Google storage is full, so ${name} wasn't saved to your Drive.`);
+    if(!navigator.onLine){sdSay(id,'Waiting for a connection to finish saving');return 60e3}
+    // Something else, like a dropped connection or Google being busy: a longer wait each time, and it gives up after eight tries in a row that got nowhere.
+    console.warn('save to Drive',x);if(++SD.miss>7){SD.miss=0;return drop(`${name} couldn't be saved to your Drive. Try again later.`)}
+    sdSay(id,'Waiting for a connection to finish saving');return Math.min(60e3,2e3*2**SD.miss)}
+  finally{SD.key='';SD.ac=null}}
+// One note when everything pressed is in. Not over a book, manga or video that's open.
+function sdTold(){const l=SD.ok;SD.ok=[];if(!l.length||rd||mg||sc||yt)return;banner(`Saved ${l.length>1?l.length+' files':l[0]} to your Drive. ${l.length>1?'They open':'It opens'} on your other devices at your page.`)}
+// The file as a blob, which the browser can keep outside this page's memory, and its text when that isn't in the file already.
+// n: a name the other device will read the same title from (001.cbz becomes ぼくらの食卓 1.cbz).
+async function sdFile(k,m){let r=await(k==='b'?rFileGet:mFileGet)(m.id);if(!r)return null;let mk=null;
+  if(k==='m'&&m.mk&&!(await rUnzip(r.buf)).names.some(n=>/\.mokuro$/i.test(n)))mk=new Blob([JSON.stringify(m.mk)],{type:'application/json'});
+  const ext=(String(m.name).match(RD_EXT)||[k==='b'?'.epub':'.cbz'])[0],b=new Blob([r.buf],{type:k==='b'?'application/epub+zip':'application/zip'});r=null;
+  const same=k==='b'?!noName(m.name):nmPick([m.mk&&m.mk.volume,m.name,m.mk&&m.mk.title])===m.title;return{b,mk,n:(same?m.name.replace(RD_EXT,''):m.title).slice(0,112)+ext}}
+async function sdFind(tag,size){const q=encodeURIComponent(`trashed=false and 'me' in owners and appProperties has { key='tsumiageFile' and value='${tag}' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id,size)&pageSize=10`),f=((r&&r.files)||[]).find(f=>+f.size===size);return f?f.id:''}
+// Sends a blob in pieces and gives its Drive id. u: the address of an upload that was begun before. The pieces grow while the connection is quick, so the
+// number on the card keeps moving and a dropped connection costs little.
+async function sdSend(b,name,tag,u,keep,prog){const n=b.size,sig=SD.ac.signal,got=r=>{const m=/(\d+)\s*$/.exec(r.headers.get('range')||'');return m?+m[1]+1:0},put=(range,body)=>fetch(u,{method:'PUT',headers:{'Content-Range':`bytes ${range}/${n}`},body,signal:sig});
+  const bad=async r=>{const t=(await r.text().catch(()=>'')).slice(0,600);if(r.status<500&&r.status!==408&&r.status!==429)keep('');return new Error(r.status+' '+t)};let off=0,step=1048576,stuck=0;
+  // How much Google has. An upload it no longer knows (they last a week) begins again.
+  if(u){const r=await put('*');if(r.ok)return(await r.json()).id;if(r.status===308)off=got(r);else if(r.status>=500)throw await bad(r);else u=''}
+  if(!u){const dir=await drvDir('files','Tsumiage books and manga'),r=await api(SDUP,{method:'POST',raw:1,h:{'X-Upload-Content-Type':b.type,'X-Upload-Content-Length':String(n)},body:JSON.stringify({name,parents:[dir],appProperties:{tsumiageFile:tag}})});
+    u=r.headers.get('location');if(!u)throw new Error('no upload address');keep(u)}
+  for(;;){prog(off,n);const end=Math.min(n,off+step),t=Date.now(),r=await put(off+'-'+(end-1),b.slice(off,end));if(r.ok)return(await r.json()).id;if(r.status!==308)throw await bad(r);
+    const at=r.headers.get('range')?got(r):end;if(at<=off&&++stuck>4)throw new Error('stuck');if(at>off)stuck=0;off=at;const ms=Date.now()-t;if(ms<1500&&step<16777216)step*=2;else if(ms>6e3&&step>262144)step/=2}}
+addEventListener('online',()=>setTimeout(sdKick,1500));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(sdKick,1500)});setTimeout(sdKick,4000);
 // ---------- Finishing a volume or a book in the readers ----------
 // Save on the last page: the results on a full screen, with confetti and a jingle, and it's logged. One volume or one book moves to Finished with today's date. A volume of a
 // series adds one to the series, which stays in Reading until its last volume, and gets its own card on the Finished shelf. Save in the last few pages asks first, since many
@@ -7943,7 +8038,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // A clip has an id of its own, which its sentence carries (au on its row, sents.js). The sheet can't hold sound, so clips are small files in a folder named
 // Tsumiage audio in your own Drive. Sharing with a teacher shares the sheet only, so nobody else gets them. A device that doesn't have a clip yet gets it
 // when its card comes up. c in the video database: {id, b: the sound, n: 1 until it's in your Drive}.
-const CL={q:Promise.resolve(),ac:null,a:null,get:new Map(),no:new Set(),dir:null},CLMAX=20,CLDIR='application/vnd.google-apps.folder',CLUP='https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
+const CL={q:Promise.resolve(),ac:null,a:null,get:new Map(),no:new Set(),dir:{}},CLMAX=20,CLDIR='application/vnd.google-apps.folder',CLUP='https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
 const clTx=(mode,fn)=>vidTx(mode,fn,'c');
 // The sound of file f from second a to second b, or null.
 async function clRec(f,a,b){const mt=['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));if(!mt)return null;
@@ -7971,12 +8066,13 @@ async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clipGet(id);if(
 const clHush=()=>{if(CL.a){CL.a.pause();CL.a=null}};
 
 // ----- your Drive -----
-async function clDir(){if(CL.dir)return CL.dir;const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&orderBy=createdTime&fields=files(id)&pageSize=1`),f=((r&&r.files)||[])[0];
-  return CL.dir=(f||await api(DRV.slice(0,-1),{method:'POST',body:JSON.stringify({name:'Tsumiage audio',mimeType:CLDIR,appProperties:{tsumiageApp:'audio'}})})).id}
-async function clSync(){const l=(await clTx('readonly',o=>o.getAll())||[]).filter(c=>c.n);for(const c of l){const B='ts'+c.id,dir=await clDir(),
+// A folder the app makes in your Drive, found again by its tag. One deleted or renamed there is no trouble: the tag stays, and a deleted one is made again.
+async function drvDir(tag,name){if(CL.dir[tag])return CL.dir[tag];const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='${tag}' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&orderBy=createdTime&fields=files(id)&pageSize=1`),f=((r&&r.files)||[])[0];
+  return CL.dir[tag]=(f||await api(DRV.slice(0,-1),{method:'POST',body:JSON.stringify({name,mimeType:CLDIR,appProperties:{tsumiageApp:tag}})})).id}
+async function clSync(){const l=(await clTx('readonly',o=>o.getAll())||[]).filter(c=>c.n);for(const c of l){const B='ts'+c.id,dir=await drvDir('audio','Tsumiage audio'),
     body=new Blob([`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:c.id,parents:[dir]})}\r\n--${B}\r\nContent-Type: ${c.b.type}\r\n\r\n`,c.b,`\r\n--${B}--`]);
     // A folder deleted in Drive is made again next time.
-    try{await api(CLUP,{method:'POST',body,type:'multipart/related; boundary='+B})}catch(e){CL.dir=null;throw e}
+    try{await api(CLUP,{method:'POST',body,type:'multipart/related; boundary='+B})}catch(e){CL.dir={};throw e}
     await clTx('readwrite',o=>o.put({id:c.id,b:c.b}))}}
 // An account reset puts the folder in the trash with the sheet.
 async function clTrash(){const q=encodeURIComponent(`mimeType='${CLDIR}' and trashed=false and 'me' in owners and appProperties has { key='tsumiageApp' and value='audio' }`),r=await api(`${DRV.slice(0,-1)}?q=${q}&fields=files(id)&pageSize=100`);
@@ -11881,7 +11977,7 @@ const qsElsewhere=x=>qsPos(x).length>0;
 // The name of the file that matched, so the sheet can say which one.
 const qsElseName=x=>{const P=qsPos(x)[0];return P?String(P.n||''):''};
 // What a tap does on such a title, from its cover on Today or the Add file button on its Titles card: add the file here, or just time it.
-function qsMiss(t){lsheet(`<h3>${esc(t.t)} isn't on this device<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 12px">${(n=>n?`You read ${esc(n)} in Tsumiage on another device or in another browser`:'You read it in Tsumiage on another device')(qsElseName(t))}, and the file stays where you added it. Add the file here to keep reading from your place. A file added from Google Drive opens on every device you sign in on.</p><div class="share2"><button type="button" class="prim" data-m="drv">My Google Drive</button><button type="button" data-m="dev">This device</button><button type="button" data-m="tm">Just time it</button></div>`,
+function qsMiss(t){lsheet(`<h3>${esc(t.t)} isn't on this device<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 12px">${(n=>n?`You read ${esc(n)} in Tsumiage on another device or in another browser`:'You read it in Tsumiage on another device')(qsElseName(t))}, and the file stays where you added it. Add the file here to keep reading from your place. Or press Save to my Drive in its ⋯ menu on the other device, and it opens here too.</p><div class="share2"><button type="button" class="prim" data-m="drv">My Google Drive</button><button type="button" data-m="dev">This device</button><button type="button" data-m="tm">Just time it</button></div>`,
   (e,close)=>{const m=e.target.closest('[data-m]');if(!m)return;close();const v=m.dataset.m;if(v==='drv')drvPick({title:t.t});else if(v==='dev')rDevPick(t.t);else{if($('timer').offsetParent===null)show('today');setTimeout(()=>qsTime(t),0)}})}
 // ---- The covers ----
 // Up to three, always in this order: a game, something to watch, something to read. Each is the one used last of its kind, so there's nothing to set up.
@@ -13053,7 +13149,9 @@ var bnT=0;
 let bnTap=0;['pointerdown','keydown','wheel','touchmove'].forEach(k=>addEventListener(k,()=>{bnTap=Date.now()},{capture:true,passive:true}));
 function bnGo(ms){clearTimeout(bnT);bnT=setTimeout(()=>{const b=$('banner');if(document.hidden)return document.addEventListener('visibilitychange',()=>bnGo(ms),{once:true});
     if(b.matches(':focus-within')||(matchMedia('(hover:hover)').matches&&b.matches(':hover'))||Date.now()-bnTap<800)return bnGo(1000);banner('')},ms)}
-function banner(t,bad){const b=$('banner'),ov=!!t&&!!document.querySelector('#ytw,#scw,#mgr,#rdr');clearTimeout(bnT);b.classList.toggle('over',ov);if(ov)bnT=setTimeout(()=>banner(''),bad?7000:3500);else if(t&&!bad)bnGo(Math.max(6000,String(t).length*60));let s=b.querySelector('.bnt');if(!s){b.textContent='';s=document.createElement('span');s.className='bnt';b.append(s);noteX(b,()=>banner(''))}
+// act: [label, what it does], a button in the note.
+function banner(t,bad,act){const b=$('banner'),ov=!!t&&!!document.querySelector('#ytw,#scw,#mgr,#rdr');clearTimeout(bnT);b.classList.toggle('over',ov);if(ov)bnT=setTimeout(()=>banner(''),bad?7000:3500);else if(t&&!bad)bnGo(Math.max(act?12000:6000,String(t).length*60));let s=b.querySelector('.bnt');if(!s){b.textContent='';s=document.createElement('span');s.className='bnt';b.append(s);noteX(b,()=>banner(''))}
+  {const o=b.querySelector('.bna');if(o)o.remove();if(act){const a=document.createElement('button');a.type='button';a.className='bna';a.textContent=act[0];a.onclick=()=>{banner('');act[1]()};s.after(a)}}
   s.textContent=t||'';b.classList.toggle('on',!!t);b.classList.toggle('bad',!!bad&&bad!=='stay')}
 function months(){const s=series(),out=[];const by=new Map();
   s.forEach(x=>{const k=x.d.getFullYear()+'-'+x.d.getMonth();if(!by.has(k))by.set(k,{d:new Date(x.d.getFullYear(),x.d.getMonth(),1),lis:0,read:0,srs:0,days:0});const m=by.get(k);m.lis+=x.lis/60;m.read+=x.read/60;m.srs+=x.srs/60;if(x.lis+x.read>0)m.days++});
@@ -14000,7 +14098,7 @@ function initTc(){if(tc||!(window.google&&google.accounts&&google.accounts.oauth
 loadGis().then(initTc).catch(()=>{});
 // Keeps the hour of access Google gives, and renews it a few minutes before it runs out.
 let tokLast=tok?tok.t:'',rkT=0;
-function setTok(t,sec){tok={t,exp:Date.now()+((+sec||3600)-60)*1000};tokLast=t;ls.set(K.tok,JSON.stringify(tok));ls.set(K.acct,'1');rkFail=false;rkSoon()}
+function setTok(t,sec){tok={t,exp:Date.now()+((+sec||3600)-60)*1000};tokLast=t;ls.set(K.tok,JSON.stringify(tok));ls.set(K.acct,'1');rkFail=false;rkSoon();setTimeout(()=>{try{sdKick()}catch(e){}},1500)}
 function rkSoon(){clearTimeout(rkT);if(tok&&rkHas())rkT=setTimeout(()=>{renew(true)},Math.max(5e3,tok.exp-Date.now()-5*60e3))}
 
 // ---------- staying signed in ----------
@@ -14074,10 +14172,10 @@ async function who1(t){const r=await fetch('https://www.googleapis.com/drive/v3/
   if(e||p)ls.set(WHO,JSON.stringify({e,p,t:fpHash(t)}))}
 
 async function api(url,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};await whoOk();
-  const r=await fetch(url,Object.assign({},opt,{headers:{Authorization:'Bearer '+tok.t,'Content-Type':opt.type||'application/json'}}));
+  const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+tok.t,'Content-Type':opt.type||'application/json'},opt.h)}));
   if(r.status===401){tok=null;ls.del(K.tok);if(!opt.again&&await renew())return api(url,Object.assign({},opt,{again:1}));throw{auth:true}}
   if(!r.ok){const t=await r.text();throw new Error(r.status+' '+t.slice(0,160))}
-  return r.status===204?null:opt.blob?r.blob():r.json()}
+  return opt.raw?r:r.status===204?null:opt.blob?r.blob():r.json()}
 
 let freshSheet=false,sheetChecked=false;
 async function newSheet(props){const s=await api(SHEETS,{method:'POST',body:JSON.stringify({properties:{title:'Tsumiage'},sheets:[
@@ -14442,7 +14540,7 @@ async function resetAsk(){const b=$('rsGo'),signed=everSigned();if(b.disabled)re
   const B={data:st,cards:sLive(),reviews:[...SR.revs.values()],mined:[...MN.w.values()]},c=bkSaysC(B),jeff=signed&&lbIsJeff===true;
   const sh=lsheet(`<h3>Reset your account?<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 6px">This erases everything, and you start over:</p>
     <ul class="rslist"><li>${bkSays(B)}</li>${c.length?`<li>${listed(c)}</li>`:''}<li>Your settings, badges, and kana and grammar progress</li>${f?`<li>${f===1?'1 book or manga file':f+' book and manga files'} saved in this browser</li>`:''}</ul>
-    ${signed?`<p class="mute small" style="margin:0 0 12px">You'll be signed out, and your other devices clear themselves when they're next online.${(st.shc||{}).on?' Sharing with Jeff stops.':''}${stmOn()?' Steam is disconnected.':''} Your sheet and recorded lines go to the trash in your Google Drive, and Google deletes them for good after 30 days.${jeff?' Your class list and class settings stay.':''}</p>`:''}
+    ${signed?`<p class="mute small" style="margin:0 0 12px">You'll be signed out, and your other devices clear themselves when they're next online.${(st.shc||{}).on?' Sharing with Jeff stops.':''}${stmOn()?' Steam is disconnected.':''} Your sheet and recorded lines go to the trash in your Google Drive, and Google deletes them for good after 30 days.${drvList().some(e=>e.o)?' Books and manga you saved to your Drive stay there.':''}${jeff?' Your class list and class settings stay.':''}</p>`:''}
     <div class="acctbtns"><button type="button" id="rsBk">Download a backup</button></div><p id="rsSt" class="mute small" style="margin:6px 0 0" role="status"></p>
     <label class="chkrow"><input type="checkbox" id="rsOk" data-nofocus><span>I have a backup, or I don't need one</span></label>
     <div class="obnav"><button type="button" data-close>Cancel</button><button type="button" class="danger" id="rsDo" disabled>Reset account</button></div>`,async e=>{const t=e.target;
@@ -14477,7 +14575,8 @@ const listed=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.
 async function syncDone(){const end=Date.now()+60e3,nap=()=>new Promise(r=>setTimeout(r,150));clearTimeout(syncTimer);while(syncing&&Date.now()<end)await nap();
   await Promise.race([sync(),new Promise(r=>setTimeout(r,Math.max(0,end-Date.now())))]);while((syncing||again)&&Date.now()<end)await nap()}
 // Books and manga the person added here. Their files are only in this browser.
-async function filesHere(){try{const [a,b]=await Promise.all([rMetaAll(),mMetaAll()]);return[...a,...b].filter(m=>!/^(az|wp):/.test(m.id)).length}catch(e){return 0}}
+// off: only those with no copy in Google Drive.
+async function filesHere(off){try{const [a,b]=await Promise.all([rMetaAll(),mMetaAll()]);return[...a,...b].filter(m=>!/^(az|wp):/.test(m.id)&&!(off&&sdHas(m))).length}catch(e){return 0}}
 async function connect(first){try{await requestToken(first);$('welcome').hidden=true;await sync();if(first)maybeSetup()}catch(e){signErr(e)}}
 function signErr(e){if(e&&(e.type==='popup_closed'||e.error==='access_denied'))banner('Sign-in was canceled. Your log is still saved on this device.',true);
     else if(e&&e.type==='popup_failed_to_open')banner('Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.',true);
@@ -14543,9 +14642,9 @@ $('rebarGo').onclick=()=>connect(false);
 $('aSync').onclick=()=>{resetTold=false;if(!live())connect(false);else sync()};
 // Signing out forgets this device's keys. It doesn't cancel the access at Google, because Google can only cancel it for every device at once.
 // First everything is saved to the sheet. Anything that couldn't be is named, so nothing is lost without a word.
-$('aOut').onclick=async()=>{const b=$('aOut');if(b.disabled)return;b.disabled=true;b.textContent='Checking…';let un=[],f=0;
-  try{if(live()&&navigator.onLine)await syncDone();un=await unsaved();f=await filesHere()}catch(e){un=['your latest changes']}finally{b.disabled=false;b.textContent='Sign out'}
-  const files=f?`\n\n${f===1?'The book or manga file':'The '+f+' book and manga files'} saved in this browser will be removed too. You'd add ${f===1?'it':'them'} again.`:'',
+$('aOut').onclick=async()=>{const b=$('aOut');if(b.disabled)return;b.disabled=true;b.textContent='Checking…';let un=[],f=0,o=0;
+  try{if(live()&&navigator.onLine)await syncDone();un=await unsaved();f=await filesHere();o=await filesHere(true)}catch(e){un=['your latest changes']}finally{b.disabled=false;b.textContent='Sign out'}
+  const files=f?`\n\n${f===1?'The book or manga file':'The '+f+' book and manga files'} saved in this browser will be removed too. ${o===f?`You'd add ${f===1?'it':'them'} again.`:(o?`${o===1?`1 isn't`:`${o} aren't`} in your Google Drive, so you'd add ${o===1?'it':'them'} again. `:'')+`${o?'The rest':f===1?'It':'They'} can be opened from your Drive once you sign in again.`}`:'',
     con=[['-jx','Jiten'],['-wk','WaniKani']].filter(x=>ls.get(STORE+x[0])).map(x=>x[1]),more=files+(con.length?`\n\nYou'd connect ${listed(con)} again too.`:'');
   if(!confirm(un.length?`Sign out and lose what isn't saved?\n\nNot in your Google Sheet yet: ${listed(un)}. If you sign out now, that's gone for good.\n\nTo keep it, press Cancel, then ${un.length===1&&/^the timer/.test(un[0])?'save the timer':!navigator.onLine?'sign out once you\'re online':live()?'press Sync now':'press Reconnect to Google'}.${more}`
     :`Sign out?\n\nEverything is saved in your Google Sheet. This browser's copy will be cleared: your log, cards, reviews and mined words.${more}`))return;
