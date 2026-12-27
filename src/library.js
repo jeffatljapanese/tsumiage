@@ -170,6 +170,16 @@ function lnWhich(x,fs){const row=f=>{if(f.e)return[f.e.n,['In Google Drive',mb(f
   lsheet(`<h3>Which file?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0"><span lang="ja">${esc(x.t)}</span> has ${fs.length} files with the same name.</p>
     <div class="lopt">${fs.map((f,j)=>{const [n,d]=row(f);return `<button type="button" data-wf="${j}">${esc(n)}<small>${esc(d.filter(Boolean).join(' · '))}</small></button>`}).join('')}</div>`,
     (e,close)=>{const b=e.target.closest('[data-wf]');if(!b)return;close();const i=st.bc.indexOf(x)<0?st.bc.findIndex(y=>y.t===x.t):st.bc.indexOf(x);rdOpen(lnId(fs[+b.dataset.wf]),$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`))})}
+// The volume and page a manga series is at: the newest place saved in the reader for one of its files, on any device (places sync, st.pos).
+// Its files are the ones tied to it (a Drive file, a ZIP's volumes by name, a file on this device) or named like it. mn: the manga on this device.
+// Null when that volume is already counted as finished, or the file has no volume number.
+function lnVol(x,mn){if(KIND(x.y)!=='manga'||uOf(x)!=='vols'||isVolT(x.t))return null;const n60=s=>String(s||'').slice(0,60),c=qsPos(x).map(P=>({P,m:{title:P.n}}));
+  const at=(P,m)=>{if(P&&P.k!=='b')c.push({P,m})},pos=st.pos||{},all=Object.values(pos);
+  drvList().filter(e=>e.t===x.t).forEach(e=>{if(e.f)at(pos[e.f],{title:e.n});if(Array.isArray(e.vt))e.vt.forEach((n,i)=>all.filter(P=>P&&P.n===n60(n)).forEach(P=>at(P,{title:n,drv:e.i,vol:i+1})))});
+  mn.filter(m=>m.link===x.t&&m.fp).forEach(m=>at(pos[m.fp],m));
+  // The same place can be found twice, by name and in its ZIP. The ZIP's volume number wins.
+  c.sort((a,b)=>(+b.P.t||0)-(+a.P.t||0)||(b.m.vol?1:0)-(a.m.vol?1:0));const h=c[0];if(!h)return null;
+  const n=fnNum(h.m);return n==null||fnHad(x,h.m,'ser')?null:{n,p:(+h.P.p||0)+1}}
 async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{mn=await mMetaAll()}catch(e){}try{await cvReady()}catch(e){}
   const all=bk.map(m=>({m,k:'b'})).concat(mn.map(m=>({m,k:'m'}))).sort((p,q)=>(q.m.opened||0)-(p.m.opened||0));
   const used=new Set();let redo=false;$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{const x=st.bc[+el.dataset.li];if(!x)return;const had=el.querySelector('[data-rd]');if(had){used.add(had.dataset.rd);return}
@@ -192,6 +202,9 @@ async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{
   const dl=(typeof drvList==='function'?drvList():[]);$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd]'))return;const x=st.bc[+el.dataset.li];if(!x)return;
     const f=lnFile(x,[],dl),e=f&&f.e;if(!e)return;
     const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd='d:'+e.i;b.textContent='Read';b.title='Open '+e.n;{const fs=lnTwins(x,f,[],dl);if(fs.length>1)b._fs=[x,fs]}const s=el.querySelector('.lstep');if(s)s.prepend(b)});
+  // A manga series says which volume and page they're on, after its count of finished volumes.
+  $('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{const x=st.bc[+el.dataset.li],mt=el.querySelector('.lnb > .mute.small');if(!x||!mt||el.querySelector('.lvat'))return;let v=null;try{v=lnVol(x,mn)}catch(e){}if(!v)return;
+    mt.innerHTML=`${esc(tyl(x.y))}${lnAt(x)?` · ${lnAt(x)}${x.v?'':' so far'}`:''} · <span class="lvat" style="white-space:nowrap">on volume ${+v.n}, page ${+v.p}</span>${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`});
   // Still no Read button, but read in Tsumiage on another device (the same check as its cover on Today): say so quietly, with Add file.
   // A title with no file anywhere, like a paper copy, gets nothing, since a file was never part of it.
   $('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd],[data-af]'))return;const i=+el.dataset.li,x=st.bc[i];if(!x)return;let miss=false;try{miss=qsElsewhere(x)}catch(e){}if(!miss)return;
