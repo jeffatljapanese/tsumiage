@@ -131,7 +131,8 @@ const YCA={
   sus:cs=>{const un=cs.every(c=>c.sus===1);return ycApply(cs,c=>{c.sus=un?0:1},un?`Unsuspended ${ycN(cs.length)}.`:`Suspended ${ycN(cs.length)}. ${cs.length===1?'It stays':'They stay'} out of your reviews until you unsuspend ${cs.length===1?'it':'them'}.`)},
   acq:cs=>{const un=cs.every(c=>c.sus===2);return ycApply(cs,c=>{c.sus=un?0:2},un?`Unacquired ${ycN(cs.length)}.`:`Acquired ${ycN(cs.length)}. ${cs.length===1?'It stays':'They stay'} out of your reviews.`)},
   bury:cs=>{const un=cs.every(c=>c.bur>Date.now()),t=sDayDue(Date.now(),1);return ycApply(cs,c=>{c.bur=un?Date.now():t},un?`Unburied ${ycN(cs.length)}.`:`Buried ${ycN(cs.length)} until tomorrow.`)},
-  reset:cs=>confirm(`Start ${ycN(cs.length)} over as new? Their review history stays.`)&&ycApply(cs,c=>{c.q=sQ0();c.bur=c.bur&&Date.now()},`Reset ${ycN(cs.length)} to new.`),
+  bl:cs=>{const un=cs.every(c=>c.sus===3);return ycApply(cs,c=>{c.sus=un?0:3},un?`Took ${ycN(cs.length)} off the blacklist.`:`Blacklisted ${ycN(cs.length)}. ${cs.length===1?'It stays':'They stay'} out of your reviews and your stats.`)},
+  reset:cs=>confirm(`Start ${ycN(cs.length)} over as new? ${cs.length===1?'Its':'Their'} review history stays.`)&&ycApply(cs,sFresh,`${ycN(cs.length)} started over as new.`),
   clear:cs=>ycApply(cs,c=>{c.q=Object.assign({},c.q,{lap:0})},`Cleared times forgotten on ${ycN(cs.length)}.`),
   del:cs=>confirm(`Delete ${ycN(cs.length)}? You can bring them back from Recently deleted.`)&&ycApply(cs,c=>{c.x=1},`Deleted ${ycN(cs.length)}.`)};
 function ycMove(cs){const ws=cs.filter(c=>c.t!=='k'),ds=sDeckBase();
@@ -158,11 +159,12 @@ function ycTag(cs,rm){const have=[...new Set(cs.flatMap(ycTags))].sort(),all=ycA
     (e,close)=>{const b=e.target.closest('[data-tg]');if(b){close();go(b.dataset.tg)}});
   const go=t=>{t=t.trim().replace(/\s+/g,'-');if(!t)return;ycApply(cs,c=>{const g=ycTags(c).filter(x=>x!==t);if(!rm)g.push(t);c.g=g},rm?`Removed ${t} from ${ycN(cs.length)}.`:`Tagged ${ycN(cs.length)} ${t}.`)};
   const ok=sh.el.querySelector('#ycTagOk');if(ok)ok.onclick=()=>{const v=sh.el.querySelector('#ycTagIn').value;sh.close();go(v)}}
-function ycMoreSheet(cs,after){const one=cs.length===1,c=cs[0],now=Date.now(),bur=cs.every(x=>x.bur>now);
+// bar: opened from the bar under ticked cards, which has Move itself.
+function ycMoreSheet(cs,after,bar){const one=cs.length===1,c=cs[0],now=Date.now(),bur=cs.every(x=>x.bur>now);
   ycSheet(`<h3>${one?esc(c.w):ycN(cs.length)}<button class="x" data-close aria-label="Close">×</button></h3><div class="ycacts">
-    <button type="button" data-ya="move">Move to deck</button><button type="button" data-ya="due">Set due date</button><button type="button" data-ya="bury">${bur?'Unbury':'Bury until tomorrow'}</button>
+    ${bar?'':'<button type="button" data-ya="move">Move to deck</button>'}<button type="button" data-ya="due">Set due date</button><button type="button" data-ya="bury">${bur?'Unbury':'Bury until tomorrow'}</button>
     <button type="button" data-ya="tag">Add a tag</button>${cs.some(x=>ycTags(x).length)?'<button type="button" data-ya="untag">Remove a tag</button>':''}
-    ${cs.some(x=>x.q.lap)?'<button type="button" data-ya="clear">Clear times forgotten</button>':''}<button type="button" data-ya="reset">Reset to new</button><button type="button" class="danger" data-ya="del">Delete</button></div>`,
+    ${cs.some(x=>x.q.lap)?'<button type="button" data-ya="clear">Clear times forgotten</button>':''}<button type="button" data-ya="reset">Start over</button>${bar||c.t==='k'?'':`<button type="button" data-ya="bl" title="Blacklist: you never want to study this word. It leaves your reviews and your stats.">${c.sus===3?'Take off blacklist':'Blacklist'}</button>`}<button type="button" class="danger" data-ya="del">Delete</button></div>`,
     (e,close)=>{const b=e.target.closest('[data-ya]');if(!b)return;close();const a=b.dataset.ya;
       const p=a==='move'?ycMove(cs):a==='due'?ycDue(cs):a==='tag'?ycTag(cs):a==='untag'?ycTag(cs,1):YCA[a](cs);Promise.resolve(p).then(()=>after&&after(a))})}
 // ----- a card's info: the card as it looks in review, its deck and next review, what you can do with it, then the rest under Details -----
@@ -178,9 +180,9 @@ async function ycInfo(id){const c=SR.cards.get(id);if(!c)return;const sx=snNext(
     ${fx([['Deck',sDeckName(sDeckOfC(c))],['Next review',ycNext(c,dt,now)]])}
     ${sLeech(c)?'<p class="mute small">This card is a leech: you have forgotten it many times.</p>':''}
     <div class="srsrow ycinfoacts"><button type="button" class="prim" data-yi="edit">Edit</button><button type="button" data-yi="sus">${c.sus===1?'Unsuspend':'Suspend'}</button><button type="button" data-yi="acq">${c.sus===2?'Unacquire':'Acquire'}</button><button type="button" data-yi="more" aria-label="More actions">More</button></div>
-    <p class="mute small ycwhy">${c.sus===1?"Suspended: it's paused until you unsuspend it.":c.sus===2?"Acquired: you know it, so it stays out of your reviews.":c.sus===3?'Blacklisted: a word you never want to study. Edit can take it off the blacklist.':'Suspend pauses it. Acquire is for a word you already know. Both take it out of your reviews.'}</p>
+    <p class="mute small ycwhy">${c.sus===1?"Suspended: it's paused until you unsuspend it.":c.sus===2?"Acquired: you know it, so it stays out of your reviews.":c.sus===3?'Blacklisted: a word you never want to study. More can take it off the blacklist.':'Suspend pauses it. Acquire is for a word you already know. Both take it out of your reviews.'}</p>
     <details class="srsmore ycdet"><summary>Details</summary>${fx(rows)}<p class="mute small">Interval is the gap between reviews. Stability is about how long you'd remember it with a 90% chance. Difficulty goes up when you forget it and down when it's easy.</p></details>
-    ${sHist(c)}`,
+    ${sHist(c,1)}`,
     (e,close)=>{const b=e.target.closest('[data-yi]');if(!b)return;const a=b.dataset.yi;
       if(a==='edit'){close();srsEdit(id);return}if(a==='more'){close();ycMoreSheet([c],()=>{});return}close();YCA[a]([c])});
   const back=sh.el.querySelector('#ycBack');back.querySelectorAll('[data-ed]').forEach(x=>{const t=x.previousSibling;if(t&&t.nodeType===3)t.data=t.data.replace(/\s*·\s*$/,'');x.remove()});sBackWire(back,c,false)}
@@ -230,4 +232,4 @@ function ycFilters(){const ds=sDecks(),tags=ycAllTags(),ch=(g,k,t,on)=>`<button 
   $('ycAll').onclick=()=>{YC.list.forEach(c=>YC.sel.add(c.id));ycDraw(true)};$('ycBX').onclick=ycSelEnd;
   const done=()=>{YC.sel=new Set([...YC.sel].filter(id=>{const c=SR.cards.get(id);return c&&!c.x}));ycBulkBar()};
   $('ycBulk').addEventListener('click',async e=>{const b=e.target.closest('[data-yb]');if(!b||!YC.sel||!YC.sel.size)return;const a=b.dataset.yb,cs=ycSelCards();
-    if(a==='more'){ycMoreSheet(cs,()=>done());return}if(a==='move'){ycMove(cs);return}await YCA[a](cs);done()})})();
+    if(a==='more'){ycMoreSheet(cs,()=>done(),1);return}if(a==='move'){ycMove(cs);return}await YCA[a](cs);done()})})();

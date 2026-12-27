@@ -649,12 +649,15 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
   const cp=b.querySelector('.srvcmp');if(cp)sParts(c.w,c.r).then(ps=>{if(!ps||!cp.isConnected)return;
     cp.innerHTML=`<span class="mute small">Composed of</span><span class="srvcps">${ps.map(x=>`<span class="srvcp"><span class="tslook" lang="ja">${x.ruby}</span> <span class="srvcg">${esc(x.g)}</span></span>`).join('')}</span>`;cp.hidden=false;sMoShow(cp)}).catch(()=>{})}
 
-// A card's review history, newest first, with its schedule. Shown in the edit sheet.
-function sHist(c){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.values()].filter(r=>r.c===c.id&&!r.undone).sort((a,b)=>b.t-a.t),q=c.q,dt=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
+// Start a card over as new: its schedule goes, its review history stays, and it isn't buried any more.
+function sFresh(c){c.q=sQ0();c.bur=c.bur&&Date.now()}
+// A card's review history, newest first. Edit card opened from a review or a word shows the schedule with it; from Your cards
+// (bare) that's already in the card's Details.
+function sHist(c,bare){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.values()].filter(r=>r.c===c.id&&!r.undone).sort((a,b)=>b.t-a.t),q=c.q,dt=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
   // Jiten reviews come in with the backup. A card brought over before they were kept says so, with how to add them.
   const im=rs.filter(r=>r.jt),nj=im.length,ap=[...new Set(im.map(r=>r.jp?'JPDB':'Jiten'))].join(' and '),jt=nj?`<p class="mute small">${nj===rs.length?'All':`${nj} of`} these ${nj===1&&rs.length===1?'is':'are'} from ${ap}.</p>`
     :(c.src==='Jiten'||c.jw)&&q.reps>rs.length?`<p class="mute small">${(q.reps-rs.length).toLocaleString()} review${q.reps-rs.length===1?' was':'s were'} done in Jiten. To see them here, bring in your Jiten backup again under Settings, Account and data, Import, Jiten. Your cards keep their schedules.</p>`:'';
-  const f=q.st===2||q.S?`<div class="sehf"><div><span>Next review</span><b>${q.st===0?'Not yet':dt(sBackAt(c))}</b></div><div><span>Stability</span><b>${q.S?Math.round(q.S*10)/10+' days':'Not yet'}</b></div><div><span>Difficulty</span><b>${q.D?Math.round(q.D*10)/10+' of 10':'Not yet'}</b></div><div><span>First studied</span><b>${q.first?dt(q.first):'Not here'}</b></div></div>
+  const f=!bare&&(q.st===2||q.S)?`<div class="sehf"><div><span>Next review</span><b>${q.st===0?'Not yet':dt(sBackAt(c))}</b></div><div><span>Stability</span><b>${q.S?Math.round(q.S*10)/10+' days':'Not yet'}</b></div><div><span>Difficulty</span><b>${q.D?Math.round(q.D*10)/10+' of 10':'Not yet'}</b></div><div><span>First studied</span><b>${q.first?dt(q.first):'Not here'}</b></div></div>
     <p class="mute small">Stability is about how long you'd remember it with a 90% chance. Difficulty goes up when you forget it and down when it's easy.</p>`:'';
   return `<details class="srsmore sehist"><summary>Review history${rs.length?` (${rs.length})`:''}</summary>${f}
     ${rs.length?`<table class="sehtab"><tr><th>Date</th><th>Answer</th><th>Time</th></tr>${rs.slice(0,100).map(r=>`<tr><td>${dt(r.t)}</td><td class="g${r.g}">${L[r.g-1]||''}</td><td>${r.d?r.d+'s':''}${r.jt?` <span class="mute small">${r.jp?'JPDB':'Jiten'}</span>`:''}</td></tr>`).join('')}</table>${rs.length>100?`<p class="mute small">Showing the latest 100 of ${rs.length}.</p>`:''}`:'<p class="mute small">No reviews here yet.</p>'}${jt}</details>`}
@@ -664,20 +667,21 @@ async function sSentAgain(c){const l=await snOf(c);if(!sv||sv.card!==c)return;co
   const h=sSentBox(c,x);if(h)$('srvB').insertAdjacentHTML('beforebegin',h)}
 // Edit a card.
 // after: runs once it closes, whichever way, to show what it was opened from again.
-function srsEdit(id,inReview,after){const c=SR.cards.get(id);if(!c){after&&after();return}if(dPop)dClose();
+// From Your cards it only edits: the sheet it came from has everything else. From a review it leaves out what's on the review screen.
+function srsEdit(id,inReview,after){const c=SR.cards.get(id);if(!c){after&&after();return}if(dPop)dClose();const list=!inReview&&!after,rev=inReview&&sv&&sv.card&&sv.card.id===c.id;
   const sh=lsheet(`<h3>${c.t==='k'?'Edit kanji card':'Edit card'}<button class="x" data-close aria-label="Close">×</button></h3>
     <label class="srsl">${c.t==='k'?'Kanji':'Word'}<input id="seW" data-nofocus lang="ja" value="${esc(c.w)}"></label><label class="srsl">Reading<input id="seR" lang="ja" value="${esc(c.r)}"></label>
     <label class="srsl">Meaning<textarea id="seM" rows="3">${esc(c.m)}</textarea></label>${c.t!=='k'?'<div class="srsl">Sentences<div id="seSn" class="snl"></div></div>':!c.s?'':`<label class="srsl">Sentence<textarea id="seS" lang="ja" rows="2">${esc(c.s)}</textarea></label>`}
     <label class="srsl">Notes (a mnemonic, a hint)<textarea id="seN" rows="2">${esc(c.n||'')}</textarea></label>
     <p class="mute small">${c.sus===3?'Blacklisted: it stays out of your reviews and your stats.':c.sus===2?'Acquired: it stays out of your reviews.':c.q.st===0?'New, not studied yet.':`Reviewed ${c.q.reps} time${c.q.reps===1?'':'s'}, forgotten ${c.q.lap}. ${c.q.st===2?'Next review '+new Date(c.q.due).toLocaleDateString()+'.':'In learning.'}`}${sMined(c)?' Mined from '+esc(c.src)+'.':''}${' Deck: '+esc(sDeckName(sDeckOfC(c)))+'.'}${sLeech(c)?' This card is a leech.':''}</p>
-    ${sHist(c)}
-    <div class="srsrow"><button type="button" class="prim" id="seOk">Save</button><button type="button" id="seSus">${c.sus===3?'Take off blacklist':c.sus===2?'Unacquire':c.sus?'Unsuspend':'Suspend'}</button>${c.sus?'':'<button type="button" id="seKn" title="You understand it without studying it, so it leaves your reviews.">Acquire</button>'}${c.sus||c.t==='k'?'':'<button type="button" id="seBl" title="You never want to study this word. It leaves your reviews and your stats.">Blacklist</button>'}<button type="button" id="seRe">Start over</button><button type="button" class="danger" id="seDel">Delete</button></div>`,null,after);
-  const E=s=>sh.el.querySelector(s),sn=E('#seSn')&&snEdit(E('#seSn'),c),was=JSON.parse(JSON.stringify(c)),done=async msg=>{await srsSave(c);sh.close();if(msg&&!inReview&&!after&&!$('p-words').hidden)ycUndoShow(msg,[was]);if(inReview&&sv&&sv.card&&sv.card.id===c.id){if(c.x||c.sus)sNext();else{await sSentAgain(c);sv.show=false;sShow(1)}}else if(c.t==='k')sMnRe()};
+    ${sHist(c,list)}
+    <div class="srsrow"><button type="button" class="prim" id="seOk">Save</button>${list?'':`<button type="button" id="seSus">${c.sus===3?'Take off blacklist':c.sus===2?'Unacquire':c.sus?'Unsuspend':'Suspend'}</button>${c.sus||rev?'':'<button type="button" id="seKn" title="You understand it without studying it, so it leaves your reviews.">Acquire</button>'}${c.sus||rev||c.t==='k'?'':'<button type="button" id="seBl" title="You never want to study this word. It leaves your reviews and your stats.">Blacklist</button>'}<button type="button" id="seRe">Start over</button><button type="button" class="danger" id="seDel">Delete</button>`}</div>`,null,after);
+  const E=s=>sh.el.querySelector(s),sn=E('#seSn')&&snEdit(E('#seSn'),c),done=async()=>{await srsSave(c);sh.close();if(inReview&&sv&&sv.card&&sv.card.id===c.id){if(c.x||c.sus)sNext();else{await sSentAgain(c);sv.show=false;sShow(1)}}else if(c.t==='k')sMnRe()};
   E('#seOk').onclick=async()=>{E('#seOk').disabled=true;c.w=E('#seW').value.trim()||c.w;c.r=E('#seR').value.trim();c.m=E('#seM').value.trim();if(E('#seS'))c.s=E('#seS').value.trim();c.n=E('#seN').value.trim();if(sn)await sn.save();done()};
-  E('#seSus').onclick=()=>{c.sus=c.sus?0:1;done(c.sus?`Suspended ${c.w}.`:`${c.w} can come up in reviews again.`)};
-  const kn=E('#seKn');if(kn)kn.onclick=()=>{c.sus=2;done(`Acquired ${c.w}.`)};const bl=E('#seBl');if(bl)bl.onclick=()=>{c.sus=3;done(`Blacklisted ${c.w}.`)};
-  E('#seRe').onclick=()=>{if(confirm('Start this card over as a new card?')){c.q=sQ0();done(`${c.w} is new again.`)}};
-  E('#seDel').onclick=()=>{if(confirm(`Delete the card for ${c.w}?`)){c.x=1;done(`Deleted ${c.w}.`)}}}
+  if(list)return;E('#seSus').onclick=()=>{c.sus=c.sus?0:1;done()};
+  const kn=E('#seKn');if(kn)kn.onclick=()=>{c.sus=2;done()};const bl=E('#seBl');if(bl)bl.onclick=()=>{c.sus=3;done()};
+  E('#seRe').onclick=()=>{if(confirm('Start this card over as new? Its review history stays.')){sFresh(c);done()}};
+  E('#seDel').onclick=()=>{if(confirm(`Delete the card for ${c.w}?`)){c.x=1;done()}}}
 
 // Jiten import: words and kanji from a Jiten Complete Backup, keeping each card's schedule (state, stability, difficulty,
 // due date, last review). Jiten's backup names words by JMdict id and form number; the word itself is written too when the backup
