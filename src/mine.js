@@ -6,7 +6,7 @@
 // The readers count each word as its sentence comes on screen (a sentence counts once, even if you read it again), and
 // underline the words that are ready to add. Counts live in this browser. The cutoffs go by Jiten's ranks (dict/jiten.json), the # each word
 // shows. dict/freq.json (tools/freq.py) helps split sentences, and stands in until Jiten's ranks are here.
-const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=6;
+const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=7;
 const MN={fresh:new Set(),pc:new Map(),els:new Set(),redo:false,w:new Map(),snt:new Set(),ready:null,fq:null,fqP:null,wasei:new Set(),kw:null,hl:null,marks:[],memo:new Map(),q:Promise.resolve()};
 const mnPref=()=>Object.assign({on:1,cut:'auto'},st.mine||{});
 let mnDbP=null;
@@ -29,7 +29,7 @@ function jtFreq(){return MN.jtP||(MN.jtP=(async()=>{let j=null;try{j=await mnIdb
   const K=j.d.kr?new Map():null;n=0;if(K)j.d.kr.forEach((s,i)=>{n+=j.d.kd[i];let a=K.get(s);if(!a)K.set(s,a=[]);a.push([parseInt(j.d.ki[i],36),n])});MN.jk=K;MN.jt=m;MN.memo.clear();return m})().catch(e=>{MN.jtP=null;throw e}))}
 const jtRank=seq=>MN.jt?MN.jt.get(seq)||0:0;
 // The ranks mining needs. A slow or missing connection doesn't hold the reader or the list up.
-async function mnRanks(){try{await mnFreq()}catch(e){}await jtSoon()}
+async function mnRanks(){try{await mnFreq()}catch(e){}await jtSoon();await jnSoon()}
 // Waits up to 2.5 seconds, once, then not again for half a minute.
 const jtSoon=()=>MN.jt?0:MN.jtW||(MN.jtW=Promise.race([jtFreq().catch(()=>{}),new Promise(r=>setTimeout(r,2500))]).then(()=>{setTimeout(()=>{MN.jtW=null},3e4)}));
 // Known words: everything in your cards, mastered and Jiten words included.
@@ -42,7 +42,7 @@ const mnK=n=>n===Infinity?'no limit':n>=1000?n/1000+'k':String(n);
 const mnTop=n=>{const c=MNCUT.find(c=>n<=c);return !n?'not ranked':c?'top '+mnK(c):'past the top '+mnK(MNCUT[MNCUT.length-1])};
 // What kind of word an entry is, for the guide's skip and Master rules.
 const MNG=new Set(['prt','aux','aux-v','aux-adj','cop','conj']),MNAF=new Set(['pref','suf','n-suf','n-pref']),MNOLD=['arch','obs','obsc','rare','dated'];
-function mnClass(e,w){const ss=e[3]||[],pos=s=>s[0].split(','),misc=s=>s[1].split(',');if(!ss.length)return 'n';
+function mnClass(e,w){const ss=e[3]||[],pos=s=>s[0].split(','),misc=s=>s[1].split(',');if(!ss.length)return 'n';if(jnIs(e))return 'm';
   if(pos(ss[0]).every(p=>MNG.has(p)))return 'g';
   if(ss.every(s=>misc(s).some(m=>MNOLD.includes(m))))return 'o';
   const all=new Set(ss.flatMap(pos)),mm=new Set(ss.flatMap(misc));
@@ -93,12 +93,12 @@ const mnIsKnown=rec=>{const kw=mnKw();if(rec.fs.some(f=>kw.has(f)))return true;c
 const mnMaybe=(rec,cut)=>!!rec&&!rec.sk&&rec.n>=3&&(rec.cl==='n'||rec.cl==='w')&&mnIn(rec.id,cut)&&!mnIsKnown(rec);
 const mnGood=(rec,cut=mnCut())=>mnMaybe(rec,cut)&&!mnWrong(rec);
 
-// Words in a piece of text, as [start, length, lookup item], split by split.js. Every place a dictionary word can start is looked up first.
+// Words in a piece of text, as [start, length, lookup item], split by split.js, with names laid over (names.js). Every place a dictionary word can start is looked up first.
 // lk: a ready-made lookup for a whole text (first.js), or none.
-async function mnTok(s,lk){if(MN.memo.has(s))return MN.memo.get(s);const miss=dMiss;await mnRanks();
+async function mnTok(s,lk){const cast=lk?lk.cast:jnCast(),had=MN.memo.get(s);if(had)return jnLay(s,had.T,had.at,cast);const miss=dMiss;await mnRanks();
   const at=await Promise.all(s.split('').map(async(ch,p)=>{if(!dJa.test(ch))return null;try{return lk?lk(s,p):await dLookup(s.slice(p))}catch(e){return null}}));
-  const out=spSplit(s,p=>at[p]&&at[p].lat);
-  if(dMiss===miss)MN.memo.set(s,out);if(MN.memo.size>800)MN.memo.delete(MN.memo.keys().next().value);return out}
+  const l=p=>at[p]&&at[p].lat,T=spSplit(s,l);
+  if(dMiss===miss)MN.memo.set(s,{T,at:l});if(MN.memo.size>800)MN.memo.delete(MN.memo.keys().next().value);return jnLay(s,T,l,cast)}
 // Text of an element without furigana, with each character's text node and offset so words can be underlined.
 function mnText(el){const map=[];let t='';const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('rt,rp')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   while(w.nextNode()){const n=w.currentNode;for(let i=0;i<n.nodeValue.length;i++){map.push([n,i]);t+=n.nodeValue[i]}}return{t,map}}
@@ -109,15 +109,15 @@ function mnScan(el,count,src,was){if(!el||!(mnPref().on||wcOn()))return;MN.els.a
 async function mnScan1(el,count,src,was,sp){if(!el.isConnected)return;await mnLoad();await SR.ready;const cut=mnCut();await mnRanks();
   if(MN.hl)MN.marks=MN.marks.filter(([r,,sp,mb])=>{const n=r.startContainer;if(!n.isConnected||el.contains(n)){if(mb)mOvPut(mb);else if(sp)sp.classList.remove('mn');else MN.hl.delete(r);return false}return true});wcDrop(el);
   const span=WCSPAN&&!!el.closest('#rdr'),skip=x=>!mnKj(x);if(span)wcUnwrap(el);
-  await snLoad();let {t,map}=mnText(el);const put=[],snt=[],sen=[],mine=!!mnPref().on,all=[];
+  await snLoad();let {t,map}=mnText(el);const ruby=!!el.querySelector('ruby');const put=[],snt=[],sen=[],mine=!!mnPref().on,all=[];
   // A corrected manga bubble: words already counted from the misread text aren't counted again, only the ones the correction brought in.
   const had=new Set();if(was&&mine&&count)for(const [,s] of mnSentences(was))if(MN.snt.has(fpHash(s.replace(/\s+/g,' ').trim()))){const w=await mnTok(s);w.forEach(([,,it],i)=>{if(!mnPiece(s,w,i))had.add(it.e[0])})}
   // The misread sentences come off the cards, unless the corrected text still has them.
   if(was&&mine&&count){const now=new Set(mnSentences(t).map(x=>fpHash(x[1].replace(/\s+/g,' ').trim())));await snOff(mnSentences(was).map(x=>fpHash(x[1].replace(/\s+/g,' ').trim())).filter(h=>!now.has(h)).map(snId).filter(h=>SN.a.has(h)).map(h=>'*|'+h))}
-  for(const [at,s0] of mnSentences(t)){const s=s0.replace(/\s+/g,' ').trim(),toks=await mnTok(s0),h=fpHash(s),fresh=mine&&count&&!MN.snt.has(h);all.push([at,toks,s0]);
+  for(const [at,s0] of mnSentences(t)){let toks=await mnTok(s0);if(ruby){jnSee(map,at,s0,toks);toks=await mnTok(s0)}const s=s0.replace(/\s+/g,' ').trim(),h=fpHash(s),fresh=mine&&count&&!MN.snt.has(h);all.push([at,toks,s0]);
     if(mine)await mnCheck(toks.map(([,,it])=>MN.w.get(it.e[0])).filter(r=>mnMaybe(r,cut)));
     if(fresh){MN.snt.add(h);snt.push(h);mnSntNew().add(h);const once=new Set();
-      for(const [i,[p,len,it]] of toks.entries()){const e=it.e;if(once.has(e[0])||had.has(e[0])||skip(s0.substr(p,len))||mnPiece(s0,toks,i))continue;once.add(e[0]);let rec=MN.w.get(e[0]);
+      for(const [i,[p,len,it]] of toks.entries()){const e=it.e;if(it.nm||once.has(e[0])||had.has(e[0])||skip(s0.substr(p,len))||mnPiece(s0,toks,i))continue;once.add(e[0]);let rec=MN.w.get(e[0]);
         if(!rec){const v=dView(it),cl=mnClass(e,v.w);if(cl==='g')continue;rec={id:e[0],n:0,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),cl,fs:mnForms(e),t0:Date.now()};MN.w.set(e[0],rec)}
         const ok=mnGood(rec,cut);mnBump(rec,src);rec.t=Date.now();if(s.length>120&&rec.s)await mnCheck([rec]);
         // The title goes with the sentence it came from, so a card never names another book.
@@ -155,7 +155,7 @@ function mnSub(){const el=$('ytSub');if(!el||!yt)return;if(yt.lg.on)mtRead(yt,el
 
 // The lookup popup: one line on what the guide says about this word. How common it is (top) is only said when no # shows above. Its Acquire button is in the popup itself (words.js).
 const MNSAY={g:'Grammar word. Learn it with your grammar, not as a card.',o:'Old or rare word. Skip it.',l:'Loanword. Press Acquire if you know the English.',a:'Prefix or suffix. Press Acquire.',
-  p:'Set phrase. If its parts already tell you the meaning, press Acquire.',c:'Compound verb. Press Acquire if you know both verbs.'};
+  p:'Set phrase. If its parts already tell you the meaning, press Acquire.',m:"Names aren't counted, so add it if it's useful to you.",c:'Compound verb. Press Acquire if you know both verbs.'};
 async function mnHint(box,it,v,full,ctx){if(!mnPref().on||!box)return;await mnLoad();await SR.ready;const cut=mnCut();await mnRanks();const piece=!!ctx&&await mnPieceIn(ctx.sentence,ctx.f);if(!box.isConnected)return;
   const e=it.e,cl=mnClass(e,v.w),rec=MN.w.get(e[0])||{id:e[0],n:0,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),cl,fs:mnForms(e)};if(mnIsKnown(rec))return;
   const num=MN.jt?jtNum(e,v.w):mnRank(e[0]),inCut=mnIn(e[0],cut,num),sn=`Seen ${rec.n} time${rec.n===1?'':'s'}`,top=MN.jt&&num?'':mnTop(num),Top=top&&top[0].toUpperCase()+top.slice(1)+'. ',seen=top?`${sn} · ${top}. `:sn+'. ',kana=!!(ctx&&ctx.f&&!mnKj(ctx.f));let txt,good=false;

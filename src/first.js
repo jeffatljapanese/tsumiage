@@ -49,14 +49,14 @@ const fwRo=(()=>{const m={きゃ:'kya',きゅ:'kyu',きょ:'kyo',しゃ:'sha',�
 const fwProper=v=>v.senses.some(s=>{const g=String(s[2]).split(/[ ;,(]/)[0];return /^[A-ZŌŪĀ]/.test(g)&&fwRo.flat(g.toLowerCase())===fwRo.kana(v.r)});
 // The words of a whole text, most often seen first: [{id, n: times seen, w, r, m, fs, s: the first good sentence, f: the word as written there}].
 // rb: the text's furigana, as [where in the text, how many kanji, how they're read].
-async function fwScan(text,rb,prog){await Promise.all([mnFreq(),jtFreq()]);const NM=await fwNames(),SS=mnSentences(String(text).slice(0,FWMAX)),S=SS.map(x=>x[1]),miss=dMiss,lk=await fwIndex(S,p=>prog&&prog(p*.55)),W=new Map(),hits=new Map();
+async function fwScan(text,rb,prog){await Promise.all([mnFreq(),jtFreq(),jnLoad().catch(()=>{})]);const NN=await fwNames(),SS=mnSentences(String(text).slice(0,FWMAX)),S=SS.map(x=>x[1]),miss=dMiss,lk=Object.assign(await fwIndex(S,p=>prog&&prog(p*.55)),{cast:new Map()}),W=new Map(),hits=new Map();
   const RB=new Map((rb||[]).map(x=>[x[0],x]));let k=0,N=0,last=Date.now();const add=(m,x)=>m.set(x,(m.get(x)||0)+1);
   for(const [at,s] of SS){const T=await mnTok(s,lk);N+=T.length;for(let i=0;i<T.length;i++){const [p,l,it]=T[i],f=s.substr(p,l);kj=mnKj(f);if(cvSkip(it.e,f)||(kj?mnPiece(s,T,i):f.length<2)||/[ァ-ヺー]/.test(f[0])&&/[ァ-ヺー]/.test(s[p-1]||''))continue;const id=it.e[0];let x=W.get(id);
       if(x===undefined){const r=jtRank(id),v=dView(it),cl=mnClass(it.e,v.w);x={id,r,cl,ok:!!r&&r<=FWR&&(cl==='n'||cl==='w'),all:0,n:0,w:v.w,f:new Map(),fk:new Map(),L:new Map(),R:new Map(),h:0,o:0,d:0,k:0,e:0,g:0,s:[],rb:new Map()};W.set(id,x)}
       x.all++;if(kj){x.n++;add(x.f,f)}else add(x.fk,f);const a=s[p-1]||'',b=s[p+l]||'',B=T[i-1]&&T[i-1][0]+T[i-1][1]===p?T[i-1]:null,D=T[i+1]&&T[i+1][0]===p+l?T[i+1]:null;
       if(kj){
       // Beside a whole word (時計塔, 看護婦長) it's a word of its own. Beside a lone kanji, a number or a name it may be a piece.
-      const bit=t=>{if(!t||t[1]===1)return true;const w=s.substr(t[0],t[1]);return FWNUM.test(w)||NM.n.has(w)||NM.a.has(w)};
+      const bit=t=>{if(!t||t[1]===1||t[2].nm)return true;const w=s.substr(t[0],t[1]);return FWNUM.test(w)||NN.n.has(w)||NN.a.has(w)};
       if(mnJoin(a)&&bit(B))add(x.L,a);if(mnJoin(b)&&!FWHON.test(b)&&bit(D))add(x.R,b);if(FWHON.test(s.slice(p+l)))x.h++;if(a==='お')x.o++;if(dJa.test(a))x.g++;if(/[ァ-ヺー]/.test(a))x.k++;
       if(B){const w=s.substr(B[0],B[1]),q=String(B[2].e[3][0]&&B[2].e[3][0][0]);if(/^(の|な|この|その|あの|どの|こんな|そんな|あんな)$/.test(w)||/^(v|adj-i|adj-pn)/.test(q))x.d++;if(!/(^|,)(prt|cop|conj|aux|aux-v|aux-adj|adv|pn|int|exp|v[^,]*|adj-[^,]*)(,|$)/.test(q))x.e++}else if(dJa.test(a)||D&&mnKj(b)&&dPos(it.e).has('pref'))x.e++;}
       if(x.s.length<3&&(!x.s.length||s.length<x.s[0][0].length||x.s[0][0].length<8)){const t=s.replace(/\s+/g,' ').trim();if(!x.s.length||x.s[0][0].length>80||x.s[0][0].length<8)x.s.unshift([t,f])}
@@ -70,7 +70,7 @@ async function fwScan(text,rb,prog){await Promise.all([mnFreq(),jtFreq()]);const
   // One set of words is listed, scored (cover.js) and counted for a goal: those worth a card. So every word a goal asks for can be learned from the list.
   let n=0;const c=[];
   for(const x of W.values()){const ka=!x.n,f=[...(ka?x.fk:x.f)].sort((a,b)=>b[1]-a[1])[0][0],[it0,alt]=hits.get(f+x.id);let it=it0,why='';
-    if(ka)why=NM.a.has(f)||fwProper(dView(it0))?'name':FWGR.has(x.w)||FWGR.has(f)||fwKana(it0.e,f)?'grammar':'';else{it=fwPick(x,f,it0,alt,NM.n.has(f)||NM.a.has(f));why=it?fwOut(x,f,it,alt,dView(it),NM,N,top):'read another way'}
+    if(ka)why=NN.a.has(f)||fwProper(dView(it0))?'name':FWGR.has(x.w)||FWGR.has(f)||fwKana(it0.e,f)?'grammar':'';else{it=fwPick(x,f,it0,alt,NN.n.has(f)||NN.a.has(f));why=it?fwOut(x,f,it,alt,dView(it),NN,N,top):'read another way'}
     if(fwScan.log)fwScan.log(x,f,dView(it||it0),why);if(why||!x.ok)continue;
     const v=dView(it),id=it.e[0];n+=x.all;c.push([id,v.w,x.all]);
     const g=x.s[0];out.push({id,n:x.all,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),fs:fwFs(it.e,v.w),s:g[0].length>120?'':g[0],f:g[1]})}

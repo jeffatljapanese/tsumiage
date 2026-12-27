@@ -27,7 +27,8 @@ function dfPick(m,ok,n,skip){const best=new Map();for(const [h,es] of m)if(ok(h)
 async function dfJa(t){const h=dHira(t),res=await dLookup(t);let full=res?res.all.filter(x=>x.len===t.length):[];if(!full.length&&t.length>14)full=(await dGet(t)).map(e=>({e,form:t,len:t.length,why:[]}));
   const key=x=>[dfCom(x.e)?0:1,x.why.length,dfRank(x.e,dHira(x.form))];
   full=full.map(x=>({x,k:key(x)})).sort((a,b)=>a.k[0]-b.k[0]||a.k[1]-b.k[1]||a.k[2]-b.k[2]).map(({x})=>Object.assign({},x,{form:dfSpell(x.e,dHira(x.form))}));
-  const have=new Set(full.map(x=>x.e[0])),raw=full.some(x=>!x.why.length),longer=async w=>{const k=dHira(w);
+  // A name comes after the words written the same way, or first when it's far more often a name (上田). One that's nearly always a word (上手) isn't listed.
+  await jnSoon();const nx=full.some(x=>x.why.length)?null:jnGet(t),nm=nx&&(nx.p>-4.5||!full.length)?jnItem(t,nx,7):null;if(nm)full.splice(nx.p>1?0:full.length,0,nm);const have=new Set(full.map(x=>x.e[0])),raw=full.some(x=>!x.why.length)||!!nm,longer=async w=>{const k=dHira(w);
     if(k.length>1)return dfPick(await dShard(dBucket(dKey(k))),f=>f.length>k.length&&f.startsWith(k),k.length,have);
     const i=dfHash(k,32),o=await dfFile('o'+i,'dict/o/'+String(i).padStart(2,'0')+'.json');return(o[k]||'').split(' ').filter(Boolean).map(f=>({f,skip:have}))};
   let more=[],miss=false;try{more=await longer(h);if(!more.length&&full.length&&!raw)more=await longer(full[0].form)}catch(e){miss=true}

@@ -8,15 +8,16 @@
 const WC={marks:[],hl:{},idx:null};
 const wcOn=()=>!(st.wc&&st.wc.off);
 function wcIdx(){if(WC.idx)return WC.idx;const s=new Map(),f=new Map();
-  for(const c of SR.cards.values()){if(c.x||c.t==='k')continue;if(c.seq&&!s.has(+c.seq))s.set(+c.seq,c);if(c.w&&!f.has(c.w))f.set(c.w,c)}return WC.idx={s,f}}
-function wcCard(seq,w){const I=wcIdx();return seq&&I.s.get(+seq)||w&&I.f.get(w)||null}
+  for(const c of SR.cards.values()){if(c.x||c.t==='k')continue;if(c.seq&&!s.has(+c.seq))s.set(+c.seq,c);if(c.w&&!f.has(c.w)&&!(c.seq>=JNQ))f.set(c.w,c)}return WC.idx={s,f}}
+// A name has a card only when the card is for the name: one for the word 桜 says nothing about 桜さん, nor the other way round.
+function wcCard(seq,w){const I=wcIdx();return seq&&I.s.get(+seq)||w&&!(seq>=JNQ)&&I.f.get(w)||null}
 // nc not in your cards, new, lrn learning, due, kn studied and not due, acq acquired, sus suspended, bl blacklisted.
 function wcStat(c,now=Date.now()){if(!c)return 'nc';if(c.sus===3)return 'bl';if(c.sus===2)return 'acq';if(c.sus)return 'sus';
   if(c.q.st===0)return 'new';if(c.q.st!==2)return 'lrn';return c.q.due<=now?'due':'kn'}
 const WCL={nc:'Not in your cards',new:'New',lrn:'Learning',due:'Due',kn:'Known',acq:'Acquired',sus:'Suspended',bl:'Blacklisted'},WCC={nc:1,new:1,lrn:1,due:1};
 // A word with no card that is among your most common known words (when your cards live in Jiten, say) counts as known.
 function wcKind(m,now){if(!wcOn())return null;let k=wcStat(wcCard(m.s,m.w),now);
-  if(k==='nc'){try{const r=mnRank(m.s),fl=mnFloor();if(fl&&r&&r<=fl)k='kn'}catch(e){}}return WCC[k]?k:null}
+  if(k==='nc'){if(m.s>=JNQ)return null;try{const r=mnRank(m.s),fl=mnFloor();if(fl&&r&&r<=fl)k='kn'}catch(e){}}return WCC[k]?k:null}
 const wcCan=()=>!!(window.CSS&&CSS.highlights&&window.Highlight);
 function wcH(k){if(!WC.hl[k]){WC.hl[k]=new Highlight();CSS.highlights.set('tw-'+k,WC.hl[k])}return WC.hl[k]}
 // Chrome on Windows draws highlighted text a little to the side in vertical text and cuts the glyphs off,
@@ -139,10 +140,10 @@ const dHow=e=>{const l=jtShare(e),ja=f=>`<span lang="ja">${esc(f)}</span>`;retur
 const dPosOne=l=>{const p=l.map(s=>dPosTxt(s[0]));return p.every(x=>x===p[0])?p[0]||'':''};
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
   let views=res.items.map(it=>Object.assign((it.sn?dPartV:dView)(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='',undo=null,busy=false,just='';const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
-  const card=v=>wcCard(v.seq,v.w)||srsFind(v.w,v.r);
+  const card=v=>{const c=wcCard(v.seq,v.w);if(c)return c;const f=srsFind(v.w,v.r);return f&&f.seq&&jnIs(v.it.e)!==f.seq>=JNQ?null:f};
   // The cards the deck list is for: the words Add parts just added, the word + Add just added, or with ⋯ open the word that's showing.
   const dkCs=c=>undo?undo.ws.map(i=>SR.cards.get(i)).filter(x=>x&&!x.x):c&&(more||c.id===just)?[c]:[];
-  const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),dk=dkCs(c),ad=!undo&&!!c&&c.id===just,nt=note?`<div class="dlnote" role="status">${esc(note)}</div>`:'',k=wcStat(c),r=jtNum(v.it.e,v.w),kj=dKanji(v.it.e,v.w),how=dHow(v.it.e),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
+  const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),dk=dkCs(c),ad=!undo&&!!c&&c.id===just,nt=note?`<div class="dlnote" role="status">${esc(note)}</div>`:'',k=wcStat(c),r=jtNum(v.it.e,v.w),kj=dKanji(v.it.e,v.w),how=v.it.nm&&v.reads.length>1&&v.w!==v.r?`<span class="dlhow">Can also be <span lang="ja">${esc(v.reads.slice(1,4).join('、'))}</span></span>`:dHow(v.it.e),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
     const need=c?[]:dNeed(v),sn=v.senses.slice(0,3),ps=dPosOne(sn),pr=(x,on)=>`aria-pressed="${on?'true':'false'}"`;
     // After a tap, Also lists only other dictionary entries for the same text, not shorter pieces of it.
     const alt=views.map((x,i)=>i).filter(i=>i!==ix&&(!ctx||views[i].it.len===views[0].it.len));
@@ -155,7 +156,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
       ${v.mk&&v.mk.length?`<div class="dlmk"><span class="mute small" lang="en">${v.mk.from?'From':'Composed of'}</span><span class="dlmks">${v.mk.map((p,i)=>`<button type="button" class="dlmp" data-mk="${i}"><b>${esc(p.w)}</b>${dHira(p.r)!==dHira(p.w)?` <span class="dlmr">${esc(p.r)}</span>`:''} <span class="dlmg" lang="en">${esc(p.g)}${p.fw?`, from <span lang="ja">${esc(p.fw)}</span>`:''}</span></button>`).join('')}</span></div>`:''}
       ${kjAny(v.w)?`<div class="dlkj"><span class="mute small" lang="en">Kanji</span>${kjChips([...new Set([...v.w])].filter(ch=>kjAny(ch)))}</div>`:''}
       ${c?'':'<div class="dlmn" lang="en"></div>'}
-      ${alt.length?`<div class="dlalt"><span class="mute small" lang="en">Also</span>${alt.map(i=>{const x=views[i],dup=views.filter(y=>y.w===x.w).length>1;return `<button type="button" class="lnk" data-v="${i}">${esc(x.w)}${dup&&x.r!==x.w?` <span class="small">${esc(x.r)}</span>`:''}</button>`}).join('')}</div>`:''}
+      ${alt.length?`<div class="dlalt"><span class="mute small" lang="en">Also</span>${alt.map(i=>{const x=views[i],dup=views.filter(y=>y.w===x.w).length>1;return `<button type="button" class="lnk" data-v="${i}">${esc(x.w)}${dup&&x.r!==x.w?` <span class="small">${esc(x.r)}</span>`:''}${dup&&(x.it.nm||v.it.nm)?` <span class="small" lang="en">${x.it.nm?'name':'word'}</span>`:''}</button>`}).join('')}</div>`:''}
       <div class="dlact" lang="en">${c&&k!=='bl'&&k!=='acq'?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}" aria-pressed="${grOf(c)===i+1}">${t}</button>`).join('')}</div>`:''}
         <div class="dlrow">${c?'':'<button type="button" class="prim" data-do="add">+ Add</button>'+(need.length?`<button type="button" data-do="parts" title="${esc(`Adds ${need.map(x=>x.v.w).join('、')} to your cards and marks ${v.w} acquired`)}">Add parts</button>`:'')}<button type="button" data-do="acq" ${pr(0,k==='acq')} title="${k==='acq'?'Acquired. Tap to put it back in your reviews.':'Acquire: you understand it without studying it, so it stays out of reviews.'}">${k==='acq'?'Acquired':'Acquire'}</button>${k==='bl'?'<button type="button" data-do="bl">Take off blacklist</button>':''}<button type="button" data-do="more" aria-expanded="${more}" aria-label="More">⋯</button></div>
         ${more?`<div class="dlrow">${c?'<button type="button" data-do="ed" title="Also suspends it, starts it over or deletes it">Edit card</button>':''}${k==='bl'?'':'<button type="button" data-do="bl" title="Never color or review this word">Blacklist</button>'}</div>`:''}

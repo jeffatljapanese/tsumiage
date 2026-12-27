@@ -44,7 +44,7 @@ const snId=h=>{while(SN.r.has('*|'+h))h+='~';return h};
 // Words count as they do for mining: with kanji, and not a piece of a name. A word written in kana counts only when it's a kana card of yours.
 function snMeet(s,s0,toks,src,p){const k=[],at=[];let want=false;
   toks.forEach(([p,l,it],i)=>{const id=it.e[0],f=s0.substr(p,l);if(k.includes(id))return;const v=dView(it),c=wcCard(id,v.w);if(mnKj(f)?mnPiece(s0,toks,i):!(c&&!mnKj(c.w)))return;
-    const rec=MN.w.get(id),cl=rec?rec.cl:mnClass(it.e,v.w);if(cl==='g')return;const q=s===s0?p:s.indexOf(f);if(q<0)return;k.push(id);at.push([q,l]);if(c&&!c.seq){k.push(c.id);at.push([q,l])}
+    const rec=MN.w.get(id),cl=rec?rec.cl:mnClass(it.e,v.w);if(cl==='g'||cl==='m'&&!c)return;const q=s===s0?p:s.indexOf(f);if(q<0)return;k.push(id);at.push([q,l]);if(c&&!c.seq){k.push(c.id);at.push([q,l])}
     if(!want&&snWant(c,rec||{id,cl,fs:mnForms(it.e)}))want=true});
   return want?Object.assign({id:snId(fpHash(s)),s,src:src||'',t:Date.now(),k,at},p?{p}:{}):null}
 // A word's own record keeps only its latest sentence (rec.s). One from before every sentence was saved goes in here before it's replaced.

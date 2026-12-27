@@ -347,7 +347,7 @@ async function sSent(c,x,show){let html=null,y=false;const v=Object.assign({},c,
   const el=sv&&sv.card===c&&sv.sx===x&&$('srvC').querySelector('.srvst0');if(!el)return;if(html)el.innerHTML=html;
   if(y&&!el.querySelector('.srvi1'))el.insertAdjacentHTML('beforeend',' <span class="srvi1" lang="en" title="Every other word in this sentence is one you know">i+1</span>')}
 // Furigana: the sentence is split into words the same way as in mining, and each word's kanji get the reading of the
-// dictionary entry it matched (a best guess: 私 could be わたし or わたくし; names get none, and neither does a kanji whose
+// dictionary entry it matched (a best guess: 私 could be わたし or わたくし; a name gets its likely reading, and neither does a kanji whose
 // reading can't be told from the word before it).
 const sKj=/[\p{Script=Han}々〆ヶ]/u;
 function sAlign(f,r){const runs=f.match(/[\p{Script=Han}々〆ヶ]+|[^\p{Script=Han}々〆ヶ]+/gu)||[];if(!runs.some(x=>sKj.test(x)))return null;
@@ -355,7 +355,7 @@ function sAlign(f,r){const runs=f.match(/[\p{Script=Han}々〆ヶ]+|[^\p{Script=
   let i=1,at=0;return runs.map(x=>{const o={at,t:x,r:sKj.test(x)?m[i++]:null};at+=x.length;return o})}
 // Two neighbouring pieces that are one dictionary word get that word's reading (二人 is ふたり, 食べ方 is たべかた).
 async function sFuJoin(s,toks){try{if(!MN.jt)await jtFreq()}catch(e){}const out=[];for(const t of toks){const o=out[out.length-1],[p,l,it]=t;
-    if(o&&o[0]+o[1]===p&&sKj.test(s[p])&&(sKj.test(s[p-1])||o[2].why.includes('stem')))try{const n=o[1]+l,w=s.substr(o[0],n),res=await dLookup(w),x=((res&&(res.all||res.items))||[]).find(x=>x.len===n&&!x.why.length&&dView(x).w===w&&jtRank(x.e[0]));
+    if(o&&!o[2].nm&&!it.nm&&o[0]+o[1]===p&&sKj.test(s[p])&&(sKj.test(s[p-1])||o[2].why.includes('stem')))try{const n=o[1]+l,w=s.substr(o[0],n),res=await dLookup(w),x=((res&&(res.all||res.items))||[]).find(x=>x.len===n&&!x.why.length&&dView(x).w===w&&jtRank(x.e[0]));
       if(x){out[out.length-1]=[o[0],n,x];continue}}catch(e){}
     out.push(t)}return out}
 // One kanji right after a number or another word often has its own reading: 10人 にん, アメリカ人 じん, 三時 じ. Returns that
@@ -372,6 +372,7 @@ const sKuru=x=>/^来(た|て|ま|そ|に|な[がさ]|ちゃ|とく)/.test(x)?'�
 async function sFuri(c,show){const s=c.s,t=c.f&&s.includes(c.f)?c.f:s.includes(c.w)?c.w:'',ti=t?s.indexOf(t):-1,te=ti+t.length,toks=await sFuJoin(s,await mnTok(s)),units=[];
   const pf=(a,b)=>{let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return i};
   for(const [p,l,it0] of toks){const span=s.substr(p,l);if(!sKj.test(span))continue;let it=it0;
+    if(it.nm){const g=sAlign(span,dView(it).r);if(g)for(const x of g)if(x.r)units.push({a:p+x.at,b:p+x.at+x.t.length,r:x.r});continue}
     // (五時に is cut as 五 + 時に, so the kana after the kanji is left off first.)
     const k1=/[0-9０-９一二三四五六七八九十百千何]$/.test(s.slice(0,p))&&/^.[にはもの]$/.test(span)?span[0]:span,fx=sFuFix(s,p,k1);if(fx!=null){if(fx)units.push({a:p,b:p+k1.length,r:fx});continue}
     // The word is the one the split picked, so a card and the popup read it the same way. For a conjugated word, an entry that keeps more of the
@@ -389,7 +390,7 @@ async function sFuri(c,show){const s=c.s,t=c.f&&s.includes(c.f)?c.f:s.includes(c
 async function sI1(c){const at=c.s.indexOf(c.f&&c.s.includes(c.f)?c.f:c.w);if(at<0)return false;const tl=(c.f&&c.s.includes(c.f)?c.f:c.w).length;
   const known=new Set();for(const x of sLive())if(x.t!=='k'&&(x.sus>=2||x.q.st>0))known.add(x.w);const fl=mnFloor();
   const toks=await mnTok(c.s);if(!toks.some(([p,l])=>p<at+tl&&p+l>at))return false;
-  for(const [p,l,it] of toks){if(p<at+tl&&p+l>at)continue;const e=it.e;if([...dPos(e)].every(x=>MNG.has(x)))continue;
+  for(const [p,l,it] of toks){if(p<at+tl&&p+l>at)continue;const e=it.e;if(it.nm||[...dPos(e)].every(x=>MNG.has(x)))continue;
     if(mnForms(e).some(f=>known.has(f)))continue;const r=mnRank(e[0]);if(fl&&r&&r<=fl)continue;return false}
   return true}
 // The next cards a review session will likely show, for fetching their example sentences ahead of time.
@@ -512,7 +513,7 @@ function sBackWire(b,c,inReview){const sp=b.parentElement&&b.parentElement.query
 const sMoShow=x=>{const m=x.closest('.srvmo');if(m)m.hidden=false};
 // A word card's dictionary entry: by its JMdict id, or else by the word and its reading. Kept for the session, not on the card.
 const sEC=new Map();
-async function sEntry(c){const k=c.seq+'|'+c.w+'|'+c.r;if(sEC.has(k))return sEC.get(k);let e=null;
+async function sEntry(c){if(c.seq>=JNQ)return null;const k=c.seq+'|'+c.w+'|'+c.r;if(sEC.has(k))return sEC.get(k);let e=null;
   try{if(c.seq)e=(await dBySeq([c.seq])).get(c.seq)||null}catch(x){}
   if(!e)try{const es=await dGet(c.w),rd=dHira(c.r||'');e=es.find(x=>x[1].some(f=>f[0]===c.w)&&(!rd||x[2].some(r=>dHira(r[0])===rd)))||es.find(x=>x[1].some(f=>f[0]===c.w))||es.find(x=>!x[1].length&&x[2].some(r=>r[0]===c.w))||null}catch(x){}
   sEC.set(k,e);return e}
@@ -618,7 +619,7 @@ async function sFrom(w,r,e){if(!e||!/^to be able to/.test((e[3][0]||[])[2]||'')|
 // A few verbs mostly keep their plain meaning there (立ち上がる, 持ち上げる), so those stay as they are.
 const MKB=new Set(['上がる','上げる','付く','付ける','掛かる','掛ける']);
 const sSuf=p=>MKB.has(p.form)?-1:p.e[3].findIndex((s,i)=>s[0].split(',').some(x=>/^(aux-v|suf|n-suf)$/.test(x))&&i&&(s[0]!==p.e[3][0][0]||/^too /.test(s[2])));
-async function sMadeOf(v){const e=v.it.e,m=await sMade(v,e);if(m){m.forEach((p,i)=>{const a=m[i-1],k=a&&a.form!==a.w&&a.why&&a.why[a.why.length-1]==='stem'?sSuf(p):-1;if(k>0){p.sn=k;p.g=String(p.e[3][k][2]).split('; ').slice(0,2).join('; ')}});for(const p of m){const f=p.form!==p.w?null:await sFrom(p.w,p.r,p.e);p.fw=p.form!==p.w?p.form:f?f.w:'';p.b=f||p}return m}
+async function sMadeOf(v){if(v.it.nm)return null;const e=v.it.e,m=await sMade(v,e);if(m){m.forEach((p,i)=>{const a=m[i-1],k=a&&a.form!==a.w&&a.why&&a.why[a.why.length-1]==='stem'?sSuf(p):-1;if(k>0){p.sn=k;p.g=String(p.e[3][k][2]).split('; ').slice(0,2).join('; ')}});for(const p of m){const f=p.form!==p.w?null:await sFrom(p.w,p.r,p.e);p.fw=p.form!==p.w?p.form:f?f.w:'';p.b=f||p}return m}
   const f=await sFrom(v.w,v.r,e);return f?Object.assign([f],{from:true}):null}
 // The answer side's dictionary extras, filled in once the entry has loaded: the part of speech, Jiten's frequency rank (the same number
 // as the dictionary box) and the meanings with their tags.

@@ -5,13 +5,13 @@
 // goal needs that (fwGoal). Anything else goes by samples spread through its text, which is quicker. Known: a word card that has passed learning
 // (in review) or is marked known. Kanji cards don't count, and words you blacklisted are left out of the score. Each file's word list is kept on
 // this device, so the score updates as your cards change.
-const CVV=5,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
+const CVV=6,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
 const cvKana=s=>/^[ぁ-ゖァ-ヺー]+$/.test(s);
 // Pieces spread evenly through the text, starting at a sentence where one starts nearby.
 function cvSample(t){t=String(t||'').replace(/[\s　]+/g,' ');if(t.length<=CV_MAX)return[t];const n=18,L=Math.floor(CV_MAX/n),out=[];
   for(let i=0;i<n;i++){let a=Math.floor(i*(t.length-L)/(n-1));const b=t.slice(a,a+60).search(/[。！？」]/);if(b>=0)a+=b+1;out.push(t.slice(a,a+L))}return out}
 // The words in a piece of text, split the same way as everywhere else (split.js). got(form) gives the dictionary entries for a form.
-function cvSplit(s,got){const at=p=>{const P=dPrep(s.slice(p,p+17)),r=P&&dJoin(P,got);return r&&r.lat};return spSplit(s,at).map(([p,l,it])=>Object.assign({s:s.substr(p,l)},it))}
+function cvSplit(s,got){const at=p=>{const P=dPrep(s.slice(p,p+17)),r=P&&dJoin(P,got);return r&&r.lat};return jnLay(s,spSplit(s,at),at).map(([p,l,it])=>Object.assign({s:s.substr(p,l)},it))}
 // One text split into words, for the dictionary box's word row: the entries it needs are fetched first.
 async function dSplitText(s){await mnRanks();const need=new Map();
   for(let i=0;i<s.length;i++){if(!dJa.test(s[i]))continue;const P=dPrep(s.slice(i,i+17));if(!P)continue;
@@ -19,7 +19,7 @@ async function dSplitText(s){await mnRanks();const need=new Map();
   const have=new Map();await Promise.all([...need.keys()].map(async b=>{let m=null;try{m=await dShard(b)}catch(e){}if(m)for(const f of need.get(b)){const v=m.get(f);if(v)have.set(f,v)}}));
   return cvSplit(s,w=>have.get(dHira(w)))}
 // Grammar, not counted: words whose main use is a particle, auxiliary, the copula or a number, and set phrases written all in kana (かもしれない, ことがある). A set phrase is one whose first meaning JMdict marks exp.
-const cvSkip=(e,surf)=>{return String(e[3][0]&&e[3][0][0]||'').split(',').some(x=>CV_SKIP.has(x))||cvKana(surf)&&cvExp(e)};
+const cvSkip=(e,surf)=>{return jnIs(e)||String(e[3][0]&&e[3][0][0]||'').split(',').some(x=>CV_SKIP.has(x))||cvKana(surf)&&cvExp(e)};
 const cvExp=e=>String(e[3][0]&&e[3][0][0]||'').split(',').includes('exp');
 // The word list for a text, from samples: {v, n: words counted, w: [[JMdict id, dictionary form, times seen], ...], at}.
 async function cvWords(text,prog){const v=await fwScan(cvSample(text).join('\n'),[],prog);return{v:CVV,n:v.c.n,w:v.c.w,at:Date.now()}}

@@ -200,7 +200,7 @@ function dIku(it,all,bef){if(!it||!(bef==='を'?/^行([うくる]|ってくる)$
   const id=bef==='を'?DOKONAU:DIKU;return all.find(x=>x.len===it.len&&x.e[0]===id)||it}
 // The word around the tapped character, from the same split the word colors use, so a tap anywhere in a word finds the whole word.
 async function dWord(p){try{for(const [at,s] of mnSentences(p.full)){if(p.i<at||p.i>=at+s.length)continue;
-  const miss=dMiss,T=await mnTok(s);for(const [q,len,it] of T)if(p.i>=at+q&&p.i<at+q+len)return{i:at+q,len,it};return dMiss===miss?dName(s,p.i-at,T,at):null}}catch(e){}return null}
+  const miss=dMiss,T=await mnTok(s);for(const [q,len,it] of T)if(p.i>=at+q&&p.i<at+q+len)return{i:at+q,len,it,also:it.nm?null:jnAlso(s,T,q,len),grp:it.nm?jnGrp(T,it):null};if(dMiss!==miss)return null;const no=dName(s,p.i-at,T,at),l=no?null:jnLone(s,T,p.i-at);if(l)l.i+=at;return no||l}}catch(e){}return null}
 // Two or more kanji or katakana in a row that the split left out are a name, or another word the dictionary doesn't have (グリフィス). A piece of it that
 // happens to look like a word (グリフ, glyph) isn't what's written there. Gives the whole run, with no: true.
 const DNUM=/^[一二三四五六七八九十百千万億何数半]+[秒分時日月年週世紀人名個本枚匹頭羽階回度歩倍円隻両発台冊軒件点着杯体話巻章歳才]/;
@@ -209,8 +209,9 @@ function dName(s,i,T,at){const t=spType(s[i]);if(t!=='K'&&t!=='C')return null;co
   // 十秒 is a number and its counter, and each opens as itself.
   return b-a>1&&!DNUM.test(s.slice(a,b))?{i:at+a,len:b-a,no:true}:null}
 // Put the word that the split found first, with its own length.
-function dPrefer(res,w){if(!res||!w)return res;const all=res.all||res.items,top=all.find(it=>it.e[0]===w.it.e[0]&&it.len===w.len)||w.it;
-  return Object.assign({},res,{len:w.len,items:[top,...res.items.filter(it=>it.e[0]!==top.e[0])].slice(0,8)})}
+// A name comes first where it reads as one, with the word after it. Where the word is the likelier one, the name comes second.
+function dPrefer(res,w){if(!w)return res;if(!res){if(!w.it.nm)return res;res={items:[],all:[]}}if(w.lone&&res.items.length)return Object.assign({},res,{items:[...res.items,w.it].slice(0,8)});const all=res.all||res.items,top=all.find(it=>it.e[0]===w.it.e[0]&&it.len===w.len)||w.it;
+  return Object.assign({},res,{len:w.len,items:[top,...(w.also?[w.also]:[]),...res.items.filter(it=>it.e[0]!==top.e[0])].slice(0,8)})}
 // What Fix text picks: the word plus any hiragana right after it that belong to no word of their own (the ぐ of 抗ぐ, misread from 捥ぐ).
 // With no word there (any), all the characters around the spot that belong to no word. Gives where it starts and how long it is.
 async function dLoose(p,len,any){let a=p.i,b=p.i+len;try{for(const [at,s] of mnSentences(p.full)){if(a<at||a>=at+s.length)continue;const own=new Set(),end=at+s.length;
@@ -327,7 +328,7 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // What Translate in the popup sends: the whole bubble, the subtitle line, or the sentence in a book.
   const ln=mb||p.blk.closest&&p.blk.closest('#ytSub,#scSub'),bk=!ln&&p.blk.closest&&p.blk.closest('#rTxt'),trC=n=>ln?{tr:p.full.replace(/\s+/g,mb?'':' ').trim(),trT:mb?'Translate the whole bubble':'Translate the subtitle line'}:bk?{tr:dSentence(p,n,300)}:{};
   // A misread in manga often isn't a word at all, and neither is a name. A tap on it still offers Fix text and Translate.
-  if(!res){dClose();if(tap&&mb&&mb._fx)mFxNone(p.full,{x,y,avoid:mb.getBoundingClientRect(),fix:await fix(1,true),...trC(1)});return true}res=dPrefer(res,w&&!w.no?w:null);dMark(p,res.len);
+  if(!res&&!(w&&w.it&&w.it.nm)){dClose();if(tap&&mb&&mb._fx)mFxNone(p.full,{x,y,avoid:mb.getBoundingClientRect(),fix:await fix(1,true),...trC(1)});return true}if(w&&w.it)jnPrinted(p,w,mb);res=dPrefer(res,w&&!w.no?w:null);dMark(p,res.len);
   // A lookup on the YouTube line pauses the video. yt.lp remembers that the lookup (or pointing at the line) paused it, so
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
