@@ -574,6 +574,7 @@ function acct(){const s=ls.get(K.sid),signed=everSigned(),fresh=live(),last=+ls.
   $('aSign').hidden=signed&&fresh;$('aSign').textContent=signed?'Reconnect to Google':'Sign in with Google';
   $('aSync').hidden=!(signed&&fresh&&(syncState==='bad'||syncState==='warn'));
   $('aOut').hidden=$('acctSheet').hidden=!signed;$('aSheet').hidden=!s;if(s)$('aSheet').href='https://docs.google.com/spreadsheets/d/'+s+'/edit';
+  const w=signed&&whoGet(),wt=w&&w.e?(fresh?'Signed in as ':'Last signed in as ')+w.e:'';$('acctWho').textContent=wt;$('acctWho').hidden=!wt; // from this device only, so it shows offline too
   $('acctTxt').textContent=!signed?'Not signed in. Your log is saved on this device only. Sign in to save it to your Google Drive and use it on other devices.'
     :!fresh?'Your Google sign-in expired. Reconnect to keep syncing. Nothing is lost, and anything you log now will sync after you reconnect.'
     :resetAt?'Your account was reset on another device, and this one still has changes that were never saved. Tap Sync now to see your choices.'
