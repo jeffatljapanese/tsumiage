@@ -13,7 +13,7 @@ function posTip(id,txt,go){const b=document.getElementById(id);if(!b)return;b.te
 const rMetaAll=()=>rStore('meta','readonly',o=>o.getAll()),rMetaPut=m=>rStore('meta','readwrite',o=>o.put(vsKeep(m))),rFileGet=id=>rStore('file','readonly',o=>o.get(id)),
   rFilePut=f=>rStore('file','readwrite',o=>o.put(f)),rDel=async id=>{await rStore('meta','readwrite',o=>o.delete(id));await rStore('file','readwrite',o=>o.delete(id))};
 // A small zip reader, so no library is needed. EPUB files are zip files; entries are stored or deflated.
-async function rUnzip(buf){const v=new DataView(buf),u8=new Uint8Array(buf),td=new TextDecoder();let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('This file is not an EPUB.');
+async function rUnzip(buf){const v=new DataView(buf),u8=new Uint8Array(buf),td=new TextDecoder();let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('That file looks damaged.');
   const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);const files={};
   for(let i=0;i<n;i++){if(v.getUint32(p,true)!==0x02014b50)break;const nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true);
     files[td.decode(u8.subarray(p+46,p+46+nl))]={m:v.getUint16(p+10,true),cs:v.getUint32(p+20,true),off:v.getUint32(p+42,true)};p+=46+nl+xl+cl}
@@ -208,31 +208,95 @@ async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh()
 // One chooser takes every kind of file (EPUB, CBZ, ZIP, page images, .mokuro). Phones hide files the accept list doesn't name,
 // so it lists the comic-book types too, and application/octet-stream for pickers that don't know .cbz.
 const R_ACC='.epub,.cbz,.zip,.mokuro,application/epub+zip,application/zip,application/x-zip-compressed,application/x-cbz,application/vnd.comicbook+zip,application/octet-stream,image/jpeg,image/png,image/webp,image/gif,image/avif';
-// This device (in + Add > Read a file, and on a card's Add file) opens the device's file chooser straight away. Several page
-// images picked together, with their .mokuro file, make one volume; a folder of them can be zipped and picked as one file. Files stay in this browser.
+// This device (in + Add > Read a file, and on a card's Add file) opens the device's file chooser straight away. Any number of files can be
+// picked at once. Page images picked together, with their .mokuro file, make one volume. Files stay in this browser.
 // t: the title whose Add file was pressed. The file joins that card, as one picked from Google Drive does.
 function rDevPick(t){let i=$('rDevIn');if(!i){i=document.createElement('input');i.type='file';i.id='rDevIn';i.multiple=true;i.hidden=true;
     i.accept=R_ACC;i.onchange=()=>{const fs=[...i.files];i.value='';if(fs.length)rFilesIn(fs,i._t)};document.body.append(i)}
   i._t=typeof t==='string'?t:'';i.click()}
-// EPUBs open as books; anything else (CBZ, ZIP, pages, .mokuro) as one manga volume. It gets a card in Now when Titles draws, and opens in the reader.
-async function rFilesIn(fs,to){const tie=(m,k)=>{if(to&&st.bc.some(x=>x.t===to&&KIND(x.y)===k))m.link=to},bad=t=>banner(t,true),go=()=>{try{if(!$('settings').hidden)closeSettings()}catch(e){}};
-  const ep=fs.find(f=>/\.epub$/i.test(f.name));
-  if(ep){try{const list=await rMetaAll().catch(()=>[]),buf=await ep.arrayBuffer(),bk=await rEpub(buf),id=ep.name+'|'+ep.size,old=list.find(x=>x.id===id);
-      const m=old||{id,name:ep.name,title:bk.title||ep.name.replace(/\.epub$/i,''),pos:0,total:0,sec:0,ch:0};m.opened=Date.now();tie(m,'book');await rCovFill(m,bk);
-      await rFilePut({id,buf});await rMetaPut(m);go();rOpen(id)}
-    catch(x){bad(x&&x.name==='QuotaExceededError'?'This browser is out of room for books. Remove one and try again.':(x.message||'That file could not be opened.'))}return}
-  if(!fs.some(f=>/\.(cbz|zip)$/i.test(f.name)||MIMG.test(f.name))){bad("That isn't a file the app can open. Pick an EPUB, a CBZ or ZIP, or page images.");return}
-  let zf=fs.find(f=>/\.(cbz|zip)$/i.test(f.name));const mf=fs.find(f=>/\.mokuro$/i.test(f.name)),ims=fs.filter(f=>MIMG.test(f.name)).sort((a,b)=>mNat(a.name,b.name));
-  if(!zf&&ims.length){banner('Packing '+ims.length+' pages…','stay');
-    // Loose pages are named by what their names share (すうとタイちゃん_1.jpg, _2.jpg… make すうとタイちゃん).
-    const pre=ims.map(f=>f.name.replace(/\.[^.]+$/,'')).reduce((a,b)=>{let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(0,i)}).replace(/[\s_\-.(（0-9０-９]*$/,'');
-    zf=new File([await mZip(ims)],(mf?mf.name.replace(/\.mokuro$/i,''):pre.length>1?pre:ims[0].name.replace(/\.[^.]+$/,''))+'.cbz');banner('')}
-  try{const mlist=await mMetaAll().catch(()=>[]),buf=await zf.arrayBuffer(),z=await rUnzip(buf),names=mNames(z);if(!names.length)throw new Error('No page images were found in that file.');
-    let mk=null;if(mf){try{mk=JSON.parse(await mf.text())}catch(x){throw new Error("That .mokuro file couldn't be read.")}}else mk=await mkInZip(z);
-    const id=zf.name+'|'+zf.size,old=mlist.find(x=>x.id===id),m=old||{id,name:zf.name,title:(mk&&(mk.volume||mk.title))||zf.name.replace(/\.(cbz|zip)$/i,''),page:0,pages:names.length,sec:0,ch:0,ocr:{}};
-    if(mk)m.mk=mk;m.opened=Date.now();tie(m,'manga');if(!m.cov)m.cov=await rdCover(z,names[0])||'';await mFilePut({id,buf});await mMetaPut(m);go();mOpen(id);
-    if(!/\.(cbz|zip)$/i.test((fs.find(f=>/\.(cbz|zip)$/i.test(f.name))||{}).name||''))banner(`Added ${names.length} ${names.length===1?'page':'pages'}.`)}
-  catch(x){bad(x&&x.name==='QuotaExceededError'?'This browser is out of room. Remove a book or manga and try again.':(x.message||'That file could not be opened.'))}}
+// Dragging files and folders from the computer onto Titles (its + Add sheet can be open) adds them too. Drops of files anywhere else do nothing,
+// where Chrome would leave the app to open the file. Something dragged from a web page, or from the app itself, isn't a file from the computer.
+const rDropOn=()=>!matchMedia('(pointer:coarse)').matches;
+{let own=false,off=0;const files=e=>{const t=e.dataTransfer?[...e.dataTransfer.types]:[];return!own&&t.includes('Files')&&!t.includes('text/html')&&!(e.target.closest&&e.target.closest('input[type=file]'))},
+    ok=()=>!lnAsking&&!$('p-library').hidden&&!document.querySelector('#ytw,#scw,#mgr,#rdr')&&[...document.querySelectorAll('.lscrim:not([hidden])')].every(s=>s.querySelector('#lfiles')),
+    mark=on=>{clearTimeout(off);document.body.classList.toggle('dropin',on);if(on)off=setTimeout(()=>mark(false),400)};
+  document.addEventListener('dragstart',()=>{own=true});document.addEventListener('dragend',()=>{own=false});
+  document.addEventListener('dragover',e=>{if(!files(e))return;e.preventDefault();const y=ok();e.dataTransfer.dropEffect=y?'copy':'none';mark(y)});
+  document.addEventListener('drop',async e=>{if(!files(e))return;e.preventDefault();mark(false);if(!ok())return;
+    // The entries have to be taken before the first wait: the browser empties the drop after that.
+    const es=[...e.dataTransfer.items].map(i=>i.kind==='file'&&i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),fs=[...e.dataTransfer.files],path=new Map();
+    document.querySelectorAll('.lscrim').forEach(s=>s._close&&s._close());
+    if(es.some(x=>x.isDirectory)){banner('Looking through the folder…','stay');fs.length=0;
+      const walk=async x=>{if(/^(\.|__MACOSX$)/.test(x.name))return;if(x.isFile){const f=await new Promise((k,no)=>x.file(k,no));fs.push(f);const p=x.fullPath.replace(/^\//,'');if(p.includes('/'))path.set(f,p);return}
+        const rd=x.createReader();for(;;){const l=await new Promise((k,no)=>rd.readEntries(k,no));if(!l.length)break;for(const y of l)await walk(y)}};
+      try{for(const x of es)await walk(x)}catch(x){banner("That folder couldn't be read.",true);return}banner('')}
+    if(fs.length||path.size||es.length)rFilesIn(fs,'',path)})}
+// The volumes in dropped folders. l: page images as {f, p: path}. Folders inside a folder are volumes of their own, unless the pages also sit beside them or
+// they look like chapters (第1話, ch 3, or only a number with fewer than 100 pages), which make one volume together.
+function rSets(l){const d=nmDirs(l.map(x=>x.p)).length,sub=new Map(),here=[];for(const x of l){const a=x.p.split('/');if(a.length-1===d)here.push(x);else{if(!sub.has(a[d]))sub.set(a[d],[]);sub.get(a[d]).push(x)}}
+  const ch=[...sub].filter(([n,v])=>/\d\s*話|^(ch|chap|chapter|ep|episode)[\s._-]*\d/i.test(n)||noName(n)&&!/^(第|v)|巻/i.test(n)&&v.length<100).length;
+  return sub.size<2||here.length>1||ch*2>=sub.size?[l]:[...sub.values()].flatMap(rSets)}
+// Every EPUB, CBZ and ZIP picked is added, one after another so only one is in memory at a time, and loose page images make one volume.
+// Each gets a card in Reading now with Read on it. Only a file added from a card's Add file opens by itself.
+// to: the title whose Add file was pressed. path: where each file sits in the folders that were dropped.
+async function rFilesIn(fs,to,path){const P=f=>path&&path.get(f)||f.name,is=re=>fs.filter(f=>re.test(f.name)).sort((a,b)=>mNat(P(a),P(b))),ims=is(MIMG),mks=is(/\.mokuro$/i),up=p=>p.replace(/\/?[^/]*$/,''),
+    jobs=is(/\.epub$/i).map(f=>({k:'b',f})).concat(is(/\.(cbz|zip)$/i).map(f=>({k:'m',f,at:P(f).replace(RD_EXT,''),dirs:nmDirs([P(f)])}))),loose=ims.filter(f=>P(f)===f.name),packed=ims.filter(f=>P(f)!==f.name),tops=new Map();
+  if(loose.length)jobs.push({k:'m',ims:loose,dirs:[],at:''});for(const f of packed){const t=P(f).split('/')[0];if(!tops.has(t))tops.set(t,[]);tops.get(t).push({f,p:P(f)})}
+  for(const l of [...tops.values()].flatMap(rSets)){const dirs=nmDirs(l.map(x=>x.p));jobs.push({k:'m',ims:l.map(x=>x.f),dirs,at:dirs.slice().reverse().join('/')})}
+  if(!jobs.length){banner(fs.some(f=>P(f)!==f.name)||!fs.length?'No books or manga pages were found in that folder.':"That isn't a file the app can open. Pick an EPUB, a CBZ or ZIP, or page images.",true);return}
+  const skip=fs.filter(f=>P(f)===f.name).length-loose.length-mks.filter(f=>P(f)===f.name).length-jobs.filter(j=>j.f&&P(j.f)===j.f.name).length;
+  // A .mokuro file goes with the volume of the same name, or else with the page images, or with the only volume picked.
+  let off=0;{const key=p=>lnowKey(p.split('/').pop()),vs=jobs.filter(j=>j.k==='m');for(const f of mks){const p=P(f).replace(/\.mokuro$/i,''),j=vs.find(j=>j.at===p)||vs.find(j=>!j.mf&&j.at&&key(j.at)===key(p))||vs.find(j=>j.ims&&!j.mf&&(j.at===up(p)||!j.at))||(vs.length===1&&!vs[0].mf?vs[0]:null);if(j)j.mf=f;else off++}}
+  const N=jobs.length,got=[],bad=[],nm=j=>j.f?j.f.name:j.dirs[0]||'the page images';lnAsking=true;
+  try{for(const [i,j] of jobs.entries()){if(N>1||j.ims)banner(N>1?`Adding ${i+1} of ${N}…`:`Packing ${j.ims.length} pages…`,'stay');
+      try{got.push(await(j.k==='b'?rAddBook(j):rAddManga(j)))}
+      catch(x){const full=x&&x.name==='QuotaExceededError';bad.push([nm(j),full?'This browser is out of room. Remove a book or manga and try again.':(x&&x.message)||'That file could not be opened.']);if(full){bad.push(...jobs.slice(i+1).map(j=>[nm(j),'']));break}}}
+    banner('');const card=to&&got.length===1&&st.bc.find(b=>b.t===to&&KIND(b.y)===(got[0].k==='b'?'book':'manga'));
+    if(card)rName(got[0],nmVol(card.t,got[0].v));else await rAskNames(got);
+    const seen=await rCards(got,card);refresh();
+    const ts=got.map(g=>tagless(g.m.title)),nw=got.length-seen,q=l=>l.length<2?l[0]:l.slice(0,-1).join(', ')+' and '+l[l.length-1];
+    const msg=[nw?nw===1&&got.length===1?`Added ${ts[0]} to Reading now.`:`Added ${nw} ${nw===1?'title':'titles'} to Reading now.`:'',seen?got.length===1?`${ts[0]} is already on Titles.`:`${seen} ${seen===1?'was':'were'} already on Titles.`:'',
+      bad.length?N===1?bad[0][1]:`Couldn't add ${q(bad.map(b=>b[0]))}.${bad.length===1||!bad[bad.length-1][1]||/out of room/.test(bad[bad.length-1][1])?' '+(bad.find(b=>/out of room/.test(b[1]))||bad[0])[1]:''}`:'',skip&&got.length?`Skipped ${skip} that ${skip===1?"isn't a CBZ, ZIP or EPUB file":"aren't CBZ, ZIP or EPUB files"}.`:'',off?`Couldn't tell which volume ${off===1?'a .mokuro file goes':off+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ');
+    if(card&&!bad.length){(got[0].k==='b'?rOpen:mOpen)(got[0].m.id);return}banner(msg,!got.length||(bad.length||skip||off?'stay':false))}
+  finally{lnAsking=false;readDraw()}}
+// Both save the file in this browser and give {m: its record, k, v: the volume number in a name that is only a number, no: there's no title in it, old}.
+async function rAddBook({f}){const buf=await f.arrayBuffer(),bk=await rEpub(buf),id=f.name+'|'+f.size,old=(await rMetaAll().catch(()=>[])).find(x=>x.id===id),base=f.name.replace(RD_EXT,'');
+  const m=old||{id,name:f.name,title:bk.title||base,pos:0,total:0,sec:0,ch:0};m.opened=Date.now();await rCovFill(m,bk);await rFilePut({id,buf});await rMetaPut(m);
+  return{m,k:'b',f:base,v:nmNum(base),w:'file',no:!old&&!bk.title&&noName(base),old:!!old}}
+async function rAddManga({f,ims,mf,dirs}){
+  // Loose pages are named by what their names share (すうとタイちゃん_1.jpg, _2.jpg… make すうとタイちゃん). Their numbers are pages, not volumes.
+  const pre=ims&&ims.map(f=>f.name.replace(/\.[^.]+$/,'')).reduce((a,b)=>{let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(0,i)}).replace(/[\s_\-.(（0-9０-９]*$/,'');
+  const zf=f||new File([await mZip(ims)],(mf?mf.name.replace(/\.mokuro$/i,''):dirs[0]||(pre.length>1?pre:ims[0].name.replace(/\.[^.]+$/,'')))+'.cbz');
+  const buf=await zf.arrayBuffer(),z=await rUnzip(buf),names=mNames(z);if(!names.length)throw new Error('No page images were found in that file.');
+  let mk=null;if(mf){try{mk=JSON.parse(await mf.text())}catch(x){throw new Error("That .mokuro file couldn't be read.")}}else mk=await mkInZip(z);
+  const id=zf.name+'|'+zf.size,old=(await mMetaAll().catch(()=>[])).find(x=>x.id===id),base=zf.name.replace(RD_EXT,''),t=nmPick([mk&&mk.volume,...(ims?dirs:[base]),mk&&mk.title,...(ims?[mf&&base,pre.length>1&&pre]:[...nmDirs(names),...dirs])]);
+  const m=old||{id,name:zf.name,title:t||base,page:0,pages:names.length,sec:0,ch:0,ocr:{}};if(mk)m.mk=mk;m.opened=Date.now();if(!m.cov)m.cov=await rdCover(z,names[0])||'';
+  await mFilePut({id,buf});await mMetaPut(m);return{m,k:'m',f:base,v:ims&&!dirs[0]?0:nmNum(base),w:ims?dirs[0]?'folder':'':'file',no:!old&&!t,old:!!old}}
+const rName=(g,t)=>{if(g.no)g.m.title=t.slice(0,120)};
+// Files with no title in them. Volumes picked together (001.cbz to 005.cbz) are asked about once. Closing the question keeps the number as the title.
+async function rAskNames(got){const no=got.filter(g=>g.no),set=no.filter(g=>g.k==='m'&&g.v);
+  for(const l of [...(set.length>1?[set]:[]),...no.filter(g=>set.length<2||!set.includes(g)).map(g=>[g])]){const a=await ttAsk(l[0].k,l.map(g=>g.f),l[0].v,l[0].w);if(a)l.forEach(g=>rName(g,a.v||l.length>1?a.t+' '+(l.length>1?g.v:a.v):a.t))}}
+// Puts each file on a card in Reading now: the one its card was picked for, one named like it that has no file yet, or a new one, in volume order with
+// the first on top. Returns how many were there already.
+async function rCards(got,card){let seen=0;const all=(await rMetaAll().catch(()=>[])).map(m=>({m,k:'b'})).concat((await mMetaAll().catch(()=>[])).map(m=>({m,k:'m'}))),dl=drvList();
+  for(const g of got.slice().reverse()){const {m,k}=g,t=tagless(m.title).slice(0,120),kd=k==='b'?'book':'manga',mine=st.bc.filter(x=>KIND(x.y)===kd),on=m.link&&mine.find(x=>x.t===m.link);
+    if(on&&!card){if(on.st)delete on.st;else if(g.old)seen++;continue}
+    const h={m:{title:m.title,name:m.name},k};let x=card||mine.find(x=>lnSame(x.t,t))||mine.find(x=>!x.st&&rdCould(x,{n:t})&&lnFile(x,[h],[])&&!lnFile(x,all.filter(o=>o.m.id!==m.id),dl));
+    if(!x)st.bc.unshift(x={t,y:k==='b'?'Novel':'Manga',v:0,r:0});delete x.st;delete m.nolink;m.link=x.t;const a=all.find(o=>o.m.id===m.id);if(a)a.m=m;await(k==='b'?rMetaPut(m):mMetaPut(m)).catch(()=>{})}
+  save();return seen}
+// What is this manga called? names: the files' names. Resolves to {t: the title, v: the volume or 0}, or null when it's closed.
+// w: 'file' or 'folder', or '' for loose pages.
+// Titles in Reading now with no file yet are listed until something is typed, then what AniList and Google Books have by that name.
+async function ttAsk(k,names,v,w='file'){const bk=k==='b',set=names.length>1,kd=bk?'book':'manga',all=(await(bk?rMetaAll():mMetaAll()).catch(()=>[])).map(m=>({m,k})),now=st.bc.filter(x=>!x.st&&KIND(x.y)===kd&&!noName(x.t)&&!lnFile(x,all,drvList())&&(!set||!isVolT(x.t))).slice(0,4).map(x=>({t:x.t,c:x.c,sub:'In Reading now'}));
+  return new Promise(res=>{let out=null,hits=now,tm,seq=0;const q=i=>sh.el.querySelector(i);
+    const sh=lsheet(`<h3>What ${set?`are these ${names.length} volumes`:`is this ${kd}`} called?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 10px">${w==='card'?'':!w?'The page images only have numbers for names.':`The ${w}${set?'s are':' is'} named ${esc(names[0])}${set?' to '+esc(names[names.length-1]):''}.`}</p>
+      <input id="nt" placeholder="Title" aria-label="Title" autocomplete="off"><div id="nr" aria-live="polite"></div>${set?'':`<div class="lform2" style="margin-top:10px"><label>Volume (optional)<input id="nv" inputmode="numeric" value="${v||''}"></label></div>`}<button class="prim" id="ngo" style="width:100%;margin-top:14px">Save</button>`,
+      (e,close)=>{const b=e.target.closest('[data-n]');if(b){const h=hits[+b.dataset.n];seq++;clearTimeout(tm);q('#nt').value=h.t;if(!set&&isVolT(h.t))q('#nv').value='';hits=[];draw();return q('#ngo').focus()}
+        if(e.target.id!=='ngo')return;const t=q('#nt').value.trim();if(!t){q('#nt').classList.add('bad');return q('#nt').focus()}out={t,v:set?0:parseInt(q('#nv').value.normalize('NFKC'),10)||0};close()},()=>res(out));
+    const draw=()=>{q('#nr').innerHTML=hits.map((h,i)=>`<button type="button" class="lres" data-n="${i}">${coverHTML(h.t,h.c)}<span><b lang="ja">${esc(h.t)}</b><br><span class="mute small">${esc(h.sub||'')}</span></span></button>`).join('')};draw();
+    const find=async()=>{const s=q('#nt').value.trim(),my=++seq;if(s.length<2){hits=s?[]:now;return draw()}const z=()=>[];let l=(await alSearch(s,'MANGA').catch(z)).filter(h=>KIND(h.y)===kd);if(!l.length)l=(await gbSearch(s).catch(z)).filter(h=>KIND(h.y)===kd);
+      if(my!==seq||!sh.el.isConnected)return;hits=l.slice(0,4);draw()};
+    q('#nt').oninput=()=>{q('#nt').classList.remove('bad');clearTimeout(tm);tm=setTimeout(find,450)};q('#nt').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();q('#ngo').click()}}})}
 if($('jrCopy'))$('jrCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('jrMeta').textContent);ok=true}catch(e){}$('jrMsg').textContent=ok?'Copied.':'Select the text above and copy it.'};
 
 window.addEventListener('pagehide',()=>{if(rd){rCommit(true);rPosWrite(true);rMetaPut(rd.meta).catch(()=>{})}});

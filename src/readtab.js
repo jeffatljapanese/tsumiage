@@ -31,6 +31,12 @@ async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false
   for(const e of dl){const loc=all.find(({m})=>m.drv===e.i);if(taken.has('d:'+e.i)||loc&&taken.has(loc.k+':'+loc.m.id))continue;loose.push({id:'d:'+e.i,e,k:e.k,n:tagless(e.n.replace(RD_EXT,''))})}
   for(const h of all){const m=h.m;if(m.drv||/^(az|wp):/.test(m.id)||m.link==='-'||taken.has(h.k+':'+m.id)||m.fp&&dl.some(e=>e.f===m.fp))continue;loose.push({id:h.k+':'+m.id,m,k:h.k,n:tagless(m.title||m.name||'')})}
   rdCovs(bl);let ch=false;
+  // Files in Drive whose names are only numbers (001.cbz) are asked about before they get a card. Several together are one question.
+  {const no=loose.filter(it=>it.e&&noName(it.e.n)&&!lnSkip.has(it.id)),l=no.filter(it=>it.k===no[0].k&&nmNum(it.e.n)),q=l.length>1?l.sort((a,b)=>rdNum(a.e.n)-rdNum(b.e.n)):no.slice(0,1);
+    if(q.length){q.forEach(it=>lnSkip.add(it.id));lnAsking=true;const kind=q[0].k==='b'?'book':'manga';let a=null;try{a=await ttAsk(q[0].k,q.map(it=>it.e.n.replace(RD_EXT,'')),nmNum(q[0].e.n))}finally{lnAsking=false}
+      if(a){q.forEach(it=>{const v=q.length>1?nmNum(it.e.n):a.v;it.e.n=(a.t+(v?' '+v:'')).slice(0,115)+(it.e.n.match(RD_EXT)||[''])[0]});
+        const x=st.bc.find(x=>!x.st&&KIND(x.y)===kind&&lnowKey(x.t)===lnowKey(a.t)&&!lnFile(x,all,dl));if(x)q[0].e.t=x.t;save()}
+      return refresh()}}
   for(const it of loose){if(!it.n)continue;
     const kind=it.k==='b'?'book':'manga',same=st.bc.filter(x=>KIND(x.y)===kind&&!lnFile(x,all,dl)&&rdCould(x,it)),exact=st.bc.find(x=>lnSame(x.t,it.n));
     // Two files with one name share the title. The second is on it already, and Read asks which one to open (lnWhich), so there's nothing to do.
@@ -109,7 +115,7 @@ async function drvFetch(e,row){const say=t=>drvDlSay(e.i,t);
       for(const [j,v] of vols.entries()){if(!want.includes(j+1))continue;say(`Getting volume ${j+1} of ${vols.length} ready…`);await rdVolSave(e,j,v,z)}
       return id+'#'+want[0]}
     let mk=null;if(e.mk){say('Getting the .mokuro file…');try{mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}if(!mk)mk=await mkInZip(z);
-    const m={id,name:e.n,title:(mk&&(mk.volume||mk.title))||e.n.replace(RD_EXT,''),page:0,pages:names.length,sec:0,ch:0,ocr:{},drv:e.i,opened:Date.now(),cov:await rdCover(z,names[0])||''};if(mk)m.mk=mk;await mFilePut({id,buf});await mMetaPut(m)}
+    const m={id,name:e.n,title:nmPick([mk&&mk.volume,e.n,mk&&mk.title])||e.n.replace(RD_EXT,''),page:0,pages:names.length,sec:0,ch:0,ocr:{},drv:e.i,opened:Date.now(),cov:await rdCover(z,names[0])||''};if(mk)m.mk=mk;await mFilePut({id,buf});await mMetaPut(m)}
   return id}
 // Saves volume j of a series ZIP on this device, with its own text, its reading time counting toward the series card. z holds its pages.
 async function rdVolSave(e,j,v,z){let vk=null;try{vk=JSON.parse(new TextDecoder().decode(await z.get(v.mk)))}catch(x){}
@@ -278,7 +284,7 @@ function drvPicked(docs,P,o={}){const list=drvList();let add=0,skip=0,have=0;
         let mkOff=0;{const vols=fresh.concat(mine).filter(e=>e.k==='m'),bn=n=>lnowKey(String(n||'').replace(/\.(mokuro|cbz|zip)$/i,''));
           for(const f of mks){const k=bn(f.name),e=vols.find(e=>k&&bn(e.n)===k)||(mks.length===1&&vols.length===1?vols[0]:null);if(e)e.mk=f.id;else mkOff++}}
         // From a card's Add file: one volume joins that card.
-        const one=fresh.concat(mine);if(o.title&&one.length===1&&st.bc.some(b=>b.t===o.title))one[0].t=o.title;
+        const one=fresh.concat(mine);if(o.title&&one.length===1&&st.bc.some(b=>b.t===o.title)){const e=one[0];e.t=o.title;if(noName(e.n))e.n=nmVol(o.title,nmNum(e.n)).slice(0,115)+e.n.match(RD_EXT)[0]}
         st.drv=list;save();refresh();
         banner([add?`Added ${add} ${add===1?'volume':'volumes'}.`:'',have?`${have} ${have===1?'was':'were'} already on Titles.`:'',skip?`Skipped ${skip} that ${skip===1?"isn't a CBZ, ZIP or EPUB file":"aren't CBZ, ZIP or EPUB files"}.`:'',mkOff?`Couldn't tell which volume ${mkOff===1?'a .mokuro file goes':mkOff+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ')||'Nothing was added.',(!add&&!have)||(skip||mkOff?'stay':false))}
 // Not signed in yet: say what signing in does, then go on to the picker.
@@ -287,7 +293,7 @@ function drvSignAsk(then){lsheet(`<h3>Sign in with Google<button class="x" data-
 
 // ----- The Add a file sheet, and the class library -----
 // The file row at the bottom of + Add: Class library (when Jeff has set one), My Google Drive, This device. Each file gets a card in Now and opens in Tsumiage.
-const rdFileRow=()=>`<div id="lfiles"><p class="mute small" style="margin:16px 0 0"><b>Or read a file</b> in Tsumiage</p><p class="lfmt" style="margin:2px 0 0">EPUB · CBZ · ZIP · mokuro</p><div class="afbtns afb3">${clGet()?'<button type="button" id="afLib">Class library</button>':''}<button type="button" id="afDrv">My Google Drive</button><button type="button" id="afDev">This device</button></div><p class="mute small" style="margin:4px 0 0">For manga text, pick each volume's .mokuro file with it.</p></div>`;
+const rdFileRow=()=>`<div id="lfiles"><p class="mute small" style="margin:16px 0 0"><b>Or read a file</b> in Tsumiage</p><p class="lfmt" style="margin:2px 0 0">EPUB · CBZ · ZIP · mokuro</p><div class="afbtns afb3">${clGet()?'<button type="button" id="afLib">Class library</button>':''}<button type="button" id="afDrv">My Google Drive</button><button type="button" id="afDev">This device</button></div><p class="mute small" style="margin:4px 0 0">For manga text, pick each volume's .mokuro file with it.</p>${rDropOn()?'<p class="mute small" style="margin:4px 0 0">Or drag files and folders here.</p>':''}</div>`;
 // Runs a file row button; true if it was one. The chooser opens in the same tap, which phones need.
 function rdFileGo(t,close){if(!t||!/^af(Lib|Drv|Dev)$/.test(t.id))return false;close();if(t.id==='afDrv')drvPick();else if(t.id==='afDev')rDevPick();else{const c=clGet();if(c)drvPick({parent:c.id})}return true}
 // Jeff picks the folder in Settings. Tsumiage's Worker keeps it, so every student's app gets it after they sign in.

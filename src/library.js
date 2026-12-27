@@ -3,7 +3,20 @@
 const KIND=y=>y==='Manga'?'manga':y==='Anime'?'anime':y==='Movie'?'movie':y==='Drama'?'show':y==='Game'?'game':y==='YouTube'||y==='Podcast'?'web':'book';
 const KC={manga:'#7c9cff',book:'#fbbf24',anime:'#4ade80',movie:'#fb923c',show:'#2dd4bf',game:'#c084fc',web:'#f472b6'},KN={manga:'Manga',book:'Books',anime:'Anime series',movie:'Movies',show:'Dorama',game:'Games',web:'YouTube and podcasts'};
 // File names often start with the author or group in brackets, like [三浦建太郎] ベルセルク 04. Shown without it.
-const tagless=t=>{const s=String(t??'').replace(/^(?:\s*[\[［【(（][^\]］】)）]{1,40}[\]］】)）])+\s*/,'').trim();return s||String(t??'')};
+// A title that is in 【】 itself, like 【推しの子】 1, keeps it: only a number would be left.
+const tagless=t=>{const s=String(t??'').replace(/^(?:\s*[\[［【(（][^\]］】)）]{1,40}[\]］】)）])+\s*/,'').trim();return s&&!(/^\s*【/.test(t)&&NUMT.test(s))?s:String(t??'')};
+// A name that is only a number (001, 第1巻, v01) or says nothing (page_001, IMG_0001, scans), so it can't be a title. nmNum: its volume number, or 0.
+const NUMT=/^(?:第|v|vol(?:ume)?\.?|#)?[\s_-]*(?:[0-9０-９]{1,3}|[0０][0-9０-９]+)[\s_-]*[巻話]?$/i,NOT_T=/^(?:pages?|p|images?|img|pics?|scans?|raws?|new folder|jpe?g|png|webp|manga|comics?|downloads?|documents|漫画|マンガ|コミック)[\s_\-\d]*$/i;
+const noName=t=>{const s=tagless(String(t||'').replace(RD_EXT,'')).trim();return!s||NUMT.test(s)||NOT_T.test(s)||s.includes('\uFFFD')};
+const nmNum=t=>{const s=tagless(String(t||'').replace(RD_EXT,'')).trim().normalize('NFKC'),n=NUMT.test(s)?+s.replace(/\D/g,''):0;return n<500?n:0};
+// A file or folder name as a title: 僕らの食卓 (1)【電子限定カラー収録】 is 僕らの食卓 1.
+const nmTidy=t=>{const s=String(t||'').replace(RD_EXT,'').trim(),u=s.replace(/(\S)\s*【[^】]*(?:】|$)/g,'$1 ').replace(/\s*[(（]\s*0*(\d{1,3})\s*[)）]\s*$/,' $1').trim();return u||s};
+const nmVol=(t,n)=>n&&!isVolT(t)?t+' '+n:t;
+// The title of a manga from the names around it, the most exact first (its .mokuro file's, the file's, its folders'). A name that is only a volume
+// number is added to the first one that is a title. Empty when none of them is.
+function nmPick(names){const c=names.filter(Boolean).map(nmTidy),i=c.findIndex(x=>!noName(x));return i<0?'':nmVol(c[i],c.slice(0,i).map(nmNum).find(Boolean)).slice(0,120)}
+// The folders every one of these paths is in, the closest to the files first.
+function nmDirs(ps){const a=ps.map(p=>p.split('/').slice(0,-1));if(!a.length)return[];let i=0;while(i<a[0].length&&a.every(x=>x[i]===a[0][i]))i++;return a[0].slice(0,i).reverse()}
 const TYPES=['Manga','Novel','Graded reader','Anime','Drama','Movie','YouTube','Podcast','Game'];
 // How each stored type reads on screen. Stored names stay the same so old data and the sheet still match.
 const TYL={Anime:'Anime series',Drama:'Dorama'},tyl=y=>TYL[y]||y;
@@ -248,6 +261,15 @@ function libSnap(){return JSON.stringify({bc:st.bc,fin:st.finished})}
 function undoBar(msg,snap,extra){let el=$('undoBar');if(!el){el=document.createElement('div');el.id='undoBar';el.className='undobar';el.setAttribute('role','status');document.body.append(el)}
   el.innerHTML=`<span></span>${extra?`<button type="button" data-x>${esc(extra[0])}</button>`:''}<button type="button" data-u>Undo</button>`;noteX(el,()=>{el.hidden=true;clearTimeout(el._t)});if(extra)el.querySelector('[data-x]').onclick=()=>{el.hidden=true;extra[1]()};el.querySelector('span').textContent=msg;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},10000);
   el.querySelector('[data-u]').onclick=()=>{if(typeof snap==='function'){el.hidden=true;snap();return refresh()}const o=JSON.parse(snap);st.bc=o.bc;st.finished=o.fin;el.hidden=true;banner('');refresh()}}
+// Gives a title that's only a number (001) its name everywhere the old one is kept: its time, sessions, reading speed and files. When there's
+// already a title by that name, the two become one. The file's reading place goes by its fingerprint, so it isn't touched.
+async function ttName(x,t){const a=x.t,ch=[],set=(o,k,v)=>{ch.push([o,k,o[k]]);o[k]=v},y=st.bc.find(b=>b!==x&&b.t===t&&KIND(b.y)===KIND(x.y)),bk=KIND(x.y)==='book',mp=bk?rMetaPut:mMetaPut,ms=(await(bk?rMetaAll():mMetaAll()).catch(()=>[])).filter(m=>m.link===a),dr=drvList().filter(e=>e.t===a);
+  (st.ss||[]).forEach(s=>{if(s[9]===a){set(s,9,t);if(s[5]===a)set(s,5,t)}});(st.tl||[]).forEach(e=>{if(e[1]===a)set(e,1,t)});(st.rs||[]).forEach(r=>{if(r[2]===a)set(r,2,t)});
+  if(st.tdy&&st.tdy[a]){set(st.tdy,t,st.tdy[a]);set(st.tdy,a,undefined)}if(st.timer&&st.timer.t===a)set(st.timer,'t',t);
+  dr.forEach(e=>{set(e,'t',t);if(noName(e.n))set(e,'n',t.slice(0,115)+(e.n.match(RD_EXT)||[''])[0])});ms.forEach(m=>{set(m,'link',t);if(noName(m.title))set(m,'title',t);const P=(st.pos||{})[m.fp];if(P&&noName(P.n))set(P,'n',t.slice(0,60))});
+  if(y){y.min=(y.min||0)+(x.min||0);if(uOf(y)===uOf(x))y.r=Math.max(y.r,x.r);if(!y.c&&x.c)y.c=x.c;st.bc.splice(st.bc.indexOf(x),1)}else set(x,'t',t);
+  for(const m of ms)await mp(m).catch(()=>{});refresh();if(y)return banner(`${a} is now part of ${t}.`);
+  undoBar(`${a} is now ${t}.`,()=>{ch.reverse().forEach(([o,k,v])=>{if(v===undefined)delete o[k];else o[k]=v});ms.forEach(m=>mp(m).catch(()=>{}))})}
 // Edit sheet: changes save as you make them. Switching what you track by clears the numbers, since 241 pages isn't 241 volumes.
 function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`),fid=fb&&fb.dataset.rd,fids=fb&&fb._fs?fb._fs[1].map(lnId):fid?[fid]:[],nf=fids.length;
   // A sync can swap in the sheet's copy of the title while this is open. Find it again by name, so Remove, Finished and edits act on the
@@ -257,13 +279,14 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
    <div class="lform2"><label id="erl">done<input id="er" inputmode="numeric"></label><label id="evl">Out of<input id="ev" inputmode="numeric"></label><label id="ertl" style="grid-column:1/-1">Minutes per episode<input id="ert" inputmode="numeric"><small class="mute" style="display:block;font-weight:400">Tapping + also adds this much listening time to today. Use 0 to turn that off.</small></label>
    <label>Track progress by<select id="eu"></select></label><label>Type<select id="ey">${tyOpts()}</select></label></div>
    <p class="mute small" id="esv" style="margin:6px 0 0;min-height:1.2em"></p>
-   <div class="lopt"><button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to your shelf</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}<button data-o="hold">Stop for now<small>Keeps how far you got. Pick it back up anytime.</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay. Google Drive keeps its copy.</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it. Google Drive keeps its copy.`:'Deletes it completely, like you never added it'}</small></button></div>`,
+   <div class="lopt">${noName(x.t)&&/^(manga|book)$/.test(KIND(x.y))?'<button data-o="name">Give it a title<small>Its time, your place and the file stay with it</small></button>':''}<button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to your shelf</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}<button data-o="hold">Stop for now<small>Keeps how far you got. Pick it back up anytime.</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay. Google Drive keeps its copy.</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it. Google Drive keeps its copy.`:'Deletes it completely, like you never added it'}</small></button></div>`,
   (e,close)=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;close();
     if(!cur()){refresh();banner(`${x.t} isn't on your list anymore.`);return}
     if(o==='cover')return coverPick([[null,x.y,x.t,x.s?{s:x.s}:{}]],c=>{x.c=c});
     if(o==='done')return libFinish(st.bc.indexOf(x));
     if(o==='rs')return rsToggle(x.t);
     if(o==='tdy')return qcToggle(x);
+    if(o==='name')return ttAsk(KIND(x.y)==='book'?'b':'m',[x.t],nmNum(x.t)>1?nmNum(x.t):0,'card').then(a=>{if(a&&cur())ttName(x,(a.t+(a.v?' '+a.v:'')).slice(0,120))});
     if(o==='rmf'){if(fid&&confirm(`Remove the file from ${x.t}? The title and your logged time stay. Google Drive keeps its copy.`))rdDrop(fid).then(refresh);return}
     const snap=libSnap();
     if(o==='rm'){st.bc.splice(st.bc.indexOf(x),1);if(fid)(async()=>{for(const f of fids)await rdDrop(f)})().then(refresh);else refresh();return undoBar(`Removed ${x.t}.`,snap)}
