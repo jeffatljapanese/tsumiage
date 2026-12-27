@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Mr+Dafoe&text=Tsumiage&display=swap" rel="stylesheet">
 <script>
 // Theme: saved choice (day, night) or automatic from the device's light/dark setting. Set before the page draws so it doesn't flash.
-(function(){var k='tsumiage-v1-theme';function isDay(){var h=new Date().getHours();return h>=6&&h<18}function ap(){var c='auto';try{c=localStorage.getItem(k)||'auto'}catch(e){}var d=isDay();document.documentElement.dataset.theme=c==='auto'?(d?'day':'night'):c==='autopaper'?(d?'paper':'pnight'):c==='autoclassic'?(d?'cday':'classic'):c;var tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content={day:'#0a5fa8',night:'#1d145e',paper:'#f4efe4',pnight:'#100e0c',classic:'#1b2149',cday:'#ffffff'}[document.documentElement.dataset.theme]||'#1d145e'}ap();setInterval(ap,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)ap()});window.__theme=ap})();
+(function(){var k='tsumiage-v1-theme';function isDay(){var h=new Date().getHours();return h>=6&&h<18}function ap(){var c='auto';try{c=localStorage.getItem(k)||'auto'}catch(e){}var d=isDay();document.documentElement.dataset.theme=c==='auto'?(d?'day':'night'):c==='autopaper'?(d?'paper':'pnight'):c==='autoclassic'?(d?'cday':'classic'):c;var tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=document.documentElement.dataset.fill||{day:'#0a5fa8',night:'#1d145e',paper:'#f4efe4',pnight:'#100e0c',classic:'#1b2149',cday:'#ffffff'}[document.documentElement.dataset.theme]||'#1d145e'}ap();setInterval(ap,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)ap()});window.__theme=ap})();
 </script>
 <style>
 :root{color-scheme:dark;--bg:#000;--card:#161616;--card2:#1f1f1f;--ink:#f7f5f0;--mute:#a3a3a3;--line:#2a2a2a;--line2:#404040;
@@ -514,7 +514,7 @@ body:has(.fnres) #fx{z-index:99}
 .mblk.lined{background:transparent}.mblk.lined:hover{background:#fff}/* 1.5 is MLH in manga.js */.mln{position:absolute;white-space:nowrap;line-height:1.5}.mblk.v .mln{writing-mode:vertical-rl;text-orientation:mixed}.mblk.v .tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
 #mView.scroll{display:flex;flex-direction:row;justify-content:flex-start;align-items:stretch;gap:6px;overflow-x:auto;overflow-y:hidden;scroll-behavior:auto;min-height:0;direction:ltr;overscroll-behavior-x:contain}#mView.scroll.rtl{direction:rtl}#mView.scroll .mpg{direction:ltr;flex:0 0 auto;display:block;height:100%;width:auto;margin:0;aspect-ratio:1/var(--ar,1.42)}#mView.scroll .mpg.in{aspect-ratio:auto}#mView.scroll .mpg img{height:100%;width:auto;max-width:none;max-height:none}
 #mgr.focus .rbar,#mgr.focus .rst{position:absolute;left:0;right:0;z-index:5;opacity:0;pointer-events:none;transition:opacity .25s}#mgr.focus .rbar{top:0}#mgr.focus .rst{bottom:var(--sb,0px)}#mgr.focus.peek .rbar,#mgr.focus.peek .rst,#mgr.focus .rbar:focus-within{opacity:1;pointer-events:auto}
-#mView.zoom{cursor:grab;overflow:auto;scrollbar-width:none}#mView.zoom.drag{cursor:grabbing;user-select:none}#mView.zoom:not(.scroll){justify-content:safe center;align-items:safe center}#mView.zoom:not(.scroll) .mpg{flex:none}#mView.zoom:not(.scroll) .mpg img{height:var(--zh);width:auto;max-height:none!important;max-width:none!important}#mView.scroll.zoom .mpg{height:calc(var(--zf,2)*100%)}#mView{touch-action:manipulation}#mView.zoom{overscroll-behavior:contain}:root:fullscreen #mView{touch-action:pan-x pan-y}:root:fullscreen #mgr.ocr #mView{touch-action:none}#mView.pin{overflow:hidden}#mView.zoom .mblk{cursor:auto}
+#mView.zoom{cursor:grab;overflow:auto;scrollbar-width:none}#mView.zoom.drag{cursor:grabbing;user-select:none}#mView.zoom:not(.scroll){justify-content:safe center;align-items:safe center}#mView.zoom:not(.scroll) .mpg{flex:none}#mView.zoom:not(.scroll) .mpg img{height:var(--zh);width:auto;max-height:none!important;max-width:none!important}#mView.scroll.zoom .mpg{height:calc(var(--zf,2)*100%)}#mView{touch-action:manipulation}#mView.zoom{overscroll-behavior:contain}:root:is(:fullscreen,[data-fill]) #mView{touch-action:pan-x pan-y}:root:is(:fullscreen,[data-fill]) #mgr.ocr #mView{touch-action:none}#mView.pin{overflow:hidden}#mView.zoom .mblk{cursor:auto}
 @media (pointer:fine){#mView.scroll{cursor:grab}#mView.scroll .mblk{cursor:auto}#mView.scroll.drag{cursor:grabbing;user-select:none}}
 #mgr.focus .mview{background:#000}#mgr.focus .mview:not(.scroll) .mpg img{max-height:100vh}
 @media (prefers-reduced-motion:reduce){#mgr.focus .rbar,#mgr.focus .rst{transition:none}}
@@ -1847,7 +1847,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 502</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 503</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -2229,6 +2229,14 @@ function isbn10(i){i=String(i||'').replace(/[^0-9X]/gi,'').toUpperCase();if(i.le
 const amz=i=>{const t=isbn10(i);return t?`https://m.media-amazon.com/images/P/${t}.09._SCLZZZZZZZ_.jpg`:null};
 function fixC(c){const m=String(c||'').match(/books\.google\.com\/books\/content\?vid=ISBN([0-9X]{10,13})/i);return m&&amz(m[1])||c}
 function coverHTML(t,c,lv,extra){c=fixC(c);return `<div class="lcv"><div class="lgen" style="background:hsl(${hue(t)} 36% 30%)"><span>${esc(t)}</span></div>${c?`<img src="${esc(c)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="window.__lcf&amp;&amp;__lcf(this.src);this.remove()" onload="if(this.naturalWidth<10||(this.naturalWidth===128&amp;&amp;this.naturalHeight===184&amp;&amp;this.src.includes('books.google'))){window.__lcf&amp;&amp;__lcf(this.src);this.remove()}">`:''}${LV&&lv?`<span class="llv">Lv ${lv}</span>`:''}${extra||''}</div>`}
+// Full screen in the readers. Chrome on Android puts a notice of its own over any page in its full screen ("To exit full screen, drag from the top..."), for ten
+// seconds or longer, and again after about every ten minutes of reading. A page can't close it or shorten it. The installed app has no address bar to hide,
+// so there a reader fills the app's window and leaves the browser's full screen alone: Android's own bars stay, in the color of the page, and nothing lies over
+// it. Tablets can call themselves a Linux computer, so touch counts too. Samsung's browser and Firefox go full screen as before.
+const fsWin=()=>{const u=navigator.userAgent;return opApp&&!/Firefox|SamsungBrowser/.test(u)&&(/Android/.test(u)||/X11; Linux/.test(u)&&navigator.maxTouchPoints>0&&matchMedia('(pointer: coarse)').matches)};
+const fsNow=()=>!!document.fullscreenElement||!!document.documentElement.dataset.fill;
+// c is the color for Android's bars, or '' to leave.
+function fsFill(c){const D=document.documentElement.dataset,was=!!D.fill;if(!c&&!was)return;if(c)D.fill=c;else delete D.fill;window.__theme();if(was!==!!c)document.dispatchEvent(new Event('tsfill'))}
 // Where a popup or sheet goes: the page, or the video when only that is full screen, since nothing outside it shows then.
 function fsTop(){const f=document.fullscreenElement;return f&&f!==document.documentElement?f:document.body}
 // _all: what ×, a tap outside and Escape do instead of closing just this sheet (a kanji's page closes the whole dictionary, dictEnd in srs.js).
@@ -2936,7 +2944,8 @@ function rMenuBind(wrap){const b=wrap.querySelector('.rmore'),m=wrap.querySelect
 // Phones, or any touch: a tap in the middle of the page shows or hides the reader's bars.
 const rTapBars=e=>e.pointerType==='touch'||matchMedia('(max-width:760px)').matches;
 function rTheme(wrap,id,set){let t=rThGet();if(set){t=set;try{localStorage.setItem(STORE+'-rth',t)}catch(e){}}
-  wrap.classList.toggle('rlight',t==='l');wrap.classList.toggle('rdark',t==='d');rSegOn(id,(t?t==='l':/^(day|paper|cday)$/.test(document.documentElement.dataset.theme||''))?'l':'d')}
+  wrap.classList.toggle('rlight',t==='l');wrap.classList.toggle('rdark',t==='d');rSegOn(id,(t?t==='l':/^(day|paper|cday)$/.test(document.documentElement.dataset.theme||''))?'l':'d');
+  if(wrap.id==='rdr'&&document.documentElement.dataset.fill)fsFill(getComputedStyle(wrap).backgroundColor)}
 const rPref=()=>{let p={};try{p=JSON.parse(localStorage.getItem(STORE+'-rdr')||'{}')}catch(e){}return{fs:p.fs||22,v:p.v!==false}},rPrefSet=p=>{try{localStorage.setItem(STORE+'-rdr',JSON.stringify(p))}catch(e){}};
 const rClock=s=>{s=Math.floor(s);return Math.floor(s/3600)?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60):Math.floor(s/60)+':'+pad(s%60)};
 // Reading time goes to today's Reading total and, if linked, to the title. Whole minutes are added as they build up; leftovers of 30 seconds or more round up when you close.
@@ -3007,11 +3016,11 @@ function rPosCheck(){if(!rd||!rd.leaves.length)return;const P=posNewer(rd.meta,r
   posTip('rJump','Your other device is further along. Go there',()=>{rd.pos=rd.p0=rd.hi=rd.meta.pos=P.p;rd.reb=true;rd.meta.pt=P.t;const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=P.p);if(at)at.scrollIntoView({block:'start',inline:'start'});rMetaPut(rd.meta).catch(()=>{})})}
 async function rClose(){if(!rd)return;vsDone(rd.meta,'pos');const w=rd.meta.at0?null:fnBook();if(w&&w.at==='end'&&rd.mh===rd.hi&&!rd.held)mtBook(rd.hi,1e9);const met=mtLine(rd);dictAway();clearInterval(rd.tick);rCommit(true);rPosWrite(true);const m=rd.meta,s=rd.sec,added=Math.round(rd.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';
   m.sec=(m.sec||0)+s;m.ch=(m.ch||0)+rd.chs;rsNote(rd);
-  await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'b',met});if(!v)mnAfter()}
+  await rMetaPut(m).catch(()=>{});mnClear();rd.urls.forEach(u=>URL.revokeObjectURL(u));['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,rd.act));fsFill('');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('rdr').remove();rd=null;wcDrop(null);const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'b',met});if(!v)mnAfter()}
 // Full screen (F): fills the screen (the whole page, so popups and sheets show over the reader) and hides the bars. They come back when the pointer reaches the top or bottom edge.
 function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.classList.contains('focus'):on;rMark();
   w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('rFs'),on);rd.reb=true;
-  if(on){rd.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(rd)rd.fsOn=true}).catch(()=>{})}else{rd.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+  if(on&&fsWin()){rd.fsOn=false;fsFill(getComputedStyle(w).backgroundColor)}else if(on){rd.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(rd)rd.fsOn=true}).catch(()=>{})}else{rd.fsOn=false;fsFill('');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
   rKeep();$('rScr').focus({preventScroll:true})}
 // Opening a saved book or manga puts its title in Now on the Titles tab if it isn't there (back from Stopped for now,
 // or added again), and the reader counts the time toward it. Not when the student picked "Reading only" for this file,
@@ -3440,7 +3449,7 @@ function mPinch(v,stop){let P=null,raf=0;const kids=()=>[...v.children].filter(w
   const draw=()=>{const V=v.getBoundingClientRect(),off=w=>{const r=w.getBoundingClientRect();return Math.max(0,V.left-r.right,r.left-V.right)},ws=kids().filter(w=>w._late||w._cw&&Math.abs(w._img.clientWidth-w._cw)>1).map(w=>[off(w),w]).sort((a,b)=>a[0]-b[0]);
     const go=()=>{if(!mg||mg.pin)return;let n=0;while(ws.length&&(ws[0][0]===0||n++<3)){const w=ws.shift()[1];if(w.isConnected)w._draw()}if(ws.length)setTimeout(go,30)};go()};
   const end=()=>{if(!P)return;size();P=null;mg.pin=false;mg.panned=Date.now();draw()};
-  v.addEventListener('touchstart',e=>{if(!mg)return;if(e.touches.length===1){if(P)end();return}const m=two(e);if(!P&&!document.fullscreenElement)return;if(!m||dPop&&dPop._fix){if(P){size();if(e.cancelable)e.preventDefault()}return}
+  v.addEventListener('touchstart',e=>{if(!mg)return;if(e.touches.length===1){if(P)end();return}const m=two(e);if(!P&&!fsNow())return;if(!m||dPop&&dPop._fix){if(P){size();if(e.cancelable)e.preventDefault()}return}
     if(e.cancelable)e.preventDefault();stop();if(P)size();if(dPop){dClose();dLast=null}mg.pin=true;P={d0:m.d,on:false};if(!hold(m.x,m.y))P.no=true},{passive:false});
   v.addEventListener('touchmove',e=>{if(!P||!mg)return;if(e.cancelable)e.preventDefault();const m=two(e);
     // One finger lifted, the other still down: it goes on moving the page.
@@ -3451,9 +3460,9 @@ function mPinch(v,stop){let P=null,raf=0;const kids=()=>[...v.children].filter(w
     P.m=m;if(!raf)raf=requestAnimationFrame(lay)},{passive:false});
   ['touchend','touchcancel'].forEach(k=>v.addEventListener(k,e=>{if(!P||!mg)return;if(k==='touchend'&&e.cancelable)e.preventDefault();size();P.t=null;if(!e.touches.length)end()},{passive:false}));
   // A browser that keeps its own page zoom on the way into full screen would leave you stuck in it, so it's set back to normal size there.
-  const fs=()=>{if(!v.isConnected||!mg){document.removeEventListener('fullscreenchange',fs);return}if(!document.fullscreenElement){end();if(mg.zm&&mg.zm.z)mZoomOff();return}
-    setTimeout(()=>{if(document.fullscreenElement)mPgOut()},400)};
-  document.addEventListener('fullscreenchange',fs)}
+  const fs=()=>{if(!v.isConnected||!mg){FSE.forEach(k=>document.removeEventListener(k,fs));return}if(!fsNow()){end();if(mg.zm&&mg.zm.z)mZoomOff();return}
+    setTimeout(()=>{if(fsNow())mPgOut()},400)},FSE=['fullscreenchange','tsfill'];
+  FSE.forEach(k=>document.addEventListener(k,fs))}
 function mGo(d){if(mg.pref.scroll){const v=$('mView');v.scrollBy({left:(mg.pref.rtl?-d:d)*v.clientWidth*.9,behavior:'smooth'});return}const p=mg.pref,i=mg.meta.page||0,step=p.two&&i!==0?2:1;let n=d>0?i+(p.two&&i===0?1:step):i-(p.two?2:1);if(p.two&&d<0&&n===0-1)n=0;
   n=Math.max(0,Math.min(mg.names.length-1,n));if(n!==i){mg.meta.page=n;mShow()}}
 // Focus: fill the screen, hide the bars until the mouse moves.
@@ -3469,7 +3478,7 @@ function mPeek(wrap,h,e){if(!wrap.classList.contains('focus')||(e.type!=='mousem
   if(mEdge(e)||bar||on&&e.target.closest&&e.target.closest('.rbar,.rst')){h.po=0;if(!on)wrap.style.setProperty('--sb',(sc?sc.offsetHeight-sc.clientHeight:0)+'px');wrap.classList.add('peek');mPeekGo(wrap,h,2200)}else if(on&&!h.po){h.po=1;mPeekGo(wrap,h,250)}}
 // The whole page goes full screen, not only the reader, so the word popup, the kanji page, sheets and notes show over it and look as they do in a window.
 function mFocus(on){const w=$('mgr');if(!w)return;on=on===undefined?!w.classList.contains('focus'):on;w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('mFull'),on);
-  if(on){mg.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(mg)mg.fsOn=true}).catch(()=>{})}else{mg.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+  if(on&&fsWin()){mg.fsOn=false;fsFill('#000000')}else if(on){mg.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(mg)mg.fsOn=true}).catch(()=>{})}else{mg.fsOn=false;fsFill('');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
   setTimeout(()=>{if(!mg)return;if(mg.pref.scroll){mKeep();document.querySelectorAll('#mView .mpg').forEach(x=>x._draw&&x._draw())}else mShow()},150);$('mView').focus()}
 // Scan a box: a note over the page says the mode is on, also in full screen, with Done (or Escape) to leave. It also shows how the reading goes.
 function mScan(on){mg.ocrMode=on;$('mgr').classList.toggle('ocr',on);$('mOcrB').textContent=on?'Stop scanning':'Scan a box';$('mScan').hidden=!on;mg.ocrMsg='';mStatus();$('mView').focus({preventScroll:true})}
@@ -3482,7 +3491,7 @@ async function mClose(){if(!mg)return;mVisit();vsDone(mg.meta,'page');const w=mg
   // A title counted in pages takes the page you stopped on, so its bar moves and other devices see it. Reaching the last page shows Mark finished.
   {const b=lk&&!m.at0&&st.bc.find(b=>b.t===lk&&!b.st);if(b&&uOf(b)==='pages'){if(!b.v&&m.pages)b.v=m.pages;const p=(m.page||0)+1;if(p>(b.r||0)){b.r=b.v?Math.min(b.v,p):p;refresh()}}}m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
   if(m.tdk&&!m.at0&&(m.page||0)>=(m.pages||1)-1&&typeof imDoneSet==='function')imDoneSet(m.tdk,true);
-  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'m',met});if(!v)mnAfter()}
+  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());fsFill('');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'m',met});if(!v)mnAfter()}
 // Reading a bubble: crop the box from the full-size page and run manga-ocr (the model mokuro uses) in the browser.
 // All model work runs in a background worker, so the page never freezes (Chrome closes tabs that stop responding).
 const MWORK=`importScripts('ORTBASEort.webgpu.min.js');ort.env.wasm.wasmPaths='ORTBASE';ort.env.wasm.numThreads=1;let det,enc,dec,runs=0;const o={executionProviders:['wasm']};

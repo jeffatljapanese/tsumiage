@@ -48,6 +48,14 @@ function isbn10(i){i=String(i||'').replace(/[^0-9X]/gi,'').toUpperCase();if(i.le
 const amz=i=>{const t=isbn10(i);return t?`https://m.media-amazon.com/images/P/${t}.09._SCLZZZZZZZ_.jpg`:null};
 function fixC(c){const m=String(c||'').match(/books\.google\.com\/books\/content\?vid=ISBN([0-9X]{10,13})/i);return m&&amz(m[1])||c}
 function coverHTML(t,c,lv,extra){c=fixC(c);return `<div class="lcv"><div class="lgen" style="background:hsl(${hue(t)} 36% 30%)"><span>${esc(t)}</span></div>${c?`<img src="${esc(c)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="window.__lcf&amp;&amp;__lcf(this.src);this.remove()" onload="if(this.naturalWidth<10||(this.naturalWidth===128&amp;&amp;this.naturalHeight===184&amp;&amp;this.src.includes('books.google'))){window.__lcf&amp;&amp;__lcf(this.src);this.remove()}">`:''}${LV&&lv?`<span class="llv">Lv ${lv}</span>`:''}${extra||''}</div>`}
+// Full screen in the readers. Chrome on Android puts a notice of its own over any page in its full screen ("To exit full screen, drag from the top..."), for ten
+// seconds or longer, and again after about every ten minutes of reading. A page can't close it or shorten it. The installed app has no address bar to hide,
+// so there a reader fills the app's window and leaves the browser's full screen alone: Android's own bars stay, in the color of the page, and nothing lies over
+// it. Tablets can call themselves a Linux computer, so touch counts too. Samsung's browser and Firefox go full screen as before.
+const fsWin=()=>{const u=navigator.userAgent;return opApp&&!/Firefox|SamsungBrowser/.test(u)&&(/Android/.test(u)||/X11; Linux/.test(u)&&navigator.maxTouchPoints>0&&matchMedia('(pointer: coarse)').matches)};
+const fsNow=()=>!!document.fullscreenElement||!!document.documentElement.dataset.fill;
+// c is the color for Android's bars, or '' to leave.
+function fsFill(c){const D=document.documentElement.dataset,was=!!D.fill;if(!c&&!was)return;if(c)D.fill=c;else delete D.fill;window.__theme();if(was!==!!c)document.dispatchEvent(new Event('tsfill'))}
 // Where a popup or sheet goes: the page, or the video when only that is full screen, since nothing outside it shows then.
 function fsTop(){const f=document.fullscreenElement;return f&&f!==document.documentElement?f:document.body}
 // _all: what ×, a tap outside and Escape do instead of closing just this sheet (a kanji's page closes the whole dictionary, dictEnd in srs.js).

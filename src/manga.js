@@ -341,7 +341,7 @@ function mPinch(v,stop){let P=null,raf=0;const kids=()=>[...v.children].filter(w
   const draw=()=>{const V=v.getBoundingClientRect(),off=w=>{const r=w.getBoundingClientRect();return Math.max(0,V.left-r.right,r.left-V.right)},ws=kids().filter(w=>w._late||w._cw&&Math.abs(w._img.clientWidth-w._cw)>1).map(w=>[off(w),w]).sort((a,b)=>a[0]-b[0]);
     const go=()=>{if(!mg||mg.pin)return;let n=0;while(ws.length&&(ws[0][0]===0||n++<3)){const w=ws.shift()[1];if(w.isConnected)w._draw()}if(ws.length)setTimeout(go,30)};go()};
   const end=()=>{if(!P)return;size();P=null;mg.pin=false;mg.panned=Date.now();draw()};
-  v.addEventListener('touchstart',e=>{if(!mg)return;if(e.touches.length===1){if(P)end();return}const m=two(e);if(!P&&!document.fullscreenElement)return;if(!m||dPop&&dPop._fix){if(P){size();if(e.cancelable)e.preventDefault()}return}
+  v.addEventListener('touchstart',e=>{if(!mg)return;if(e.touches.length===1){if(P)end();return}const m=two(e);if(!P&&!fsNow())return;if(!m||dPop&&dPop._fix){if(P){size();if(e.cancelable)e.preventDefault()}return}
     if(e.cancelable)e.preventDefault();stop();if(P)size();if(dPop){dClose();dLast=null}mg.pin=true;P={d0:m.d,on:false};if(!hold(m.x,m.y))P.no=true},{passive:false});
   v.addEventListener('touchmove',e=>{if(!P||!mg)return;if(e.cancelable)e.preventDefault();const m=two(e);
     // One finger lifted, the other still down: it goes on moving the page.
@@ -352,9 +352,9 @@ function mPinch(v,stop){let P=null,raf=0;const kids=()=>[...v.children].filter(w
     P.m=m;if(!raf)raf=requestAnimationFrame(lay)},{passive:false});
   ['touchend','touchcancel'].forEach(k=>v.addEventListener(k,e=>{if(!P||!mg)return;if(k==='touchend'&&e.cancelable)e.preventDefault();size();P.t=null;if(!e.touches.length)end()},{passive:false}));
   // A browser that keeps its own page zoom on the way into full screen would leave you stuck in it, so it's set back to normal size there.
-  const fs=()=>{if(!v.isConnected||!mg){document.removeEventListener('fullscreenchange',fs);return}if(!document.fullscreenElement){end();if(mg.zm&&mg.zm.z)mZoomOff();return}
-    setTimeout(()=>{if(document.fullscreenElement)mPgOut()},400)};
-  document.addEventListener('fullscreenchange',fs)}
+  const fs=()=>{if(!v.isConnected||!mg){FSE.forEach(k=>document.removeEventListener(k,fs));return}if(!fsNow()){end();if(mg.zm&&mg.zm.z)mZoomOff();return}
+    setTimeout(()=>{if(fsNow())mPgOut()},400)},FSE=['fullscreenchange','tsfill'];
+  FSE.forEach(k=>document.addEventListener(k,fs))}
 function mGo(d){if(mg.pref.scroll){const v=$('mView');v.scrollBy({left:(mg.pref.rtl?-d:d)*v.clientWidth*.9,behavior:'smooth'});return}const p=mg.pref,i=mg.meta.page||0,step=p.two&&i!==0?2:1;let n=d>0?i+(p.two&&i===0?1:step):i-(p.two?2:1);if(p.two&&d<0&&n===0-1)n=0;
   n=Math.max(0,Math.min(mg.names.length-1,n));if(n!==i){mg.meta.page=n;mShow()}}
 // Focus: fill the screen, hide the bars until the mouse moves.
@@ -370,7 +370,7 @@ function mPeek(wrap,h,e){if(!wrap.classList.contains('focus')||(e.type!=='mousem
   if(mEdge(e)||bar||on&&e.target.closest&&e.target.closest('.rbar,.rst')){h.po=0;if(!on)wrap.style.setProperty('--sb',(sc?sc.offsetHeight-sc.clientHeight:0)+'px');wrap.classList.add('peek');mPeekGo(wrap,h,2200)}else if(on&&!h.po){h.po=1;mPeekGo(wrap,h,250)}}
 // The whole page goes full screen, not only the reader, so the word popup, the kanji page, sheets and notes show over it and look as they do in a window.
 function mFocus(on){const w=$('mgr');if(!w)return;on=on===undefined?!w.classList.contains('focus'):on;w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('mFull'),on);
-  if(on){mg.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(mg)mg.fsOn=true}).catch(()=>{})}else{mg.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+  if(on&&fsWin()){mg.fsOn=false;fsFill('#000000')}else if(on){mg.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(mg)mg.fsOn=true}).catch(()=>{})}else{mg.fsOn=false;fsFill('');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
   setTimeout(()=>{if(!mg)return;if(mg.pref.scroll){mKeep();document.querySelectorAll('#mView .mpg').forEach(x=>x._draw&&x._draw())}else mShow()},150);$('mView').focus()}
 // Scan a box: a note over the page says the mode is on, also in full screen, with Done (or Escape) to leave. It also shows how the reading goes.
 function mScan(on){mg.ocrMode=on;$('mgr').classList.toggle('ocr',on);$('mOcrB').textContent=on?'Stop scanning':'Scan a box';$('mScan').hidden=!on;mg.ocrMsg='';mStatus();$('mView').focus({preventScroll:true})}
@@ -383,7 +383,7 @@ async function mClose(){if(!mg)return;mVisit();vsDone(mg.meta,'page');const w=mg
   // A title counted in pages takes the page you stopped on, so its bar moves and other devices see it. Reaching the last page shows Mark finished.
   {const b=lk&&!m.at0&&st.bc.find(b=>b.t===lk&&!b.st);if(b&&uOf(b)==='pages'){if(!b.v&&m.pages)b.v=m.pages;const p=(m.page||0)+1;if(p>(b.r||0)){b.r=b.v?Math.min(b.v,p):p;refresh()}}}m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
   if(m.tdk&&!m.at0&&(m.page||0)>=(m.pages||1)-1&&typeof imDoneSet==='function')imDoneSet(m.tdk,true);
-  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'m',met});if(!v)mnAfter()}
+  mg.urls.forEach(u=>u&&URL.revokeObjectURL(u));if(mg.obs)mg.obs.forEach(o=>o.disconnect());fsFill('');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});['mousemove','keydown','wheel','touchstart'].forEach(ev=>document.removeEventListener(ev,mg.act));$('mgr').remove();mg=null;mnClear();const v=vs;vsOff();opSave();if(!v||added)fnClose(m,w||{at:''},{m:added,to:lk,d:key(today()),k:'m',met});if(!v)mnAfter()}
 // Reading a bubble: crop the box from the full-size page and run manga-ocr (the model mokuro uses) in the browser.
 // All model work runs in a background worker, so the page never freezes (Chrome closes tabs that stop responding).
 const MWORK=`importScripts('ORTBASEort.webgpu.min.js');ort.env.wasm.wasmPaths='ORTBASE';ort.env.wasm.numThreads=1;let det,enc,dec,runs=0;const o={executionProviders:['wasm']};
