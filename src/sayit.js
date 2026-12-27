@@ -5,10 +5,20 @@
 // same session. Said on 3 different days (2, then 7 days apart), it's finished. The student decides: the same meaning in other words counts.
 // Recorded with VOICEVOX Nemo (audio/say/<number>.mp3). A phrase with the student's own detail in it is read by the device's voice.
 // st.say = {p:{number:[days said, last day, next day]}, me:{field:{e,j}}, ok:1 once Your details has been seen}. It syncs with the sheet.
+// The city used to be their hometown, under the same name (home), so one saved before is still there to keep or change.
 // An allergy stays on this device only (SIAL), so it's never on the sheet a student can share.
-const SIAL=STORE+'-sayal',SI_NEW=5,SI_MAX=10,SI_GAP=[0,2,7],SI_BOX=['name','home','job','hobby'];
-const SIF={name:{t:'Name',l:'Your name in English'},home:{t:'Hometown',l:'Hometown'},job:{t:'Job',l:'Job',no:'No job'},hobby:{t:'Hobby',l:'Hobby'},start:{t:'What got you started',l:'What got you started on Japanese'},
-  allergy:{t:'Food allergy',l:'Food',no:'No allergies',s:'This stays on this device.'},food:{t:'Favorite Japanese food',l:'Food'},city:{t:"City you're visiting",l:'City in Japan'},pet:{t:'Pet',l:'Animal',no:'No pet'},years:{t:"How long you've studied",l:'Time'}};
+const SIAL=STORE+'-sayal',SI_NEW=5,SI_MAX=10,SI_GAP=[0,2,7],SI_BOX=['name','country','home','job'];
+// The details a phrase can use. t: its name, l: over the box, h: an example in the empty box, no: the button for having none, p: picks show at once.
+// u: only a student who filled it in gets its phrases, so nobody practices talking about a cat they don't have.
+const SIF={name:{t:'Name',l:'Your name in English'},job:{t:'Job',l:'Job',h:'Like nurse or student',no:'No job'},hobby:{t:'Hobby',l:'Hobby',h:'Like cooking or games'},
+  country:{t:'Country',l:"Country you're from",h:'Like Canada'},home:{t:'City',l:'City you live in',h:'Like Seattle'},known:{t:'Your city',l:'What your city is known for',h:'Like music or mountains'},
+  sib:{t:'Brother or sister',l:'A brother or sister',h:'Like older brother',u:1},fam:{t:'Partner or child',l:'Your partner or child',h:'Like wife, boyfriend or son',u:1},
+  pet:{t:'Pet',l:'Pet',h:'Like dog or cat',no:'No pet',u:1},petn:{t:"Pet's name",l:"Your pet's name in English",u:1},
+  food:{t:'Favorite Japanese food',l:'Favorite Japanese food',h:'Like ramen'},drink:{t:'Drink',l:'A drink you like',h:'Like coffee or beer'},dislike:{t:"Food you don't like",l:"A food you don't like",h:'Like natto',no:'I eat everything'},
+  allergy:{t:'Food allergy',l:'Food allergy',h:'Like peanuts',no:'No allergies',s:'This stays on this device.'},
+  start:{t:'Why you study Japanese',l:'What made you want to learn Japanese?',h:'Like anime, games or family',p:1},years:{t:"How long you've studied",l:'How long have you studied Japanese?',h:'Like 6 months or 2 years'},city:{t:'Place in Japan',l:'A place in Japan you want to go to',h:'Like Kyoto or Hokkaido'}};
+const SI_TP=[['You',['name','job','hobby']],['Home',['country','home','known']],['Family',['sib','fam']],['Pet',['pet','petn']],['Food',['food','drink','dislike','allergy']],['Japan',['start','years','city']]];
+const SI_NM=['name','home','petn'];
 const siSay=()=>{let d=st.say;if(!d||typeof d!=='object')d=st.say={};if(!d.p||typeof d.p!=='object')d.p={};if(!d.me||typeof d.me!=='object')d.me={};return d};
 const siMe=f=>{if(f!=='allergy')return siSay().me[f]||null;try{return JSON.parse(localStorage.getItem(SIAL)||'null')}catch(e){return null}};
 function siMeSet(f,v){if(f==='allergy'){try{v?localStorage.setItem(SIAL,JSON.stringify(v)):localStorage.removeItem(SIAL)}catch(e){}return}
@@ -18,12 +28,19 @@ const siLoad=()=>siP||(siP=fetch('dict/say.json').then(r=>{if(!r.ok)throw new Er
 const siPlain=s=>String(s).replace(GRB,'$1'),siKana=s=>String(s).replace(GRB,'$2');
 // The lesson your grammar has reached: the furthest one finished here, or a whole book if your learning stage is past it (Genki before Tsumiage).
 function siTop(){const s=curStage();let t=s>=3?112:s>=2?23:0;for(let l=1;l<=112;l++)if((l<=23||l>100)&&l>t&&gkDr(l).length&&gkGramOK(l))t=l;return t}
-const siHid=p=>{const v=p[6]&&siMe(p[6]);return!!(v&&v.no)};
+const siOff=f=>{const v=siMe(f);return f==='petn'&&(siMe('pet')||{}).no?true:v?!!v.no:!!SIF[f].u};
+// A phrase about something the student doesn't have is left out, and the one that stands in for it (p[7] is the first one's number) takes its place.
+const siHid=p=>p[6]?siOff(p[6]):p[7]?!siSay().p[p[0]]&&!siHid(siD.p.find(x=>x[0]===p[7])):false;
 const siMiss=(p,K)=>p[5].filter(([id,f])=>!cvIs(K,id,f));
 function siOpen(){const t=siTop(),K=cvKnown();return siD.p.filter(p=>siSay().p[p[0]]||p[1]<=t&&!siMiss(p,K).length).filter(p=>!siHid(p))}
 const siDay=n=>{const d=today();d.setDate(d.getDate()+n);return key(d)};
+// The English side of a slot: {a:dog} a dog, {my:wife} my wife, {nat:American} the word for people from there, {annat:American} an American.
+const siArt=s=>/^(an?|two|three|my|the) /i.test(s)||/(kids|children|[^su]s)$/i.test(s)?s:(/^[aeiou]/i.test(s)?'an ':'a ')+s;
+function siEnS(p,v){return p[3].replace(/\{(?:(a|my|nat|annat):)?(.*?)\}/,(m,k,d,at)=>{const own=v&&v.j,n=own&&/nat$/.test(k||'')?(siD.n||{})[siPlain(v.j)]:'';
+  let s=!own?d:n||(p[6]==='name'||p[6]==='petn'?v.e:v.t||v.e);if(k==='a'||k==='annat')s=siArt(s);else if(k==='my')s=/^(an?|my|our|the) /i.test(s)?s:'my '+s;else if(k==='nat'&&own&&!n)s='from '+s;
+  return'{'+(at?s:s[0].toUpperCase()+s.slice(1))+'}'})}
 // A phrase with the student's own details in it, ready to show.
-function siItem(p,m){const f=p[6],v=f?siMe(f):null,j=v&&v.j?p[2].replace(/\{.*?\}/,'{'+v.j+'}'):p[2],e=v&&v.j?p[3].replace(/\{.*?\}/,()=>'{'+v.e+'}'):p[3],J=j.replace(/[{}]/g,'');
+function siItem(p,m){const f=p[6],v=f?siMe(f):null,j=v&&v.j?p[2].replace(/\{.*?\}/,'{'+v.j+'}'):p[2],e=siEnS(p,v),J=j.replace(/[{}]/g,'');
   return{k:'p',p,m,f,own:!!(v&&v.j),jr:j,e,s:p[4],j:siPlain(J),say:v&&v.j?siPlain(J):'',au:v&&v.j?'':'audio/say/'+p[0]+'.mp3',en:''}}
 // m: h hear it and repeat, r from memory. x: extra practice, which changes nothing.
 function siPick(){const P=siSay().p,now=key(today()),o=siOpen(),nw=o.filter(p=>!P[p[0]]),left=SI_NEW-Object.values(P).filter(x=>x[3]===now).length;
@@ -93,39 +110,47 @@ function siRuby(w,r){if(!r||w===r||!/[々㐀-鿿]/.test(w))return w;let a=0,b=0;
   const k=/^([々㐀-鿿]+)([ぁ-ん]+)([々㐀-鿿]+)$/.exec(m),at=k?q.indexOf(k[2],1):-1;return at>0?z(k[1]+'['+q.slice(0,at)+']'+k[2]+k[3]+'['+q.slice(at+k[2].length)+']'):w}
 // How it reads in the English line: an engineer, a dog.
 const siEn=(f,e)=>(f==='job'||f==='pet')&&!/^(an?|two|three|my|the) /i.test(e)?(/^[aeiou]/i.test(e)?'an ':'a ')+e:e;
-function siOwn(f,q){const l=siD.d[f]||[],n=siN(q);if(!n)return[];const ex=[],pre=[],inn=[];for(const x of l){const k=siN(x[0]),to=k===n?ex:k.startsWith(n)?pre:(' '+k).includes(' '+n)?inn:null;if(to)x.slice(1).forEach(j=>to.push({e:x[0],j,x:k===n}))}return[...ex,...pre,...inn].slice(0,6)}
+function siOwn(f,q){const l=f==='petn'?[...siD.d.petn,...siD.d.name]:siD.d[f]||[],n=siN(q);if(!n)return[];const ex=[],pre=[],inn=[];for(const x of l){const k=siN(x[0]),to=k===n?ex:k.startsWith(n)?pre:(' '+k).includes(' '+n)?inn:null;if(to)x.slice(1).forEach(j=>{if(![...ex,...pre,...inn].some(o=>o.j===j&&siN(o.e)===k))to.push({e:x[0],j,x:k===n})})}return[...ex,...pre,...inn].slice(0,6)}
 // What the list doesn't have: Japanese typed as is, a name or place in romaji, or the dictionary's words for it.
-async function siMore(f,q){const t=q.trim(),nm=f==='name'||f==='home';if(dJa.test(t))return[{e:t,j:nm?siKata(t):t,own:1}];if(f==='years')return[];
+async function siMore(f,q){const t=q.trim(),nm=SI_NM.includes(f);if(dJa.test(t))return[{e:t,j:nm?siKata(t):t,own:1}];if(f==='years')return[];
   if(nm){const k=dRomaji(t);return k?[{e:t,j:siKata(k),own:1}]:[]}
   // Only a word whose meaning is exactly what was typed (strawberry, not strawberry spoon), one or many.
   const n=siN(t),ns=[...new Set([n,n.replace(/ies$/,'y'),n.replace(/(?:es|s)$/,''),n.replace(/s$/,'')])].filter(Boolean),is=g=>ns.includes(siN(g.replace(/\([^)]*\)/g,'')));
   try{const out=[],ids=[];for(const k of ns){const r=await dfEn(k);if(r.whole)for(const x of r.ids.slice(0,25))if(!ids.some(y=>y.s===x.s))ids.push(Object.assign(x,{ws:r.ws}))}for(const x of ids){if(out.length>3)break;let e=null;for(const es of (await dShard(x.b)).values())if(e=es.find(y=>y[0]===x.s))break;if(!e||!e[3].slice(0,2).some(z=>/^n/.test(z[0]||'')&&z[2].split('; ').some(is)))continue;const i=dfEnItem(e,x.ws);if(i&&!out.some(o=>siPlain(o.j)===i.form))out.push({e:t,j:siRuby(i.form,(e[2][0]||[''])[0])})}return out}catch(e){return[]}}
 // One box: what's typed, and what it can be in Japanese under it. An exact match is picked at once, and a tap changes it.
-function siField(f,cur,lb){const F=SIF[f],w=document.createElement('div');w.className='sifl';w.innerHTML=`<label>${esc(cur&&cur.no?F.no:lb||F.l)}<input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" value="${esc(cur&&cur.t||'')}"></label><div class="siops" role="group"></div><p class="mute small siwhy" aria-live="polite"></p>`;
-  const inp=w.querySelector('input'),ops=w.querySelector('.siops'),why=w.querySelector('.siwhy');let list=[],pick=cur&&cur.j?{e:cur.t||cur.e,j:cur.j}:null,tok=0;
-  const draw=()=>{ops.innerHTML=list.map((o,i)=>`<button type="button" class="siop" data-i="${i}" aria-pressed="${!!pick&&pick.j===o.j}"><span lang="ja">${gRuby(o.j)}</span>${o.own||siN(o.e)===siN(inp.value)?'':`<small>${esc(o.e)}</small>`}</button>`).join('')};
-  const look=async first=>{const q=inp.value,my=++tok;why.textContent='';if(!q.trim()){pick=null;list=f==='name'||f==='home'||first==='box'?[]:siD.d[f].slice(0,8).map(x=>({e:x[0],j:x[1]}));draw();return}
+// box: it's on the Your details sheet, where an empty box offers No pet and the like, and shows what can be picked once it's tapped.
+function siField(f,cur,lb,box){const F=SIF[f],w=document.createElement('div');w.className='sifl';w.innerHTML=`<label>${esc(lb||(cur&&cur.no?F.no:F.l))}<input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"${F.h?` placeholder="${esc(F.h)}"`:''} value="${esc(cur&&cur.t||'')}"></label>${box&&F.s?`<p class="mute small siwhy">${F.s}</p>`:''}<div class="siops" role="group"></div><p class="mute small siwhy" aria-live="polite"></p>`;
+  const inp=w.querySelector('input'),ops=w.querySelector('.siops'),why=w.querySelector('.siwhy:last-child');let list=[],pick=cur&&cur.j?{e:cur.t||cur.e,j:cur.j}:null,tok=0,none=!!(box&&F.no&&cur&&cur.no);
+  const draw=()=>{ops.innerHTML=(box&&F.no&&!inp.value.trim()?`<button type="button" class="siop" data-none aria-pressed="${none}">${F.no}</button>`:'')+list.map((o,i)=>`<button type="button" class="siop" data-i="${i}" aria-pressed="${!!pick&&pick.j===o.j}"><span lang="ja">${gRuby(o.j)}</span>${o.own||siN(o.e)===siN(inp.value)?'':`<small>${esc(o.e)}</small>`}</button>`).join('');
+    if(box&&document.activeElement===inp)w.scrollIntoView({block:'nearest'})};
+  const look=async first=>{const q=inp.value,my=++tok;why.textContent='';if(!q.trim()){pick=null;list=SI_NM.includes(f)||first==='box'&&!F.p?[]:siD.d[f].filter((x,i,a)=>a.findIndex(y=>y[1]===x[1])===i).slice(0,8).map(x=>({e:x[0],j:x[1]}));draw();return}
     list=siOwn(f,q);const ex=list.filter(o=>o.x);if(first!==true)pick=ex[0]||null;else if(pick&&!list.some(o=>o.j===pick.j))list.unshift(pick);draw();
-    if(!ex.length&&!(first===true&&pick)){await new Promise(r=>setTimeout(r,350));if(my!==tok)return;const m=await siMore(f,q);if(my!==tok)return;for(const o of m)if(!list.some(y=>y.j===o.j))list.push(o);draw();
-      if(!list.length)why.textContent=f==='name'||f==='home'?'Not on the list. Type it how it sounds, like maikeru, or ask your teacher.':'Nothing found. Try another word, or type it in Japanese.'}};
-  inp.oninput=()=>look();ops.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;pick=list[+b.dataset.i];if(!pick.own)inp.value=pick.e;tok++;why.textContent='';draw()};
+    if(!ex.length&&!(first===true&&pick)){await new Promise(r=>setTimeout(r,350));if(my!==tok)return;const m=list.length&&(f==='sib'||f==='fam')?[]:await siMore(f,q);if(my!==tok)return;for(const o of m)if(!list.some(y=>y.j===o.j))list.push(o);draw();
+      if(!list.length)why.textContent=SI_NM.includes(f)?'Not on the list. Type it how it sounds, like maikeru, or ask your teacher.':'Nothing found. Try another word, or type it in Japanese.'}};
+  inp.oninput=()=>{none=false;look()};if(box)inp.onfocus=()=>{if(!inp.value.trim()&&!none&&!list.length)look()};
+  ops.onclick=e=>{if(e.target.closest('[data-none]')){none=!none;pick=null;look('box');return}const b=e.target.closest('[data-i]');if(!b)return;pick=list[+b.dataset.i];if(box&&!inp.value.trim())list=[pick];if(!pick.own)inp.value=pick.e;tok++;why.textContent='';draw()};
   inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!pick&&list.length)ops.firstElementChild.click()}};
   w._box=()=>look('box');look(cur&&cur.t?true:undefined);
   // The value, null when it's empty, or undefined when something is typed but nothing is picked.
-  w._val=()=>{const q=inp.value.trim();if(!q&&!pick)return null;if(!pick){why.textContent=list.length?'Tap the one you want, or clear the box.':'Clear the box, or try another word.';inp.focus();return undefined}
+  w._val=()=>{const q=inp.value.trim(),D=w.closest('details');if(D&&q&&!pick)D.open=true;if(none)return{no:1};if(!q&&!pick)return null;if(!pick){why.textContent=list.length?'Tap the one you want, or clear the box.':'Clear the box, or try another word.';inp.focus();return undefined}
     const e=dJa.test(q)&&pick.own?siPlain(pick.j):pick.own||f==='name'?q||pick.e:pick.e;return{t:pick.own?q:pick.e,e:siEn(f,e),j:pick.j}};
+  w._now=()=>none?F.no:inp.value.trim();
   return w}
-// all: the words changed inside a phrase are here too, so No pet can be undone.
-function siForm(all){const w=document.createElement('div');w.className='siform';const fs=[...SI_BOX,...(all?Object.keys(SIF).filter(f=>!SI_BOX.includes(f)&&siMe(f)):[])].map(f=>{const x=siField(f,siMe(f),SI_BOX.includes(f)?'':SIF[f].t);if(!(siMe(f)||{}).t)x._box();w.append(x);return[f,x]});
-  w._ok=()=>{const v=[];for(const [f,x] of fs){const y=x._val();if(y===undefined)return false;v.push([f,y])}for(const [f,y] of v)if(y||!(siMe(f)||{}).no)siMeSet(f,y);return true};return w}
+// all: every detail a phrase can use, by topic, one topic open at a time (Your details). Without it, the four asked before the first phrases.
+function siForm(all){const w=document.createElement('div');w.className='siform';const fs=[],add=(to,f)=>{const x=siField(f,siMe(f),SIF[f].l,all);if(!(siMe(f)||{}).t)x._box();to.append(x);fs.push([f,x])};
+  if(!all)SI_BOX.forEach(f=>add(w,f));else SI_TP.forEach(([t,l],i)=>{const d=document.createElement('details');d.className='fold sitp';d.open=!i;d.innerHTML=`<summary><span>${t}<small></small></span></summary><div class="sitb"></div>`;const at=fs.length;l.forEach(f=>add(d.lastChild,f));
+    // Closed, a topic says what's in it.
+    const say=()=>{d.querySelector('small').textContent=d.open?'':fs.slice(at,at+l.length).map(([,x])=>x._now()).filter(Boolean).join(', ')||'Not filled in'};say();
+    d.addEventListener('toggle',()=>{say();if(!d.open)return;w.querySelectorAll('.sitp').forEach(o=>{if(o!==d)o.open=false});d.scrollIntoView({block:'nearest'});d.firstChild.scrollIntoView({block:'nearest'})});w.append(d)});
+  w._ok=()=>{const v=[];for(const [f,x] of fs){const y=x._val();if(y===undefined)return false;v.push([f,y])}for(const [f,y] of v)if(all||y||!(siMe(f)||{}).no)siMeSet(f,y);return true};return w}
 // Asked once, the first time Phrases opens. Skipping keeps the names and places the phrases were written with.
 function siAsk(){const c=$('shC');$('shN').textContent='Phrases';c.innerHTML='<h2 class="sih">Your details</h2><p class="mute sihp">Some phrases are about you. Type these in English and pick the Japanese.</p>';c.append(siForm());c.scrollTop=0;
   siFoot('<div class="sigr"><button type="button" data-si="skip">Skip</button><button type="button" class="prim" data-si="start">Start</button></div>')}
-async function siBox(){try{await siLoad()}catch(e){banner("Your details didn't load. Check your connection.",true);return}const s=lsheet('<h3>Your details <button type="button" data-close aria-label="Close">×</button></h3><p class="mute small">Some phrases are about you. Type these in English and pick the Japanese.</p><div id="siB"></div><div class="srsrow"><button type="button" class="prim" data-sisave>Save</button></div>',
+async function siBox(){try{await siLoad()}catch(e){banner("Your details didn't load. Check your connection.",true);return}const s=lsheet('<h3>Your details <button type="button" data-close aria-label="Close">×</button></h3><p class="mute small">Some phrases are about you. Type these in English and pick the Japanese.</p><div id="siB"></div><div class="srsrow sisv"><button type="button" class="prim" data-sisave>Save</button></div>',
   (e,close)=>{if(e.target.closest('[data-sisave]')&&fm._ok()){close();banner('Saved.')}}),fm=siForm(true);s.el.querySelector('#siB').append(fm)}
 // The underlined word in a phrase: change just that one.
 function siChange(f){const F=SIF[f],v=siMe(f);shStopAll();shUi();const s=lsheet(`<h3>${esc(F.t)} <button type="button" data-close aria-label="Close">×</button></h3>${F.s?`<p class="mute small">${F.s}</p>`:''}<div id="siB"></div><div class="srsrow">${F.no?`<button type="button" data-sino>${F.no}</button>`:''}<button type="button" class="prim" data-sisave>Save</button></div>`,(e,close)=>{
     const no=e.target.closest('[data-sino]');if(!no&&!e.target.closest('[data-sisave]'))return;const y=no?{no:1}:fl._val();if(y===undefined)return;siMeSet(f,y);close();if(!sh||sh.kind!=='p')return;
-    // The phrases still to come in this session change too. With No pet, they go.
-    const at=sh.items[sh.i];sh.items=sh.items.filter((q,i)=>i<sh.i||!no||q.f!==f).map((q,i)=>i>=sh.i&&q.f===f?Object.assign(siItem(q.p,q.m),{x:q.x,again:q.again}):q);if(sh.items[sh.i]!==at&&no)sh.face=0;siDraw()}),fl=siField(f,v&&v.t?v:null);
+    // The phrases still to come in this session change too. With No pet, or an emptied box, they go.
+    const at=sh.items[sh.i];sh.items=sh.items.filter((q,i)=>i<sh.i||q.f!==f||!siHid(q.p)).map((q,i)=>i>=sh.i&&q.f===f?Object.assign(siItem(q.p,q.m),{x:q.x,again:q.again}):q);if(!sh.items[sh.i]||sh.items[sh.i].p!==at.p)sh.face=0;siDraw()}),fl=siField(f,v&&v.t?v:null);
   s.el.querySelector('#siB').append(fl)}
