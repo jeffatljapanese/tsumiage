@@ -1928,7 +1928,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 523</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 524</p>
     </section>
   </div>
 </div>
@@ -3416,14 +3416,13 @@ function mSpread(){const p=mg.pref,i=mg.meta.page||0;if(p.scroll)return[i];if(!p
 function mPage(i,u){const w=document.createElement('div');w.className='mpg';w.dataset.i=i;const im=document.createElement('img');im.alt='';im.draggable=false;w.append(im);
   w._draw=()=>{if(!im.complete||!im.naturalWidth)return;if(mg&&mg.pin){w._late=1;return}w._late=0;w._cw=im.clientWidth;w.querySelectorAll('.mblk').forEach(e=>e.remove());let fresh=mJoinPage(mg.meta,mg.names[i],im,i);const bs=mBlocks(i),fx=mFxOn(i,bs);for(const b of bs){if(!b.fs&&b.lv!==8){const r=mLines(im,b);if(r){b.v=r.v;b.L=r.L||0}else b.L=0;b.lv=8;fresh=true}mFxDraw(w,b,im,i,fx.get(b))}
     if(fresh)mMetaPut(mg.meta).catch(()=>{});vsBub(w,i);mnManga(i,false);
-    // A page Google read before the app looked for missed columns is looked at once you stop on it.
-    if(!w._lk&&bs.some(b=>b.g&&!b.k)&&gvUse()){w._lk=1;const me=mg;setTimeout(()=>{w._lk=0;if(mg===me&&w.isConnected&&mSpread().includes(i)&&!(me.gvOn&&me.gvOn.has(i)))gvLook(me,i,im)},GV_WAIT)}};
+    if(gvOnPage(i))gvSoon(i)};
   im.onload=()=>{if(mg&&!mg.ar){mg.ar=im.naturalHeight/im.naturalWidth;$('mView').style.setProperty('--ar',mg.ar)}w.classList.add('in');w._draw()};if(u)im.src=u;w._img=im;
   // The picture can change size after its text was laid out (the page beside it loads, a bar opens), so the text is laid out again.
   if(window.ResizeObserver)new ResizeObserver(()=>{if(w._cw&&im.clientWidth&&Math.abs(im.clientWidth-w._cw)>1)w._draw()}).observe(im);return w}
 function mRedraw(i){const w=document.querySelector(`#mView .mpg[data-i="${i}"]`);if(w&&w._draw)w._draw()}
 // Pages you have had on screen for 4 seconds count as read.
-function mSee(i){if(mg.seen.has(i))return;mg.seen.add(i);setTimeout(()=>{if(mg&&!mg.held&&!mg.idle&&(mg.pref.scroll?mg.vis.has(i)||!!(mg.zm&&mg.zm.z&&mg.meta.page===i):mSpread().includes(i))){mg.viewed.add(i);mCount(i)}else if(mg)mg.seen.delete(i)},4000)}
+function mSee(i){gvSoon(i);if(mg.seen.has(i))return;mg.seen.add(i);setTimeout(()=>{if(mg&&!mg.held&&!mg.idle&&(mg.pref.scroll?mg.vis.has(i)||!!(mg.zm&&mg.zm.z&&mg.meta.page===i):mSpread().includes(i))){mg.viewed.add(i);mCount(i)}else if(mg)mg.seen.delete(i)},4000)}
 // Scroll mode: every page in one row, read sideways like a printed volume (right to left unless the reader is set left to right). Images load as they come near the screen.
 function mScrollBuild(){if(mg.obs)mg.obs.forEach(o=>o.disconnect());const v=$('mView');v.innerHTML='';v.classList.add('scroll');v.classList.toggle('rtl',mg.pref.rtl);mg.vis=new Set();
   const load=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const w=e.target;load.unobserve(w);mUrl(+w.dataset.i).then(u=>{if(mg&&u)w._img.src=u})}},{root:v,rootMargin:'0px 150%'});
@@ -3776,29 +3775,47 @@ async function gvMany(me){const on=me.gvOn=new Set(),back=[],done=i=>me.meta.aut
   await Promise.all(Array.from({length:GV_MANY},one));if(me===mg&&back.length)me.q=back.filter(i=>!done(i)).sort((a,b)=>a-b).concat(me.q.filter(i=>!back.includes(i)))}
 // The line under the page: the page you're on while it's being read, then how far ahead it has got.
 function gvLine(me,go){if(mg!==me||!gvUse())return;const p=mSpread().filter(i=>me.gvOn&&me.gvOn.has(i)&&!(me.meta.auto&&me.meta.auto[me.names[i]]>=MAUTO));let j=me.meta.page||0;
-  if(p.length)me.ocrMsg=`Reading page ${p[0]+1} with Google…`;else{while(j<me.names.length&&(mHasMk(j)||me.meta.auto&&me.meta.auto[me.names[j]]>=MAUTO))j++;me.ocrMsg=j>(me.meta.page||0)?`Google has read up to page ${j}`+(go||me.gvOn&&me.gvOn.size>1?', reading on…':''):''}mStatus()}
+  if(p.length)me.ocrMsg=`Reading page ${p[0]+1} with Google…`;else{while(j<me.names.length&&(mHasMk(j)||me.meta.auto&&me.meta.auto[me.names[j]]>=MAUTO))j++;me.ocrMsg=j>(me.meta.page||0)?`Google has read up to page ${j}`+(go||me.gvOn&&me.gvOn.size>1?', reading on…':''):''}
+  // A line that couldn't be read is said for as long as its page is the one you're on.
+  if(!p.length){const x=mSpread().find(i=>me.lx&&me.lx.has(i));if(x!=null)me.ocrMsg=`A line on page ${x+1} couldn't be read`}mStatus()}
 // Sends a picture to be read. Google takes a set number of pages a minute: when it's full, the picture waits its turn. Nothing comes back when it isn't needed any more.
 async function gvSend(me,c,still){const body=JSON.stringify({img:c.toDataURL('image/jpeg',.85).split(',')[1]});c.width=c.height=0;
   for(let n=0;;n++)try{return await cloud('/ocr',{method:'POST',body,...(window.AbortSignal&&AbortSignal.timeout?{signal:AbortSignal.timeout(3e4)}:{})})}
     catch(e){if(!/^503 busy/.test(String((e&&e.message)||''))||n>=GV_TRY)throw e;if(mg!==me)return null;me.ocrMsg='Google is busy. Trying again in a moment…';mStatus();
       await new Promise(r=>setTimeout(r,GV_BUSY*(1+Math.random()*.3)));if(mg!==me||!still())return null}}
-// A second look at the columns Google left out of page i (mMissed). They go on one sheet, bigger, each by itself and with its whole bubble, so a page costs
-// one more at most, once (k). Text is taken only for the columns that were missing.
-async function gvLook(me,i,im){const m=me.meta,nm=me.names[i],lk=me.lk=me.lk||new Set();if(lk.has(i)||mg!==me||!gvUse()||!navigator.onLine)return;const all=(m.ocr&&m.ocr[nm])||[],fx=mFxd(m,i),bs=all.filter(b=>b.g&&!b.k);if(!bs.length)return;lk.add(i);
-  const P=mPix(im);if(!P)return;const jobs=[];for(const b of bs){const w=fx.has(b.t)?[]:mMissed(b,P,all.filter(o=>o!==b));if(w.length)jobs.push({b,w});else b.k=1}
-  const save=()=>{gvPut=gvPut.then(()=>mMetaPut(m)).catch(()=>{});return gvPut};if(!jobs.length)return save();
-  const SW=1800,GAP=70,parts=[];let x=GAP,y=GAP,row=0;const put=(R,o)=>{const w=(R.x1-R.x0)*o.s,h=(R.y1-R.y0)*o.s;if(x+w+GAP>SW){x=GAP;y+=row+GAP;row=0}if(w+GAP*2>SW||y+h+GAP>2400)return;parts.push({...o,R,x,y,w,h});x+=w+GAP;row=Math.max(row,h)};
-  for(const o of jobs){const z=o.b.fs*P.H,s=Math.max(.5,Math.min(4,46/z)),B=o.b,e=z*.5;for(const g of o.w)put({x0:g.x0-z*.12,x1:g.x1+z*.12,y0:g.y0-z*.3,y1:g.y1+z*.3},{s,o,g});
-    put({x0:Math.min(B.x*P.W,...o.w.map(g=>g.x0))-e,x1:Math.max((B.x+B.w)*P.W,...o.w.map(g=>g.x1))+e,y0:Math.min(B.y*P.H,...o.w.map(g=>g.y0))-e,y1:Math.max((B.y+B.h)*P.H,...o.w.map(g=>g.y1))+e},{s,o})}
-  if(!parts.length)return save();const c=document.createElement('canvas');c.width=SW;c.height=Math.round(Math.max(600,y+row+GAP));const CH=c.height,g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,SW,CH);g.imageSmoothingQuality='high';for(const p of parts)g.drawImage(im,p.R.x0,p.R.y0,p.R.x1-p.R.x0,p.R.y1-p.R.y0,p.x,p.y,p.w,p.h);
-  let j;try{j=await gvSend(me,c,gvUse)}catch(e){return}if(!j){lk.delete(i);return}if(j.cap!=null)gvN=[+j.used||0,+j.cap];
-  const L=(j.boxes||[]).flatMap(b=>(b.L||[]).map(l=>({x:(l.x+l.w/2)*SW,y:(l.y+l.h/2)*CH,h:l.h*CH,t:mClean(String(l.t||''))}))).filter(l=>l.t),txt=a=>a.sort((p,q)=>p.y-q.y).map(l=>l.t).join('');
-  for(const {b,w} of jobs){const z=b.fs*P.H,add=[];b.k=1;for(const g of w){const n=(g.y1-g.y0)/z/1.05,seen=[];
-      for(const p of parts){if(p.o.b!==b||p.g&&p.g!==g)continue;const x0=p.x+(g.x0-p.R.x0-z*.25)*p.s,x1=p.x+(g.x1-p.R.x0+z*.25)*p.s,t=txt(L.filter(l=>l.x>x0&&l.x<x1&&l.y>p.y&&l.y<p.y+p.h));if(JTX.test(t))seen.push(t)}
-      const t=seen.sort((p,q)=>Math.abs([...p].length-n)-Math.abs([...q].length-n))[0];if(t&&[...t].length<=n*2+1)add.push({x:g.x0/P.W,y:g.y0/P.H,w:(g.x1-g.x0)/P.W,h:(g.y1-g.y0)/P.H,t})}
-    if(!add.length)continue;const N=[...b.L,...add].sort((p,q)=>q.x+q.w/2-p.x-p.w/2),bx=Math.min(...N.map(l=>l.x)),by=Math.min(...N.map(l=>l.y));
-    Object.assign(b,mWave({...b,x:bx,y:by,w:Math.max(...N.map(l=>l.x+l.w))-bx,h:Math.max(...N.map(l=>l.y+l.h))-by,L:N,t:N.map(l=>l.t).join('\n')},P))}
-  await save();if(mg===me){mRedraw(i);mCount(i);gvDraw()}}
+// A second look at the columns Google left out of page i (mMissed), once (k). This device reads them when it already has its text reader (manga-ocr),
+// since that's free. If not, they go to Google again on one sheet, bigger, each by itself and with its whole bubble, so a page costs one more at most.
+// What Google can't read that way either, a computer reads itself; a phone doesn't get the big download for it.
+const GVK=2,gvOnPage=i=>mg.pref.scroll?mg.vis.has(i)||(mg.meta.page||0)===i:mSpread().includes(i);
+// Asked each time a page comes on screen, also one read before the app looked for missed columns. It waits until you stop there.
+function gvSoon(i){if(!gvWant()||!((mg.meta.ocr&&mg.meta.ocr[mg.names[i]])||[]).some(b=>b.g&&!(b.k>=GVK)))return;const me=mg,t=me.lt=me.lt||new Map();clearTimeout(t.get(i));
+  t.set(i,setTimeout(()=>{if(mg!==me||!gvOnPage(i)||me.gvOn&&me.gvOn.has(i))return;const w=document.querySelector(`#mView .mpg[data-i="${i}"]`);if(w&&w._img&&w._img.complete&&w._img.naturalWidth)gvLook(me,i,w._img)},GV_WAIT))}
+async function mOcrHas(){if(mOcrP)return true;try{const c=await caches.open('tsumiage-models');for(const S of Object.values(MSETS))if(await c.match(S.e)&&await c.match(S.d))return true}catch(e){}return false}
+async function gvLook(me,i,im){const m=me.meta,nm=me.names[i],lk=me.lk=me.lk||new Set();if(lk.has(i)||mg!==me||!gvWant())return;const all=(m.ocr&&m.ocr[nm])||[],fx=mFxd(m,i),bs=all.filter(b=>b.g&&!(b.k>=GVK));if(!bs.length)return;lk.add(i);
+  const P=mPix(im);if(!P)return;let left=[];for(const b of bs){const w=fx.has(b.t)?[]:mMissed(b,P,all.filter(o=>o!==b));if(w.length)left.push({b,w});else b.k=GVK}
+  const save=()=>{gvPut=gvPut.then(()=>mMetaPut(m)).catch(()=>{});return gvPut};if(!left.length)return save();
+  const say=t=>{if(mg===me){me.ocrMsg=t;mStatus()}},fits=(t,n)=>JTX.test(t)&&[...t].length<=n*2+1,len=(b,g)=>(g.y1-g.y0)/mEm(b,P)/1.05;let hit=false;
+  // Puts what was read in its place in the bubble, and gives back what's still missing.
+  const take=(jobs,read)=>jobs.map(({b,w})=>{const add=[],no=[];for(const g of w){const t=read(b,g);t&&fits(t,len(b,g))?add.push({x:g.x0/P.W,y:g.y0/P.H,w:(g.x1-g.x0)/P.W,h:(g.y1-g.y0)/P.H,t}):no.push(g)}
+    if(add.length){hit=true;const N=[...b.L,...add].sort((p,q)=>q.x+q.w/2-p.x-p.w/2),bx=Math.min(...N.map(l=>l.x)),by=Math.min(...N.map(l=>l.y));
+      Object.assign(b,mWave({...b,x:bx,y:by,w:Math.max(...N.map(l=>l.x+l.w))-bx,h:Math.max(...N.map(l=>l.y+l.h))-by,L:N,t:N.map(l=>l.t).join('\n')},P))}return{b,w:no}}).filter(o=>o.w.length);
+  const device=async jobs=>{const got=new Map();try{const pipe=await mOcrLoad();for(const {b,w} of jobs)for(const g of w){if(mg!==me)return null;const z=mEm(b,P),W=g.x1-g.x0+z*.5,H=g.y1-g.y0+z*.5,c=document.createElement('canvas');c.width=Math.round(W);c.height=Math.round(H);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+        x.drawImage(im,g.x0-z*.1,g.y0-z*.2,g.x1-g.x0+z*.2,g.y1-g.y0+z*.4,z*.15,z*.05,g.x1-g.x0+z*.2,g.y1-g.y0+z*.4);const o=await pipe(c);got.set(g,mClean((o&&o[0]&&o[0].generated_text)||''))}}catch(e){console.warn('Tsumiage: a skipped line could not be read on this device',e)}return take(jobs,(b,g)=>got.get(g))};
+  const google=async jobs=>{const SW=1800,GAP=70,parts=[];let x=GAP,y=GAP,row=0;const put=(R,o)=>{const w=(R.x1-R.x0)*o.s,h=(R.y1-R.y0)*o.s;if(x+w+GAP>SW){x=GAP;y+=row+GAP;row=0}if(w+GAP*2>SW||y+h+GAP>2400)return;parts.push({...o,R,x,y,w,h});x+=w+GAP;row=Math.max(row,h)};
+    for(const o of jobs){const z=mEm(o.b,P),s=Math.max(.5,Math.min(4,46/z)),B=o.b,e=z*.5;for(const g of o.w)put({x0:g.x0-z*.12,x1:g.x1+z*.12,y0:g.y0-z*.3,y1:g.y1+z*.3},{s,o,g});
+      put({x0:Math.min(B.x*P.W,...o.w.map(g=>g.x0))-e,x1:Math.max((B.x+B.w)*P.W,...o.w.map(g=>g.x1))+e,y0:Math.min(B.y*P.H,...o.w.map(g=>g.y0))-e,y1:Math.max((B.y+B.h)*P.H,...o.w.map(g=>g.y1))+e},{s,o})}
+    if(!parts.length)return jobs;const c=document.createElement('canvas');c.width=SW;c.height=Math.round(Math.max(600,y+row+GAP));const CH=c.height,g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,SW,CH);g.imageSmoothingQuality='high';for(const p of parts)g.drawImage(im,p.R.x0,p.R.y0,p.R.x1-p.R.x0,p.R.y1-p.R.y0,p.x,p.y,p.w,p.h);
+    let j;try{j=await gvSend(me,c,gvUse)}catch(e){return jobs}if(!j)return null;tried=true;if(j.cap!=null)gvN=[+j.used||0,+j.cap];
+    const L=(j.boxes||[]).flatMap(b=>(b.L||[]).map(l=>({x:(l.x+l.w/2)*SW,y:(l.y+l.h/2)*CH,t:mClean(String(l.t||''))}))).filter(l=>l.t),txt=a=>a.sort((p,q)=>p.y-q.y).map(l=>l.t).join('');
+    return take(jobs,(b,g)=>{const z=mEm(b,P),n=len(b,g),seen=[];for(const p of parts){if(p.o.b!==b||p.g&&p.g!==g)continue;const x0=p.x+(g.x0-p.R.x0-z*.25)*p.s,x1=p.x+(g.x1-p.R.x0+z*.25)*p.s,t=txt(L.filter(l=>l.x>x0&&l.x<x1&&l.y>p.y&&l.y<p.y+p.h));if(JTX.test(t))seen.push(t)}
+      return seen.sort((p,q)=>Math.abs([...p].length-n)-Math.abs([...q].length-n))[0]})};
+  const on=me.lkN=(me.lkN||0)+1,has=await mOcrHas(),big=!matchMedia('(pointer:coarse)').matches;let tried=has;if(mg!==me){lk.delete(i);return}if(gvOnPage(i))say(`Reading a skipped line on page ${i+1}…`);
+  if(has)left=await device(left);
+  if(left&&left.length&&gvUse()&&navigator.onLine)left=await google(left);
+  if(left&&left.length&&!has&&big&&mg===me){tried=true;left=await device(left)}
+  if(!left){lk.delete(i);return}
+  // Asked once, unless nothing could be asked just now (a limit, offline).
+  for(const b of bs)if(tried||!left.some(o=>o.b===b))b.k=GVK;await save();if(mg!==me)return;if(hit){mRedraw(i);mCount(i)}gvDraw();if(left.length)(me.lx=me.lx||new Set()).add(i);if(on===me.lkN)gvLine(me)}
 const JTX=/[\u3041-\u30ff\u3400-\u9fff々〆]/;
 // Reads page i with Google and saves its text. True when that's done, or when you've moved on and the page isn't needed now. False: read it on this device.
 async function gvRead(i){const me=mg,id=me.meta.id,nm=me.names[i];
@@ -3873,9 +3890,11 @@ function mWave(b,P){if(!b.v||!b.L||!b.L.some(l=>/く$/.test(l.t)))return b;const
 const mFxd=(m,i)=>mg&&mg.meta===m?new Set(Object.values(mFxAll()).filter(f=>f.k===mFxVol()&&f.i===i&&f.n).map(f=>f.o)):new Set();
 function mJoinPage(m,nm,im,i){const all=(m.ocr&&m.ocr[nm])||[];if(!all.some(b=>b.g&&!(b.j>=GVJ)))return false;const fx=mFxd(m,i),ok=b=>b.g&&!fx.has(b.t),go=all.filter(ok),P=mPix(im);
   m.ocr[nm]=all.filter(b=>!ok(b)).concat((go.length>1?mJoin(go,im.naturalWidth,im.naturalHeight,mLineIn(P)):go).map(b=>P?mWave(b,P):b));m.ocr[nm].forEach(b=>{if(b.g)b.j=GVJ});return true}
+// The size of a bubble's letters in the picture's pixels. Google's box for a letter can be tight or loose, so it's held to how far apart the letters stand.
+const mEm=(b,P)=>{const a=b.L.filter(l=>[...l.t].length>1).map(l=>l.h*P.H/[...l.t].length/1.03).sort((p,q)=>p-q),d=a[a.length>>1],z=b.fs*P.H;return d?Math.min(d*1.15,Math.max(d*.9,z)):z};
 // Google sometimes leaves out a column of a bubble it otherwise read, most often the first. This finds print beside the columns it did read, where the
 // next column would be: letters of the same size, one under the other, with no outline in between. Furigana is too narrow to count.
-function mMissed(b,P,others){if(!b.v||!b.L||!b.L.length)return[];const z=b.fs*P.H,cols=b.L.map(l=>({x0:l.x*P.W,x1:(l.x+l.w)*P.W,y0:l.y*P.H,y1:(l.y+l.h)*P.H})),line=mLineIn(P),out=[];
+function mMissed(b,P,others){if(!b.v||!b.L||!b.L.length)return[];const z=mEm(b,P),cols=b.L.map(l=>({x0:l.x*P.W,x1:(l.x+l.w)*P.W,y0:l.y*P.H,y1:(l.y+l.h)*P.H})),line=mLineIn(P),out=[];
   const top=Math.min(...cols.map(c=>c.y0)),end=Math.max(...cols.map(c=>c.y1)),cen=c=>(c.x0+c.x1)/2;
   const look=(from,dir)=>{const c0=cen(from),near=c0+dir*z*.62,far=c0+dir*z*2.6,R={x0:Math.min(near,far),x1:Math.max(near,far),y0:top-z*1.5,y1:end+z*1.5};
     let it=P.bits(R).filter(q=>!q.edge&&Math.max(q.x1-q.x0,q.y1-q.y0)<z*1.35&&q.n>z*z*.006).sort((p,q)=>dir>0?p.x0-q.x0:q.x1-p.x1);if(!it.length)return null;
