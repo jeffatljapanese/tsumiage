@@ -1,31 +1,29 @@
 // ---------- Recap picture ----------
 // A card for a week, month, year or all time, drawn on this device in the app's current colors. The student picks
-// the big number and what else shows, then saves it, copies it or shares it (Discord, messages). Nothing is uploaded.
-const RP_P=[['w','This week'],['lw','Last week'],['m','This month'],['lm','Last month'],['y','This year'],['ly','Last year'],['a','All time']],RP_N=[['h','Hours'],['d','Days']],
+// the time and what shows, then saves it, copies it or shares it (Discord, messages). Nothing is uploaded.
+const RP_P=[['w','This week'],['lw','Last week'],['m','This month'],['y','This year'],['a','All time']],
   RP_S=[['ch','Chart'],['sp','Listening, reading, SRS'],['tt','Top titles'],['bd','Best day'],['nw','New words']];
-function rpPref(){const o=Object.assign({p:'w',n:'h',ch:1,sp:1,tt:1,bd:0,nw:0},st.rcp||{});if(o.n==='s')o.n='h';return o}
+function rpPref(){const o=Object.assign({p:'w',ch:1,sp:1,tt:1,bd:0,nw:0},st.rcp||{});delete o.n;if(!RP_P.some(x=>x[0]===o.p))o.p='w';return o}
 function rpRange(p){const t=today();let a,b=t,name;
   if(p==='w'){a=parse(monday(t));name='This week'}
   else if(p==='lw'){b=new Date(parse(monday(t)).getTime()-864e5);a=parse(monday(b));name='Last week'}
   else if(p==='m'){a=new Date(t.getFullYear(),t.getMonth(),1);name=t.toLocaleDateString('en-US',{month:'long',year:'numeric'})}
-  else if(p==='lm'){a=new Date(t.getFullYear(),t.getMonth()-1,1);b=new Date(t.getFullYear(),t.getMonth(),0);name=a.toLocaleDateString('en-US',{month:'long',year:'numeric'})}
   else if(p==='y'){a=new Date(t.getFullYear(),0,1);name=String(t.getFullYear())}
-  else if(p==='ly'){const y=t.getFullYear()-1;a=new Date(y,0,1);b=new Date(y,11,31);name=String(y)}
   else{const k=[...map.keys()].sort()[0];a=k?parse(k):t;name='All time'}
   const f=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});const sub=p==='w'||p==='lw'?`${f(a)} to ${f(b)}`:p==='a'?`Since ${a.toLocaleDateString('en-US',{month:'long',year:'numeric'})}`:'';
   return{a,b,ak:key(a),bk:key(b),name,sub}}
 function rpData(p){const R=rpRange(p),s=series().filter(x=>{const k=key(x.d);return k>=R.ak&&k<=R.bk}),sum=f=>s.reduce((q,x)=>q+f(x),0);
-  const lis=sum(x=>x.lis),read=sum(x=>x.read),srs=sum(x=>x.srs),mins=lis+read+srs,days=s.filter(x=>tot(x)>0).length,span=Math.round((R.b-R.a)/864e5)+1;
+  const lis=sum(x=>x.lis),read=sum(x=>x.read),srs=sum(x=>x.srs),mins=lis+read+srs,days=s.filter(x=>tot(x)>0).length;
   const best=s.reduce((q,x)=>tot(x)>(q?tot(q):0)?x:q,null);
   const tm=new Map();(st.ss||[]).forEach(x=>{if(x[1]>=R.ak&&x[1]<=R.bk&&(x[9]||x[5]))tm.set(x[9]||x[5],(tm.get(x[9]||x[5])||0)+x[4])});
   if(!tm.size)(st.tl||[]).forEach(e=>{if(e[0]>=R.ak&&e[0]<=R.bk)tm.set(e[1],(tm.get(e[1])||0)+e[2])});
   const top=[...tm.entries()].sort((x,y)=>y[1]-x[1]).slice(0,3);
   // Bars: one a day for a week or month, one a month for a year, one a month (or a year, past three years) for all time.
-  let bars=[];if(p==='w'||p==='lw'||p==='m'||p==='lm'){const L=[];for(let d=new Date(R.a);d<=R.b;d.setDate(d.getDate()+1)){const v=map.get(key(d))||[0,0,0];L.push({imm:(v[1]||0)+(v[2]||0),srs:v[0]||0,lab:p==='m'||p==='lm'?String(d.getDate()):'MTWTFSS'[(d.getDay()+6)%7]})}
-    if(p==='m'||p==='lm'){const end=new Date(R.a.getFullYear(),R.a.getMonth()+1,0).getDate();for(let i=L.length+1;i<=end;i++)L.push({imm:0,srs:0,lab:String(i)})}bars=L}
+  let bars=[];if(p==='w'||p==='lw'||p==='m'){const L=[];for(let d=new Date(R.a);d<=R.b;d.setDate(d.getDate()+1)){const v=map.get(key(d))||[0,0,0];L.push({imm:(v[1]||0)+(v[2]||0),srs:v[0]||0,lab:p==='m'?String(d.getDate()):'MTWTFSS'[(d.getDay()+6)%7]})}
+    if(p==='m'){const end=new Date(R.a.getFullYear(),R.a.getMonth()+1,0).getDate();for(let i=L.length+1;i<=end;i++)L.push({imm:0,srs:0,lab:String(i)})}bars=L}
   else{const months=p==='a'&&(R.b.getFullYear()-R.a.getFullYear())>=3;const g=new Map();s.forEach(x=>{const k=months?String(x.d.getFullYear()):x.d.getFullYear()+'-'+x.d.getMonth();const o=g.get(k)||{imm:0,srs:0,lab:months?"'"+String(x.d.getFullYear()).slice(2):x.d.toLocaleDateString('en-US',{month:'narrow'})};o.imm+=x.lis+x.read;o.srs+=x.srs;g.set(k,o)});
-    bars=[...g.values()];if(p==='y'||p==='ly')for(let i=bars.length;i<12;i++)bars.push({imm:0,srs:0,lab:new Date(2000,i,1).toLocaleDateString('en-US',{month:'narrow'})})}
-  return{R,lis,read,srs,mins,days,span,best,top,bars}}
+    bars=[...g.values()];if(p==='y')for(let i=bars.length;i<12;i++)bars.push({imm:0,srs:0,lab:new Date(2000,i,1).toLocaleDateString('en-US',{month:'narrow'})})}
+  return{R,lis,read,srs,mins,days,best,top,bars}}
 function rpColors(){const cs=getComputedStyle(document.documentElement),v=(n,d)=>(cs.getPropertyValue(n)||'').trim()||d;
   return{bg:v('--bg','#000'),card:v('--card','#161616'),ink:v('--ink','#f7f5f0'),mute:v('--mute','#a3a3a3'),line:v('--line','#2a2a2a'),imm:v('--pur','#9db2ff'),srs:v('--srs','#fbbf24'),serif:v('--serif','Georgia,serif')}}
 // w: a month's or year's own picture (wrapped.js), with its colors, numbers and rows, and one bar picked out.
@@ -36,8 +34,8 @@ function rpDraw(cv,o,w){const W=1080,H=1350,x=cv.getContext('2d'),C=w?w.C:rpColo
   x.fillStyle=C.mute;x.font=`500 34px ${sans}`;x.textAlign='right';x.fillText(D.R.sub||'',Rr,y);x.textAlign='left';
   y+=90;x.fillStyle=C.ink;x.font=`800 64px ${C.serif}`;x.fillText(D.R.name,L,y);
   // the big number
-  const big=w?w.big:o.n==='d'?String(D.days):(()=>{const m=Math.round(D.mins),h=Math.floor(m/60);return h?h+'h'+(m%60?' '+m%60+'m':''):m+'m'})();
-  const under=w?w.under:o.n==='d'?(o.p==='a'?'days studied':`of ${D.span} days studied`):'of Japanese'+(D.days?` on ${D.days} ${D.days===1?'day':'days'}`:'');
+  const big=w?w.big:(()=>{const m=Math.round(D.mins),h=Math.floor(m/60);return h?h+'h'+(m%60?' '+m%60+'m':''):m+'m'})();
+  const under=w?w.under:'of Japanese'+(D.days?` on ${D.days} ${D.days===1?'day':'days'}`:'');
   if(big){y+=200;x.fillStyle=C.ink;let fs=big.length>7?150:190;x.font=`800 ${fs}px ${C.serif}`;const bw=x.measureText(big).width;if(bw>Rr-L)x.font=`800 ${Math.floor(fs*(Rr-L)/bw)}px ${C.serif}`;x.fillText(big,L-6,y);y+=64}x.fillStyle=C.mute;x.font=`500 40px ${sans}`;x.fillText(under,L,y);y+=40;
   if(o.ch&&D.bars.length){const top=y+40,hgt=250,n=D.bars.length,gap=n>20?6:14,bw=(Rr-L-gap*(n-1))/n,max=Math.max(1,...D.bars.map(b=>b.imm+b.srs));
     D.bars.forEach((b,i)=>{const bx=L+i*(bw+gap),hi=(b.imm/max)*hgt,hs=(b.srs/max)*hgt;x.fillStyle=C.line;rr(x,bx,top,bw,hgt,Math.min(10,bw/2));x.fill();if(w){x.globalAlpha=i===w.hi?1:.45;C.imm=i===w.hi?C.srs:C.ink}
@@ -66,7 +64,6 @@ function rpOpen(p0){const o=rpPref();if(p0)o.p=p0;const chips=(list,k)=>list.map
   const canShare=rpCan();
   const sh=lsheet(`<h3>Recap picture<button type="button" data-close aria-label="Close">✕</button></h3>
     <div class="tabs rpchips" role="group" aria-label="Which time">${chips(RP_P,'p')}</div>
-    <div class="tabs rpchips" role="group" aria-label="Big number">${chips(RP_N,'n')}</div>
     <div class="rpshow">${RP_S.map(([k,l])=>`<label class="chkrow"><input type="checkbox" data-s="${k}"${o[k]?' checked':''}><span>${l}</span></label>`).join('')}</div>
     <canvas class="rpcv" aria-label="Recap picture preview"></canvas>
     <div class="obnav"><button type="button" class="prim" data-act="save">Save</button><button type="button" data-act="copy">Copy</button>${canShare?'<button type="button" data-act="share">Share</button>':''}</div>

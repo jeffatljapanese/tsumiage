@@ -1,16 +1,9 @@
-// ---------- extra charts: time mix, words by month, weekday pattern ----------
+// ---------- extra charts: words by month, weekday pattern ----------
 function drawExtra(sv,W,H){const cc=CC(),narrow=W<520,L=narrow?34:44,R=8,T=10,B=26,iw=W-L-R,ih=H-T-B;let g='',k=[],cap='';
   const axis=(max,fmt)=>{let o='';const st=niceStep(max);for(let v=0;v<=max+1e-9;v+=st){const y=T+ih-v/max*ih;o+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="${cc.grid}"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="${cc.lab}">${fmt(v)}</text>`}return o};
   const lab=(x,t)=>`<text x="${x}" y="${H-8}" text-anchor="middle" font-size="11" fill="${cc.lab}">${t}</text>`;
   const C={lis:cc.imm,read:cc.read,srs:cc.srs};
-  if(chart==='mix'){const by=new Map();series().forEach(x=>{const kk=x.d.getFullYear()+'-'+x.d.getMonth();if(!by.has(kk))by.set(kk,{d:new Date(x.d.getFullYear(),x.d.getMonth(),1),lis:0,read:0,srs:0});const m=by.get(kk);m.lis+=x.lis;m.read+=x.read;m.srs+=x.srs});
-    const ms=[...by.values()],n=ms.length,bw=iw/n,every=Math.ceil(n/(narrow?6:12));g+=axis(100,v=>Math.round(v)+'%');
-    ms.forEach((m,i)=>{const t=m.lis+m.read+m.srs,x=L+i*bw+bw*.12,w=Math.max(1,Math.min(60,bw*.76));let y=T+ih;
-      if(t)[['srs',m.srs],['read',m.read],['lis',m.lis]].forEach(([c,v])=>{const h=v/t*ih;y-=h;g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${C[c]}"><title>${m.d.toLocaleDateString('en-US',{month:'short',year:'numeric'})}: ${Math.round(v/t*100)}% ${c==='lis'?'listening':c==='read'?'reading':'SRS and Grammar'}</title></rect>`});
-      if(i%every===0)g+=lab(x+w/2,m.d.toLocaleDateString('en-US',{month:'short'})+(m.d.getMonth()===0||i===0?" '"+String(m.d.getFullYear()).slice(2):''))});
-    const last=ms[n-1],lt=last.lis+last.read+last.srs,pc=v=>lt?Math.round(v/lt*100):0;
-    k=[[C.lis,'Listening'],[C.read,'Reading'],[C.srs,'SRS and Grammar']];cap=lt?`This month so far: ${pc(last.lis)}% listening, ${pc(last.read)}% reading, ${pc(last.srs)}% SRS and Grammar.`:'Each bar shows how your time split that month.'}
-  else if(chart==='words'){const h=[...(st.wH||[])].sort((a,b)=>a[0]<b[0]?-1:1);
+  if(chart==='words'){const h=[...(st.wH||[])].sort((a,b)=>a[0]<b[0]?-1:1);
     if(h.length<2){sv.innerHTML='';$('key').innerHTML='';$('cap').textContent='Import from Jiten in Settings, or update your known words there now and then, and your monthly word gains show up here.';return}
     const end=new Map();h.forEach(([d,v])=>end.set(d.slice(0,7),v));const keys=[...end.keys()];const s=parse(keys[0]+'-01'),e=today();const ms=[];let prev=null;
     for(let d=new Date(s.getFullYear(),s.getMonth(),1);d<=e;d.setMonth(d.getMonth()+1)){const kk=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');const v=end.has(kk)?end.get(kk):prev;ms.push({d:new Date(d),gain:prev==null||v==null?0:Math.max(0,v-prev)});if(v!=null)prev=v}

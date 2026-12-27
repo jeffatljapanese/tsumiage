@@ -994,7 +994,7 @@ details.how{margin:4px 0 0}details.how>summary{display:inline;margin:0;color:var
 #gBox[hidden]{display:none}
 .pempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 6px}
 .pempty b{font-size:18px}.pempty span{color:var(--mute);font-size:14px}.pempty button{margin-top:8px;padding:0 22px}
-#avFigs[hidden],#avEmpty[hidden],#srsHelp[hidden]{display:none}
+@media(min-width:620px){#avFigs{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}@media(max-width:619px){#kYr[hidden]+.fig1{grid-column:1/-1}}#kYr[hidden],#avFigs[hidden],#avEmpty[hidden],#srsHelp[hidden]{display:none}
 /* No headings that repeat the tab name. Japanese twins on card headings only with Japanese labels on. */
 #p-read>.ltop:first-child,#p-library>.ltop>h2{display:none}
 #p-library>.ltop{justify-content:flex-end}

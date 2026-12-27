@@ -9,10 +9,9 @@ function inDraw(){const card=$('inCard');if(!card)return;card.hidden=!(st.ss||[]
   if(!a.length){box.innerHTML=`<p class="mute">No sessions in ${inRngName()}.</p>`;return}
   box.innerHTML=inSrc(a)}
 function inSrc(a){const tot=a.reduce((p,s)=>p+s[4],0),by=(f)=>{const m=new Map();a.forEach(s=>{const k=f(s);if(k)m.set(k,(m.get(k)||0)+s[4])});return[...m.entries()].sort((x,y)=>y[1]-x[1])};
-  const src=by(s=>ssSrc(s)||'Other'),ttl=by(s=>s[5]),lis=a.filter(s=>s[3]===1).reduce((p,s)=>p+s[4],0);
+  const src=by(s=>ssSrc(s)||'Other'),ttl=by(s=>s[5]);
   const sMax=src.length?src[0][1]:0,tMax=ttl.length?ttl[0][1]:0;
-  return `<div class="figs infigs"><div class="fig1"><b>${dur(tot)}</b><span>${a.length} ${a.length===1?'session':'sessions'}</span></div><div class="fig1"><b>${dur(lis)}</b><span>Listening</span></div></div>
-    <h4 class="ih">Where</h4>${src.slice(0,8).map(([k,m])=>inBar(esc(k),m,sMax,tot)).join('')}
+  return `<h4 class="ih">Where</h4>${src.slice(0,8).map(([k,m])=>inBar(esc(k),m,sMax,tot)).join('')}
     ${ttl.length?`<h4 class="ih">What</h4>${ttl.slice(0,10).map(([k,m])=>inBar(esc(k),m,tMax,tot,'',`data-hi="${esc(k)}" title="See these sessions"`)).join('')}${ttl.length>10?`<p class="mute small" style="margin:6px 0 0">And ${ttl.length-10} more in History.</p>`:''}`:''}`}
 // Minutes spread over the hours each session ran, by weekday (Monday first) and hour.
 function inGrid(a){const g=Array.from({length:7},()=>new Array(24).fill(0));let n=0;

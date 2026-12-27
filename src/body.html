@@ -272,7 +272,7 @@
       <div class="figs" id="avFigs">
         <div class="fig1"><b id="k-7">0:00</b><span>7-day average</span></div>
         <div class="fig1"><b id="k-30">0:00</b><span>30-day average</span></div>
-        <div class="fig1"><b id="k-365">0:00</b><span>Past year average</span></div>
+        <div class="fig1" id="kYr"><b id="k-365">0:00</b><span>Past year average</span></div>
         <div class="fig1"><b id="k-all">0</b><span>All-time hours</span></div>
       </div>
       <div id="nextMs" class="nextms" hidden></div>
@@ -296,7 +296,7 @@
       <p class="mute small" id="heatCap" style="margin:8px 0 0"></p>
     </section>
     <section class="card chonly">
-      <div class="tabs chsel"><select id="chSel" aria-label="Chart"><option value="recent">Last 90 days</option><option value="hours">Hours by month</option><option value="mix">Mix by month</option><option value="words">Words by month</option><option value="year">By year</option></select><select id="yr" aria-label="Year" hidden style="width:auto;margin-left:auto"></select><select id="rsSel" aria-label="Which reading" hidden style="width:auto;margin-left:auto;max-width:14em"></select></div>
+      <div class="tabs chsel"><select id="chSel" aria-label="Chart"><option value="recent">Last 90 days</option><option value="hours">Hours by month</option><option value="words">Words by month</option><option value="year">All time</option></select><select id="rsSel" aria-label="Which reading" hidden style="width:auto;margin-left:auto;max-width:14em"></select></div>
       <div class="fig"><svg id="svg" role="img" aria-label="Chart"></svg></div>
       <div class="key" id="key"></div>
       <p class="mute small" id="cap" style="margin:8px 0 0"></p>
