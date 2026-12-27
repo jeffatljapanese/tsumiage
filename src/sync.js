@@ -1,7 +1,7 @@
 // ---------- Google sign-in and sync ----------
 const CLIENT_ID='913414363085-ae9r9j5vkg98ajqen56l8uiifr7gufe8.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive.file';
-const K={tok:STORE+'-tok',sid:STORE+'-sid',acct:STORE+'-acct',base:STORE+'-base',local:STORE+'-local',last:STORE+'-last',rtab:STORE+'-rtab',stab:STORE+'-stab',rk:STORE+'-rk'};
+const K={tok:STORE+'-tok',sid:STORE+'-sid',acct:STORE+'-acct',base:STORE+'-base',local:STORE+'-local',last:STORE+'-last',rtab:STORE+'-rtab',stab:STORE+'-stab',rk:STORE+'-rk',pn:STORE+'-pn'};
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 const SHEETS='https://sheets.googleapis.com/v4/spreadsheets';
 let tok=null,tc=null,tcWait=null,syncing=false,again=false,syncTimer=null,syncState='local',lastErr='';
@@ -170,6 +170,9 @@ function localChanged(){const B=baseProj();tabIn();const L=proj(st);if(JSON.stri
 // first without having seen it. So each write leaves a note on the Profile tab (saves): for every device, its last write that this copy
 // includes. A device whose own write is missing from the note knows it was written over, and merges from the last copy both had, so its changes
 // go back on the sheet. Those earlier copies are kept in this browser (pv): what each write started from, and what it wrote.
+// They're kept before the write goes out. When the signal drops, a write can reach the sheet without this device hearing so, and what it
+// saved would then look like another device's time and count twice. The sheet's note tells which copies it includes, so the merge starts from
+// the last one that both have.
 const PVDB='tsumiage-saves';
 function pvIdb(mode,f){return wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(PVDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('k',{autoIncrement:true});r.onerror=()=>no(r.error);
   r.onsuccess=()=>{const db=r.result,t=db.transaction('k',mode),q=f(t.objectStore('k'));t.oncomplete=()=>{db.close();ok(q&&q.result)};t.onerror=t.onabort=()=>{db.close();no(t.error)}}}))}
@@ -180,11 +183,18 @@ function svNote(R,write){const tv={},now=Date.now(),mine=svMine()||{},r=R&&R.tv|
   if(write)tv[mnDev()]=Math.max(now,(tv[mnDev()]||0)+1);return tv}
 // The sheet as it was read, in the same form as K.base.
 const pvOf=R=>{const prof=Object.assign({},R.prof);PROF.forEach(k=>{if(prof[k]===undefined)prof[k]='null'});return{days:R.days,lib:JSON.stringify({bc:R.bc,fin:R.fin}),prof,rs:JSON.stringify(R.rs),ss:JSON.stringify(R.ss||[])}};
-async function pvAdd(id,tv,b){if(!tv)return;try{const now=Date.now();let ks=null;await pvIdb('readwrite',o=>{o.add({at:now,id,tv,b});const q=o.getAllKeys();q.onsuccess=()=>{ks=q.result;ks.slice(0,-3).forEach((k,i)=>{if(ks.length-i>12)o.delete(k);else{const g=o.get(k);g.onsuccess=()=>{if(g.result&&g.result.at<now-6e5)o.delete(k)}}})}})}catch(e){}}
-// When the sheet lacks a write this device knows of: the newest earlier copy that the sheet's last writer had too. Otherwise null, and K.base is the one.
+// n puts the copies in order, and says that the log saved in this browser had taken in everything in that copy. K.pn is the last one given, kept beside the
+// log itself: if the browser loses its latest changes, it loses that too, and a copy with more in it than the log isn't used. 0: the log isn't saved (storage is full).
+const pvSeen=()=>+ls.get(K.pn)||0;
+function pvNext(){if(TAB.body==null||TAB.body!==JSON.stringify(st))return 0;const n=Math.max(Date.now(),pvSeen()+1);ls.set(K.pn,String(n));return pvSeen()===n?n:0}
+async function pvAdd(id,tv,b,n){if(!tv)return;try{const now=Date.now();let ks=null;await pvIdb('readwrite',o=>{o.add({at:now,id,tv,b,n:n||0,d:mnDev()});const q=o.getAllKeys();q.onsuccess=()=>{ks=q.result;ks.slice(0,-6).forEach((k,i)=>{if(ks.length-i>16)o.delete(k);else{const g=o.get(k);g.onsuccess=()=>{if(g.result&&g.result.at<now-6e5)o.delete(k)}}})}})}catch(e){}}
+// What to merge from: the newest copy that both this device and the sheet's last writer had. null means K.base, which is what it is when nothing went wrong.
+// A later copy than K.base is there when a write's answer never came, or when the sheet was read and the write after it failed.
+// An earlier one is needed when the sheet lacks a write this device knows of (R.over).
 // A sheet last written by a version without the note says nothing, so it goes by K.base as before.
-async function pvBase(id,R){const mine=svMine();if(!R.tv||!mine||svHas(R.tv,mine))return null;R.over=true;
-  try{const l=((await pvIdb('readonly',o=>o.getAll()))||[]).filter(x=>x.id===id&&svHas(R.tv,x.tv));return l.length?l[l.length-1].b:null}catch(e){return null}}
+async function pvBase(id,R){let base=null;try{base=JSON.parse(ls.get(K.base))}catch(e){}const mine=base&&base.tv;if(!R.tv||!mine)return null;const has=svHas(R.tv,mine);if(!has)R.over=true;
+  try{const l=((await pvIdb('readonly',o=>o.getAll()))||[]).filter(x=>x.id===id&&svHas(R.tv,x.tv)&&(x.n?x.d===mnDev()&&x.n<=pvSeen():!has));if(has)l.push({tv:mine,b:null,n:+base.n||0});
+    const more=(x,y)=>svHas(x.tv,y.tv)&&!svHas(y.tv,x.tv),top=l.filter(y=>!l.some(x=>more(x,y)));return top.length?top.reduce((x,y)=>(y.n||0)>=(x.n||0)?y:x).b:null}catch(e){return null}}
 
 async function pull(id){const r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Days!A2:D&ranges=Library!A2:M&ranges=Profile!A1:B&ranges=Reading!A2:H${ssTabOk(id)?'&ranges=Sessions!A2:J':''}&valueRenderOption=UNFORMATTED_VALUE`);
   const [d,l,p,rd0,ss0]=r.valueRanges.map(v=>v.values||[]),n=[d,l,p,rd0,ss0].map(x=>x?x.length:0);let tv=null;
@@ -367,7 +377,7 @@ const PMERGE={gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:mergeShd,say
 // How many rows each tab has, asked once each time the app opens.
 let gridP=null;
 function gridRows(id){if(!gridP||gridP.id!==id){const p=api(`${SHEETS}/${id}?fields=sheets.properties`).then(r=>{const o={};((r&&r.sheets)||[]).forEach(s=>{const q=s.properties||{};if(q.gridProperties)o[q.title]=+q.gridProperties.rowCount||0});return o}).catch(e=>{gridP=null;if(e&&e.auth)throw e;return{}});gridP={id,p}}return gridP.p}
-async function push(id,tv,R){const days=st.days.filter(r=>r[1]||r[2]||r[3]).map(r=>[r[0],r[1],r[2],r[3]]);
+async function push(id,tv,R,L,pn){const days=st.days.filter(r=>r[1]||r[2]||r[3]).map(r=>[r[0],r[1],r[2],r[3]]);
   const lib=[...st.bc.map(b=>[b.t,b.y,b.v,b.r,'',b.u||'',b.st||'',b.lv||'','',b.s||'',b.c||'',b.min||'',b.rt!=null?b.rt:'']),...st.finished.map(f=>{const m=f[3]||{};return[f[2],f[1],'','',f[0]||'Date unknown','','',m.lv||'',m.p||'',m.s||'',m.c||(m.nc?'-':''),m.min||'','']})];
   const LP=proj(st).prof,prof=PK.map(k=>[k,LP[k]]);
   const rs=rsNorm(st.rs).map(r=>[r[0],r[1],r[2],r[3]==='m'?'Manga':'Book',Math.round(r[4]/60*100)/100,r[5],r[6]||'',r[7]||'',r[4]>=60&&r[5]?Math.round(r[5]/(r[4]/60)):'']);
@@ -377,6 +387,7 @@ async function push(id,tv,R){const days=st.days.filter(r=>r[1]||r[2]||r[3]).map(
   // Emptied afterwards, they could be ones another device had just added. Never past the last row the tab has (gridRows).
   const n=R?R.n:[0,0,0,0,0],g=await gridRows(id),pad=(a,t,i,w,h=1)=>{const to=Math.max(n[i],Math.min(Math.max(a.length,n[i])+200,(g[t]||0)-h));while(a.length<to)a.push(Array(w).fill(''))};
   pad(days,'Days',0,4);pad(lib,'Library',1,13);pad(prof,'Profile',2,2,0);pad(rs,'Reading',3,9);if(ssOn)pad(sr,'Sessions',4,10);
+  if(pn)await pvAdd(id,tv,L,pn);
   await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:[
     {range:'Days!A1',values:[['Date','SRS and Grammar (min)','Listening (min)','Reading (min)'],...days]},
     {range:'Library!A1',values:[['Title','Type','Total','Progress','Finished on','Count by','Status','Level','Pages','Series','Cover','Minutes','Episode minutes'],...lib]},
@@ -402,12 +413,12 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!R||R.empty){inSync=true;try{await gkStart()}finally{inSync=false}}
     // Steam time goes in after the sheet's, so what another device already collected is known.
     if(stmP){const j=await stmP;inSync=quiet=true;try{if(stmIn(j))refresh()}catch(e){stmAck=[];console.warn('steam',e)}finally{inSync=quiet=false}}
-    let L=proj(st),tv=svNote(R);
+    let L=proj(st),tv=svNote(R),n=pvNext();
     const same=R&&JSON.stringify(L.days)===JSON.stringify(R.days)&&L.rs===JSON.stringify(R.rs)&&(!R.ss||L.ss===JSON.stringify(R.ss))&&L.lib===JSON.stringify({bc:R.bc,fin:R.fin})&&PK.every(k=>R.prof[k]===L.prof[k]);
-    if(!same){tv=svNote(R,true);if(R)await pvAdd(id,R.tv||{},pvOf(R));await gridRows(id);L=proj(st);await push(id,tv,R)}
-    // What this device last had is kept too, before the new one takes its place.
-    const was=svMine();if(was&&JSON.stringify(was)!==JSON.stringify(tv))await pvAdd(id,was,JSON.parse(ls.get(K.base)));
-    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv})));stmGot();try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await snSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('sentences sync',e)}try{await clSync()}catch(e){if(e&&e.auth)throw e;console.warn('line audio sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
+    if(!same){tv=svNote(R,true);if(R)await pvAdd(id,R.tv||{},pvOf(R),n);await gridRows(id);L=proj(st);n=pvNext();await push(id,tv,R,L,n)}
+    // What this device last had is kept too, before the new one takes its place. After a write, it was kept already (push).
+    const was=baseProj(),w=was.tv;if(w&&!was.pv&&JSON.stringify(w)!==JSON.stringify(tv))await pvAdd(id,w,was,was.n);
+    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv,n},!same&&n?{pv:1}:{})));stmGot();try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await snSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('sentences sync',e)}try{await clSync()}catch(e){if(e&&e.auth)throw e;console.warn('line audio sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
   catch(e){inSync=false;gridP=null;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.reset)resetSeen(e.reset);else if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
   turnOver();syncing=false;if(again){again=false;sync()}}
 
