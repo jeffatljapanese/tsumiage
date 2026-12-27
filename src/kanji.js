@@ -136,13 +136,14 @@ const tbMem=new Map(),tbRk=new Map(),tbWait=new Map(),TBC='ts-tatoeba-3',TBK=w=>
 // What's asked for is in quotes, so Tatoeba looks for the word as it's written; | is or. Without quotes it finds the word's characters anywhere in a sentence:
 // 574 sentences for びっしり, one of them with the word in it, and the app gets 40 of them at random.
 const tbAsk=l=>l.map(x=>'"'+x.replace(/["\\]/g,'')+'"').join(' | ');
-async function tbFetch(q){const j=await tbJson(`/v1/sentences?lang=jpn&q=${encodeURIComponent(q)}&sort=random&limit=40&trans:lang=eng&include=audios`,10000);
+// short: the 40 shortest instead of 40 at random.
+async function tbFetch(q,short){const j=await tbJson(`/v1/sentences?lang=jpn&q=${encodeURIComponent(q)}&sort=${short?'words':'random'}&limit=40&trans:lang=eng&include=audios`,10000);
   return (j.data||[]).map(s=>{const tr=[].concat(...(s.translations||[]).map(t=>Array.isArray(t)?t:[t])).find(t=>t&&t.lang==='eng'),au=tbPickAu(s);
     return tr?{id:s.id,text:s.text,en:tr.text,audio:tbAuUrl(au),by:au&&au.author||'',lic:au&&au.license||''}:null}).filter(Boolean).filter(s=>s.text.length<120)}
 async function tbStored(w){try{if(!self.caches)return null;const c=await caches.open(TBC),r=await c.match(TBK(w));if(!r)return null;const o=await r.json();return o&&Date.now()-o.t<(o.l.length?TBDAY:TBDAY/10)?o.l:null}catch(e){return null}}
 async function tbStore(w,l){try{if(!self.caches)return;const c=await caches.open(TBC);await c.put(TBK(w),new Response(JSON.stringify({t:Date.now(),l}),{headers:{'Content-Type':'application/json'}}))}catch(e){}}
-function tbGet(w){if(tbMem.has(w))return Promise.resolve(tbMem.get(w));if(tbWait.has(w))return tbWait.get(w);
-  const p=(async()=>{let list=await tbStored(w);if(!list){list=await tbFetch(w);tbStore(w,list)}
+function tbGet(q,short){const w=short?q+' short':q;if(tbMem.has(w))return Promise.resolve(tbMem.get(w));if(tbWait.has(w))return tbWait.get(w);
+  const p=(async()=>{let list=await tbStored(w);if(!list){list=await tbFetch(q,short);tbStore(w,list)}
     tbMem.set(w,list);return list})();
   tbWait.set(w,p);p.then(()=>tbWait.delete(w),()=>tbWait.delete(w));return p}
 // A sentence can have the word's characters without having the word (日本 for 本, 生き甲斐 for 甲斐), so each one is checked before it's shown: the card's word has to
@@ -171,8 +172,8 @@ async function tbWith(list,c,end){let e=null;const left=()=>Math.max(50,end-Date
   for(let i=0;i<l.length&&out.length<(i<24?12:6);i+=12){const at=await Promise.all(l.slice(i,i+12).map(s=>tbAt(c,e,s.text,left())));at.forEach((a,k)=>{if(a)out.push(Object.assign({},l[i+k],{at:a}))})}
   return out.slice(0,12)}
 // A word's sentences: as the card writes it, then, when fewer than three have it, its other endings (tbStem), then, when none has it, its other spellings.
-async function tbFor(c,ms){const end=Date.now()+ms;let l=await tbWith(await tbGet(tbAsk([c.w])),c,end);
-  const more=async q=>{if(!q.length)return;let m;try{m=await tbWith(await tbGet(tbAsk(q)),c,Math.max(end,Date.now()+1500))}catch(e){if(l.length)return;throw e}l=l.concat(m.filter(s=>!l.some(x=>x.id===s.id))).slice(0,12)};
+async function tbFor(c,ms,short){const end=Date.now()+ms;let l=await tbWith(await tbGet(tbAsk([c.w]),short),c,end);
+  const more=async q=>{if(!q.length)return;let m;try{m=await tbWith(await tbGet(tbAsk(q),short),c,Math.max(end,Date.now()+1500))}catch(e){if(l.length)return;throw e}l=l.concat(m.filter(s=>!l.some(x=>x.id===s.id))).slice(0,12)};
   if(l.length>2)return l;const e=await tbEn(c,1000),w=c.w;
   // One kanji is looked for with a particle after it, since most sentences with 学 have 学校 or 大学.
   await more(w.length===1&&kjAny(w)?['が','を','は','に','の'].map(p=>w+p):[tbStem(w,e)].filter(Boolean));
@@ -189,6 +190,11 @@ const tbRkW=new Map();
 function tbReady(c,ms){const k=c.w+'|'+(c.r||'');if(tbRk.has(k))return Promise.resolve(tbRk.get(k));if(tbRkW.has(k))return tbRkW.get(k);
   const p=(async()=>{const l=await tbFor(c,Math.max(ms||0,4000));if(l.length)await ipRank(l,c,s=>s.text,{pre:tbPre,ms:ms||3500});const out=ipOrder(l,tbPre);tbRk.set(k,out);return out})();
   tbRkW.set(k,p);p.then(()=>tbRkW.delete(k),()=>tbRkW.delete(k));return p}
+// Only the i+1 sentences for a card, for Suggest a sentence in Edit card (sents.js). When there are none among the usual ones, the shortest on Tatoeba are looked at
+// too. The longest comes first, since it says the most about the word. It throws when the words around it couldn't be looked up, so nothing passes for i+1 unchecked.
+async function tbI1(c){const only=async l=>{if(!l.length)return l;l=l.map(s=>Object.assign({},s,{u:null}));const miss=dMiss;await ipRank(l,c,s=>s.text,{pre:tbPre,ms:8000});
+    if(dMiss!==miss||l.some(s=>s.u==null))throw new Error('dictionary');return l.filter(s=>s.u===0)};
+  let l=await only(await tbReady(c,6000));if(!l.length)l=await only(await tbFor(c,6000,1));return l.sort((a,b)=>b.text.length-a.text.length)}
 // Fetch ahead for the next review cards, a couple at a time, so their sentences are ready when the answer shows.
 let tbQ=[],tbOn=0;function tbAhead(cs){if(!cs||!cs.length)return;tbQ=cs.filter(c=>c&&c.t!=='k'&&!(snGot(c)||(c.s?[1]:[])).length&&!tbRk.has(c.w+'|'+(c.r||''))).slice(0,6);while(tbOn<2&&tbQ.length)tbRun()}
 function tbRun(){const c=tbQ.shift();if(!c)return;tbOn++;tbReady(c,6000).catch(()=>{}).finally(()=>{tbOn--;if(tbQ.length)tbRun()})}

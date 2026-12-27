@@ -613,7 +613,7 @@ details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{displ
 .mnlist{display:flex;flex-direction:column;gap:8px;margin:8px 0}.mnr{border:1px solid var(--line2);border-radius:10px;padding:8px 10px}
 .mnw b{font-size:20px}.mnn{font-size:12px;color:var(--mute);margin-left:4px}.mnkk{font-size:11px;border:1px solid var(--grn);color:var(--grn);border-radius:999px;padding:0 6px;margin-left:6px}
 .mnm{margin-top:2px}.mnr .snr{margin-top:6px;line-height:1.5;font-size:14px;color:var(--mute)}.mnr .snr b{color:var(--ink)}.snsrc,.snact{font-size:13px;overflow-wrap:anywhere}.sngo{border:0;background:none;min-height:0;font:inherit;font-size:13px;color:var(--pur);text-align:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:12px 6px;margin:-12px -6px}.snline .sngo{grid-column:2;text-align:center;min-width:0}.snsrc,.snact span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.mnr .snmo .snr+.snr{margin-top:12px}.mnr .snmo+.mnb{margin-top:10px}#srvC .srvs{line-height:2.1}.snline{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(44px,1fr);align-items:center;gap:8px;width:min(100%,720px)}.snline .snsrc{grid-column:2;min-width:0;text-align:center}.snline .srvsp{justify-self:start;margin:0;min-width:44px;min-height:44px}.mnr .snmo summary{color:var(--pur);min-height:32px;margin-top:2px;align-content:center;width:max-content}.snbox{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:100%}
-.snl{color:var(--ink);font-size:16px}.snl .snr{padding:8px 0;border-bottom:1px solid var(--line)}.snl .snr b{color:var(--pur)}.snact{display:flex;align-items:center;gap:8px}.snact span{flex:1;min-width:0}.snact .lnk{flex:none;min-width:44px;min-height:32px;color:var(--mute);text-decoration:none}.snact .lnk:hover,.snx .lnk,.sned .lnk{color:var(--pur);text-decoration:underline}.sned .snact{justify-content:flex-end}.snx s{color:var(--mute)}.snl .snadd{display:block;min-height:32px;margin-top:4px}@media(pointer:coarse){.snact .lnk,.snl .snadd,.mnr .snmo summary{min-height:44px!important}.snl .snr{padding:8px 0 0}}.sned input{width:100%}.mnb{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.mnb button{min-height:32px;font-size:14px;padding:0 12px}
+.snl{color:var(--ink);font-size:16px}.snl .snr{padding:8px 0;border-bottom:1px solid var(--line)}.snl .snr b{color:var(--pur)}.snact{display:flex;align-items:center;gap:8px}.snact span{flex:1;min-width:0}.snact .lnk{flex:none;min-width:44px;min-height:32px;color:var(--mute);text-decoration:none}.snact .lnk:hover,.snx .lnk,.sned .lnk{color:var(--pur);text-decoration:underline}.sned .snact{justify-content:flex-end}.snx s{color:var(--mute)}.snl .snadd{display:block;min-height:32px;margin-top:4px}.snadds{display:flex;flex-wrap:wrap;column-gap:20px}@media(pointer:coarse){.snact .lnk,.snl .snadd,.mnr .snmo summary{min-height:44px!important}.snl .snr{padding:8px 0 0}}.sned input{width:100%}.mnb{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.mnb button{min-height:32px;font-size:14px;padding:0 12px}
 .dlk{position:fixed;z-index:97;background:var(--card);border:1px solid var(--line2);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);padding:12px 14px 8px;max-height:min(70vh,520px);overflow:auto;color:var(--ink);font-size:15px;line-height:1.45;text-align:left;writing-mode:horizontal-tb}
 .dlk.sheet{left:0;right:0;bottom:0;top:auto;border-radius:16px 16px 0 0;max-height:60vh;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 /* Smaller popup for a manga page on a phone (words.js, dBeside): tighter spacing and type, same buttons. */
@@ -1847,7 +1847,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
           <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
-          <p class="mute small" style="opacity:.7">Tsumiage version 503</p>
+          <p class="mute small" style="opacity:.7">Tsumiage version 504</p>
           <div id="mkBox"></div>
         </div>
         <div class="ipan" data-src="csv" hidden>
@@ -5555,13 +5555,14 @@ const tbMem=new Map(),tbRk=new Map(),tbWait=new Map(),TBC='ts-tatoeba-3',TBK=w=>
 // What's asked for is in quotes, so Tatoeba looks for the word as it's written; | is or. Without quotes it finds the word's characters anywhere in a sentence:
 // 574 sentences for びっしり, one of them with the word in it, and the app gets 40 of them at random.
 const tbAsk=l=>l.map(x=>'"'+x.replace(/["\\]/g,'')+'"').join(' | ');
-async function tbFetch(q){const j=await tbJson(`/v1/sentences?lang=jpn&q=${encodeURIComponent(q)}&sort=random&limit=40&trans:lang=eng&include=audios`,10000);
+// short: the 40 shortest instead of 40 at random.
+async function tbFetch(q,short){const j=await tbJson(`/v1/sentences?lang=jpn&q=${encodeURIComponent(q)}&sort=${short?'words':'random'}&limit=40&trans:lang=eng&include=audios`,10000);
   return (j.data||[]).map(s=>{const tr=[].concat(...(s.translations||[]).map(t=>Array.isArray(t)?t:[t])).find(t=>t&&t.lang==='eng'),au=tbPickAu(s);
     return tr?{id:s.id,text:s.text,en:tr.text,audio:tbAuUrl(au),by:au&&au.author||'',lic:au&&au.license||''}:null}).filter(Boolean).filter(s=>s.text.length<120)}
 async function tbStored(w){try{if(!self.caches)return null;const c=await caches.open(TBC),r=await c.match(TBK(w));if(!r)return null;const o=await r.json();return o&&Date.now()-o.t<(o.l.length?TBDAY:TBDAY/10)?o.l:null}catch(e){return null}}
 async function tbStore(w,l){try{if(!self.caches)return;const c=await caches.open(TBC);await c.put(TBK(w),new Response(JSON.stringify({t:Date.now(),l}),{headers:{'Content-Type':'application/json'}}))}catch(e){}}
-function tbGet(w){if(tbMem.has(w))return Promise.resolve(tbMem.get(w));if(tbWait.has(w))return tbWait.get(w);
-  const p=(async()=>{let list=await tbStored(w);if(!list){list=await tbFetch(w);tbStore(w,list)}
+function tbGet(q,short){const w=short?q+' short':q;if(tbMem.has(w))return Promise.resolve(tbMem.get(w));if(tbWait.has(w))return tbWait.get(w);
+  const p=(async()=>{let list=await tbStored(w);if(!list){list=await tbFetch(q,short);tbStore(w,list)}
     tbMem.set(w,list);return list})();
   tbWait.set(w,p);p.then(()=>tbWait.delete(w),()=>tbWait.delete(w));return p}
 // A sentence can have the word's characters without having the word (日本 for 本, 生き甲斐 for 甲斐), so each one is checked before it's shown: the card's word has to
@@ -5590,8 +5591,8 @@ async function tbWith(list,c,end){let e=null;const left=()=>Math.max(50,end-Date
   for(let i=0;i<l.length&&out.length<(i<24?12:6);i+=12){const at=await Promise.all(l.slice(i,i+12).map(s=>tbAt(c,e,s.text,left())));at.forEach((a,k)=>{if(a)out.push(Object.assign({},l[i+k],{at:a}))})}
   return out.slice(0,12)}
 // A word's sentences: as the card writes it, then, when fewer than three have it, its other endings (tbStem), then, when none has it, its other spellings.
-async function tbFor(c,ms){const end=Date.now()+ms;let l=await tbWith(await tbGet(tbAsk([c.w])),c,end);
-  const more=async q=>{if(!q.length)return;let m;try{m=await tbWith(await tbGet(tbAsk(q)),c,Math.max(end,Date.now()+1500))}catch(e){if(l.length)return;throw e}l=l.concat(m.filter(s=>!l.some(x=>x.id===s.id))).slice(0,12)};
+async function tbFor(c,ms,short){const end=Date.now()+ms;let l=await tbWith(await tbGet(tbAsk([c.w]),short),c,end);
+  const more=async q=>{if(!q.length)return;let m;try{m=await tbWith(await tbGet(tbAsk(q),short),c,Math.max(end,Date.now()+1500))}catch(e){if(l.length)return;throw e}l=l.concat(m.filter(s=>!l.some(x=>x.id===s.id))).slice(0,12)};
   if(l.length>2)return l;const e=await tbEn(c,1000),w=c.w;
   // One kanji is looked for with a particle after it, since most sentences with 学 have 学校 or 大学.
   await more(w.length===1&&kjAny(w)?['が','を','は','に','の'].map(p=>w+p):[tbStem(w,e)].filter(Boolean));
@@ -5608,6 +5609,11 @@ const tbRkW=new Map();
 function tbReady(c,ms){const k=c.w+'|'+(c.r||'');if(tbRk.has(k))return Promise.resolve(tbRk.get(k));if(tbRkW.has(k))return tbRkW.get(k);
   const p=(async()=>{const l=await tbFor(c,Math.max(ms||0,4000));if(l.length)await ipRank(l,c,s=>s.text,{pre:tbPre,ms:ms||3500});const out=ipOrder(l,tbPre);tbRk.set(k,out);return out})();
   tbRkW.set(k,p);p.then(()=>tbRkW.delete(k),()=>tbRkW.delete(k));return p}
+// Only the i+1 sentences for a card, for Suggest a sentence in Edit card (sents.js). When there are none among the usual ones, the shortest on Tatoeba are looked at
+// too. The longest comes first, since it says the most about the word. It throws when the words around it couldn't be looked up, so nothing passes for i+1 unchecked.
+async function tbI1(c){const only=async l=>{if(!l.length)return l;l=l.map(s=>Object.assign({},s,{u:null}));const miss=dMiss;await ipRank(l,c,s=>s.text,{pre:tbPre,ms:8000});
+    if(dMiss!==miss||l.some(s=>s.u==null))throw new Error('dictionary');return l.filter(s=>s.u===0)};
+  let l=await only(await tbReady(c,6000));if(!l.length)l=await only(await tbFor(c,6000,1));return l.sort((a,b)=>b.text.length-a.text.length)}
 // Fetch ahead for the next review cards, a couple at a time, so their sentences are ready when the answer shows.
 let tbQ=[],tbOn=0;function tbAhead(cs){if(!cs||!cs.length)return;tbQ=cs.filter(c=>c&&c.t!=='k'&&!(snGot(c)||(c.s?[1]:[])).length&&!tbRk.has(c.w+'|'+(c.r||''))).slice(0,6);while(tbOn<2&&tbQ.length)tbRun()}
 function tbRun(){const c=tbQ.shift();if(!c)return;tbOn++;tbReady(c,6000).catch(()=>{}).finally(()=>{tbOn--;if(tbQ.length)tbRun()})}
@@ -7685,16 +7691,26 @@ const snRow=(x,w)=>`<div class="snr"><div lang="ja">${sHl(x.s,x.f||'',w)}</div>$
 
 // ----- the list in Edit card -----
 // Changes wait for Save, like the rest of the sheet. Changing a sentence's words or source takes the old one off and adds yours.
-function snEdit(box,c){let L=[],n=0,ready=false;const N=[];
-  const ed=(x,i)=>`<div class="snr sned" data-i="${i}"><textarea lang="ja" rows="${Math.min(6,Math.max(2,Math.ceil(((x.nw?x.nw.s:x.full)||'').length/20)))}" aria-label="Sentence" placeholder="Sentence with ${esc(c.w)}">${esc(x.nw?x.nw.s:x.full)}</textarea><input aria-label="Source" placeholder="Source (book, manga, video)" maxlength="120" value="${esc(x.nw?x.nw.src:x.src)}"><div class="snact small"><button type="button" class="lnk" data-sn="no">Cancel</button></div></div>`;
+function snEdit(box,c){let L=[],n=0,ready=false,S=null,si=0,busy=false,msg='';const N=[];
+  const ed=(x,i)=>`<div class="snr sned" data-i="${i}"><textarea lang="ja" rows="${Math.min(6,Math.max(2,Math.ceil(((x.nw?x.nw.s:x.full)||'').length/20)))}" aria-label="Sentence" placeholder="Sentence with ${esc(c.w)}">${esc(x.nw?x.nw.s:x.full)}</textarea><input aria-label="Source" placeholder="Source (book, manga, video)" maxlength="120" value="${esc(x.nw?x.nw.src:x.src)}"><div class="snact small">${x.sg&&S.length>1?'<button type="button" class="lnk" data-sn="next">Another</button>':''}<button type="button" class="lnk" data-sn="no">Cancel</button></div></div>`;
   const row=(x,i)=>x.ed?ed(x,i):x.x?`<div class="snr snx" data-i="${i}"><div lang="ja"><s>${esc(x.s)}</s></div><div class="snact small mute"><span>Deleted when you save</span><button type="button" class="lnk" data-sn="back">Keep it</button></div></div>`
     :`<div class="snr" data-i="${i}"><div lang="ja">${sHl(x.s,x.f||'',c.w)}</div><div class="snact small mute"><span title="${esc(x.src)}">${esc(x.src)}</span><button type="button" class="lnk" data-sn="ed">Edit</button><button type="button" class="lnk" data-sn="del">Delete</button></div></div>`;
   const keep=()=>box.querySelectorAll('.sned').forEach(r=>{const x=at(r);x.nw={s:r.querySelector('textarea').value,src:r.querySelector('input').value}}),at=r=>{const i=r.closest('[data-i]').dataset.i;return i[0]==='n'?N[+i.slice(1)]:L[+i]};
-  const draw=()=>{box.innerHTML=`${L.slice(0,n).map(row).join('')}${L.length>n?`<button type="button" class="lnk small snadd" data-sn="more">Show ${Math.min(50,L.length-n)} more</button>`:''}${N.map((x,i)=>x.gone?'':ed(x,'n'+i)).join('')}<button type="button" class="lnk small snadd" data-sn="add">+ Add a sentence</button>`;more()};
+  const draw=()=>{box.innerHTML=`${L.slice(0,n).map(row).join('')}${L.length>n?`<button type="button" class="lnk small snadd" data-sn="more">Show ${Math.min(50,L.length-n)} more</button>`:''}${N.map((x,i)=>x.gone?'':ed(x,'n'+i)).join('')}<div class="snadds"><button type="button" class="lnk small snadd" data-sn="add">+ Add a sentence</button><button type="button" class="lnk small snadd" data-sn="sug">Suggest a sentence</button></div><div class="snmsg mute small" role="status"></div>`;more()};
   // The link goes while a new box is still empty, so there's one empty box at a time, and comes back with the first letter typed.
-  const more=()=>{box.querySelector('[data-sn="add"]').hidden=[...box.querySelectorAll('.sned')].some(r=>r.dataset.i[0]==='n'&&!r.querySelector('textarea').value.trim())};
+  // Suggest a sentence is there while the card has none, typed or kept. Another goes once you change the sentence, so it can't write over your words.
+  const more=()=>{const q=s=>box.querySelector(s),v=[...box.querySelectorAll('.sned')].filter(r=>r.dataset.i[0]==='n').map(r=>r.querySelector('textarea').value.trim()),none=L.every(x=>x.x)&&!v.some(Boolean);
+    q('[data-sn="add"]').hidden=v.includes('');q('[data-sn="sug"]').hidden=!none||busy||!!S&&!S.length;q('.snmsg').innerHTML=!none?'':busy?'Looking on Tatoeba…':msg;
+    box.querySelectorAll('[data-sn="next"]').forEach(b=>{b.hidden=b.closest('.sned').querySelector('textarea').value!==at(b).sg})};
+  // An i+1 sentence from Tatoeba (tbI1 in kanji.js), in the box for you to save, change or cancel. Its number is the source, which Tatoeba's license asks for.
+  const put=x=>{const s=S[si++%S.length];if(!x){x=N.find(y=>!y.gone);if(!x)N.push(x={ed:1})}Object.assign(x,{full:s.text,src:'Tatoeba #'+s.id,sg:s.text,nw:null});draw();const b=box.querySelector('[data-sn="next"]');if(b)b.focus()};
+  const suggest=async()=>{if(!S){busy=true;msg='';more();try{const l=await tbI1(c),had=new Set(L.map(x=>snNorm(x.full)));S=l.filter(s=>!had.has(snNorm(s.text)));
+      if(!S.length)msg=`Couldn't find an i+1 sentence for <span lang="ja">${esc(c.w)}</span> on Tatoeba.`}catch(e){msg="Couldn't load a sentence. Check your connection and try again."}
+      busy=false;if(!box.isConnected)return;keep();more()}
+    // Unless you started typing one meanwhile.
+    if(S&&S.length&&!box.querySelector('[data-sn="sug"]').hidden)put()};
   box.oninput=more;
-  box.onclick=e=>{const b=e.target.closest('[data-sn]');if(!b)return;keep();const d=b.dataset.sn;
+  box.onclick=e=>{const b=e.target.closest('[data-sn]');if(!b)return;keep();const d=b.dataset.sn;if(d==='sug')return void suggest();if(d==='next')return put(at(b));
     if(d==='more')n+=50;else if(d==='add')N.push({full:'',src:'',ed:1});else{const x=at(b);if(d==='ed')x.ed=1;else if(d==='del')x.x=1;else if(d==='back')x.x=0;else if(N.includes(x))x.gone=1;else{x.ed=0;x.nw=null}}
     draw();const f=d==='add'?[...box.querySelectorAll('.sned textarea')].pop():d==='ed'?box.querySelector(`[data-i="${L.indexOf(at(b))}"] textarea`):null;if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}};
   const P=snOf(c).then(l=>{L=l.map(x=>Object.assign({},x));n=l.length>4?3:4;ready=true;draw()}).catch(()=>{});

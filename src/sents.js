@@ -82,16 +82,26 @@ const snRow=(x,w)=>`<div class="snr"><div lang="ja">${sHl(x.s,x.f||'',w)}</div>$
 
 // ----- the list in Edit card -----
 // Changes wait for Save, like the rest of the sheet. Changing a sentence's words or source takes the old one off and adds yours.
-function snEdit(box,c){let L=[],n=0,ready=false;const N=[];
-  const ed=(x,i)=>`<div class="snr sned" data-i="${i}"><textarea lang="ja" rows="${Math.min(6,Math.max(2,Math.ceil(((x.nw?x.nw.s:x.full)||'').length/20)))}" aria-label="Sentence" placeholder="Sentence with ${esc(c.w)}">${esc(x.nw?x.nw.s:x.full)}</textarea><input aria-label="Source" placeholder="Source (book, manga, video)" maxlength="120" value="${esc(x.nw?x.nw.src:x.src)}"><div class="snact small"><button type="button" class="lnk" data-sn="no">Cancel</button></div></div>`;
+function snEdit(box,c){let L=[],n=0,ready=false,S=null,si=0,busy=false,msg='';const N=[];
+  const ed=(x,i)=>`<div class="snr sned" data-i="${i}"><textarea lang="ja" rows="${Math.min(6,Math.max(2,Math.ceil(((x.nw?x.nw.s:x.full)||'').length/20)))}" aria-label="Sentence" placeholder="Sentence with ${esc(c.w)}">${esc(x.nw?x.nw.s:x.full)}</textarea><input aria-label="Source" placeholder="Source (book, manga, video)" maxlength="120" value="${esc(x.nw?x.nw.src:x.src)}"><div class="snact small">${x.sg&&S.length>1?'<button type="button" class="lnk" data-sn="next">Another</button>':''}<button type="button" class="lnk" data-sn="no">Cancel</button></div></div>`;
   const row=(x,i)=>x.ed?ed(x,i):x.x?`<div class="snr snx" data-i="${i}"><div lang="ja"><s>${esc(x.s)}</s></div><div class="snact small mute"><span>Deleted when you save</span><button type="button" class="lnk" data-sn="back">Keep it</button></div></div>`
     :`<div class="snr" data-i="${i}"><div lang="ja">${sHl(x.s,x.f||'',c.w)}</div><div class="snact small mute"><span title="${esc(x.src)}">${esc(x.src)}</span><button type="button" class="lnk" data-sn="ed">Edit</button><button type="button" class="lnk" data-sn="del">Delete</button></div></div>`;
   const keep=()=>box.querySelectorAll('.sned').forEach(r=>{const x=at(r);x.nw={s:r.querySelector('textarea').value,src:r.querySelector('input').value}}),at=r=>{const i=r.closest('[data-i]').dataset.i;return i[0]==='n'?N[+i.slice(1)]:L[+i]};
-  const draw=()=>{box.innerHTML=`${L.slice(0,n).map(row).join('')}${L.length>n?`<button type="button" class="lnk small snadd" data-sn="more">Show ${Math.min(50,L.length-n)} more</button>`:''}${N.map((x,i)=>x.gone?'':ed(x,'n'+i)).join('')}<button type="button" class="lnk small snadd" data-sn="add">+ Add a sentence</button>`;more()};
+  const draw=()=>{box.innerHTML=`${L.slice(0,n).map(row).join('')}${L.length>n?`<button type="button" class="lnk small snadd" data-sn="more">Show ${Math.min(50,L.length-n)} more</button>`:''}${N.map((x,i)=>x.gone?'':ed(x,'n'+i)).join('')}<div class="snadds"><button type="button" class="lnk small snadd" data-sn="add">+ Add a sentence</button><button type="button" class="lnk small snadd" data-sn="sug">Suggest a sentence</button></div><div class="snmsg mute small" role="status"></div>`;more()};
   // The link goes while a new box is still empty, so there's one empty box at a time, and comes back with the first letter typed.
-  const more=()=>{box.querySelector('[data-sn="add"]').hidden=[...box.querySelectorAll('.sned')].some(r=>r.dataset.i[0]==='n'&&!r.querySelector('textarea').value.trim())};
+  // Suggest a sentence is there while the card has none, typed or kept. Another goes once you change the sentence, so it can't write over your words.
+  const more=()=>{const q=s=>box.querySelector(s),v=[...box.querySelectorAll('.sned')].filter(r=>r.dataset.i[0]==='n').map(r=>r.querySelector('textarea').value.trim()),none=L.every(x=>x.x)&&!v.some(Boolean);
+    q('[data-sn="add"]').hidden=v.includes('');q('[data-sn="sug"]').hidden=!none||busy||!!S&&!S.length;q('.snmsg').innerHTML=!none?'':busy?'Looking on Tatoeba…':msg;
+    box.querySelectorAll('[data-sn="next"]').forEach(b=>{b.hidden=b.closest('.sned').querySelector('textarea').value!==at(b).sg})};
+  // An i+1 sentence from Tatoeba (tbI1 in kanji.js), in the box for you to save, change or cancel. Its number is the source, which Tatoeba's license asks for.
+  const put=x=>{const s=S[si++%S.length];if(!x){x=N.find(y=>!y.gone);if(!x)N.push(x={ed:1})}Object.assign(x,{full:s.text,src:'Tatoeba #'+s.id,sg:s.text,nw:null});draw();const b=box.querySelector('[data-sn="next"]');if(b)b.focus()};
+  const suggest=async()=>{if(!S){busy=true;msg='';more();try{const l=await tbI1(c),had=new Set(L.map(x=>snNorm(x.full)));S=l.filter(s=>!had.has(snNorm(s.text)));
+      if(!S.length)msg=`Couldn't find an i+1 sentence for <span lang="ja">${esc(c.w)}</span> on Tatoeba.`}catch(e){msg="Couldn't load a sentence. Check your connection and try again."}
+      busy=false;if(!box.isConnected)return;keep();more()}
+    // Unless you started typing one meanwhile.
+    if(S&&S.length&&!box.querySelector('[data-sn="sug"]').hidden)put()};
   box.oninput=more;
-  box.onclick=e=>{const b=e.target.closest('[data-sn]');if(!b)return;keep();const d=b.dataset.sn;
+  box.onclick=e=>{const b=e.target.closest('[data-sn]');if(!b)return;keep();const d=b.dataset.sn;if(d==='sug')return void suggest();if(d==='next')return put(at(b));
     if(d==='more')n+=50;else if(d==='add')N.push({full:'',src:'',ed:1});else{const x=at(b);if(d==='ed')x.ed=1;else if(d==='del')x.x=1;else if(d==='back')x.x=0;else if(N.includes(x))x.gone=1;else{x.ed=0;x.nw=null}}
     draw();const f=d==='add'?[...box.querySelectorAll('.sned textarea')].pop():d==='ed'?box.querySelector(`[data-i="${L.indexOf(at(b))}"] textarea`):null;if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}};
   const P=snOf(c).then(l=>{L=l.map(x=>Object.assign({},x));n=l.length>4?3:4;ready=true;draw()}).catch(()=>{});
