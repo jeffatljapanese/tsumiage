@@ -153,19 +153,19 @@ function mnBook(){if(!rd||!(mnPref().on||wcOn()))return;const mine=!!mnPref().on
 function mnManga(i,count){if(!mg||!(mnPref().on||wcOn()))return;document.querySelectorAll(`#mView .mpg[data-i="${i}"] .mblk`).forEach(el=>mnScan(el,count&&!mg.held&&!mg.idle,mg.meta.title||mg.meta.name,el._fx&&el._fx.f?mFxWas(el._fx):''))}
 function mnSub(){const el=$('ytSub');if(!el||!yt)return;if(yt.lg.on)mtRead(yt,el.textContent);MN.q=MN.q.then(()=>{mnClear()});mnScan(el,true,ytName())}
 
-// The lookup popup: one line on what the guide says about this word. Its Acquire button is in the popup itself (words.js).
+// The lookup popup: one line on what the guide says about this word. How common it is (top) is only said when no # shows above. Its Acquire button is in the popup itself (words.js).
 const MNSAY={g:'Grammar word. Learn it with your grammar, not as a card.',o:'Old or rare word. Skip it.',l:'Loanword. Press Acquire if you know the English.',a:'Prefix or suffix. Press Acquire.',
   p:'Set phrase. If its parts already tell you the meaning, press Acquire.',c:'Compound verb. Press Acquire if you know both verbs.'};
 async function mnHint(box,it,v,full,ctx){if(!mnPref().on||!box)return;await mnLoad();await SR.ready;const cut=mnCut();await mnRanks();const piece=!!ctx&&await mnPieceIn(ctx.sentence,ctx.f);if(!box.isConnected)return;
   const e=it.e,cl=mnClass(e,v.w),rec=MN.w.get(e[0])||{id:e[0],n:0,w:v.w,r:v.r,m:dMeaning(v).slice(0,160),cl,fs:mnForms(e)};if(mnIsKnown(rec))return;
-  const num=MN.jt?jtNum(e,v.w):mnRank(e[0]),inCut=mnIn(e[0],cut,num),seen=`Seen ${rec.n} time${rec.n===1?'':'s'}`,top=mnTop(num),Top=top[0].toUpperCase()+top.slice(1),kana=!!(ctx&&ctx.f&&!mnKj(ctx.f));let txt,good=false;
+  const num=MN.jt?jtNum(e,v.w):mnRank(e[0]),inCut=mnIn(e[0],cut,num),sn=`Seen ${rec.n} time${rec.n===1?'':'s'}`,top=MN.jt&&num?'':mnTop(num),Top=top&&top[0].toUpperCase()+top.slice(1)+'. ',seen=top?`${sn} · ${top}. `:sn+'. ',kana=!!(ctx&&ctx.f&&!mnKj(ctx.f));let txt,good=false;
   if(!full&&!'lapc'.includes(cl))return;
   if(MNSAY[cl])txt=MNSAY[cl];
   else if(!ctx)return; // The popup already shows the frequency rank.
   else if(piece)txt='Looks like part of a longer name or word here, so it isn\'t counted.';
-  else if(!inCut)txt=`${kana&&!rec.n?Top:seen+' · '+top}. Outside your top ${mnK(cut)}, so skip it for now.`;
-  else if(rec.n<3)txt=kana?`${Top}. Kana words aren't counted, so add it if it's useful to you.`:`${seen} · ${top}. Add it once you've seen it 3 times.`;
-  else{good=true;txt=`${seen} · ${top}. Good one to add.`+(mnAddedToday()>=10?' You have added 10 today already.':'')}
+  else if(!inCut)txt=`${kana&&!rec.n?Top:seen}Outside your top ${mnK(cut)}, so skip it for now.`;
+  else if(rec.n<3)txt=kana?`${Top}Kana words aren't counted, so add it if it's useful to you.`:`${seen}Add it at 3.`;
+  else{good=true;txt=`${seen}Good one to add.`+(mnAddedToday()>=10?' You have added 10 today already.':'')}
   if(cl==='w'&&inCut&&!piece)txt='Made-in-Japan English, so it needs a card. '+txt;
   box.className='dlmn'+(good?' good':'');box.textContent=txt;
 }
