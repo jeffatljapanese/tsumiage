@@ -146,8 +146,8 @@ function kVRank(v){const n=v.name+' '+v.voiceURI;return /Online \(Natural\)/i.te
 function kBestVoice(){const vs=kVoices(),p=kPrefs().voice;return vs.find(v=>v.voiceURI===p)||vs.slice().sort((a,b)=>kVRank(a)-kVRank(b))[0]||null}
 // Kana and words play the VOICEVOX recording (vvPlay in lookup.js) when there is one, else the device voice below.
 function kSay(t,rate){const go=()=>vvPlay(t,()=>kDevSay(t,rate));if(vvSet)go();else{const p=vvLoad();p?p.then(go):kDevSay(t,rate)}}
-function kDevSay(t,rate){if(!('speechSynthesis' in window)){banner('This browser can\'t play sounds.');return}
-  const v=kBestVoice();if(!v&&speechSynthesis.getVoices().length){banner('This device has no Japanese voice.');return}
+function kDevSay(t,rate){if(!('speechSynthesis' in window)){banner('This browser can\'t play sounds.','stay');return}
+  const v=kBestVoice();if(!v&&speechSynthesis.getVoices().length){banner('This device has no Japanese voice.','stay');return}
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';if(v)u.voice=v;u.rate=rate||(/Natural|Google/.test(v&&v.name||'')?.9:.8);speechSynthesis.speak(u)}
 try{speechSynthesis.getVoices()}catch(e){}
 const kPlay=(t,r)=>'speechSynthesis' in window?`<button type="button" class="knplay" data-say="${esc(t)}"${r?` data-rate="${r}"`:''} aria-label="Play ${esc(t)}">▶</button>`:'';

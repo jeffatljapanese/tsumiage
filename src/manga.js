@@ -454,7 +454,7 @@ async function mOcr(w,r){const i=+w.dataset.i,im=w.querySelector('img'),nm=mg.na
   catch(e){if(mg)mg.ocrMsg="Couldn't load the text reader. It needs an internet connection the first time.";}mStatus()}
 // op: the record of a manga that was open when the app was closed in the background (reopen.js). It opens at its own page, with its timer going on.
 async function mOpen(id,sp,op){opN++;try{await mOpen1(id,sp,op)}finally{opN--}}
-async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(op&&(op.x||!m||!f))return;if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.');return}
+async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(op&&(op.x||!m||!f))return;if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.','stay');return}
   if(sp){m.at0={page:m.page||0,pt:m.pt};m.page=sp.i;vsOn(sp)}
   if(op){m.page=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}
   const pref=mPref(),wrap=document.createElement('div');wrap.id='mgr';wrap.className='rdrlike';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Manga reader');

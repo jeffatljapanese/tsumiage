@@ -214,7 +214,7 @@ function wpClean(html){const d=new DOMParser().parseFromString('<div>'+html+'</d
     else if(tg==='div'||tg==='section'){if(walk(c)==='stop')return 'stop'}}};
   walk(root);return out.join('\n')}
 async function wpOpen(title){const bid='wp:'+title,have=await imHave(bid);if(have){have.opened=Date.now();await rMetaPut(have).catch(()=>{});rOpen(bid);return}
-  banner(`Getting ${title} from Wikipedia…`);
+  banner(`Getting ${title} from Wikipedia…`,'stay');
   try{const j=await(await imFetch(WP+'action=parse&prop=text|revid&redirects=1&disableeditsection=1&disabletoc=1&page='+encodeURIComponent(title))).json();if(!j.parse)throw new Error('missing');
     const t=j.parse.title||title,url='https://ja.wikipedia.org/wiki/'+encodeURIComponent(t.replace(/ /g,'_')),body=wpClean(j.parse.text);
     if(!body.trim())throw new Error('empty');

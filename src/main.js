@@ -248,11 +248,16 @@ function noteSwipe(el,close){if(el._sw)return;el._sw=1;let x0=null,dx=0;const re
   el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.target.closest('button,a,input'))return;x0=e.clientX;dx=0});
   el.addEventListener('pointermove',e=>{if(x0===null)return;dx=e.clientX-x0;el.style.translate=dx+'px 0';el.style.opacity=String(Math.max(.2,1-Math.abs(dx)/240))});
   el.addEventListener('pointerup',()=>{if(x0===null)return;const far=Math.abs(dx)>70;reset();if(far)close()});el.addEventListener('pointercancel',reset)}
-// The note at the top of the page stays until it's closed or another note replaces it.
+// The note at the top of the page goes by itself: after 6 seconds, or longer for a long one. It waits while this page isn't in view, while the
+// mouse or keyboard is on it, and right after a tap or key, so the page doesn't move under a finger. One that says something went wrong (bad),
+// or that something is still going on ('stay'), stays until it's closed or another note replaces it.
 // Over a reader or player the note lies on top of it (.over) and goes by itself, since the page it normally sits on is covered.
 var bnT=0;
-function banner(t,bad){const b=$('banner'),ov=!!t&&!!document.querySelector('#ytw,#scw,#mgr,#rdr');clearTimeout(bnT);b.classList.toggle('over',ov);if(ov)bnT=setTimeout(()=>banner(''),bad?7000:3500);let s=b.querySelector('.bnt');if(!s){b.textContent='';s=document.createElement('span');s.className='bnt';b.append(s);noteX(b,()=>banner(''))}
-  s.textContent=t||'';b.classList.toggle('on',!!t);b.classList.toggle('bad',!!bad)}
+let bnTap=0;['pointerdown','keydown','wheel','touchmove'].forEach(k=>addEventListener(k,()=>{bnTap=Date.now()},{capture:true,passive:true}));
+function bnGo(ms){clearTimeout(bnT);bnT=setTimeout(()=>{const b=$('banner');if(document.hidden)return document.addEventListener('visibilitychange',()=>bnGo(ms),{once:true});
+    if(b.matches(':focus-within')||(matchMedia('(hover:hover)').matches&&b.matches(':hover'))||Date.now()-bnTap<800)return bnGo(1000);banner('')},ms)}
+function banner(t,bad){const b=$('banner'),ov=!!t&&!!document.querySelector('#ytw,#scw,#mgr,#rdr');clearTimeout(bnT);b.classList.toggle('over',ov);if(ov)bnT=setTimeout(()=>banner(''),bad?7000:3500);else if(t&&!bad)bnGo(Math.max(6000,String(t).length*60));let s=b.querySelector('.bnt');if(!s){b.textContent='';s=document.createElement('span');s.className='bnt';b.append(s);noteX(b,()=>banner(''))}
+  s.textContent=t||'';b.classList.toggle('on',!!t);b.classList.toggle('bad',!!bad&&bad!=='stay')}
 /*CHARTS*/
 let imp=null,impJ=null,impWords=0,impHist=null,impKanji=0,impKHist=null;
 // Jiten backup: known words, kanji counted from known words' written forms, and optionally past review time for history.
