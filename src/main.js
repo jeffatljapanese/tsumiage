@@ -38,7 +38,7 @@ let st, map=new Map(), chart='recent', log={finished:[]};
 
 const STAGES=[
  {n:'Stage 0',name:'Fundamentals',lvl:'Kana',w:0,k:0,imm:null,tip:["Learn hiragana and katakana together, by recognition", "Practice reading kana words, then drop romaji", "Set up a Japanese keyboard on your computer and phone"]},
- {n:'Stage I',name:'Beginner',lvl:'Pre-A1 to A2 · JLPT N5-N4',w:0,k:0,imm:null,tip:["Work through Genki, one chapter at a time", "First kanji and Genki decks: reviews first, then 5-10 new cards a day", "Read or listen 20-30 minutes a day outside Genki"]},
+ {n:'Stage I',name:'Beginner',lvl:'Pre-A1 to A2 · JLPT N5-N4',w:0,k:0,imm:null,tip:["Work through Genki, one chapter at a time", "First kanji and vocab, then the Genki decks: reviews first, then 5-10 new cards a day", "Read or listen 20-30 minutes a day outside Genki"]},
  {n:'Stage II',name:'Intermediate',lvl:'A2-B1 · JLPT N3',w:1900,k:800,imm:.5,tip:["Quartet, plus a manga for your book club", "Easy podcasts like Shun to Nihongo", "Mine 5-10 words a day: top 10,000 words you've seen 3+ times"]},
  {n:'Stage III',name:'Advanced',lvl:'B2 · JLPT N2',w:5000,k:1000,imm:.7,tip:["Light novels like Kuma Kuma Kuma Bear", "Slice-of-life anime with Japanese subs, like Flying Witch or Shirokuma Cafe", "Keep a journal and get corrections on LangCorrect"]},
  {n:'Stage IV',name:'Fluent',lvl:'C1 · JLPT N1',w:10000,k:1700,imm:.9,tip:["Anime without subs, VTubers, podcasts and news radio", "Visual novels and story games", "Regular conversation and longer writing"]},

@@ -36,7 +36,8 @@ const sPref=()=>{sApplyW();return Object.assign({nw:10,ret:.9,kf:1,an:1,tb:1,kp:
 // Cards brought in from another flashcard app.
 const sImpd=c=>c.src==='Jiten'||c.src==='JPDB';
 const sDeckOf=c=>c.wl||(c.src==='Jiten'?'jiten':c.src==='JPDB'?'jpdb':/^Genki L\d/.test(c.src||'')?'genki':c.src?'mined':'own');
-const SDKN={first:'First kanji',genki1:'Genki I',genki2:'Genki II',genki:'Genki',quartet:'Quartet',jiten:'From Jiten',jpdb:'From JPDB',mined:'Mined from reading and watching',own:'Added by you'};
+// Cards of the first deck keep 'First kanji L1' as their saved source, whatever the deck is called here.
+const SDKN={first:'First kanji and vocab',genki1:'Genki I',genki2:'Genki II',genki:'Genki',quartet:'Quartet',jiten:'From Jiten',jpdb:'From JPDB',mined:'Mined from reading and watching',own:'Added by you'};
 // The name deck (key me): every account has it, at the top of the deck list until the student moves it, even with no cards,
 // so priority words have a place to go. It's named from the first name on the Google sign-in ("Jeff's deck"), saved as the
 // deck's name so it syncs and can be renamed; before a sign-in it's "My deck". Cards go in with c.wl='me', like a word list.

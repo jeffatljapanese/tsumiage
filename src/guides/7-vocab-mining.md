@@ -1,7 +1,7 @@
 # Vocab Mining
 
 ## What Is Vocab Mining?
-Vocab mining is the process of actively selecting and learning words from native content rather than relying on pre-made vocabulary lists. Instead of memorizing random words, you extract vocabulary that naturally appears in your immersion, making your learning more efficient and relevant. It is best to start this after already developing a base of 1-3k common words. Until then, use the **First kanji** and **Genki** decks.
+Vocab mining is the process of actively selecting and learning words from native content rather than relying on pre-made vocabulary lists. Instead of memorizing random words, you extract vocabulary that naturally appears in your immersion, making your learning more efficient and relevant. It is best to start this after already developing a base of 1-3k common words. Until then, use the **First kanji and vocab** and **Genki** decks.
 
 The goal is to prioritize high-frequency, useful words that will help you comprehend more material over time. But not all words are worth mining. This guide will help you filter, collect, and retain words effectively without overwhelming yourself.
 
