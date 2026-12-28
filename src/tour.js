@@ -11,8 +11,8 @@ const tCards=()=>{const d=tDecks();try{if(gkKana())return''}catch(e){} // the sc
 // Nine stops, one idea each: what each area is for and where things live, not how to work them (the screens should show that themselves) and no study advice.
 // A new feature gets a stop only if a beginner needs it in the first week.
 const TOUR=[
-  {tab:'today',sel:'#qs',h:'Start here',x:()=>'The first button is always the next thing to do.'+(tKana()?" For now, that's kana.":'')},
-  {tab:'today',sel:['#tmFold','#manFold'],h:'Your study time',x:'Study in the app is counted for you. Use Timer or Add time for anything else, like a paper book.'},
+  {tab:'today',sel:'#qs',h:'Quick start',x:()=>'The first button is always the next thing to do.'+(tKana()?" For now, that's kana.":'')},
+  {tab:'today',sel:['#timer','.a-man'],h:'Your study time',x:'Study in the app is counted for you. For anything else, like a paper book, start the timer or add the time yourself. You can edit past days there too.'},
   {tab:'words',sel:'#subnav',h:'Study 勉強',x:()=>(tKana()?'Kana is hiragana and katakana. ':'')+'SRS is your flashcards. Grammar follows Genki, then Quartet. Speaking is shadowing and phrases you say from memory.'},
   {tab:'words',sel:'#p-words .stack>section:first-child',h:'Your cards 復習',x:()=>('SRS brings a word back right before you forget it. '+tCards()).trim()},
   {tab:'read',sel:'#imSeg',h:'Immersion 多読多聴',x:'Free stories, articles, YouTube and podcasts, sorted by level. N6 is the easiest.'},

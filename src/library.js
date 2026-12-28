@@ -613,6 +613,17 @@ async function filmLen(h){if(h.len>0)return{m:flMin(h.len),src:h.src};const id=h
   let err=null;for(const l of ['ja','en']){const t=((it.sitelinks||{})[l+'wiki']||{}).title,p=t&&((await nmApi(l,{titles:t,prop:'revisions',rvprop:'content',rvslots:'main'}).catch(e=>{err=e;return{}})).pages||[])[0],
       m=p?flPick(flBoxes((((p.revisions||[])[0]||{}).slots||{main:{}}).main.content),ys,film):0;if(m)return{m,src:'Wikipedia'};if(l==='ja'&&wd)return{m:wd,src:'Wikidata'}}
   if(err)throw err;return{m:0}}
+// ---------- how many volumes a series has ----------
+// AniList has no count for a series that's still running, so the number out so far comes from the box of facts on its Japanese Wikipedia page
+// (巻数 = 既刊43巻). Only a page with the same name counts, and only its own box, not a spin-off's. Null when nothing is sure (a series in parts,
+// each numbered from 1), and the person types it. run: it's still going.
+function mvBox(tx,y,own){tx=String(tx||'').normalize('NFKC').replace(/<!--[\s\S]*?-->/g,'').replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g,'');const F=(b,k)=>((b.match(new RegExp('\\|\\s*'+k+'\\s*=([\\s\\S]*?)(?=\\n\\s*\\||\\n\\s*\\}\\})'))||[])[1]||'').trim();
+  for(const b of tx.split(/\{\{\s*(?=Infobox)/i)){if(!new RegExp('^Infobox animanga/'+(y==='Novel'?'Novel':'Manga')+'\\b','i').test(b))continue;const t=F(b,'タイトル').replace(/<[^>]*>|'{2,}/g,'');if(t&&nmKey(t)!==own)continue;
+    const v=F(b,'巻数'),m=v.match(/(\d{1,3})\s*巻/);if(!m||!+m[1]||/第\s*[\d一二三四五]+\s*[部期]/.test(v))return null;return{n:+m[1],run:/既刊\s*$/.test(v.slice(0,m.index))}}
+  return null}
+async function serVols(h){const b=String(h.t||'').trim(),own=nmKey(b);if(!own||!NM_JA.test(b)&&!/^[\x20-\x7e]+$/.test(b))return null;const ts=[...new Set([b,b.normalize('NFKC')])].flatMap(t=>[t+' (漫画)',t]).filter(t=>!/[|#<>[\]{}]/.test(t));if(!ts.length)return null;
+  const q=await nmApi('ja',{titles:ts.join('|'),prop:'revisions',rvprop:'content',rvslots:'main',rvsection:0}),ps=(q.pages||[]).filter(p=>p.revisions&&nmKey(nmBare(p.title))===own).sort((a,b)=>/漫画/.test(b.title)-/漫画/.test(a.title));
+  for(const p of ps){const r=mvBox((((p.revisions[0]||{}).slots||{}).main||{}).content,h.y,own);if(r)return r}return null}
 // Movie and TV posters from the Apple TV / iTunes store in Japan (no key needed). Wikipedia's API leaves out most posters, since they aren't free images.
 async function itSearch(q,ent){const j=await(await fetch('https://itunes.apple.com/search?media='+(ent==='tvSeason'?'tvShow':'movie')+'&entity='+ent+'&limit=8&country=jp&lang=ja_jp&term='+encodeURIComponent(q))).json();
   return(j.results||[]).map(x=>({t:ent==='tvSeason'?x.collectionName:x.trackName,y:ent==='tvSeason'?'Drama':'Movie',c:(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.'),src:'Apple TV',len:ent==='movie'?Math.round((x.trackTimeMillis||0)/60000):0,sub:[ent==='tvSeason'?'TV':'Movie',(x.releaseDate||'').slice(0,4)].filter(Boolean).join(' · ')})).filter(x=>x.t&&x.c)}
@@ -667,7 +678,7 @@ function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga
    ${h.manual?`<input id="at" placeholder="Title" value="${esc(h.t||'')}" aria-label="Title" style="margin-bottom:10px">`:`<div class="lhead">${coverHTML(h.t,h.c)}<div class="small mute">${esc(h.sub||h.y)}<br>From ${esc(h.src)}</div></div>`}
    <div class="lform2"><label>Type<select id="ay">${tyOpts(h.y)}</select></label></div>
    <div class="lopt" id="ao1"><button data-s="now" aria-pressed="true">Reading or watching it now</button><button data-s="done" aria-pressed="false">I finished it</button></div>
-   <div class="lopt" id="ao2"${isSeriesManga?'':' hidden'}><button data-c="series" aria-pressed="true">The whole series<small>Count volumes${h.vols?', '+h.vols+' in all':''}</small></button><button data-c="one" aria-pressed="false">One volume<small>Count pages in that volume</small></button></div>
+   <div class="lopt" id="ao2"${isSeriesManga?'':' hidden'}><button data-c="series" aria-pressed="true">The whole series<small id="aovn">Count volumes${h.vols?', '+h.vols+' in all':''}</small></button><button data-c="one" aria-pressed="false">One volume<small>Count pages in that volume</small></button></div>
    <div id="adp" hidden>${dpick('ad','','day')}
      <label class="chkrow"><input type="checkbox" id="atc"><span>Add its time</span></label>
      <div id="atb" class="atb" hidden><input id="atl" placeholder="1:30" autocomplete="off" aria-label="How long it is" aria-describedby="ath atn"><p class="small mute" id="ath"></p><p class="small mute" id="atn" aria-live="polite"></p></div></div>
@@ -708,7 +719,9 @@ function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga
       :`<label>Track progress by<select id="au">${(o=>(o.includes(u)?o:[u,...o]))(unitsFor(y,u!=='vols')).map(k=>`<option value="${k}"${k===u?' selected':''}>${ULAB(k)}</option>`).join('')}</select></label><label id="avl"${u==='none'?' hidden':''}>${y==='YouTube'||y==='Podcast'?'Total (optional)':`How many ${W[u]}?`}<input id="av" inputmode="numeric" value="${y==='YouTube'||y==='Podcast'?'':len}"></label>`);
     const au=s.querySelector('#au');if(au)au.onchange=()=>{s.querySelector('#avl').hidden=au.value==='none';if(!(y==='YouTube'||y==='Podcast')&&au.value!=='none')s.querySelector('#av').previousSibling.textContent='How many '+W[au.value]+'?'};
     s.querySelector('#adp').hidden=stt!=='done';s.querySelector('#ago').textContent=stt==='done'?'Add to Finished':'Add to Titles'};
-  sh.el.querySelector('#ay').onchange=()=>{upd();atOpen()};dpickInit(sh.el);upd()}
+  sh.el.querySelector('#ay').onchange=()=>{upd();atOpen()};dpickInit(sh.el);upd();
+  // A series with no count yet: looked up once, and put in the box unless a number was typed there first.
+  if(h.series&&!h.vols&&!h.one&&(h.y==='Manga'||h.y==='Novel'))serVols(h).then(r=>{if(!r||!sh.el.isConnected)return;h.vols=r.n;const o=sh.el.querySelector('#aovn'),v=sh.el.querySelector('#av'),u=sh.el.querySelector('#au');if(o)o.textContent=`Count volumes, ${r.n} ${r.run?'so far':'in all'}`;if(v&&!v.value&&u&&u.value==='vols'){v.value=r.n;v.classList.remove('bad')}}).catch(()=>{})}
 
 // Practice tests: scores typed as "got / out of" per section. Real JLPT scores are scaled, so the estimate converts each
 // section's percentage to the exam's 0-60 (or 0-120) scale and compares it with the pass marks. It is a rough guide only.
