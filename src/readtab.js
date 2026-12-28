@@ -30,9 +30,11 @@ async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false
   for(const x of titles){const f=lnFile(x,all,dl);if(f)taken.add(f.e?'d:'+f.e.i:f.k+':'+f.m.id)}
   // A file saved to Drive from another device, that this device has too (or whose record an open reader wrote over): they're the same file.
   for(const e of dl)if(e.o)for(const h of all)if(h.k===e.k&&h.m.id===e.o&&h.m.drv!==e.i){h.m.drv=e.i;sdMeta(e.k,e.o,m=>{m.drv=e.i}).catch(()=>{})}
+  // The file of a finished series, whose volumes have the cards under Finished.
+  const held=new Map(),shelf=t=>{if(!t||st.bc.some(b=>b.t===t))return false;if(!held.has(t))held.set(t,fnVols(t).length>0);return held.get(t)};
   const loose=[];
-  for(const e of dl){const loc=all.find(({m})=>m.drv===e.i);if(taken.has('d:'+e.i)||loc&&taken.has(loc.k+':'+loc.m.id))continue;loose.push({id:'d:'+e.i,e,k:e.k,n:tagless(e.n.replace(RD_EXT,''))})}
-  for(const h of gone){const m=h.m;if(m.drv||/^(az|wp):/.test(m.id)||m.link==='-'||taken.has(h.k+':'+m.id)||m.fp&&dl.some(e=>e.f===m.fp))continue;loose.push({id:h.k+':'+m.id,m,k:h.k,n:tagless(m.title||m.name||'')})}
+  for(const e of dl){const loc=all.find(({m})=>m.drv===e.i);if(shelf(e.t)||taken.has('d:'+e.i)||loc&&taken.has(loc.k+':'+loc.m.id))continue;loose.push({id:'d:'+e.i,e,k:e.k,n:tagless(e.n.replace(RD_EXT,''))})}
+  for(const h of gone){const m=h.m;if(m.drv||/^(az|wp):/.test(m.id)||m.link==='-'||shelf(m.link)||taken.has(h.k+':'+m.id)||m.fp&&dl.some(e=>e.f===m.fp))continue;loose.push({id:h.k+':'+m.id,m,k:h.k,n:tagless(m.title||m.name||'')})}
   rdCovs(bl);let ch=false;
   // Files in Drive whose names are only numbers (001.cbz) are asked about before they get a card. Several together are one question.
   {const no=loose.filter(it=>it.e&&noName(it.e.n)&&!lnSkip.has(it.id)),l=no.filter(it=>it.k===no[0].k&&nmNum(it.e.n)),q=l.length>1?l.sort((a,b)=>rdNum(a.e.n)-rdNum(b.e.n)):no.slice(0,1);

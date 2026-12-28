@@ -61,8 +61,11 @@ function fnTitle(x,m){const n=fnNum(m),own=tagless(m.title||'').replace(RD_EXT,'
 function fnAdd(x,m,o,d){const {t,s}=fnTitle(x,m),v={};if(/^data:image\//.test(m.cov||'')&&m.cov.length<45000)v.c=m.cov;if(x.lv)v.lv=x.lv;if(o.k==='m'&&m.pages>0)v.p=m.pages;if(s)v.s=s;
   const fe=[d,x.y,t,...(Object.keys(v).length?[v]:[])];st.finished.push(fe);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);return fe}
 // The cards a series's volumes got, lowest number first. With any, the series gets no card of its own when it's finished (libMove in library.js).
-function fnShelf(x){if(isVolT(fnName(x.t)))return[];const p=fnSer(x.t),ts=new Set(Object.entries(fnAll()).filter(([k,v])=>k.startsWith(p)||fnRec(v)[2]===x.t).map(([,v])=>fnRec(v)[1]).filter(Boolean));
-  return st.finished.filter(f=>f[1]===x.y&&ts.has(f[2])).sort((a,b)=>(fnNumOf(a[2])||0)-(fnNumOf(b[2])||0))}
+const fnShelf=x=>fnVols(x.t).filter(f=>f[1]===x.y);
+// The same by the series's name alone. The series's file (all of it in one ZIP, say) stays tied to that name once the series is finished,
+// so while these are on the shelf, the file isn't given a new card in Now (readDraw).
+function fnVols(t){if(isVolT(fnName(t)))return[];const p=fnSer(t),ts=new Set(Object.entries(fnAll()).filter(([k,v])=>k.startsWith(p)||fnRec(v)[2]===t).map(([,v])=>fnRec(v)[1]).filter(Boolean));
+  return st.finished.filter(f=>ts.has(f[2])).sort((a,b)=>(fnNumOf(a[2])||0)-(fnNumOf(b[2])||0))}
 // The last few pages: 5% of a volume, from 2 to 10 pages. In a book, 5% of its characters, up to about 10 printed pages.
 const fnZone=n=>Math.min(10,Math.max(2,Math.ceil(n*.05)),Math.floor(n/4)),fnZoneCh=n=>Math.min(6000,Math.max(n*.05,Math.min(600,n*.2)));
 // Where a reader is as it closes. at: 'end' on the last page, 'near' in the last few, or ''. arr: this sitting read its way there,

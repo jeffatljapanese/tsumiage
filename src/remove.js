@@ -11,14 +11,17 @@ const rmQ=()=>{try{const q=JSON.parse(ls.get(RMK));return Array.isArray(q)?q:[]}
 // x: a title in Now or stopped, or, from Finished, {t: what to call it, fs: its entries}. A finished title's file counts as another title's when that one would
 // be tied to it anyway (readDraw), and Aozora stories stay, since they aren't files the student added.
 const rmAz=o=>/^(az|wp):/.test(o.m.id);
-async function rmFiles(x){const F=x.fs,xs=F?F.map(finX):[x],oth=F?st.bc.concat(st.finished.filter(f=>!F.includes(f)).map(finX)):st.bc.filter(b=>b!==x),all=[...(await rMetaAll().catch(()=>[])).map(m=>({m,k:'b'})),...(await mMetaAll().catch(()=>[])).map(m=>({m,k:'m'}))].sort((p,q)=>(q.m.opened||0)-(p.m.opened||0)),dl=drvList(),L=new Set(),E=new Set(),of=o=>all.find(a=>a.m===o.m);
+async function rmFiles(x){const F=x.fs,xs=F?F.map(finX):[x],ser=[],oth=F?st.bc.concat(st.finished.filter(f=>!F.includes(f)).map(finX)):st.bc.filter(b=>b!==x),all=[...(await rMetaAll().catch(()=>[])).map(m=>({m,k:'b'})),...(await mMetaAll().catch(()=>[])).map(m=>({m,k:'m'}))].sort((p,q)=>(q.m.opened||0)-(p.m.opened||0)),dl=drvList(),L=new Set(),E=new Set(),of=o=>all.find(a=>a.m===o.m);
+  // The last of a finished series's volumes: the series's own file goes with them.
+  if(F)for(const t of new Set([...all.map(o=>o.m.link),...dl.map(e=>e.t)])){const v=t&&!st.bc.some(b=>b.t===t)&&!xs.some(x=>x.t===t)?fnVols(t):[];if(v.length&&v.every(f=>F.includes(f)))ser.push(t)}
+  ser.forEach(t=>xs.push({t,y:F[0][1]}));
   for(const x of xs){if(/^(manga|book)$/.test(KIND(x.y))){const f=lnFile(x,all,dl);if(f)lnTwins(x,f,all,dl).forEach(o=>o.e?E.add(o.e):L.add(of(o)))}
     all.forEach(o=>{if(o.m.link===x.t)L.add(o)});dl.forEach(e=>{if(e.t===x.t)E.add(e)})}for(const o of L){const e=sdHas(o.m);if(e)E.add(e)}for(const o of all)if(o.m.drv&&[...E].some(e=>e.i===o.m.drv))L.add(o);
   const has=t=>oth.some(b=>b.t===t),mine=t=>!t||!F&&t===x.t||!has(t);for(const o of [...L])if(!mine(o.m.link))L.delete(o);
   if(F){const c=new Set(oth.filter(b=>/^(manga|book)$/.test(KIND(b.y))).map(b=>lnFile(b,all,dl)).filter(Boolean).map(h=>h.e||h.m));for(const o of [...L])if(c.has(o.m)||rmAz(o))L.delete(o);for(const e of [...E])if(c.has(e)||e.t&&has(e.t))E.delete(e)}
   // The same file on another title: its Drive copy stays, for that title.
   const to=new Map();for(const e of [...E]){const o=all.find(o=>!L.has(o)&&o.m.link&&has(o.m.link)&&sdHas(o.m)===e),y=!o&&oth.find(b=>/^(manga|book)$/.test(KIND(b.y))&&(g=>g&&(g.e===e||g.m&&sdHas(g.m)===e))(lnFile(b,all,dl)));if(o||y){to.set(e,[o?o.m.link:y.t,o]);E.delete(e)}}
-  return{l:[...L],d:[...E],to,az:F?all.filter(rmAz).map(o=>o.m.link).filter(Boolean):[]}}
+  return{l:[...L],d:[...E],to,ser,az:F?all.filter(rmAz).map(o=>o.m.link).filter(Boolean):[]}}
 const finEq=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2],finX=f=>({t:f[2],y:f[1]});
 async function rmAsk(x,cur){const F=x.fs,many=F&&F.length>1;let g=await rmFiles(x);if(await Promise.race([sdGone(g.l).catch(()=>false),new Promise(r=>setTimeout(r,2500))]))g=await rmFiles(cur()||x);
   const sv=g.d.filter(e=>e.o),pk=g.d.length-sv.length,n=new Set([...g.d,...g.l.map(o=>sdHas(o.m)||o)]).size,inD=g.l.filter(o=>sdHas(o.m)).length,s=n>1;
@@ -36,7 +39,7 @@ async function rmAll(x,g){const F=x.fs,i=F?0:st.bc.indexOf(x);if(i<0)return;cons
   const put=()=>Promise.all(g.l.map(o=>(o.k==='b'?rMetaPut(o.m):mMetaPut(o.m)).catch(()=>{})));g.l.forEach(o=>{o.m.link='-'});await put();
   if(F)st.finished=st.finished.filter(f=>!F.some(z=>z===f||finEq(z,f)));else{const n=st.bc.indexOf(x);if(n>=0)st.bc.splice(n,1)}rmN++;st.drv=drvList().filter(e=>!g.d.some(z=>z.i===e.i));for(const [id,,t,o] of relink){const e=drvList().find(e=>e.i===id);if(e)e.t=t;if(o&&o.m.drv!==id){o.m.drv=id;await sdMeta(o.k,o.m.id,m=>{m.drv=id}).catch(()=>{})}}
   // A finished title that's also in Now, or on the shelf twice, still has its file. So does an Aozora story.
-  const T=F?[...new Set(F.map(f=>f[2]))].filter(t=>!st.bc.some(b=>b.t===t)&&!st.finished.some(f=>f[2]===t)&&!g.az.includes(t)):[x.t],R=Object.assign({},st.rmd);T.forEach(t=>{R[t]=at});Object.keys(R).sort((a,b)=>R[b]-R[a]).slice(100).forEach(k=>delete R[k]);st.rmd=R;refresh();
+  const T=F?[...new Set([...F.map(f=>f[2]),...g.ser])].filter(t=>!st.bc.some(b=>b.t===t)&&!st.finished.some(f=>f[2]===t)&&!g.az.includes(t)):[x.t],R=Object.assign({},st.rmd);T.forEach(t=>{R[t]=at});Object.keys(R).sort((a,b)=>R[b]-R[a]).slice(100).forEach(k=>delete R[k]);st.rmd=R;refresh();
   undoBar(`Removed ${x.t}${F?' from Finished':''}.${tr.length&&!(navigator.onLine&&live())?" Its Drive copy goes to the trash once you're online and signed in.":''}`,()=>{rmPut(rmQ().filter(j=>j.at!==at));if(st.rmd)T.forEach(t=>delete st.rmd[t]);if(F){st.finished.push(...F.filter(z=>!st.finished.some(f=>finEq(z,f))));st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)}else if(!st.bc.some(b=>b.t===x.t))st.bc.splice(Math.min(i,st.bc.length),0,x);
     for(const [j,e] of ds)if(!drvList().some(z=>z.i===e.i))drvList().splice(j<0?0:j,0,e);for(const [id,t] of relink){const e=drvList().find(e=>e.i===id);if(e){if(t)e.t=t;else delete e.t}}
     was.forEach(([o,l])=>{if(l===undefined)delete o.m.link;else o.m.link=l});put().then(refresh)});
