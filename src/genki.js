@@ -10,37 +10,18 @@ const GKT=[['新[あたら]しい友達[ともだち]','New Friends'],['買[か]
  ['どろぼう','Burglar'],['日本[にほん]の教育[きょういく]','Education in Japan'],['別[わか]れ','Good-bye']];
 // The Vimeo videos only play inside Genki's own page, so the button opens that page (no per-lesson links there).
 const GK_VID='https://genki3.japantimes.co.jp/en/student/dialoguevideo.html';
-// Graded readers: Jeff's Drive folders "Genki I Graded Readers" and "Genki II Graded Readers", two PDFs per lesson ([file id, title]).
-const GKR=[[['1YSV2ZS_Ij-e3mfdUBKxcHfVI3ZAtxjjI','メアリーさんのともだち'],['1M3zpVyn6LU_sT-UMMb7W5DlHpVjyDySR','はじめまして']],
- [['1QcQPUcgR6c_ZmuCapeG5d_IFYNUHV9C5','さくらだいがく'],['1UfyTxTvr6O6WJNplugG4-COb75LlceKT','100えんショップ']],
- [['1iEkY6zuGXO2Vm_oZF_0xbM5_7Zf5xpo3','今日は日曜日'],['1rgtEx7eOCpD2QZJZhgm8g_T-KxFR8tjU','おかえりなさい']],
- [['1tmAXJWuEu42watvhn14pLxGguWsxJWfD','たけしさんの週末'],['109A3vtE-lvn9Wy-krx0R2fZ8xJ0HFODP','ロバートさんのゴールデンウィーク']],
- [['1juG5hwyfpYaEoGqU6-9JZ92qpDKAvOVY','沖縄旅行'],['1ZRyswTk-579cWcgQ2NEgefPJYc_8wEBS','動物の島']],
- [['1uoFMiiiNHSZTS1C-K2LnpTqGkFM_GeCS','クラス旅行 ー奈良ー'],['1kkYZI4YPULjay7PUi1utGST_yHlhqu6u','バザー']],
- [['1UF6Ad3wb_fKilbrbZXkmZK2fE13GaLFQ','ソラさんの猫'],['1YFeRjwd_GbEmqK5gZCgKMW3zSN62EZvA','塾がきらい']],
- [['1NdN7oCD9ps5YXpkOS1m28ZsJRBzDvlqH','つりに行きましょう'],['1ef4z5ikxLUTNKJTajmqGCMqOkwOzrM1z','大阪・道頓堀']],
- [['1scwPM3VU2m7s_zVbxiA8HFa08xdbliiS','花見'],['1IRMb4YECObSR9fWYXOlZJFcgwO1nacN7','学校のトイレ']],
- [['1jjAzuSaJlJqugpZvmCqrbTMjqB-27oD6','メアリーさん、相撲を見る'],['19o0s6mJdGtJfyHyy4g6vRhz8HBiG0sFO','ウデイさんの冬休み']],
- [['1ekk7N6FOCsJGvAIMYjLftbQ1gU_TuWT1','ロバートさんのお兄さん'],['1xU0DnscYzfwTVVH1ffwpuUKNTeLGB9tQ','ゆいさんの夢']],
- [['1Yzp4hHwZ_KOkqwVdqFUyLUo2XFovz1Vn','ジョンさんのアパート'],['1h4gs6N-es4fK_grO0ijLer2KtC2nBi7Y','ホームシックのメアリーさん']],
- [['1Oq-Y3zi0PTrl14lPJWBq5cZQDn_IIyAe','大分の温泉'],['1ImfFaTLrFdnTZi33uFnlBF2YGqs8ZQaa','ロバートさんのサークル']],
- [['13cL4CvR1wjuT7rDOdT9N_ngjJ-AaGJU_','りんごと兄弟'],['1a7OmRAhhMzyIFxwhDzHSo7A2bbbyYjeX','京都でお願いをしましょう']],
- [['1U6V5TqvTcPJzycPX3tUOhHIOG8L8eOt6','マスクの女の子'],['13AykXsqRXk09DEKrqZ1Hezm2e1lmmMi-','金沢の文化と歴史']],
- [['18ugj7zt0nOkOuLV_iwiClxnv5Ae911Se','スノーモンキー'],['1bw07mCNMaj98eL1z0Rt-F5BB0t9yMf71','彦一の話']],
- [['1UptpJPIjP7fmdIMMt1DX6LW-VpXR70Sw','先生の時計'],['1-WH1KA6Vsb6iuTcKuvdF9fvEmclcyavG','歌舞伎の歴史']],
- [['1i9r_7G1PBQqWol6fZt_i9COuofCuFdTY','メリーさんの電話'],['1VZMElrbeZsw6iJVicrCTDrHPbLMBnMiq','将来さん']],
- [['1Gua_bxWZLRGg0VRvCi9VIMJ9Yx8szp1d','鉢かぶり姫'],['1xpCKUJw-iN7FjtVqscQ5UO6lUPEu-gww','日本のおもしろい妖怪']],
- [['1dgKUj-H7D08Bd-ajWqb4s3fnyogf-CtA','湯布院 ー小さい町の大きい夢ー'],['1IELM4DHfE_T0I7Wl7j2tImR2odCT2CE1','かっぱの話']],
- [['1epE8aEP2P1FmQXgSzfzMNV7oej5HefUu','犬寺'],['1weXK4Rn4iYnRTEgUq-djTnFXz0w2kulh','落語「死神」']],
- [['11K774gNgVbnvr4QZwuJ_aViXQYvGwoJh','猿の手'],['1FQfYkvnUXcqJIuYY7c-w96xG0sqVWPiZ','吉備真備の伝説']],
- [['1vDARzZ5OTQbyI2958sdXzoQZFkK0uT03','うば捨て山'],['12sY-hFq7DyxgBDwBmy80u2zI4-ygdtyO','やなせたかしとアンパンマン']]];
-// Readers that are in the app's files (GKB below), as 1-1, 1-2. The others open as PDFs in Google Drive until they're made.
-const GKIN=[];
+// Graded readers, two per lesson. They're in two files in Jeff's Drive, Genki I Readers and Genki II Readers (GKB below), and Read opens them in the app.
+const GKR=[['メアリーさんのともだち','はじめまして'],['さくらだいがく','100えんショップ'],['今日は日曜日','おかえりなさい'],['たけしさんの週末','ロバートさんのゴールデンウィーク'],
+ ['沖縄旅行','動物の島'],['クラス旅行 ー奈良ー','バザー'],['ソラさんの猫','塾がきらい'],['つりに行きましょう','大阪・道頓堀'],
+ ['花見','学校のトイレ'],['メアリーさん、相撲を見る','ウデイさんの冬休み'],['ロバートさんのお兄さん','ゆいさんの夢'],['ジョンさんのアパート','ホームシックのメアリーさん'],
+ ['大分の温泉','ロバートさんのサークル'],['りんごと兄弟','京都でお願いをしましょう'],['マスクの女の子','金沢の歴史と文化'],['スノーモンキー','彦一の話'],
+ ['先生の時計','歌舞伎の歴史'],['メリーさんの電話','将来さん'],['鉢かぶり姫','日本のおもしろい妖怪'],['湯布院 ー小さい町の大きい夢ー','かっぱの話'],
+ ['犬寺','落語「死神」'],['猿の手','吉備真備の伝説'],['うば捨て山','やなせたかしとアンパンマン']];
 const GK_TESTS='https://www.jlpt.jp/e/samples/sampleindex.html';
 // Items a student ticks, per lesson. (An old Chapter review tick, id cr, may still sit in saved data; nothing counts it.) Grammar drills tick themselves from the drills. My Kikitori (mykikitori.com) is free listening practice for Genki I, lessons 1-12.
 // c is what the timer counts the time as (1 Listening, 2 Reading), on is the name it shows while it runs.
 const GKI=l=>[{id:'v',n:'Dialogue video',s:'Lesson '+l+' on the Genki site',a:'Watch',u:GK_VID,c:1,on:'Genki lesson '+l+' dialogue'},
- ...GKR[l-1].map((r,i)=>GKIN.includes(l+'-'+(i+1))?{id:'r'+(i+1),n:'Reader '+(i+1),s:r[1],rd:(l<=12?'g1':'g2')+' L'+l+'-'+(i+1)}:{id:'r'+(i+1),n:'Reader '+(i+1),s:r[1],a:'Read',u:'https://drive.google.com/file/d/'+r[0]+'/view',c:2,on:r[1]}),
+ ...GKR[l-1].map((t,i)=>({id:'r'+(i+1),n:'Reader '+(i+1),s:t,rd:(l<=12?'g1':'g2')+' L'+l+'-'+(i+1)})),
  ...(l<=12?[{id:'k',n:'Listening',s:'My Kikitori',a:'Listen',u:'https://www.mykikitori.com/lesson-'+l,c:1,on:'My Kikitori lesson '+l}]:[]),
  {id:'wl',n:'Workbook listening',s:'聞く練習'},{id:'wr',n:'Workbook reading',s:'読み書き'}];
 // Quartet I ends with a mock N3 (lesson 106 = Quartet lesson 6). Its goal is from the B Gumi syllabus.

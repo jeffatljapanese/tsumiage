@@ -7,11 +7,11 @@ const MIMG=/\.(jpe?g|png|webp|gif|avif)$/i,mColl=new Intl.Collator('en',{numeric
 const mNat=(a,b)=>mColl.compare(String(a).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)),String(b).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)));
 function mNames(z){return z.names.filter(n=>MIMG.test(n)&&!/(^|\/)(__MACOSX|\.)/.test(n)).sort(mNat)}
 let mg=null,mOcrP=null;
-// The Genki readers and Quartet readings (lay in their .mokuro) open left to right, as printed, and keep their own page settings, so a manga
+// The Genki readers and Quartet readings (lay in their .mokuro) open the way they're printed, left to right, or right to left (spreadr) for the vertical ones, and keep their own page settings, so a manga
 // still opens the way it was. Genki pages were drawn as spreads: two at a time on a wide screen, one on a phone held upright. Quartet: one.
 const mPrefGet=k=>{try{return JSON.parse(localStorage.getItem(STORE+'-mgr'+k)||'{}')}catch(e){return{}}},mPrefPut=(k,p)=>{try{localStorage.setItem(STORE+'-mgr'+k,JSON.stringify(p))}catch(e){}},
-  mPref=m=>{const p=mPrefGet(''),l=m&&m.mk&&/^(spread|page)$/.test(m.mk.lay)?m.mk.lay:'',o=l?mPrefGet('-'+l):p,r={two:o.two!==false,rtl:o.rtl!==false,auto:!!p.auto,scroll:!!o.scroll,gv:p.gv!==false,gvs:!!p.gvs};
-    if(l){r.lay=l;r.rtl=!!o.rtl;r.two=o.two!=null?o.two:l==='spread'&&innerWidth>innerHeight}return r},
+  mPref=m=>{const p=mPrefGet(''),l=m&&m.mk&&/^(spreadr?|page)$/.test(m.mk.lay)?m.mk.lay:'',o=l?mPrefGet('-'+l):p,r={two:o.two!==false,rtl:o.rtl!==false,auto:!!p.auto,scroll:!!o.scroll,gv:p.gv!==false,gvs:!!p.gvs};
+    if(l){r.lay=l;r.rtl=o.rtl!=null?!!o.rtl:l==='spreadr';r.two=o.two!=null?o.two:l!=='page'&&innerWidth>innerHeight}return r},
   mPrefSet=p=>{if(!p.lay)return mPrefPut('',p);mPrefPut('-'+p.lay,{two:p.two,rtl:p.rtl,scroll:p.scroll});mPrefPut('',Object.assign(mPrefGet(''),{auto:p.auto,gv:p.gv,gvs:p.gvs}))};
 // mokuro blocks for page i, matched by file name; plus any bubbles read in the app.
 function mBlocks(i){const m=mg.meta,out=[],nm=mg.names[i],base=nm.split('/').pop();
