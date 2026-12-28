@@ -314,10 +314,12 @@ details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{mi
 .ytctl button,.ytctl .btnl{min-height:38px;padding:0 12px;cursor:pointer;font-size:16px;border-radius:3px;box-sizing:border-box}
 body.haspod #podbar{z-index:95}
 #podbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:40;background:var(--card2);border-top:1px solid var(--line2);padding:8px 12px}
-body.haspod{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+body.haspod{padding-bottom:calc(270px + env(safe-area-inset-bottom))}
 .pbrow,.pbrow2{display:flex;gap:6px 10px;align-items:center;max-width:960px;margin:0 auto}.pbrow{flex-wrap:wrap}.pbrow2{margin-top:6px}.pbrow2 button{min-height:40px;padding:0 10px;flex:none}
 .pbt{flex:1;min-width:0;display:flex;flex-direction:column}.pbt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.pbrow2 input{flex:1;min-height:30px;padding:0}
+.pblv{flex:1 1 280px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0 8px;align-items:center}.pblv #pbSt{grid-row:2;grid-column:1}.pblv button{grid-row:1/3;min-height:40px;padding:0 10px}.pblv button:disabled{opacity:.45;cursor:default}
 @media (min-width:760px){#podbar{bottom:0}body.haspod{padding-bottom:130px}}
+@media (min-width:760px) and (max-width:940px){body.haspod:has(.pblv){padding-bottom:175px}}
 .lchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
 .lchips button{min-height:34px;padding:0 12px;border-radius:17px;font-size:14px;color:var(--mute)}.lchips button[aria-pressed=true]{background:var(--ind);border-color:var(--pur);color:#fff}
 .lchips label{margin-left:auto;font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center}.lchips label input{width:18px;min-height:18px;accent-color:var(--pur)}

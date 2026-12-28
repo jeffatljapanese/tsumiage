@@ -5496,6 +5496,9 @@
    "id": "teppeib",
    "t": "Nihongo con Teppei for Beginners",
    "q": "Nihongo con Teppei for Beginners",
+   "nm": [
+    "Japanese podcast for beginners (Nihongo con Teppei)"
+   ],
    "m": [
     "teppei",
     "beginner"
@@ -5545,6 +5548,9 @@
   {
    "id": "sayuri",
    "t": "Sayuri Saying",
+   "nm": [
+    "Everyday Japanese Podcast"
+   ],
    "ap": 1518230589,
    "u": "https://podcasts.apple.com/us/podcast/sayuri-saying-everyday-japanese-podcast/id1518230589",
    "n": "Everyday Japanese.",
@@ -5601,7 +5607,9 @@
    ],
    "x": [
     "beginner",
-    "noriko"
+    "noriko",
+    "teppei z",
+    "波"
    ],
    "n": "Varied topics at slightly slowed to normal speed.",
    "src": "Tofugu",

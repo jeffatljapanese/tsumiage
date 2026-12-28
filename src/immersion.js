@@ -365,16 +365,18 @@ let pod=null;
 // One audio element plays the whole session. A locked phone won't let a page start a new one, but it lets the one already playing go on to
 // the next episode. o.a: an element a tap has already started (podGo). o.go: hands-free, so one episode follows another, as chapters always do.
 function podPlay(id,i,link,o={}){const v=pc[id],x=imFind(id);if(!v||!v.eps[i])return;const e=v.eps[i],tt=podTitle(x),ty=x.k==='tdk'?'Graded reader':x.az?'Novel':'Podcast';
-  if(pod&&pod.e.g===e.g){podToggle();return}podClose();if(podT()&&!podT().start)podSave();podTake();
+  if(pod&&pod.e.g===e.g){podToggle();return}const hop=pod&&pod.hop;podClose();if(podT()&&!podT().start&&!hop)podSave();podTake();
   const bar=document.createElement('div');bar.id='podbar';bar.setAttribute('role','region');bar.setAttribute('aria-label','Podcast player');
-  const show=v.n||x.t;const lg=lgNew(show,link!==undefined?link:(st.bc.find(b=>!b.st&&ttNames(b).some(n=>n===tt||n===show))||{}).t);lg.aud=true;lg.src=ty==='Graded reader'?ty:'Podcast';
+  const show=v.n||x.t;const lg=lgNew(show,link!==undefined?link:(st.bc.find(b=>!b.st&&ttNames(b).some(n=>n===tt||n===show))||o.go&&st.bc.find(b=>podOf(b)===x)||{}).t);lg.aud=true;lg.src=ty==='Graded reader'?ty:'Podcast';
+  // Hands-free picks the show, so its player has the level, and Easier and Harder to change it.
+  const lv=o.go?x.lv:0;
   // Top row: the timer, Save and where the time counts (the same group in every reader and player), then the episode. Bottom row: playing.
   bar.innerHTML=`<div class="pbrow"><span class="rsess"><button type="button" class="rrec" id="pbRec"></button><button type="button" class="prim" id="pbX" aria-label="Save your listening time and close the player">Save</button><select id="pbLink" aria-label="Count listening time toward">${lgOpts(lg,tt,ty)}</select></span>
-    <div class="pbt"><b id="pbT"></b><span class="mute small" id="pbSt" role="status"></span></div></div>
+    <div class="pbt${lv?' pblv':''}"><b id="pbT"></b><span class="mute small" id="pbSt" role="status"></span>${lv?`<button type="button" id="pbEz">Easier</button><button type="button" id="pbHd">Harder</button>`:''}</div></div>
     <div class="pbrow2"><button type="button" id="pbPlay" aria-label="Play">▶</button><button type="button" id="pbBack" aria-label="Back 15 seconds">−15</button><button type="button" id="pbFwd" aria-label="Forward 30 seconds">+30</button><input type="range" id="pbSeek" min="0" max="1" value="0" aria-label="Position"><button type="button" id="pbRate" aria-label="Playback speed">1×</button></div>`;
   document.body.append(bar);document.body.classList.add('haspod');
   const a=o.a||new Audio();a.preload='metadata';
-  const P=pod={a,v,id,lg,bar,go:!!(o.go||v.st),touch:Date.now(),heard:0,skip:0,t:setInterval(()=>{podSync();podSay();if(podOn()){epPosSet(P.e.g,{t:Math.floor(a.currentTime)});P.stuck=0;if(++P.heard===60)podLast()}
+  const P=pod={a,v,id,lg,bar,lv,go:!!(o.go||v.st),touch:Date.now(),heard:0,skip:0,t:setInterval(()=>{podSync();podSay();if(podOn()){epPosSet(P.e.g,{t:Math.floor(a.currentTime)});P.stuck=0;if(++P.heard===60)podLast()}
     else if(P.go&&!a.paused&&!a.error&&!P.rt&&++P.stuck>=30){P.stuck=0;podRetry()}},1000)};
   const mine=f=>()=>{if(pod===P)f()},upd=mine(()=>{podSync();podSay()});a.onplay=a.onpause=a.onwaiting=upd;a.onplaying=mine(()=>{clearTimeout(P.rt);P.rt=0;P.msg='';P.down=P.bad=P.skip=0;podSync();podSay()});
   a.onended=mine(()=>{epPosSet(P.e.g,{done:1,t:0});if(P.heard>=30)podLast();podSync();podSay();if(P.go)podNext()});
@@ -383,7 +385,8 @@ function podPlay(id,i,link,o={}){const v=pc[id],x=imFind(id);if(!v||!v.eps[i])re
   const by=n=>()=>{a.currentTime=Math.max(0,a.currentTime+n)};
   $('pbPlay').onclick=podToggle;$('pbRec').onclick=()=>{const t=podT();if(t&&t.start)podPause();else{podTake();podResume();podSync()}};$('pbBack').onclick=by(-15);$('pbFwd').onclick=by(30);
   // The default rate too, since a new episode starts at that one.
-  const rates=[1,1.25,0.75,0.9];$('pbRate').onclick=()=>{const r=rates[(rates.indexOf(a.playbackRate)+1)%rates.length];a.defaultPlaybackRate=a.playbackRate=r;$('pbRate').textContent=r+'×'};
+  const rates=[1,1.25,0.75,0.9];$('pbRate').onclick=()=>{const r=rates[(rates.indexOf(a.playbackRate)+1)%rates.length];a.defaultPlaybackRate=a.playbackRate=r;$('pbRate').textContent=r+'×'};$('pbRate').textContent=a.defaultPlaybackRate+'×';
+  if(lv)for(const [b,n] of [['pbEz',lv+1],['pbHd',lv-1]]){$(b).disabled=!podShows(n).length;$(b).onclick=()=>podLevel(n)}
   $('pbSeek').oninput=ev=>{a.currentTime=+ev.target.value};
   // The bar follows the episode again as soon as it's let go of.
   $('pbSeek').onpointerdown=()=>{P.drag=1;for(const k of ['pointerup','pointercancel'])addEventListener(k,()=>{P.drag=0},{once:true})};$('pbSeek').onchange=()=>{P.drag=0};
@@ -391,7 +394,9 @@ function podPlay(id,i,link,o={}){const v=pc[id],x=imFind(id);if(!v||!v.eps[i])re
   // Headphone buttons and the lock screen. They count as a sign that someone is listening.
   if('mediaSession' in navigator)for(const [k,f] of [['play',podResume],['pause',podPause],['seekbackward',by(-15)],['seekforward',by(30)],['nexttrack',P.go?()=>podNext(true):null]])
     try{navigator.mediaSession.setActionHandler(k,f&&(()=>{if(pod!==P)return;P.touch=Date.now();f()}))}catch(err){}
-  podLock(P);podSet(i,true);qsDraw()}
+  podLock(P);podSet(i,true);qsDraw();
+  // The note on the show before this one, clear of the player's buttons.
+  setTimeout(noteLift)}
 // Puts an episode in the player, at the place it was left, and plays it if asked to.
 function podSet(i,play){const P=pod,{a,v}=P,e=P.e=v.eps[i];P.i=i;P.msg='';P.down=P.bad=P.stuck=0;clearTimeout(P.rt);P.rt=0;$('pbT').textContent=e.t;$('pbSeek').max=e.s||1;
   if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:e.t,artist:P.lg.name,artwork:v.art?[{src:v.art,sizes:'100x100'}]:[]})}catch(err){}
@@ -422,39 +427,74 @@ function podRetry(){const P=pod,e=P.e,stop=m=>{P.a.pause();P.rt=0;P.msg=m;podSyn
     if(++P.bad>3){const n=podAfter(P.v,P.i);if(n<0||++P.skip>3)return stop("The episodes aren't loading. The podcast's host may be down.");const k=P.skip;podSet(n,true);P.skip=k;return}
     podSrc();P.a.play().catch(()=>{});podSync()},P.bad||P.down<Date.now()-1000?4000:1000)}
 // The show and episode heard last (a minute or more), kept with the Immersion settings, which sync. end: shows with nothing left to play.
-function podLast(){const x=imFind(pod.id);if(x&&IMM.listen.includes(x))imPrefSet({last:Object.assign({},imPref().last,{s:pod.id,g:pod.e.g,at:Date.now()})})}
-// What a new pick starts with, by learning stage. It sits a level below the one the student is working through (N5 has nothing below it):
-// nobody can look a word up on a run, and background listening works best with Japanese they already understand. If a show doesn't load, the next one plays.
-const POD_GO=[[],['shun','sakuratips','teppeib'],['teppei','sayuri','noriko'],['miku','smalltalk'],['teppeinoriko','yuyu','realjp']];
+// by: the show heard last at each level, for Easier and Harder. tk: the podcasts on Titles at the time, so one added since comes first.
+function podLastSet(o){const l=imPref().last||{};imPrefSet({last:Object.assign({},l,{at:Date.now(),tk:podTitles()},o)})}
+const podBy=()=>{const x=imFind(pod.id);return Object.assign({},(imPref().last||{}).by,{[x.lv]:{s:pod.id,g:pod.e.g}})};
+function podLast(){const x=imFind(pod.id);if(x&&IMM.listen.includes(x))podLastSet({s:pod.id,g:pod.e.g,by:podBy()})}
+// The show in the catalog that a podcast on Titles is, if any. Titles has Apple's name for it, which can say more than the catalog's
+// (YUYUの日本語Podcast【Japanese Podcast】) or less. nm: other names it goes by. m and x: words its name has and doesn't have, as in podLoad.
+const podKey=s=>lnowKey(String(s).normalize('NFKC'));
+function podOf(b){if(b.y!=='Podcast')return null;const L=IMM.listen.filter(x=>x.k==='pod'&&!x.eps),names=x=>[x.t,...(x.nm||[])].map(podKey);
+  for(const n of ttNames(b)){const k=podKey(n),low=n.toLowerCase(),has=w=>low.includes(w.toLowerCase());if(!k)continue;
+    const hit=L.find(x=>names(x).includes(k))||L.find(x=>!(x.x||[]).some(has)&&(names(x).some(z=>k.includes(z))||x.m&&x.m.every(has)&&names(x).some(z=>z.includes(k))));if(hit)return hit}
+  return null}
+// Podcasts on Titles that the app can play, the newest first.
+const podTitles=()=>[...new Set(st.bc.filter(b=>!b.st).map(podOf).filter(Boolean).map(x=>x.id))];
+// What it picks at each JLPT level when the student hasn't picked a show. Everyone starts at N5, however many words they know: nobody can look a word
+// up on a run, and reading runs ahead of listening. Easier and Harder in the player change the level. If a show doesn't load, the next one plays.
+const POD_GO={5:['shun','sakuratips','teppeib'],4:['teppei','sayuri','noriko'],3:['miku','smalltalk'],2:['teppeinoriko','yuyu','realjp'],1:['4989','yuru','coten']};
+// The shows at a level, in the order to try them: the one heard last there, the ones on Titles, then the picks.
+function podShows(n){const l=imPref().last||{},end=l.end||[],b=(l.by||{})[n];return [...new Set([b&&b.s,...podTitles().filter(k=>imFind(k).lv===n),...(POD_GO[n]||[])])].filter(k=>k&&!end.includes(k)&&imFind(k))}
 let podOld;
-function podPick(){const l=imPref().last||{},end=l.end||[],ids=(st.kana?POD_GO[Math.min(4,curStage())]:[]).filter(k=>!end.includes(k)&&imFind(k));
+// What Hands-free plays: whatever the student chose last, which is a podcast added to Titles since they last listened, or the last show they
+// heard. With neither, a new pick at the level of the last show, or N5.
+function podPick(){const l=imPref().last||{},end=l.end||[],T=podTitles().filter(k=>!end.includes(k));
   // Heard before the app kept the last show: the one whose episode has the newest place on this device.
   if(!l.at&&podOld===undefined){podOld=null;const P=epPos(),c=podCache();let at=0;for(const k in c)if(imFind(k))for(const e of c[k].eps||[]){const p=P[e.g];if(p&&(p.done||p.t>=60)&&p.at>at){at=p.at;podOld={s:k,g:e.g}}}}
-  const h=l.at?l:podOld||{},x=h.s&&!end.includes(h.s)&&imFind(h.s);
-  return x?{x,g:h.g,ids:[x.id,...ids.filter(k=>k!==x.id)]}:ids.length?{x:imFind(ids[0]),ids}:null}
+  const h=l.at?l:podOld||{},old=h.s&&!end.includes(h.s)&&imFind(h.s)?h.s:'',tk=l.tk||(T.includes(old)?T:[]),s=T.find(k=>!tk.includes(k)&&k!==old)||old||T[0];
+  if(!s&&!st.kana)return null;
+  let n=(imFind(s||end[end.length-1])||{}).lv||5,ids=podShows(n);while(!ids.length&&n>1)ids=podShows(--n);
+  return s?{x:imFind(s),g:s===h.s?h.g:'',ids:[s,...ids.filter(k=>k!==s)]}:ids.length?{x:imFind(ids[0]),ids}:null}
+// Where to go on in a show: the episode given, or the one heard last on this device, if it isn't finished. Otherwise the next one.
+function podAt(v,g){const P=epPos();let k=g?v.eps.findIndex(e=>e.g===g):-1;if(k<0){let at=0;v.eps.forEach((e,i)=>{const p=P[e.g];if(p&&(p.done||p.t>=60)&&p.at>at){at=p.at;k=i}})}
+  return k>=0&&!(P[v.eps[k].g]||{}).done?k:podAfter(v,k)}
+// The first of these shows that loads and has something left to play. An older copy of an episode list is fine when the new one doesn't come.
+// must: the show the student was on. If its list doesn't come, that's the connection, and another show wouldn't be what they want.
+async function podFirst(ids,g,must){for(const id of ids){let v;
+    try{v=await podLoad(imFind(id))}catch(e){v=podCache()[id];if(!v){if(id===must||!/^(notfound|noeps)$/.test(e&&e.message))return null;continue}}
+    const i=podAt(v,g(id));if(i<0){podLastSet({s:'',g:'',end:[...new Set([...((imPref().last||{}).end||[]),id])]});continue}
+    pc[id]=v;return{id,i}}
+  return null}
 // A tenth of a second of silence. A phone only lets a page play sound from a tap, and the episode list can take a moment to come,
 // so the tap starts this and the episode takes its place.
 const HUSH='data:audio/wav;base64,UklGRkMDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YR8DAACA'+'gICA'.repeat(266);
 let podGoing=false;
 async function podGo(b){if(podGoing)return;const p=podPick();if(!p)return;if(navigator.onLine===false){banner('Podcasts play from the internet, and there\'s no connection right now.',true);return}
   podGoing=true;const a=new Audio(HUSH);a.play().catch(()=>{});if(b){b.disabled=true;b.setAttribute('aria-busy','true')}
-  try{for(const id of p.ids){const x=imFind(id),was=id===p.x.id&&p.g;let v;
-      // An older copy of the episode list is fine to go on with when the new one doesn't come.
-      try{v=await podLoad(x)}catch(e){v=podCache()[id];if(!v){if(was||!/^(notfound|noeps)$/.test(e&&e.message))break;continue}}
-      const P=epPos(),k=was?v.eps.findIndex(e=>e.g===was):-1,i=k>=0&&!(P[was]||{}).done?k:podAfter(v,k);
-      if(i<0){const l=imPref().last||{};imPrefSet({last:{at:Date.now(),end:[...new Set([...(l.end||[]),id])]}});continue}
-      pc[id]=v;podPlay(id,i,undefined,{a,go:1});return}
-    banner("The podcast didn't load. Check your connection and try again.",true)}
+  try{const h=await podFirst(p.ids,id=>id===p.x.id&&p.g,p.g&&p.x.id);if(h)podPlay(h.id,h.i,undefined,{a,go:1});else banner("The podcast didn't load. Check your connection and try again.",true)}
   finally{podGoing=false;if(b){b.disabled=false;b.removeAttribute('aria-busy')}qsDraw()}}
+// Easier and Harder in the player: a show at another level, at the place it was left. The choice is kept right away, not after a minute like the last show.
+// The show that was playing keeps its place, and its time is saved to it. If the new one doesn't load, it goes on.
+async function podLevel(n){const P=pod;if(podGoing||!P)return;const ids=podShows(n),up=n<P.lv;if(!ids.length)return;
+  if(navigator.onLine===false){banner('Podcasts play from the internet, and there\'s no connection right now.',true);return}
+  const by=podBy(),was=!P.a.paused||!!P.rt;podGoing=true;podPause();P.msg='Loading…';podSay();
+  try{const h=await podFirst(ids,id=>(by[n]||{}).s===id&&by[n].g);if(pod!==P)return;P.msg='';
+    if(!h){banner("The podcast didn't load. Check your connection and try again.",true);if(was&&P.a.paused)podResume();else podSay();return}
+    P.hop=1;podPlay(h.id,h.i,undefined,{a:P.a,go:1});podLastSet({s:h.id,g:pod.e.g,by:Object.assign(by,{[n]:{s:h.id,g:pod.e.g}})});
+    // The buttons are new ones. A keyboard stays on the one it pressed.
+    const b=$(up?'pbHd':'pbEz');(b.disabled?$('pbPlay'):b).focus({preventScroll:true})}
+  finally{podGoing=false}}
 function podSay(){if(!pod)return;const {a,lg}=pod;$('pbPlay').textContent=a.paused?'▶':'❚❚';$('pbPlay').setAttribute('aria-label',a.paused?'Play':'Pause');
   const s=$('pbSeek');if(!pod.drag)s.value=Math.floor(a.currentTime||0);
   const t=podT();recPill($('pbRec'),{sec:t?Math.floor(tFull()/1000):0,on:!!(t&&t.start),verb:'listening',to:'Listening',off:!a.paused&&rdOpenNow()?'Counting as Reading in the book':!a.paused&&!podTimerFree()?(st.timer.start?'Your timer is running':'Your timer is paused'):!a.paused&&!podOn()?'Waiting':t&&t.dn?'Paused, time saved':'Paused'});
-  const w=pod.msg||(!a.paused&&!podOn()&&!a.ended?'Loading…':`${lgClock(Math.floor(a.currentTime||0))}${isFinite(a.duration)?' of '+lgClock(Math.floor(a.duration)):''}`);if($('pbSt').textContent!==w)$('pbSt').textContent=w}
+  const m=pod.msg||(!a.paused&&!podOn()&&!a.ended?'Loading…':`${lgClock(Math.floor(a.currentTime||0))}${isFinite(a.duration)?' of '+lgClock(Math.floor(a.duration)):''}`),w=pod.lv&&!pod.msg?`N${pod.lv} · ${m}`:m;if($('pbSt').textContent!==w)$('pbSt').textContent=w}
 // A Tadoku book plays in Listen as Tadoku's own YouTube video of it (NPO多言語多読's channel), where the pages turn as it is
 // read. It plays in the YouTube player, so it counts as Listening, on phones too. A book with no video plays its recording instead.
 function tdkListen(id){const x=imFind(id);if(!x)return;if(x.yv){tdkPosSet(x.id,{l:Date.now()});ytOpen({v:x.yv},x.t);return}if(!x.au)return;pc[id]={n:x.t,by:'NPO多言語多読',art:TDK+x.cv,eps:[{t:x.t,u:TDK+x.au,g:'tdk:'+x.id,s:0,d:0}]};podPlay(id,0)}
 async function azListen(id,btn){const x=imFind(id);if(!x)return;try{const v=await podLoad(x);pc[id]=v;const P=epPos();let i=v.eps.findIndex(e=>!(P[e.g]||{}).done);podPlay(id,i<0?0:i)}catch(e){banner("The recording didn't load. Check your connection and try again.",true)}}
-function podClose(){if(!pod)return;clearInterval(pod.t);clearTimeout(pod.rt);pod.a.pause();if(pod.heard>=60)podLast();if(!pod.a.ended&&pod.a.currentTime)epPosSet(pod.e.g,{t:Math.floor(pod.a.currentTime)});podSave();if(pod.free)pod.free();pod.a.removeAttribute('src');pod.bar.remove();document.body.classList.remove('haspod');pod=null;qsDraw();if(!$('p-read').hidden&&(imPref().sec||'read')==='listen')imDrawListen()}
+function podClose(){if(!pod)return;clearInterval(pod.t);clearTimeout(pod.rt);pod.a.pause();if(pod.heard>=60)podLast();if(!pod.a.ended&&pod.a.currentTime)epPosSet(pod.e.g,{t:Math.floor(pod.a.currentTime)});
+  // Easier or Harder within the first minute: that time goes on with the next show, so nothing is lost to rounding.
+  {const t=podT();if(pod.hop&&t&&!t.dn&&tFull()<6e4){if(t.start)podHalt(t)}else podSave()}if(pod.free)pod.free();pod.a.removeAttribute('src');pod.bar.remove();document.body.classList.remove('haspod');pod=null;qsDraw();if(!$('p-read').hidden&&(imPref().sec||'read')==='listen')imDrawListen()}
 addEventListener('pagehide',()=>{let t=pod&&podT();if(t){if(t.start){podHalt(t);podBank();t=podT()}if(t){t.shut=1;save()}}if(yt)lgCommit(yt.lg,true)});
 // Podcasts run the Today timer, so it shows while an episode plays. It goes by the clock, so it keeps counting if the screen locks,
 // and pausing saves the time to Listening (and the linked title), in whole minutes, so an episode can go on on another device. Every pause
