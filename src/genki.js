@@ -88,27 +88,33 @@ function gkMockView(l){const M=GKM[l],r=gkMock(M.lv),e=r&&typeof mockEst==='func
 // Lessons are kept as 101-112 so they never mix with Genki's. For now each card has the lesson's grammar, mixed, and extra
 // credit; Jeff adds the reading exercises later.
 const qkBook=l=>l<=106?'Quartet I':'Quartet II';
-// Quartet I lesson titles (B Gumi syllabus) and each lesson's two reading (読み物) titles (the book's). Quartet II: none yet.
+// Quartet lesson titles and each lesson's two reading (読み物) titles, as the books' contents pages have them.
 const QKT={101:['日本[にほん]を代表[だいひょう]する有名人[ゆうめいじん]',['アニメ映画[えいが]監督[かんとく] 宮崎駿[みやざきはやお]','ノーベル賞[しょう]を取[と]った研究者[けんきゅうしゃ] 山中伸弥[やまなかしんや]教授[きょうじゅ]']],
  102:['メールと手紙[てがみ]',['留学先[りゅうがくさき]からのメール','先生[せんせい]への手紙[てがみ]']],
  103:['日本[にほん]を楽[たの]しむ',['留学生[りゅうがくせい]のための富士[ふじ]登山[とざん]ガイド','居酒屋[いざかや] ～日本[にほん]らしさが感[かん]じられる場所[ばしょ]～']],
  104:['外国[がいこく]での経験[けいけん]',['座談会[ざだんかい] ～留学[りゅうがく]を語[かた]る～','留学生[りゅうがくせい]の日本[にほん]体験[たいけん]']],
  105:['和食[わしょく]のすすめ',['回転[かいてん]ずし入門[にゅうもん]','肉[にく]じゃがの作[つく]り方[かた]']],
- 106:['日本[にほん]社会[しゃかい]への声[こえ]',['投書文[とうしょぶん]を読[よ]む','大学生[だいがくせい]の声[こえ]']]};
+ 106:['日本[にほん]社会[しゃかい]への声[こえ]',['投書文[とうしょぶん]を読[よ]む','大学生[だいがくせい]の声[こえ]']],
+ 107:['異文化[いぶんか]での気[き]づき',['日本人[にほんじん]学生[がくせい]の留学[りゅうがく]体験記[たいけんき]','外国人[がいこくじん]留学生[りゅうがくせい]の思[おも]い']],
+ 108:['インタビューに見[み]るプロ意識[いしき]',['「日本一[にほんいち]の旅館[りょかん]」加賀屋[かがや]の女将[おかみ]に聞[き]く','Bentoで日本[にほん]をもっと近[ちか]く']],
+ 109:['小説[しょうせつ]・エッセイを通[つう]じて考[かんが]える愛[あい]',['夜中[よなか]の汽笛[きてき]について、あるいは物語[ものがたり]の効用[こうよう]について','愛[あい]と恐怖[きょうふ]']],
+ 110:['データから考[かんが]える社会[しゃかい]',['結婚[けっこん]・子育[こそだ]て、夢[ゆめ]描[えが]きにくく','日本人[にほんじん]が政府[せいふ]に期待[きたい]するもの']],
+ 111:['言葉[ことば]の裏[うら]にあるもの',['よろしく――日本語[にほんご] 表[おもて]と裏[うら]','二重[にじゅう]人格者[じんかくしゃ]の会話[かいわ]――日本語[にほんご]の復権[ふっけん]']],
+ 112:['発想[はっそう]の転換[てんかん]',['奇跡[きせき]の職場[しょくば] 新幹線[しんかんせん]清掃[せいそう]チームの“働[はたら]く誇[ほこ]り”','あらしのよるに']]};
 // The page each reading starts on in its lesson's volume (the first two pages are the questions before and after reading).
-const QKP=[[2,3],[2,4],[2,4],[2,4],[2,5],[2,4]];
+const QKP=[[2,3],[2,4],[2,4],[2,4],[2,5],[2,4],[2,4],[2,4],[2,4],[2,6],[2,4],[2,4]];
 // ---------- Read on a lesson card: the Genki readers and Quartet readings, in the manga reader ----------
 // One ZIP per book in Jeff's Google Drive, shared with his students, with a folder of pages and a .mokuro for each reader or lesson.
 // The first Read opens Google's file window to pick that file once. After that a tap downloads only the reader that's asked for,
 // and it stays on the device. n is how the file's name starts, v how a volume's name starts.
-const GKB={g1:{n:'Genki I Readers',v:'Genki '},g2:{n:'Genki II Readers',v:'Genki '},q1:{n:'Quartet I 読み物',v:'Quartet I '}};
+const GKB={g1:{n:'Genki I Readers',v:'Genki '},g2:{n:'Genki II Readers',v:'Genki '},q1:{n:'Quartet I 読み物',v:'Quartet I '},q2:{n:'Quartet II 読み物',v:'Quartet II '}};
 const gkRdB=k=>`<button type="button" class="gkgo" data-rdg="${k}">Read</button>`;
 const gkRdRow=k=>{const b=document.querySelector(`[data-rdg="${k}"]`);return b&&b.closest('.gkitem')},gkRdSay=(k,t)=>{const r=gkRdRow(k);if(!r)return;if(t)rdNote(r,t);else r.querySelectorAll('.rdnote').forEach(n=>n.remove())};
 // Their cards on Titles say Textbook and the lesson, not Manga and the volume, and have no +1 volume. Only what's shown changes: the saved type stays Manga,
 // so the time still counts as Reading and an older version of the app reads the same card.
 // gkOf: the book a reading is from, by its name (Genki L3-2 ..., Quartet I L4 ...). gkTb: the same for a title card (or a finished reading), by its name or its Drive file's.
-const gkM=t=>String(t||'').match(/^(Genki |Quartet I )?L(\d+)(?:-(\d))?(?=\s|$)/);
-const gkOf=t=>{const m=gkM(t);return m&&m[1]?m[1]==='Genki '?GKB[+m[2]<=12?'g1':'g2']:GKB.q1:null};
+const gkM=t=>String(t||'').match(/^(Genki |Quartet II? )?L(\d+)(?:-(\d))?(?=\s|$)/);
+const gkOf=t=>{const m=gkM(t);return m&&m[1]?m[1]==='Genki '?GKB[+m[2]<=12?'g1':'g2']:GKB[m[1]==='Quartet I '?'q1':'q2']:null};
 const gkTb=x=>{if(!x||x.y!=='Manga')return null;const is=n=>Object.values(GKB).find(B=>String(n||'').normalize('NFC').startsWith(B.n));return ttNames(x).map(n=>is(n)||gkOf(n)).find(Boolean)||(drvList().filter(e=>e.t===x.t).map(e=>is(e.n)).find(Boolean)||null)};
 const gkLes=t=>{const m=gkM(t);return m?`Lesson ${m[2]}${m[3]?`, reader ${m[3]}`:''}`:''};
 // The lesson and page a book is at: the newest place saved for one of its readings, on any device.
@@ -134,7 +140,7 @@ async function gkRead(k){const [bk,v,pg]=k.split(' '),B=GKB[bk];if(gkRdOn)return
     if(gkRdRow(k)&&curPanel()===from)gkRdSay(k,/share that file/.test(msg)?"Google Drive won't share that file with the app anymore. Tap Read to pick it again.":msg);else banner(msg,true)}
   finally{gkRdOn=false}}
 // A Quartet lesson's volume holds both readings: Read goes to the one asked for, or to your page if you're already in it.
-async function gkRdOpen(m,pg){if(pg){const q=QKP.find((p,i)=>String(m.mk.volume).startsWith('Quartet I L'+(i+1)+' ')),a=+pg,b=a===q[0]?q[1]:1e9,P=posNewer(m,m.page||0),at=P?P.p:m.page||0;if(at<a||at>=b){m.page=a;m.pt=Date.now()}}
+async function gkRdOpen(m,pg){if(pg){const q=QKP[+gkM(m.mk.volume)[2]-1],a=+pg,b=a===q[0]?q[1]:1e9,P=posNewer(m,m.page||0),at=P?P.p:m.page||0;if(at<a||at>=b){m.page=a;m.pt=Date.now()}}
   m.opened=Date.now();await mMetaPut(m).catch(()=>{});mOpen(m.id)}
 const qkHas=l=>l>=101&&l<=112&&GDRILLS.some(d=>d.l===l);
 function qkCur(){const g=GKL();let l=+g.qcur||101;if(l<101||l>112)l=101;return gkGramOK(l)&&qkHas(l+1)?{l:l+1,next:true}:{l}}
@@ -144,7 +150,7 @@ function qkLessonView(l){const dOK=gkGramOK(l),xr=GL().gr[l],n=l-100;
    <div class="gkitem${dOK?' on':''}"><div class="chkrow"><span class="gkauto" aria-hidden="true">${dOK?'✓':''}</span><span>Grammar drills<small class="mute">This lesson's grammar, mixed</small></span></div>${gkGo('d',l,dOK?'Again':'Start')}</div>
    ${gkPts(l)}
    ${n>=2?`<div class="gkitem gkx"><div class="chkrow"><span class="gkauto" aria-hidden="true">★</span><span>Extra credit<small class="mute">Review Quartet lessons 1 to ${n}${xr?` · best ${xr.b} of ${xr.n||10}`:''}</small></span></div>${gkGo('x',l,'Start')}</div>`:''}
-   ${QKT[l]?`<p class="gkrdn mute">Readings are only available to students</p>`+QKT[l][1].map((r,i)=>`<div class="gkitem"><div class="chkrow"><span class="gkauto" aria-hidden="true"></span><span>読み物 ${i+1}<small class="mute" lang="ja">${gRuby(r)}</small></span></div>${gkRdB('q1 L'+n+' '+QKP[n-1][i])}</div>`).join(''):''}</section>
+   ${QKT[l]?`<p class="gkrdn mute">Readings are only available to students</p>`+QKT[l][1].map((r,i)=>`<div class="gkitem"><div class="chkrow"><span class="gkauto" aria-hidden="true"></span><span>読み物 ${i+1}<small class="mute" lang="ja">${gRuby(r)}</small></span></div>${gkRdB((n<=6?'q1':'q2')+' L'+n+' '+QKP[n-1][i])}</div>`).join(''):''}</section>
   ${qkHas(l+1)?`<button type="button" class="knlink" data-gk="l${l+1}">Lesson ${n+1}</button>`:''}`}
 // The next drill in the same lesson that isn't done yet, or -1.
 function gkNextIn(D){const L=GL();return gkDr(D.back.l).find(j=>j!==D.i&&!L.g[gPid(j)])??-1}
