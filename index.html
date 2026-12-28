@@ -1891,7 +1891,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 528</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 529</p>
     </section>
   </div>
 </div>
@@ -7454,7 +7454,7 @@ if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoi
 // The readers count each word as its sentence comes on screen (a sentence counts once, even if you read it again), and
 // underline the words that are ready to add. Counts live in this browser. The cutoffs go by Jiten's ranks (dict/jiten.json), the # each word
 // shows. dict/freq.json (tools/freq.py) helps split sentences, and stands in until Jiten's ranks are here.
-const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=7;
+const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=8;
 const MN={fresh:new Set(),pc:new Map(),els:new Set(),redo:false,w:new Map(),snt:new Set(),ready:null,fq:null,fqP:null,wasei:new Set(),kw:null,hl:null,marks:[],memo:new Map(),q:Promise.resolve()};
 const mnPref=()=>Object.assign({on:1,cut:'auto'},st.mine||{});
 let mnDbP=null;
@@ -7825,17 +7825,25 @@ function spSplit(s,at){if(!spW)spLoad();const n=s.length,E=spEdges(s,at),st=Arra
 // it (さん, a second name, a particle, a kanji it touches). tools/names/ has how they were learned. No rules for single names.
 // A name stands in the split like a word from the dictionary (nm: 1 on the item), so the popup, word colors, mining, the score and card furigana agree on it. Names aren't
 // counted, colored or offered for mining, but + Add works. Their ids start at JNQ, past every JMdict id.
-const JNQ=5e9,JNV='1',JNK=[[1,'surname'],[2,'given name'],[4,'place name']],JN={m:null,p:null,c:new Map(),cast:new Map(),e:new Map()};
+const JNQ=5e9,JNV='2',JNK=[[1,'surname'],[2,'given name'],[4,'place name'],[8,'full name']],JN={m:null,f:new Map(),p:null,c:new Map(),cast:new Map(),e:new Map()};
 function jnLoad(){return JN.p||(JN.p=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('names'));if(v&&v.v===JNV)d=v.d}catch(e){}
-  if(!d){const r=await fetch('dict/jmnames.json');if(!r.ok)throw new Error('names '+r.status);d=(await r.json()).n;dIdb('readwrite',o=>o.put({v:JNV,d},'names')).catch(()=>{})}
-  const m=new Map();for(const l of d.split('\n')){const i=l.search(/[0-9a-z]/);m.set(l.slice(0,i),l.slice(i))}JN.m=m;JN.c.clear();return m})().catch(e=>{JN.p=null;throw e}))}
+  if(!d){const r=await fetch('dict/jmnames.json',{cache:'no-cache'});if(!r.ok)throw new Error('names '+r.status);const j=await r.json();d={n:j.n,f:j.f||''};dIdb('readwrite',o=>o.put({v:JNV,d},'names')).catch(()=>{})}
+  const m=new Map();for(const l of d.n.split('\n')){const i=l.search(/[0-9a-z]/);m.set(l.slice(0,i),l.slice(i))}
+  for(const l of d.f.split('\n')){const [a,...g]=l.split(' '),[s,x='']=a.split(':');for(const y of g){const [b,z='']=y.split('=');JN.f.set(s+b,[s.length,x,z])}}JN.m=m;JN.c.clear();return m})().catch(e=>{JN.p=null;throw e}))}
 // Waits up to 2.5 seconds, once, then not again for half a minute, like jtSoon.
 const jnSoon=()=>JN.m?0:JN.w||(JN.w=Promise.race([jnLoad().catch(()=>{}),new Promise(r=>setTimeout(r,2500))]).then(()=>{setTimeout(()=>{JN.w=null},3e4)}));
+// A name in an old form of its kanji (宮﨑, 髙橋) that the list has only in the usual one.
+const JNO2='﨑崎髙高濵浜德徳瀨瀬淸清靑青靜静橫横邉辺邊辺',jnNow=w=>[...w.normalize('NFC')].map(c=>{const i=JNO2.indexOf(c);return i>=0&&i%2===0?JNO2[i+1]:c}).join('');
+// The full names JMnedict has, wherever one stands in a sentence between words: [start, length, [length of the surname, its reading, the given name's]], '' for the usual reading.
+function jnFolk(s,T){const n=s.length,in_=new Uint8Array(n+1),one=new Set();for(const [p,l] of T){for(let k=p+1;k<p+l;k++)in_[k]=1;one.add(p+','+l)}
+  const out=[];for(let a=0;a<n-1;a++){const t=jnT(s[a]);if(t!=='C'&&t!=='H'&&t!=='K')continue;for(let l=Math.min(9,n-a);l>1;l--){const w=s.substr(a,l),x=JN.f.get(w)||JN.f.get(jnNow(w));if(!x)continue;
+    // Not where it's a word itself, or where a word goes on past it (小林一家). Two kanji have to stand clear of others.
+    const b=a+l;if(in_[a]&&jnT(s[a-1])!=='H'||l<4&&t!=='C'&&in_[a]||one.has(a+','+l)||in_[b]&&jnT(s[b-1])==='C'&&jnT(s[b])==='C'||l<3&&(in_[b]||jnT(s[a-1])==='C'||jnT(s[b])==='C'&&!JNH.test(s.slice(b))))continue;if(jnT(s[b-1])!=='C'&&in_[b])continue;out.push([a,l,x]);break}}return out}
 // The list's entry for a spelling: p how likely it is to be a name at all, k its kinds (JNK added up), r its readings as [kinds, reading], g English for a katakana name.
-function jnGet(w){if(!JN.m)return null;let x=JN.c.get(w);if(x!==undefined)return x;const l=JN.m.get(w);if(!l)x=null;else{x={p:parseInt(l[0],36)/3-6,k:0,r:[],g:''};const g=l.indexOf('=');
+function jnGet(w){if(!JN.m)return null;let x=JN.c.get(w);if(x!==undefined)return x;const l=JN.m.get(w)||JN.m.get(jnNow(w));if(!l)x=null;else{x={p:parseInt(l[0],36)/3-6,k:0,r:[],g:''};const g=l.indexOf('=');
     if(g>0){x.r=[[+l[1],w]];x.g=l.slice(g+1)}else for(const y of l.slice(1).matchAll(/(\d)([^\d]+)/g))x.r.push([+y[1],y[2]]);for(const y of x.r)x.k|=y[0]}
   if(JN.c.size>2e4)JN.c.clear();JN.c.set(w,x);return x}
-const jnT=c=>!c?'^':/[\u3400-\u4dbf\u4e00-\u9fff々〆ヶ]/.test(c)?'C':/[ァ-ヺー]/.test(c)?'K':/[ぁ-ゖ]/.test(c)?'H':/[0-9０-９]/.test(c)?'D':/[。！？!?…‥]/.test(c)?'.':/[、，,]/.test(c)?',':c==='・'||c==='＝'||c==='='?'・':/[「『（(【〈《“"]/.test(c)?'(':/[」』）)】〉》”]/.test(c)?')':'P';
+const jnT=c=>!c?'^':/[\u3400-\u4dbf\u4e00-\u9fff々〆ヶ豈-﫿]/.test(c)?'C':/[ァ-ヺー]/.test(c)?'K':/[ぁ-ゖ]/.test(c)?'H':/[0-9０-９]/.test(c)?'D':/[。！？!?…‥]/.test(c)?'.':/[、，,]/.test(c)?',':c==='・'||c==='＝'||c==='='?'・':/[「『（(【〈《“"]/.test(c)?'(':/[」』）)】〉》”]/.test(c)?')':'P';
 const JNS=/^(さん|ちゃん|くん|さま|たん|ちん|っち|どの|はん|チャン|サン|クン)/,JNH=/^(様|君|氏|殿|嬢|兄|姉|姐|卿|夫人|夫妻|先生|先輩|教授|博士|選手|監督|部長|課長|係長|社長|会長|店長|組長|班長|隊長|団長|院長|校長|議員|大臣|首相|知事|巡査|刑事|警部|検事|少佐|大佐|大尉|中尉|少尉|軍曹|王子|姫)/,
   // Only people are called these, so a rare name counts for more before them (海くん).
   JNC=/^(くん|ちゃん|君(?![\u3400-\u9fff]))/,JNP=/^([都道府県市区町村郡駅港湾線橋川山湖寺島]|地方|大学|空港|温泉|高校|公園|神社|方面|行き|出身)/;
@@ -7868,10 +7876,12 @@ const jnScore=c=>c[3].reduce((x,f)=>x+(JNW[f]||0),JNA*c[4]+JNB);
 // Someone is called by it: さん after it, or a surname and a given name side by side.
 const jnSure=c=>c[2].k&3&&c[3].some(f=>f==='hs'||f==='hh'||/^[gs][123]$/.test(f));
 const jnId=(w,r)=>{let h=0x811c9dc5;for(const c of w+'|'+dHira(r)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return JNQ+h},jnIs=e=>e[0]>=JNQ;
+// The meaning line starts with the name in romaji, spelled like the kana lessons do (Miyazaki, Ryuutarou).
+const jnRoma=r=>{const x=kRoma(dHira(r));return x[0].toUpperCase()+x.slice(1)};
 // A name as a dictionary entry: its readings with the likely one first (rd: the one printed in the book), and what kind of name it is as its meaning.
 function jnItem(w,x,k,rd){let l=x.r.filter(y=>y[0]&k);if(!l.length)l=x.r;if(rd){const y=x.r.find(y=>dHira(y[1])===rd)||[k&x.k||x.k,rd];l=[y,...l.filter(z=>z!==y)]}
   const n=l[0][0]&k||l[0][0],t=JNK.filter(y=>y[0]&n).map(y=>y[1]).join(', ').replace(/, ([^,]*)$/,' or $1'),key=w+'|'+n+'|'+l.map(y=>y[1]).join();let e=JN.e.get(key);
-  if(!e){const kj=mnKj(w);e=[jnId(w,l[0][1]),kj?[[w,0,'']]:[],kj?l.map(y=>[y[1],0,0,0,'']):[[w,0,0,0,'']],[['name','',x.g?x.g+' ('+t+')':t,0,0,'','']]];if(JN.e.size>5e3)JN.e.clear();JN.e.set(key,e)}
+  if(!e){const kj=mnKj(w);e=[jnId(w,l[0][1]),kj?[[w,0,'']]:[],kj?l.map(y=>[y[1],0,0,0,'']):[[w,0,0,0,'']],[['name','',(x.g||jnRoma(l[0][1]))+' ('+t+')',0,0,'','']]];if(JN.e.size>5e3)JN.e.clear();JN.e.set(key,e)}
   return{e,form:w,len:w.length,why:[],nm:1,k:n}}
 // Which kind it is here, from what stands around it: a surname or given name beside another name or before さん, a place before 駅.
 function jnKind(s,c,L){const [a,n,x]=c,b=a+n,r=s.slice(b),B=L.find(y=>y[0]===b),A=L.find(y=>y[0]+y[1]===a);
@@ -7881,13 +7891,21 @@ const jnFeed=T=>T.map(([p,l,it])=>[p,l,spE(it.e).g,jtRank(it.e[0]),it.why.length
 const JNU=2.5,jnFree=(s,[a,n])=>jnT(s[a-1])!=='C'&&jnT(s[a+n])!=='C'&&!/[ぁ-ゖ]/.test(s[a+n]||'')||/^(は|が|を|に|の|と|も|へ|や|で|って|さん|ちゃん|くん|か[、。？]|よ|ね)/.test(s.slice(a+n))&&jnT(s[a-1])!=='C';
 // Lays the names over a split. at: what the dictionary has at a place, to split again what's left of a word that a name cuts into. cast: the names met so far
 // in this book, each with its printed reading where there was one.
-function jnLay(s,T,at,cast){if(!JN.m||!/[\u3400-\u9fffァ-ヺ]/.test(s))return T;
-  const C=jnCand(s,jnFeed(T),jnGet,cast).map(c=>[c[0],c[1],c[2],c[3],jnScore(c)+(c[3].includes('un')&&jnFree(s,c)?JNU:0)]).filter(c=>c[4]>0).sort((a,b)=>a[0]+a[1]-b[0]-b[1]);if(!C.length)return T;
+// A given name right after a surname (誠 in 新海誠は) counts for more than the text it was learned from says, which has few of one kanji. Not before another kanji (森田光学), さん's
+// kind aside. Two that fill a run of three or more kanji the dictionary has no word in (星秀和) are nearly always a name.
+const JNG=3,JNF=20,jnAfter=(s,c,K)=>{const e=c[0]+c[1],end=jnT(s[e])!=='C'||JNH.test(s.slice(e)),un=x=>x[3].includes('un'),clear=(d,g)=>d[1]+g[1]>2&&end_(s,g)&&!K.some(x=>x[0]===d[0]&&x[1]===d[1]+g[1])&&jnT(s[d[0]-1])!=='C'&&un(d)&&un(g);let v=0;
+  if(c[2].k&2&&end&&!JNH.test(s.slice(c[0]))&&!JNP.test(s.slice(c[0])))for(const d of K)if(d[0]+d[1]===c[0]&&d[2].k&1){if(clear(d,c))v=Math.max(v,8);else if(d[1]>1&&jnScore(d)>0)v=Math.max(v,JNG)}
+  if(c[2].k&1)for(const g of K)if(g[0]===e&&g[2].k&2&&clear(c,g))v=Math.max(v,8);return v},end_=(s,g)=>{const e=g[0]+g[1];return jnT(s[e])!=='C'||JNH.test(s.slice(e))};
+function jnLay(s,T,at,cast){if(!JN.m||!/[\u3400-\u9fff豈-﫿ァ-ヺ]/.test(s))return T;
+  const K=jnCand(s,jnFeed(T),jnGet,cast),C=K.map(c=>[c[0],c[1],c[2],c[3],jnScore(c)+(c[3].includes('un')&&jnFree(s,c)?JNU:0)+jnAfter(s,c,K)]).filter(c=>c[4]>0);
+  for(const [a,l,x] of jnFolk(s,T))C.push([a,l,null,x,JNF*l]);C.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);if(!C.length)return T;
   // The names that go together best, none over another.
   const best=[[0,[]]];C.forEach((c,i)=>{let j=i;while(j&&C[j-1][0]+C[j-1][1]>c[0])j--;const v=best[j][0]+c[4];best.push(v>best[i][0]?[v,[...best[j][1],c]]:best[i])});
   const L=best[C.length][1],out=[],put=(p,e)=>{for(const t of T){const z=t[0]+t[1];if(t[0]>=p&&z<=e)out.push(t);else if(t[0]<e&&z>p&&at){const a=Math.max(p,t[0]),q=s.slice(a,Math.min(e,z));
       for(const [o,l,it] of spSplit(q,i=>{const x=at(a+i);return x&&x.filter(y=>i+y.len<=q.length)}))out.push([a+o,l,it])}}};
-  let p=0;for(const c of L){if(c[0]>p)put(p,c[0]);const w=s.substr(c[0],c[1]);if(cast&&jnSure(c)&&!cast.has(w))cast.set(w,'');out.push([c[0],c[1],jnItem(w,c[2],jnKind(s,c,L),cast&&cast.get(w))]);p=c[0]+c[1]}
+  // A full name becomes its two parts. One read another way than usual is read the same on its own later in the book (駿).
+  const rd=new Map(),M=L.flatMap(c=>{if(c[2])return[c];const [n,x,y]=c[3],part=(p,l,k,r)=>{const w=s.substr(p,l),e=jnGet(w),d=[p,l,e&&e.k&k?e:{p:3,k,r:[[k,r||dHira(w)]],g:''},[k===1?'g3':'s3']];if(r)rd.set(d,r);return d};return n?[part(c[0],n,1,x),part(c[0]+n,c[1]-n,2,y)]:[part(c[0],c[1],8,y)]});
+  let p=0;for(const c of M){if(c[0]>p)put(p,c[0]);const w=s.substr(c[0],c[1]);const r0=rd.get(c);if(cast&&jnSure(c)&&!cast.get(w)&&(r0||!cast.has(w)))cast.set(w,r0||'');out.push([c[0],c[1],jnItem(w,c[2],jnKind(s,c,M),r0||cast&&cast.get(w))]);p=c[0]+c[1]}
   if(p<s.length)put(p,s.length);return out}
 // A tapped word that could well be a name too (桜 on its own): the name, for the popup's Also. A word too rare to have a rank (穣, ten octillion) always offers it.
 function jnAlso(s,T,p,len){if(!JN.m)return null;const c=jnCand(s,jnFeed(T),jnGet).find(c=>c[0]===p&&c[1]===len);return c&&(jnScore(c)>JNO||c[3].includes('j10'))?jnItem(s.substr(p,len),c[2],jnKind(s,c,[])):null}
@@ -7906,7 +7924,7 @@ function jnPrinted(p,w,mb){const f=p.full.substr(w.i,w.len),x=jnGet(f);if(!x)ret
   if(r){if(w.it.nm)return put(r,w.it.k);if(!w.it.e[2].some(y=>dHira(y[0])===r)&&x.r.some(y=>dHira(y[1])===r))put(r);return}
   if(!w.it.nm||!mb||!w.grp)return;const pg=mb.closest('.mpg');if(!pg)return;const L=new Set([...pg.querySelectorAll('.mblk')].flatMap(b=>jnKana(b.textContent))),g=w.grp;
   // Every way to read the names standing together, as one line of kana, or this one by itself.
-  let all=[['',[]]];for(const [,,it] of g){const y=jnGet(it.form);all=all.flatMap(([t,rs])=>(y?y.r.map(z=>dHira(z[1])):[dHira(it.form)]).map(z=>[t+z,[...rs,z]])).slice(0,200)}
+  let all=[['',[]]];for(const [,,it] of g){const y=jnGet(it.form);all=all.flatMap(([t,rs])=>(y?y.r:it.e[2].map(z=>[0,z[0]])).map(z=>dHira(z[1])).map(z=>[t+z,[...rs,z]])).slice(0,200)}
   const hit=all.find(([t])=>L.has(t)&&t.length>2),j=g.findIndex(t=>t[2]===w.it),own=!hit&&x.r.map(y=>dHira(y[1])).find(y=>y.length>2&&L.has(y));
   if(hit&&j>=0){if(c)g.forEach((t,i)=>c.set(t[2].form,hit[1][i]));put(hit[1][j],w.it.k)}else if(own)put(own,w.it.k)}
 // Furigana over names on the page being read, kept the same way: a novel prints it the first time only.
@@ -8342,6 +8360,8 @@ function dKanji(e,w){if(!e[1].length||e[1].some(k=>k[0]===w))return '';const r=e
 const dUsual=(e,w)=>{const [a,b]=jtShare(e);return a&&a[0]!==w&&a[1]>=60&&a[1]>=2*(b?b[1]:0)?a[0]:''};
 // The part of speech stands once beside the # when it's the same for every meaning listed. When it changes, it comes after each meaning.
 const dPosOne=l=>{const p=l.map(s=>dPosTxt(s[0]));return p.every(x=>x===p[0])?p[0]||'':''};
+// A dictionary word that is a place (宮崎, the city and prefecture), beside a name spelled the same.
+const DPLACE=/^[A-ZŌŪ].*\((?=.*\b(?:city|prefecture|town|village|ward|region|district|area|island|province|river|lake|mountain|country|capital|station)\b)/;
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
   let views=res.items.map(it=>Object.assign((it.sn?dPartV:dView)(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='',undo=null,busy=false,just='';const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
   const card=v=>{const c=wcCard(v.seq,v.w);if(c)return c;const f=srsFind(v.w,v.r);return f&&f.seq&&jnIs(v.it.e)!==f.seq>=JNQ?null:f};
@@ -8361,7 +8381,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
       ${v.mk&&v.mk.length?`<div class="dlmk"><span class="mute small" lang="en">${v.mk.from?'From':'Composed of'}</span><span class="dlmks">${v.mk.map((p,i)=>`<button type="button" class="dlmp" data-mk="${i}"><b>${esc(p.w)}</b>${dHira(p.r)!==dHira(p.w)?` <span class="dlmr">${esc(p.r)}</span>`:''} <span class="dlmg" lang="en">${esc(p.g)}${p.fw?`, from <span lang="ja">${esc(p.fw)}</span>`:''}</span></button>`).join('')}</span></div>`:''}
       ${kjAny(v.w)?`<div class="dlkj"><span class="mute small" lang="en">Kanji</span>${kjChips([...new Set([...v.w])].filter(ch=>kjAny(ch)))}</div>`:''}
       ${c?'':'<div class="dlmn" lang="en"></div>'}
-      ${alt.length?`<div class="dlalt"><span class="mute small" lang="en">Also</span>${alt.map(i=>{const x=views[i],dup=views.filter(y=>y.w===x.w).length>1;return `<button type="button" class="lnk" data-v="${i}">${esc(x.w)}${dup&&x.r!==x.w?` <span class="small">${esc(x.r)}</span>`:''}${dup&&(x.it.nm||v.it.nm)?` <span class="small" lang="en">${x.it.nm?'name':'word'}</span>`:''}</button>`}).join('')}</div>`:''}
+      ${alt.length?`<div class="dlalt"><span class="mute small" lang="en">Also</span>${alt.map(i=>{const x=views[i],dup=views.filter(y=>y.w===x.w).length>1;return `<button type="button" class="lnk" data-v="${i}">${esc(x.w)}${dup&&x.r!==x.w?` <span class="small">${esc(x.r)}</span>`:''}${dup&&(x.it.nm||v.it.nm)?` <span class="small" lang="en">${x.it.nm?'name':DPLACE.test(x.senses[0]&&x.senses[0][2]||'')?'place':'word'}</span>`:''}</button>`}).join('')}</div>`:''}
       <div class="dlact" lang="en">${c&&k!=='bl'&&k!=='acq'?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}" aria-pressed="${grOf(c)===i+1}">${t}</button>`).join('')}</div>`:''}
         <div class="dlrow">${c?'':'<button type="button" class="prim" data-do="add">+ Add</button>'+(need.length?`<button type="button" data-do="parts" title="${esc(`Adds ${need.map(x=>x.v.w).join('、')} to your cards and marks ${v.w} acquired`)}">Add parts</button>`:'')}<button type="button" data-do="acq" ${pr(0,k==='acq')} title="${k==='acq'?'Acquired. Tap to put it back in your reviews.':'Acquire: you understand it without studying it, so it stays out of reviews.'}">${k==='acq'?'Acquired':'Acquire'}</button>${k==='bl'?'<button type="button" data-do="bl">Take off blacklist</button>':''}<button type="button" data-do="more" aria-expanded="${more}" aria-label="More">⋯</button></div>
         ${more?`<div class="dlrow">${c?'<button type="button" data-do="ed" title="Also suspends it, starts it over or deletes it">Edit card</button>':''}${k==='bl'?'':'<button type="button" data-do="bl" title="Never color or review this word">Blacklist</button>'}</div>`:''}
@@ -8430,7 +8450,7 @@ function mtLine(o){return !o||!o.met?null:(o.mq||Promise.resolve()).then(()=>{co
 // goal needs that (fwGoal). Anything else goes by samples spread through its text, which is quicker. Known: a word card that has passed learning
 // (in review) or is marked known. Kanji cards don't count, and words you blacklisted are left out of the score. Each file's word list is kept on
 // this device, so the score updates as your cards change.
-const CVV=6,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
+const CVV=7,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
 const cvKana=s=>/^[ぁ-ゖァ-ヺー]+$/.test(s);
 // Pieces spread evenly through the text, starting at a sentence where one starts nearby.
 function cvSample(t){t=String(t||'').replace(/[\s　]+/g,' ');if(t.length<=CV_MAX)return[t];const n=18,L=Math.floor(CV_MAX/n),out=[];

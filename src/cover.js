@@ -5,7 +5,7 @@
 // goal needs that (fwGoal). Anything else goes by samples spread through its text, which is quicker. Known: a word card that has passed learning
 // (in review) or is marked known. Kanji cards don't count, and words you blacklisted are left out of the score. Each file's word list is kept on
 // this device, so the score updates as your cards change.
-const CVV=6,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
+const CVV=7,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
 const cvKana=s=>/^[ぁ-ゖァ-ヺー]+$/.test(s);
 // Pieces spread evenly through the text, starting at a sentence where one starts nearby.
 function cvSample(t){t=String(t||'').replace(/[\s　]+/g,' ');if(t.length<=CV_MAX)return[t];const n=18,L=Math.floor(CV_MAX/n),out=[];

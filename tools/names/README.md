@@ -9,6 +9,9 @@
 (1.4 of 100) come up as a name first, each one spelled like a name (蓮の葉, 小川のせせらぎ). The first half of the lines was looked at while the rules were made. The second half was scored only at the end: 82 of 100, and 1.7 of 100 (84 after train stations
 were added to the list because of it).
 
+**Full names**: `ppl.mjs` puts random people from JMnedict's list into plain sentences. Both parts found and read right: 99 of 100 (68 before the list of full names was in). With that list taken away, so only the
+rules work, as for a person nobody has listed: 76 of 100 (67 before), and most of the rest is a reading that can't be known from the kanji. In tagged novels and news (`corp.mjs`) it takes hardly more ordinary words for names.
+
 **To run again**: corpora in `/home/claude/corp`, then `aoz.py` and `gold.py` (names in the text), the app's split of each sentence (`tools/split/core2.mjs`), `prior.py` (writes counts.txt and prior.json's numbers), `feat.mjs`
 (signs around each name that could be), `train.py` (weights), `tools/jmnames.py`. `node blind.mjs REPO blind.txt all v` scores it and lists what's wrong. The paths inside are the ones of the machine it was made on.
 A tapped kanji that no word covers (豊、おかわり) opens the likeliest name there (`jnLone`), and a word too rare for a rank (穣) always offers its name second.

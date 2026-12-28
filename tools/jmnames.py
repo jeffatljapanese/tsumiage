@@ -114,5 +114,29 @@ def prior(w):
     return max(-3 if w in baby else -6, min(5.66, math.log((a + 4 * p) / (b + 4 * (1 - p)) + 1e-9)) - far)
 D36 = '0123456789abcdefghijklmnopqrstuvwxyz'
 out = [w + D36[round((prior(w) + 6) * 3)] + (''.join('%d%s' % (a, r) for r, a, _ in e['r']) if HAN.search(w) else '%d=%s' % (e['r'][0][1], e['g'])) for w, e in sorted(L.items())]
-json.dump({'v': 1, 'jmnedict': made, 'about': 'Common names from JMnedict (EDRDG, CC BY-SA 4.0), see README.md. Made by tools/jmnames.py.', 'n': '\n'.join(out)}, open(repo + '/dict/jmnames.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
-print(people, 'people,', len(L), 'names, JMnedict of', made)
+# ----- people -----
+# Every full name JMnedict has, by surname, so a known person is found whole and read their own way (宮崎駿 is みやざき はやお, though 駿 is しゅん for most). A line is a surname, ':' and its
+# reading where that isn't the usual one, then the given names, each with '=' and its reading where that isn't the usual one. Where two people share a name, the more usual reading is kept.
+def usual(w, bit): return next((hira(r) for r, a, _ in L[w]['r'] if a & bit), '') if w in L else ''
+who = collections.defaultdict(set)
+for K, R, T, _ in N:
+    if 'person' not in T: continue
+    for k in K:
+        if len(k) < 2 or len(k) > 9 or not re.fullmatch('[\u3400-\u9fff々ヶぁ-ゖァ-ヺー]+', k) or not HAN.search(k): continue
+        for r in (re.sub('[ ・]', '', hira(r)) for r in R):
+            cut = [(k[:i], x, k[i:], r[len(x):]) for i in range(1, len(k)) for x in sur.get(k[:i], ()) if r.startswith(x) and len(r) > len(x)]
+            # A given name that no list has (北条時頼) is taken after the longest surname that fits. One in kana is its own reading.
+            best = [c for c in cut if c[3] in giv.get(c[2], ()) or hira(c[2]) == c[3]] or [c for c in cut if HAN.match(c[2]) and len(c[0]) == max(len(x[0]) for x in cut) and cs[c[0], c[1]]]
+            # One part read in a way that no list has (洞口孝治, はらぐち): what's left beside the other part's reading.
+            best = best or [(k[:i], r[:-len(y)], k[i:], y) for i in range(1, len(k)) if k[:i] in sur for y in giv.get(k[i:], ()) if r.endswith(y) and len(r) > len(y)] \
+                or [(k[:i], x, k[i:], r[len(x):]) for i in range(1, len(k)) for x in sur.get(k[:i], ()) if r.startswith(x) and len(r) > len(x)]
+            # No surname at all (清寧天皇): the whole name as one.
+            who[k].update(best or ([('', '', k, r)] if len(k) > 2 else []))
+by = collections.defaultdict(list)
+for k, c in sorted(who.items()):
+    if not c: continue
+    a, x, b, y = min(c, key=lambda c: (-(c[1] == usual(c[0], 1)) - (c[3] == usual(c[2], 2)), -cs[c[0], c[1]] - cg[c[2], c[3]], abs(len(c[0]) - 2), c))
+    by[a, '' if x in ('', usual(a, 1), hira(a)) else x].append(b + ('' if y == (usual(b, 2) or hira(b)) else '=' + y))
+folk = '\n'.join(a + (':' + x if x else '') + ' ' + ' '.join(g) for (a, x), g in sorted(by.items()))
+json.dump({'v': 2, 'jmnedict': made, 'about': 'Common names from JMnedict (EDRDG, CC BY-SA 4.0), see README.md. Made by tools/jmnames.py.', 'n': '\n'.join(out), 'f': folk}, open(repo + '/dict/jmnames.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+print(sum(map(len, by.values())), 'full names,', people, 'people counted,', len(L), 'names, JMnedict of', made)
