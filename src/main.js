@@ -70,7 +70,11 @@ function uiPull(){const u=st.ui;if(!u||typeof u!=='object')return;let ch=false;
 const TAB={id:Math.random().toString(36).slice(2,8),seen:null,body:null,tv:{},log:[],draw:false,quiet:false,lost:false,signed:false};
 function tabLog(tv,raw){const l=TAB.log,now=Date.now();l.push({at:now,tv,raw});while(l.length>1&&l[1].at<now-15000)l.shift()}
 function tabSaw(raw,s){const tv=s.tv||{};TAB.seen=raw;TAB.body=null;TAB.tv=Object.assign({},TAB.tv);for(const k in tv)TAB.tv[k]=Math.max(TAB.tv[k]||0,tv[k]);tabLog(tv,raw)}
-function save(){if(TAB.quiet)return;{const w=wipeGet();if(w&&!w.db)return}if(window.__syncReady&&!tabIn())return;
+function save(){if(TAB.quiet)return;
+  // A title added under a name that another one had before (st.ren): from here on it's that title's own.
+  // The same for a title that was removed (st.rmd).
+  for(const R of [st.ren,st.rmd])if(R)for(const x of st.bc)if(rnHas(R,x.t))delete R[x.t];
+ {const w=wipeGet();if(w&&!w.db)return}if(window.__syncReady&&!tabIn())return;
   try{const body=JSON.stringify(st);if(body!==TAB.body||localStorage.getItem(STORE)==null){const now=Date.now(),n=Math.max(now,(TAB.tv[TAB.id]||0)+1),tv={};
     for(const [k,t] of Object.entries(TAB.tv))if(t>now-864e5)tv[k]=t;tv[TAB.id]=n;const raw=body.slice(0,-1)+',"tv":'+JSON.stringify(tv)+'}';
     localStorage.setItem(STORE,raw);TAB.seen=raw;TAB.body=body;TAB.tv=tv;tabLog(tv,raw)}}catch(e){}

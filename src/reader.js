@@ -158,7 +158,7 @@ function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.clas
 // and not for a Wikipedia article.
 function rNowLink(m,y){if(m.at0)return false;if(m.link&&st.bc.some(b=>b.t===m.link&&!b.st))return false;if(m.nolink||!m.title||/^wp:/.test(m.id||''))return false;
   const t=tagless(m.title),k=lnowKey(t);if(!k)return false;
-  let b=st.bc.find(b=>!b.st&&(b.t===m.title||b.t.includes(m.title)||m.title.includes(b.t)||lnowKey(b.t)===k))||st.bc.find(b=>b.st&&lnowKey(b.t)===k);
+  let b=st.bc.find(b=>!b.st&&ttNames(b).some(n=>n===m.title||n.includes(m.title)||m.title.includes(n)||lnowKey(n)===k))||st.bc.find(b=>b.st&&ttNames(b).some(n=>lnowKey(n)===k));
   // One manga volume counts pages (the reader fills them in), not volumes.
   if(!b){b={t,y,v:0,r:0};if(y==='Manga'&&isVolT(t)){b.u='pages';if(m.pages)b.v=m.pages}st.bc.unshift(b)}else if(b.st)delete b.st;m.link=b.t;refresh();return true}
 function rLinkOpts(m,none){const now=st.bc.filter(b=>!b.st);const has=now.some(b=>b.t===m.link);
@@ -282,22 +282,23 @@ async function rAskNames(got){const no=got.filter(g=>g.no),set=no.filter(g=>g.k=
 async function rCards(got,card){let seen=0;const all=(await rMetaAll().catch(()=>[])).map(m=>({m,k:'b'})).concat((await mMetaAll().catch(()=>[])).map(m=>({m,k:'m'}))),dl=drvList();
   for(const g of got.slice().reverse()){const {m,k}=g,t=tagless(m.title).slice(0,120),kd=k==='b'?'book':'manga',mine=st.bc.filter(x=>KIND(x.y)===kd),on=m.link&&mine.find(x=>x.t===m.link);
     if(on&&!card){if(on.st)delete on.st;else if(g.old)seen++;continue}
-    const h={m:{title:m.title,name:m.name},k};let x=card||mine.find(x=>lnSame(x.t,t))||mine.find(x=>!x.st&&rdCould(x,{n:t})&&lnFile(x,[h],[])&&!lnFile(x,all.filter(o=>o.m.id!==m.id),dl));
+    const h={m:{title:m.title,name:m.name},k};let x=card||mine.find(x=>ttSame(x,t))||mine.find(x=>!x.st&&rdCould(x,{n:t})&&lnFile(x,[h],[])&&!lnFile(x,all.filter(o=>o.m.id!==m.id),dl));
     if(!x)st.bc.unshift(x={t,y:k==='b'?'Novel':'Manga',v:0,r:0});delete x.st;delete m.nolink;m.link=x.t;const a=all.find(o=>o.m.id===m.id);if(a)a.m=m;await(k==='b'?rMetaPut(m):mMetaPut(m)).catch(()=>{})}
   save();return seen}
 // What is this manga called? names: the files' names. Resolves to {t: the title, v: the volume or 0}, or null when it's closed.
-// w: 'file' or 'folder', or '' for loose pages.
+// w: 'file' or 'folder', or '' for loose pages. 'card': a title's own ⋯ menu (ttEdit), filled in with the name it has, unless that's only a number.
+// check(title): what's wrong with it, shown under the box, or ''. A space keeps the sheet open with nothing said.
 // Titles in Reading now with no file yet are listed until something is typed, then what AniList and Google Books have by that name.
-async function ttAsk(k,names,v,w='file'){const bk=k==='b',set=names.length>1,kd=bk?'book':'manga',all=(await(bk?rMetaAll():mMetaAll()).catch(()=>[])).map(m=>({m,k})),now=st.bc.filter(x=>!x.st&&KIND(x.y)===kd&&!noName(x.t)&&!lnFile(x,all,drvList())&&(!set||!isVolT(x.t))).slice(0,4).map(x=>({t:x.t,c:x.c,sub:'On Titles'}));
+async function ttAsk(k,names,v,w='file',check){const bk=k==='b',set=names.length>1,card=w==='card',was=card?names[0]:'',bare=!card||!!k&&noName(was),kd=bk?'book':'manga',all=(await(bk?rMetaAll():mMetaAll()).catch(()=>[])).map(m=>({m,k})),now=(bare?st.bc:[]).filter(x=>!x.st&&KIND(x.y)===kd&&!noName(x.t)&&!lnFile(x,all,drvList())&&(!set||!isVolT(x.t))).slice(0,4).map(x=>({t:x.t,c:x.c,sub:'On Titles'}));
   return new Promise(res=>{let out=null,hits=now,tm,seq=0;const q=i=>sh.el.querySelector(i);
-    const sh=lsheet(`<h3>What ${set?`are these ${names.length} volumes`:`is this ${kd}`} called?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 10px">${w==='card'?'':!w?'The page images only have numbers for names.':`The ${w}${set?'s are':' is'} named ${esc(names[0])}${set?' to '+esc(names[names.length-1]):''}.`}</p>
-      <input id="nt" placeholder="Title" aria-label="Title" autocomplete="off"><div id="nr" aria-live="polite"></div>${set?'':`<div class="lform2" style="margin-top:10px"><label>Volume (optional)<input id="nv" inputmode="numeric" value="${v||''}"></label></div>`}<button class="prim" id="ngo" style="width:100%;margin-top:14px">Save</button>`,
-      (e,close)=>{const b=e.target.closest('[data-n]');if(b){const h=hits[+b.dataset.n];seq++;clearTimeout(tm);q('#nt').value=h.t;if(!set&&isVolT(h.t))q('#nv').value='';hits=[];draw();return q('#ngo').focus()}
-        if(e.target.id!=='ngo')return;const t=q('#nt').value.trim();if(!t){q('#nt').classList.add('bad');return q('#nt').focus()}out={t,v:set?0:parseInt(q('#nv').value.normalize('NFKC'),10)||0};close()},()=>res(out));
+    const sh=lsheet(`<h3>${card?'Change the title':`What ${set?`are these ${names.length} volumes`:`is this ${kd}`} called?`}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 10px"${card?' hidden':''}>${card?'':!w?'The page images only have numbers for names.':`The ${w}${set?'s are':' is'} named ${esc(names[0])}${set?' to '+esc(names[names.length-1]):''}.`}</p>
+      <input id="nt" placeholder="Title" aria-label="Title" autocomplete="off" maxlength="120" value="${bare?'':esc(was)}"><p class="small" id="nw" role="alert" style="margin:6px 0 0;color:var(--red)" hidden></p><div id="nr" aria-live="polite"></div>${set||!bare?'':`<div class="lform2" style="margin-top:10px"><label>Volume (optional)<input id="nv" inputmode="numeric" value="${v||''}"></label></div>`}<button class="prim" id="ngo" style="width:100%;margin-top:14px">Save</button>`,
+      (e,close)=>{const b=e.target.closest('[data-n]');if(b){const h=hits[+b.dataset.n];seq++;clearTimeout(tm);q('#nt').value=bare||!isVolT(was)?h.t:nmVol(h.t,volOf(was));if(q('#nv')&&isVolT(h.t))q('#nv').value='';hits=[];draw();return q('#ngo').focus()}
+        if(e.target.id!=='ngo')return;const t=q('#nt').value.trim();if(!t){q('#nt').classList.add('bad');return q('#nt').focus()}const v=q('#nv')&&!(card&&t===was)?parseInt(q('#nv').value.normalize('NFKC'),10)||0:0,no=check?check(v?t+' '+v:t):'';if(no){q('#nw').textContent=no;q('#nw').hidden=!no.trim();return}out={t,v};close()},()=>res(out));
     const draw=()=>{q('#nr').innerHTML=hits.map((h,i)=>`<button type="button" class="lres" data-n="${i}">${coverHTML(h.t,h.c)}<span><b lang="ja">${esc(h.t)}</b><br><span class="mute small">${esc(h.sub||'')}</span></span></button>`).join('')};draw();
-    const find=async()=>{const s=q('#nt').value.trim(),my=++seq;if(s.length<2){hits=s?[]:now;return draw()}const z=()=>[];let l=(await alSearch(s,'MANGA').catch(z)).filter(h=>KIND(h.y)===kd);if(!l.length)l=(await gbSearch(s).catch(z)).filter(h=>KIND(h.y)===kd);
+    const find=async()=>{const s=q('#nt').value.trim(),my=++seq;if(s.length<2){hits=s?[]:now;return draw()}if(!k)return;const z=()=>[];let l=(await alSearch(s,'MANGA').catch(z)).filter(h=>KIND(h.y)===kd);if(!l.length)l=(await gbSearch(s).catch(z)).filter(h=>KIND(h.y)===kd);
       if(my!==seq||!sh.el.isConnected)return;hits=l.slice(0,4);draw()};
-    q('#nt').oninput=()=>{q('#nt').classList.remove('bad');clearTimeout(tm);tm=setTimeout(find,450)};q('#nt').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();q('#ngo').click()}}})}
+    if(card&&!bare)setTimeout(()=>q('#nt')&&q('#nt').select(),40);q('#nt').oninput=()=>{q('#nt').classList.remove('bad');q('#nw').hidden=true;clearTimeout(tm);tm=setTimeout(find,450)};q('#nt').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();q('#ngo').click()}}})}
 if($('jrCopy'))$('jrCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('jrMeta').textContent);ok=true}catch(e){}$('jrMsg').textContent=ok?'Copied.':'Select the text above and copy it.'};
 
 window.addEventListener('pagehide',()=>{if(rd){rCommit(true);rPosWrite(true);rMetaPut(rd.meta).catch(()=>{})}});

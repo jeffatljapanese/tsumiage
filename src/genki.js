@@ -109,7 +109,7 @@ const gkRdRow=k=>{const b=document.querySelector(`[data-rdg="${k}"]`);return b&&
 // gkOf: the book a reading is from, by its name (Genki L3-2 ..., Quartet I L4 ...). gkTb: the same for a title card (or a finished reading), by its name or its Drive file's.
 const gkM=t=>String(t||'').match(/^(Genki |Quartet I )?L(\d+)(?:-(\d))?(?=\s|$)/);
 const gkOf=t=>{const m=gkM(t);return m&&m[1]?m[1]==='Genki '?GKB[+m[2]<=12?'g1':'g2']:GKB.q1:null};
-const gkTb=x=>{if(!x||x.y!=='Manga')return null;const is=n=>Object.values(GKB).find(B=>String(n||'').normalize('NFC').startsWith(B.n));return is(x.t)||gkOf(x.t)||(drvList().filter(e=>e.t===x.t).map(e=>is(e.n)).find(Boolean)||null)};
+const gkTb=x=>{if(!x||x.y!=='Manga')return null;const is=n=>Object.values(GKB).find(B=>String(n||'').normalize('NFC').startsWith(B.n));return ttNames(x).map(n=>is(n)||gkOf(n)).find(Boolean)||(drvList().filter(e=>e.t===x.t).map(e=>is(e.n)).find(Boolean)||null)};
 const gkLes=t=>{const m=gkM(t);return m?`Lesson ${m[2]}${m[3]?`, reader ${m[3]}`:''}`:''};
 // The lesson and page a book is at: the newest place saved for one of its readings, on any device.
 const gkAt=B=>{const P=Object.values(st.pos||{}).filter(P=>P&&P.k!=='b'&&gkOf(P.n)===B).sort((a,b)=>(+b.t||0)-(+a.t||0))[0];return P?`${gkLes(P.n)}, page ${(+P.p||0)+1}`:''};

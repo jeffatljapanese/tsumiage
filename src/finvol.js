@@ -39,7 +39,7 @@ function fnTrim(x,all){const p=fnSer(x.t),ks=Object.keys(all).filter(k=>k.starts
 const fnBase=t=>fnName(t).replace(/[\s_\-.,#]*(?:第|vol(?:ume)?s?\.?|v\.?)?\s*\d+(?:\.\d+)?\s*[巻卷集]?\D{0,3}$/i,'').trim(),fnSame=t=>norm(t);
 const fnRec=v=>String(v||'').split('\t');
 // The names this volume's series can go by: the one in the file's name, and the title it's on.
-const fnBases=(x,m)=>[fnBase(tagless(m.title||'')),isVolT(fnName(x.t))?fnBase(x.t):fnName(x.t)].map(fnSame).filter(Boolean);
+const fnBases=(x,m)=>[fnBase(tagless(m.title||'')),...ttNames(x).map(t=>isVolT(fnName(t))?fnBase(t):fnName(t))].map(fnSame).filter(Boolean);
 // Shelf entries that are volumes of the same series, those named like the file first.
 function fnSibs(x,m){const bs=fnBases(x,m),of=f=>{const s=fnSame(fnBase(f[2])),t=meta(f).s?fnSame(fnName(meta(f).s)):'';return bs.findIndex(b=>b===s||b===t)};
   return st.finished.filter(f=>f[1]===x.y&&fnNumOf(f[2])!=null&&fnBase(f[2])!==fnName(f[2])).map(f=>[of(f),f]).filter(([i])=>i>=0).sort((a,b)=>a[0]-b[0]).map(([,f])=>f)}

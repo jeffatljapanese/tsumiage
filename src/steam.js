@@ -128,7 +128,7 @@ async function stmLoad(){if(stmLoading||!stmOn())return;stmLoading=true;stmMsg='
   stmLoading=false;stmDraw()}
 const stmN=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s™®:：・!！\-–~～]/g,'');
 // A title that's already in Titles under the same name.
-const stmTitle=n=>{const x=n&&st.bc.find(b=>!b.st&&stmN(b.t)===stmN(n));return x?x.t:''};
+const stmTitle=n=>{const x=n&&st.bc.find(b=>!b.st&&ttNames(b).some(t=>stmN(t)===stmN(n)));return x?x.t:''};
 async function stmTick(a,on){const x=stmList&&stmList.games.find(y=>y[0]===a),g=Object.assign({},stmG()),e=g[a],name=x?x[1]:e?e.n:'';stmBusy=String(a);stmMsg='';stmDraw();
   try{const j=await stmCall('/tick',{method:'POST',body:JSON.stringify({app:a,on:on?1:0})});stmBase(j);const G=Object.assign({},stmG());
     if(on){let t=stmTitle(name),n=0;if(!t&&!onList(name)){st.bc.unshift({t:name,y:'Game',v:0,r:0});t=name;n=1}G[a]=Object.assign({n:name,t,c:stmStart(a)},n?{a:1}:{})}

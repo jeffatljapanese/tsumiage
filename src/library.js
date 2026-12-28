@@ -170,15 +170,15 @@ const lnowKey=t=>tagless(t).toLowerCase().replace(/\.(cbz|zip|epub)$/,'').replac
 // One title, one file. A link set when the file was added (e.t on a Drive volume, m.link on a file on this device) wins,
 // then names are matched loosely (one volume only matches its own file: ベルセルク 04 isn't ベルセルク 41).
 // all: files on this device as {m,k}; dl: the Drive list. Returns {k,m} for a file here, {k:'d',e} for a Drive volume, or null.
-function lnFile(x,all,dl){const kt=lnowKey(x.t),vt=isVolT(x.t),near=s=>{const k=lnowKey(s||'');return k.length>2&&kt.length>2&&(k===kt||!vt&&(k.includes(kt)||kt.includes(k)))};
+function lnFile(x,all,dl){const ns=ttNames(x).map(t=>[lnowKey(t),isVolT(t)]),near=s=>{const k=lnowKey(s||'');return k.length>2&&ns.some(([kt,vt])=>kt.length>2&&(k===kt||!vt&&(k.includes(kt)||kt.includes(k))))};
   let h=all.find(({m})=>m.link===x.t);if(h)return h;
   const le=dl.find(e=>e.t===x.t);if(le){h=all.find(({m})=>m.drv===le.i);return h||{k:'d',e:le}}
   h=all.find(({m})=>!m.link&&!(m.drv&&dl.some(e=>e.i===m.drv&&e.t))&&near(m.title||m.name));if(h)return h;
   const e=dl.find(e=>!e.t&&!e.g&&near(e.n));return e?{k:'d',e}:null}
 // Files with the same name share one title. f: the one lnFile found. The rest are the others tied to the title, here or in Drive.
 const lnSame=(t,n)=>lnowKey(t)===lnowKey(n)||t===String(n).slice(0,120);
-function lnTwins(x,f,all,dl){const l=all.filter(o=>o.m!==f.m&&!o.m.drv&&o.m.link===x.t&&lnSame(x.t,tagless(o.m.title||o.m.name||'')));
-  const e=dl.filter(e=>e.t===x.t&&e!==f.e&&!(f.m&&f.m.drv===e.i)&&lnSame(x.t,tagless(e.n.replace(RD_EXT,'')))).map(e=>{const h=all.find(o=>o.m.drv===e.i&&!o.m.vol);return h||{k:'d',e}});return[f,...l,...e]}
+function lnTwins(x,f,all,dl){const l=all.filter(o=>o.m!==f.m&&!o.m.drv&&o.m.link===x.t&&ttSame(x,tagless(o.m.title||o.m.name||'')));
+  const e=dl.filter(e=>e.t===x.t&&e!==f.e&&!(f.m&&f.m.drv===e.i)&&ttSame(x,tagless(e.n.replace(RD_EXT,'')))).map(e=>{const h=all.find(o=>o.m.drv===e.i&&!o.m.vol);return h||{k:'d',e}});return[f,...l,...e]}
 const lnId=f=>f.e?'d:'+f.e.i:f.k+':'+f.m.id;
 // Read on a title with more than one file asks which one. What tells them apart: the length, the size, the place and when it was last open.
 function lnWhich(x,fs){const row=f=>{if(f.e)return[f.e.n,['In Google Drive',mb(f.e.z)]];const m=f.m,z=+(String(m.id).match(/\|(\d+)$/)||[])[1];
@@ -198,7 +198,7 @@ function lnVol(x,mn){if(gkTb(x)||KIND(x.y)!=='manga'||uOf(x)!=='vols'||isVolT(x.
   const n=fnNum(h.m);return n==null||fnHad(x,h.m,'ser')?null:{n,p:(+h.P.p||0)+1}}
 async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{mn=await mMetaAll()}catch(e){}try{await cvReady()}catch(e){}
   const all=bk.map(m=>({m,k:'b'})).concat(mn.map(m=>({m,k:'m'}))).sort((p,q)=>(q.m.opened||0)-(p.m.opened||0));
-  const used=new Set();let redo=false;$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{const x=st.bc[+el.dataset.li];if(!x)return;const had=el.querySelector('[data-rd]');if(had){used.add(had.dataset.rd);return}
+  rnFiles(all);{const l=rmSweep(all);if(l.length<all.length)all.splice(0,all.length,...l)}const used=new Set();let redo=false;$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{const x=st.bc[+el.dataset.li];if(!x)return;const had=el.querySelector('[data-rd]');if(had){used.add(had.dataset.rd);return}
     // One volume only matches its own file (ベルセルク 04 isn't ベルセルク 41).
     const dl0=(typeof drvList==='function'?drvList():[]),hit=lnFile(x,all,dl0);if(!hit||!hit.m)return;
     const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd=hit.k+':'+hit.m.id;b.textContent='Read';b.title='Open '+(hit.m.title||hit.m.name)+' in the reader';{const fs=lnTwins(x,hit,all,dl0);if(fs.length>1)b._fs=[x,fs];b._f=fs}
@@ -264,38 +264,92 @@ function libSnap(){return JSON.stringify({bc:st.bc,fin:st.finished})}
 function undoBar(msg,snap,extra){let el=$('undoBar');if(!el){el=document.createElement('div');el.id='undoBar';el.className='undobar';el.setAttribute('role','status');document.body.append(el)}
   el.innerHTML=`<span></span>${extra?`<button type="button" data-x>${esc(extra[0])}</button>`:''}<button type="button" data-u>Undo</button>`;noteX(el,()=>{el.hidden=true;clearTimeout(el._t)});if(extra)el.querySelector('[data-x]').onclick=()=>{el.hidden=true;extra[1]()};el.querySelector('span').textContent=msg;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},10000);
   el.querySelector('[data-u]').onclick=()=>{if(typeof snap==='function'){el.hidden=true;snap();return refresh()}const o=JSON.parse(snap);st.bc=o.bc;st.finished=o.fin;el.hidden=true;banner('');refresh()}}
-// Gives a title that's only a number (001) its name everywhere the old one is kept: its time, sessions, reading speed and files. When there's
-// already a title by that name, the two become one. The file's reading place goes by its fingerprint, so it isn't touched.
-async function ttName(x,t){const a=x.t,ch=[],set=(o,k,v)=>{ch.push([o,k,o[k]]);o[k]=v},y=st.bc.find(b=>b!==x&&b.t===t&&KIND(b.y)===KIND(x.y)),bk=KIND(x.y)==='book',mp=bk?rMetaPut:mMetaPut,ms=(await(bk?rMetaAll():mMetaAll()).catch(()=>[])).filter(m=>m.link===a),dr=drvList().filter(e=>e.t===a);
-  (st.ss||[]).forEach(s=>{if(s[9]===a){set(s,9,t);if(s[5]===a)set(s,5,t)}});(st.tl||[]).forEach(e=>{if(e[1]===a)set(e,1,t)});(st.rs||[]).forEach(r=>{if(r[2]===a)set(r,2,t)});
-  if(st.tdy&&st.tdy[a]){set(st.tdy,t,st.tdy[a]);set(st.tdy,a,undefined)}if(st.timer&&st.timer.t===a)set(st.timer,'t',t);
-  dr.forEach(e=>{set(e,'t',t);if(noName(e.n))set(e,'n',t.slice(0,115)+(e.n.match(RD_EXT)||[''])[0])});ms.forEach(m=>{set(m,'link',t);if(noName(m.title))set(m,'title',t);const P=(st.pos||{})[m.fp];if(P&&noName(P.n))set(P,'n',t.slice(0,60))});
-  if(y){y.min=(y.min||0)+(x.min||0);if(uOf(y)===uOf(x))y.r=Math.max(y.r,x.r);if(!y.c&&x.c)y.c=x.c;st.bc.splice(st.bc.indexOf(x),1)}else set(x,'t',t);
-  for(const m of ms)await mp(m).catch(()=>{});refresh();if(y)return banner(`${a} is now part of ${t}.`);
-  undoBar(`${a} is now ${t}.`,()=>{ch.reverse().forEach(([o,k,v])=>{if(v===undefined)delete o[k];else o[k]=v});ms.forEach(m=>mp(m).catch(()=>{}))})}
+// ---------- Changing a title ----------
+// A title's name is what its time, sessions, reading speed, files, Show on Today, Steam game and counted volumes are kept under, so a new name goes
+// to all of them. st.ren keeps {old name: [new name, when]}. It syncs, and every sync brings what still has the old name over first (rnMerge), so a
+// device that logged time to the old name meanwhile loses nothing. Files saved on another device follow when its Titles tab is drawn (rnFiles).
+// Not changed: cards on the shelf, and the source on cards already mined.
+const rnHas=(R,t)=>!!R&&Object.prototype.hasOwnProperty.call(R,t);
+function rnTo(R,t){const seen=new Set();while(rnHas(R,t)&&!seen.has(t)){seen.add(t);t=R[t][0]}return t}
+// Every name a title has had, so a file, show or video that is still named the old way is known. A bare number (001) says nothing, so it's left out.
+function ttNames(x){const R=st.ren,l=[x.t];if(R)for(const k in R)if(k!==x.t&&!noName(k)&&rnTo(R,k)===x.t)l.push(k);return l}
+const ttSame=(x,n)=>ttNames(x).some(t=>lnSame(t,n));
+const rnFile=(a,n)=>noName(n)||lnSame(a,tagless(String(n).replace(RD_EXT,'')));
+// What's kept under a title's name, in one object. rnDo changes the names in it.
+const RNK=['tl','rs','ss','drv','tdy','rsHide','steam','stp'];
+function rnDo(S,R,fin){const n=t=>rnTo(R,t),A=x=>Array.isArray(x)?x:[];
+  for(const x of [...S.bc]){const t=n(x.t);if(t===x.t)continue;const y=S.bc.find(b=>b!==x&&b.t===t&&KIND(b.y)===KIND(x.y));if(!y){x.t=t;continue}
+    if(x.min)y.min=(y.min||0)+x.min;if(uOf(y)===uOf(x)){y.r=Math.max(y.r||0,x.r||0);if(!y.v&&x.v)y.v=x.v}if(!y.c&&x.c)y.c=x.c;if(!x.st)delete y.st;S.bc.splice(S.bc.indexOf(x),1)}
+  if(fin)S.fin.forEach(f=>{if(fin(f))f[2]=n(f[2])});
+  A(S.ss).forEach(s=>{const t=n(s[9]);if(t!==s[9]){if(s[5]===s[9])s[5]=t;s[9]=t}});A(S.tl).forEach(e=>{e[1]=n(e[1])});A(S.rs).forEach(r=>{r[2]=n(r[2])});
+  // A ZIP of several volumes keeps its file name, which Read in Grammar looks for (gkRead).
+  A(S.drv).forEach(e=>{if(!e.t)return;const t=n(e.t);if(t===e.t)return;if(!e.vt&&rnFile(e.t,e.n))e.n=t.slice(0,115)+(e.n.match(RD_EXT)||[''])[0];e.t=t});
+  if(devIsObj(S.tdy)){const o={};for(const k in S.tdy)o[n(k)]=Math.max(o[n(k)]||0,S.tdy[k]);S.tdy=o}if(Array.isArray(S.rsHide))S.rsHide=[...new Set(S.rsHide.map(n))];
+  for(const g of [devIsObj(S.steam)&&S.steam.g,S.stp])for(const k in devIsObj(g)?g:{})if(g[k]&&g[k].t)g[k].t=n(g[k].t);
+  // Finished volumes of a series (finvol.js) are kept under a key made from its name.
+  if(devIsObj(S.vfin)){const ps=Object.keys(R).map(a=>[fnSer(a),fnSer(n(a))]),o={};for(const [k,v] of Object.entries(S.vfin)){const p=ps.find(p=>k.startsWith(p[0])),r=fnRec(v);if(r[2])r[2]=n(r[2]);o[p?p[1]+k.slice(p[0].length):k]=r.join('\t')}S.vfin=o}
+  return S}
+const rnPack=()=>{const S={bc:st.bc,fin:st.finished,vfin:fnAll()};RNK.forEach(k=>{S[k]=st[k]});return S};
+function rnSet(S){st.bc=S.bc;st.finished=S.fin;RNK.forEach(k=>{if(S[k]===undefined)delete st[k];else st[k]=S[k]});if(JSON.stringify(S.vfin)!==JSON.stringify(fnAll()))devSet('vfin',S.vfin)}
+// This device's log, and what is open or remembered here: the timer, a reader or player that counts time toward the title, and Game text's pick.
+function rnHere(R,fin){rnSet(rnDo(rnPack(),R,fin));const n=t=>rnTo(R,t);if(st.timer&&st.timer.t)st.timer.t=n(st.timer.t);
+  for(const o of [mg,rd])if(o&&o.meta.link)o.meta.link=n(o.meta.link);for(const o of [gm,sc,yt,pod])if(o&&o.lg&&o.lg.link)o.lg.link=n(o.lg.link);
+  const g=gmPref().link;if(g&&n(g)!==g)gmSave({link:n(g)})}
+// Before a merge: this device, the sheet (R) and what both had (B) all get the new names, so each title is matched with itself.
+// Renamed on two devices, the later name stays and the earlier one leads to it. Returns the copies to merge.
+function rnMerge(L,B,R){const P=X=>{try{return JSON.parse(X.prof.ren||'null')||{}}catch(e){return{}}},l=P(L),b=P(B),r=R.prof.ren===undefined?b:P(R),lost=[];
+  const M=merge3(l,b,r,(x,y)=>{if(!x||!y)return x||y;const [w,z]=x[1]>=y[1]?[x,y]:[y,x];if(w[0]!==z[0])lost.push([z[0],w]);return w});
+  lost.forEach(([k,w])=>{if(!rnHas(M,k)&&k!==w[0])M[k]=w});if(!Object.keys(M).length){if(st.ren)delete st.ren;return null}
+  const lb=JSON.parse(B.lib),fin=f=>lb.bc.some(x=>x.t===f[2]&&x.y===f[1])&&!lb.fin.some(z=>z[2]===f[2]&&z[1]===f[1]);
+  const copy=(X,arr)=>{const J=s=>JSON.parse(JSON.stringify(s)),p=Object.assign({},X.prof),V=k=>{try{return JSON.parse(p[k])}catch(e){return undefined}},lib=arr?{bc:J(X.bc||[]),fin:J(X.fin||[])}:JSON.parse(X.lib),a=x=>x==null?x:arr?J(x):JSON.parse(x);
+    const S={bc:lib.bc,fin:lib.fin,rs:a(X.rs),ss:a(X.ss),vfin:V('dev:vfin')},ks=['tl','drv','tdy','rsHide','steam','stp'].filter(k=>p[k]!==undefined);ks.forEach(k=>{S[k]=V(k)});rnDo(S,M,fin);
+    ks.forEach(k=>{p[k]=JSON.stringify(S[k]===undefined?null:S[k])});if(devIsObj(S.vfin))p['dev:vfin']=JSON.stringify(S.vfin);p.ren=JSON.stringify(M);
+    const o=Object.assign({},X,{prof:p,rs:arr?S.rs:JSON.stringify(rsNorm(S.rs)),ss:arr||S.ss==null?S.ss:JSON.stringify(ssNorm(S.ss))});if(arr){o.bc=S.bc;o.fin=S.fin}else o.lib=JSON.stringify({bc:S.bc,fin:S.fin});return o};
+  rnHere(M,fin);st.ren=M;return{L:proj(st),B:copy(B),R:copy(R,true)}}
+// Files saved here whose title got a new name on another device. all: every file here, as {m,k}.
+function rnFiles(all){const R=st.ren;if(!R)return;for(const {m,k} of all){if(!m.link||!rnHas(R,m.link)||st.bc.some(b=>b.t===m.link))continue;rnMeta(m,m.link,rnTo(R,m.link));(k==='b'?rMetaPut(m):mMetaPut(m)).catch(()=>{})}}
+// A file that was named like its title takes the new name too, and so does its reading place. A file set to Reading only stays apart from the title.
+function rnMeta(m,a,t){const f=rnFile(a,m.title||m.name||'');if(!m.nolink)m.link=t;if(f&&(m.fp||noName(m.title))){m.title=t;const P=(st.pos||{})[m.fp];if(P&&rnFile(a,P.n)){P.n=t.slice(0,60);P.t=(+P.t||0)+1}}}
+async function ttName(x,t){const a=x.t,kd=KIND(x.y),J=JSON.stringify,all=/^(manga|book)$/.test(kd)?[...(await rMetaAll().catch(()=>[])).map(m=>({m,k:'b'})),...(await mMetaAll().catch(()=>[])).map(m=>({m,k:'m'}))]:[];
+  if(!st.bc.includes(x)&&!(x=st.bc.find(b=>b.t===a)))return;const dl=drvList(),f=all.length||dl.length?lnFile(x,all,dl):null,own=f&&/^(manga|book)$/.test(kd)?lnTwins(x,f,all,dl):[],y=st.bc.find(b=>b!==x&&b.t===t),fs=all.filter(o=>o.m.link===a||own.some(q=>q.m===o.m));
+  // A file matched by its name only is tied to the title now, since the names stop matching.
+  own.forEach(o=>{const e=o.e||o.m&&o.m.drv&&dl.find(e=>e.i===o.m.drv);if(e&&!e.t)e.t=a});
+  const metas=fs.map(({m,k})=>({m,k,was:[m.link,m.title,((st.pos||{})[m.fp]||{}).n]})),was=J(rnPack()),old=J(st.ren||{});
+  const R=Object.assign({},st.ren);delete R[t];R[a]=[t,Date.now()];Object.keys(R).sort((p,q)=>R[q][1]-R[p][1]).slice(150).forEach(k=>delete R[k]);
+  rnHere({[a]:R[a]});metas.forEach(({m})=>rnMeta(m,a,t));st.ren=R;const put=()=>Promise.all(metas.map(({m,k})=>(k==='b'?rMetaPut(m):mMetaPut(m)).catch(()=>{}))),now=J(rnPack());
+  await put();refresh();if(y)return banner(`${a} is now part of ${t}.`);
+  // Undo puts back exactly what was there. With something changed since, like a sync, the names go back the same way they came.
+  undoBar(`${a} is now ${t}.`,()=>{const seen=(()=>{try{return rnHas(JSON.parse(baseProj().prof.ren||'null')||{},a)}catch(e){return false}})();
+    if(J(rnPack())===now){rnSet(JSON.parse(was));const n=o=>o===t?a:o;if(st.timer&&st.timer.t)st.timer.t=n(st.timer.t);for(const o of [gm,sc,yt,pod])if(o&&o.lg)o.lg.link=n(o.lg.link);const g=gmPref().link;if(g===t)gmSave({link:a})}else rnHere({[t]:[a,Date.now()]});
+    st.ren=JSON.parse(old);if(seen)st.ren[t]=[a,Date.now()];if(!Object.keys(st.ren).length)delete st.ren;
+    metas.forEach(({m,was:[l,ti,n]})=>{if(l===undefined)delete m.link;else m.link=l;m.title=ti;const P=(st.pos||{})[m.fp];if(P&&n!==undefined&&P.n!==n){P.n=n;P.t=(+P.t||0)+1}});put().then(refresh)})}
+// The Change the title sheet. Two cards can't share a name, since time is kept by it: the same kind can be put together, another kind can't.
+async function ttEdit(x){const kd=KIND(x.y),k=kd==='book'?'b':kd==='manga'?'m':'',a=x.t,r=await ttAsk(k,[a],nmNum(a)>1?nmNum(a):0,'card',t=>{const y=t!==a&&st.bc.find(b=>b!==x&&b.t===t);if(!y)return'';
+    if(KIND(y.y)!==kd)return`You already have a title with this name (${tyl(y.y)}). Add a word to tell them apart.`;return confirm(`${t} is already in Titles. Put the two together?\n\nTheir time adds up. This can't be undone.`)?'':' '});
+  if(!r)return;const t=(r.t+(r.v?' '+r.v:'')).slice(0,120);if(t!==a)return ttName(x,t)}
 // Edit sheet: changes save as you make them. Switching what you track by clears the numbers, since 241 pages isn't 241 volumes.
-function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`),fid=fb&&fb.dataset.rd,fids=fb&&fb._fs?fb._fs[1].map(lnId):fid?[fid]:[],nf=fids.length,
-    // Whether Google Drive has it. A file added from this device stays here only, unless it was saved to Drive.
-    fs=(fb&&fb._f)||[],inD=/^d:/.test(fid||'')||fs.some(f=>f.e||/^drv:/.test(f.m.id)||sdHas(f.m)),keeps=inD?' Google Drive keeps its copy.':'';
+// A manga volume read in the app has no boxes to fill in: the reader keeps its page and how many there are. An EPUB keeps them, since it has no pages to go by.
+function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-li="${i}"] [data-rd]`),fid=fb&&fb.dataset.rd,own=!!fid&&x.y==='Manga'&&uOf(x)==='pages',
+    // fs: its files on this device. sent: its file is only in Drive, and the app put it there.
+    fs=(fb&&fb._f)||[],sent=!fs.length&&drvList().some(e=>'d:'+e.i===fid&&e.o);
   // A sync can swap in the sheet's copy of the title while this is open. Find it again by name, so Remove, Finished and edits act on the
   // title shown here and never on another one. Null when it's gone (removed on another device).
   const cur=()=>{if(!st.bc.includes(x)){const y=st.bc.find(b=>b.t===x.t);if(!y)return null;x=y}return x};
   const sh=lsheet(`<h3>${esc(x.t)}<button class="x" data-close aria-label="Close">×</button></h3>
-   <div class="lform2"><label id="erl">done<input id="er" inputmode="numeric"></label><label id="evl">Out of<input id="ev" inputmode="numeric"></label><label id="ertl" style="grid-column:1/-1">Minutes per episode<input id="ert" inputmode="numeric"><small class="mute" style="display:block;font-weight:400">Tapping + also adds this much listening time to today. Use 0 to turn that off.</small></label>
+   <div class="lform2"${own?' hidden':''}><label id="erl">done<input id="er" inputmode="numeric"></label><label id="evl">Out of<input id="ev" inputmode="numeric"></label><label id="ertl" style="grid-column:1/-1">Minutes per episode<input id="ert" inputmode="numeric"><small class="mute" style="display:block;font-weight:400">Tapping + also adds this much listening time to today. Use 0 to turn that off.</small></label>
    <label>Track progress by<select id="eu"></select></label><label>Type<select id="ey">${tyOpts()}</select></label></div>
-   <p class="mute small" id="esv" style="margin:6px 0 0;min-height:1.2em"></p>
-   <div class="lopt">${noName(x.t)&&/^(manga|book)$/.test(KIND(x.y))?'<button data-o="name">Give it a title<small>Its time, your place and the file stay with it</small></button>':''}<button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to Finished</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}${sdOpt(fs)}<button data-o="hold">Stop for now<small>Keeps how far you got. Pick it back up anytime.</small></button>${fid?`<button data-o="rmf">Remove the file<small>${nf>1?`This title has ${nf} files. Removes the one you opened last. `:''}The title and your logged time stay.${keeps}</small></button>`:''}<button data-o="rm" class="lred">Remove it<small>${fid?`Deletes it and its ${nf>1?nf+' files':'file'} in Tsumiage, like you never added it.${keeps}`:'Deletes it completely, like you never added it'}</small></button></div>`,
+   <p class="mute small" id="esv" style="margin:6px 0 0;min-height:1.2em"${own?' hidden':''}></p>
+   <div class="lopt"><button data-o="name">Change the title<small>Its time${fid?', your place and the file stay':' stays'} with it</small></button><button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to Finished</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}${sdOpt(fs)}<button data-o="hold">Stop for now<small>Keeps how far you got. Pick it back up anytime.</small></button><button data-o="rm" class="lred">Remove<small>${fs.some(f=>f.m)?'From this device, or everywhere':!fid?'Deletes it completely, like you never added it':sent?'Takes it off all your devices':'Takes it off your list. The file in your Google Drive stays.'}</small></button></div>`,
   (e,close)=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;close();
     if(!cur()){refresh();banner(`${x.t} isn't on your list anymore.`);return}
     if(o==='cover')return coverPick([[null,x.y,x.t,x.s?{s:x.s}:{}]],c=>{x.c=c});
     if(o==='done')return libFinish(st.bc.indexOf(x));
     if(o==='rs')return rsToggle(x.t);
     if(o==='tdy')return qcToggle(x);
-    if(o==='name')return ttAsk(KIND(x.y)==='book'?'b':'m',[x.t],nmNum(x.t)>1?nmNum(x.t):0,'card').then(a=>{if(a&&cur())ttName(x,(a.t+(a.v?' '+a.v:'')).slice(0,120))});
     if(o==='sd')return void sdGo(fs);if(o==='sdx')return void sdStop(fs.map(lnId));
-    if(o==='rmf'){if(fid&&confirm(`Remove the file from ${x.t}? The title and your logged time stay.${keeps}`))rdDrop(fid).then(refresh);return}
+    if(o==='name')return ttEdit(x);
+    if(o==='rm')return void rmAsk(x,cur);
     const snap=libSnap();
-    if(o==='rm'){st.bc.splice(st.bc.indexOf(x),1);if(fid)(async()=>{for(const f of [...fids,...fs.map(f=>f.m&&sdHas(f.m)).filter(Boolean).map(e=>'d:'+e.i)])await rdDrop(f)})().then(refresh);else refresh();return undoBar(`Removed ${x.t}.`,snap)}
     x.st='hold';refresh();undoBar(`Stopped ${x.t}. It's under "Stopped for now."`,snap)},
   // Closed with a number typed and the box never left (back, Escape, some phones' ×): it saves too, before anything the tap goes on to do.
   ()=>{if(typed)typed.onchange()});

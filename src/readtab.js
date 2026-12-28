@@ -19,19 +19,20 @@ const mb=n=>n?(n/1048576>=100?Math.round(n/1048576):(n/1048576).toFixed(1))+' MB
 // or, when a title in Now has no file and could be the one, the student is asked which (once a session per file).
 // Aozora stories and Wikipedia articles aren't titles; they open from Immersion > Read.
 let lnAsking=false;const lnSkip=new Set();
-async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false);
+async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false);const n0=rmN;
   const [ml,bl]=await Promise.all([mMetaAll().catch(()=>[]),rMetaAll().catch(()=>[]),cvReady()]),dl=drvList();
   // Two draws can start together (opening Titles, then a save): if the other one is already asking, this one waits for the answer.
-  if(lnAsking)return;
+  // The same when a title was removed meanwhile (rmAll draws again): what was read before that would give its file a new card.
+  if(lnAsking||n0!==rmN)return;
   // Drive folders of loose pages aren't offered anymore (Google only lets the app see pages picked one by one), so old ones go.
   if(dl.some(e=>e.g)){st.drv=dl.filter(e=>!e.g);save();return refresh()}
-  const all=bl.map(m=>({m,k:'b'})).concat(ml.map(m=>({m,k:'m'}))),titles=st.bc.concat(st.finished.map(f=>({t:f[2],y:f[1]}))),taken=new Set();
+  const all=bl.map(m=>({m,k:'b'})).concat(ml.map(m=>({m,k:'m'}))),gone=(rnFiles(all),rmSweep(all)),titles=st.bc.concat(st.finished.map(f=>({t:f[2],y:f[1]}))),taken=new Set();
   for(const x of titles){const f=lnFile(x,all,dl);if(f)taken.add(f.e?'d:'+f.e.i:f.k+':'+f.m.id)}
   // A file saved to Drive from another device, that this device has too (or whose record an open reader wrote over): they're the same file.
   for(const e of dl)if(e.o)for(const h of all)if(h.k===e.k&&h.m.id===e.o&&h.m.drv!==e.i){h.m.drv=e.i;sdMeta(e.k,e.o,m=>{m.drv=e.i}).catch(()=>{})}
   const loose=[];
   for(const e of dl){const loc=all.find(({m})=>m.drv===e.i);if(taken.has('d:'+e.i)||loc&&taken.has(loc.k+':'+loc.m.id))continue;loose.push({id:'d:'+e.i,e,k:e.k,n:tagless(e.n.replace(RD_EXT,''))})}
-  for(const h of all){const m=h.m;if(m.drv||/^(az|wp):/.test(m.id)||m.link==='-'||taken.has(h.k+':'+m.id)||m.fp&&dl.some(e=>e.f===m.fp))continue;loose.push({id:h.k+':'+m.id,m,k:h.k,n:tagless(m.title||m.name||'')})}
+  for(const h of gone){const m=h.m;if(m.drv||/^(az|wp):/.test(m.id)||m.link==='-'||taken.has(h.k+':'+m.id)||m.fp&&dl.some(e=>e.f===m.fp))continue;loose.push({id:h.k+':'+m.id,m,k:h.k,n:tagless(m.title||m.name||'')})}
   rdCovs(bl);let ch=false;
   // Files in Drive whose names are only numbers (001.cbz) are asked about before they get a card. Several together are one question.
   {const no=loose.filter(it=>it.e&&noName(it.e.n)&&!lnSkip.has(it.id)),l=no.filter(it=>it.k===no[0].k&&nmNum(it.e.n)),q=l.length>1?l.sort((a,b)=>rdNum(a.e.n)-rdNum(b.e.n)):no.slice(0,1);
@@ -39,8 +40,8 @@ async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false
       if(a){q.forEach(it=>{const v=q.length>1?nmNum(it.e.n):a.v;it.e.n=(a.t+(v?' '+v:'')).slice(0,115)+(it.e.n.match(RD_EXT)||[''])[0]});
         const x=st.bc.find(x=>!x.st&&KIND(x.y)===kind&&lnowKey(x.t)===lnowKey(a.t)&&!lnFile(x,all,dl));if(x)q[0].e.t=x.t;save()}
       return refresh()}}
-  for(const it of loose){if(!it.n)continue;
-    const kind=it.k==='b'?'book':'manga',same=st.bc.filter(x=>KIND(x.y)===kind&&!lnFile(x,all,dl)&&rdCould(x,it)),exact=st.bc.find(x=>lnSame(x.t,it.n));
+  for(const it of loose){if(n0!==rmN)return;if(!it.n)continue;
+    const kind=it.k==='b'?'book':'manga',same=st.bc.filter(x=>KIND(x.y)===kind&&!lnFile(x,all,dl)&&rdCould(x,it)),exact=st.bc.find(x=>ttSame(x,it.n));
     // Two files with one name share the title. The second is on it already, and Read asks which one to open (lnWhich), so there's nothing to do.
     if(exact&&(it.e?it.e.t:it.m.link)===exact.t)continue;
     if(exact){await rdLink(it,exact.t);ch=true;continue}
@@ -252,13 +253,6 @@ async function rdOpen(id,btn,wait){id=rdVolId(id);const row=btn&&btn.closest('.l
   if(k==='b'&&/^az:/.test(key)&&typeof azOpen==='function'&&imFind(key.slice(3))){azOpen(key.slice(3),btn);return}
   if(k==='b'&&/^wp:/.test(key)&&typeof wpOpen==='function'){wpOpen(key.slice(3));return}
   const list=await(k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),m=list.find(x=>x.id===key);if(m){m.opened=Date.now();await(k==='b'?rMetaPut(m):mMetaPut(m)).catch(()=>{})}k==='b'?rOpen(key):mOpen(key)}
-
-// Takes a file off its title: a Drive volume leaves the list on every device (the file stays in Drive), and the copy on this device is deleted.
-async function rdDrop(id){id=rdVolId(id);const k=id.slice(0,1),key=id.slice(2);
-  if(k==='d'){const e=drvList().find(x=>x.i===key);if(!e)return;const list=await(e.k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),loc=list.find(m=>m.drv===e.i)||(e.f&&list.find(m=>!m.drv&&m.fp===e.f));
-    for(const m of list.filter(m=>m.drv===e.i&&m.vol))await mDel(m.id).catch(()=>{});
-    if(loc)await(e.k==='b'?rDel(loc.id):mDel(loc.id)).catch(()=>{});st.drv=drvList().filter(x=>x.i!==key);save();return}
-  sdStop([id]);await(k==='b'?rDel(key):mDel(key)).catch(()=>{})}
 
 // Google's file picker: open your manga or books folder and select the volumes. The app can only see files picked here.
 // A file picked from a folder someone shared with you counts the same as your own. Folders can be opened but not picked,

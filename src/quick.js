@@ -11,8 +11,8 @@ const qsTimerOn=()=>!!(st.timer&&(st.timer.start||st.timer.acc||st.timer.dn));
 // A file named nothing like its title (ベルセルク 05 on Berserk) is known from the reading sessions, which keep the file's name and its title. They're in the
 // sheet and in a backup, so this still works after a restore, when the Drive list is another account's and stays behind.
 const qsRead=x=>new Set((st.ss||[]).filter(s=>s[9]===x.t&&/^(Manga|Book) reader$/.test(s[6])).map(s=>s[5].slice(0,60)));
-const qsPos=x=>{if(!/^(manga|book)$/.test(KIND(x.y)))return[];const kt=lnowKey(x.t),vt=isVolT(x.t),rd=qsRead(x);
-  return Object.values(st.pos||{}).filter(P=>{const n=String((P&&P.n)||''),kp=lnowKey(n);return n&&rd.has(n)||kt.length>2&&kp.length>2&&(kp===kt||!vt&&(kp.includes(kt)||kt.includes(kp)))}).sort((a,b)=>(+b.t||0)-(+a.t||0))};
+const qsPos=x=>{if(!/^(manga|book)$/.test(KIND(x.y)))return[];const ns=ttNames(x).map(t=>[lnowKey(t),isVolT(t)]),rd=qsRead(x);
+  return Object.values(st.pos||{}).filter(P=>{const n=String((P&&P.n)||''),kp=lnowKey(n);return n&&rd.has(n)||kp.length>2&&ns.some(([kt,vt])=>kt.length>2&&(kp===kt||!vt&&(kp.includes(kt)||kt.includes(kp))))}).sort((a,b)=>(+b.t||0)-(+a.t||0))};
 const qsElsewhere=x=>qsPos(x).length>0;
 // The name of the file that matched, so the sheet can say which one.
 const qsElseName=x=>{const P=qsPos(x)[0];return P?String(P.n||''):''};

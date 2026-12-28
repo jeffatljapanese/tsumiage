@@ -123,7 +123,7 @@ async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
   else{id=await newSheet();freshSheet=true;ls.del(K.base)}
   ls.set(K.sid,id);sheetChecked=true;return id}
 
-const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wr','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','say','lbr','lbv','mgoal','ygoal','rgoal','rcp','srs','ui','mine','gset','steam','stp','tdy'];
+const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wr','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','say','lbr','lbv','mgoal','ygoal','rgoal','rcp','srs','ui','mine','gset','steam','stp','tdy','ren','rmd'];
 // Things other parts of the app keep in this browser's storage (places, checkmarks, reader and menu settings), synced on the sheet's
 // Profile tab as dev:<name> rows. Objects merge entry by entry, so a place saved on the phone and a checkmark made on the tablet both survive.
 // keep: fields that stay on each device (Game text's port belongs to that computer's text hooker, and its lines to that session).
@@ -244,7 +244,9 @@ const tabTurn=()=>new Promise(ok=>{if(!navigator.locks)return ok(()=>{});const c
   navigator.locks.request(STORE+'-sync',{signal:c.signal},()=>{clearTimeout(t);return new Promise(done=>ok(done))}).catch(()=>ok(()=>{}))});
 
 // R: the sheet, or another tab's copy. B: what both had before; without it, what this browser last synced.
-function merge(R,B,tab){if(!tab){B=B||baseProj();tabIn()}const L=proj(st);
+function merge(R,B,tab){if(!tab){B=B||baseProj();tabIn()}let L=proj(st);
+  // A title got a new name on one side: the other side, and what both had, get it first (rnMerge in library.js).
+  {const n=rnMerge(L,B,R);if(n){L=n.L;B=n.B;R=n.R}}
   // Grammar was reset on one side: the same goes for the other, and for what both had (gramCut).
   {const z=Math.max(gramAt(L.prof),gramAt(R.prof));if(z){const cut=X=>Object.assign({},X,{prof:gramCut(X.prof,z)}),l=gramCut(L.prof,z);R=cut(R);B=cut(B);
     if(gramAt(L.prof)<z)setTimeout(()=>{try{grCleared()}catch(e){}},0);GRMK.forEach(k=>{if(l[k]!==L.prof[k])st[k]=JSON.parse(L.prof[k]=l[k])})}}
@@ -372,6 +374,7 @@ const PMERGE={gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:mergeShd,say
   steam:(l,b,r)=>merge3(l,b,r,(x,y,z,k)=>k==='g'||k==='b'?merge3(x,z,y,mine3):x),   // Steam games ticked, one at a time
   stp:mergeSet,                                                                       // past Steam hours, one game at a time, so two devices adding the same one add it once
   tdy:mergeSet,                                                                       // titles kept on Today, one at a time
+  rmd:(l,b,r)=>merge3(l,b,r,(x,y)=>Math.max(x||0,y||0)),                             // titles removed everywhere: when
   rsHide:(l,b,r)=>mergeList(l,b,r,x=>x,mine3),                                       // titles left out of reading speed
   srs:mergeSet,mine:mergeSet,rcp:mergeSet,ui:mergeSet,shc:mergeSet};                 // settings, one switch at a time
 
@@ -566,7 +569,7 @@ $('aSync').onclick=()=>{resetTold=false;if(!live())connect(false);else sync()};
 // Signing out forgets this device's keys. It doesn't cancel the access at Google, because Google can only cancel it for every device at once.
 // First everything is saved to the sheet. Anything that couldn't be is named, so nothing is lost without a word.
 $('aOut').onclick=async()=>{const b=$('aOut');if(b.disabled)return;b.disabled=true;b.textContent='Checking…';let un=[],f=0,o=0;
-  try{if(live()&&navigator.onLine)await syncDone();un=await unsaved();f=await filesHere();o=await filesHere(true)}catch(e){un=['your latest changes']}finally{b.disabled=false;b.textContent='Sign out'}
+  try{if(live()&&navigator.onLine){await syncDone();await rmRun()}un=await unsaved();f=await filesHere();o=await filesHere(true)}catch(e){un=['your latest changes']}finally{b.disabled=false;b.textContent='Sign out'}
   const files=f?`\n\n${f===1?'The book or manga file':'The '+f+' book and manga files'} saved in this browser will be removed too. ${o===f?`You'd add ${f===1?'it':'them'} again.`:(o?`${o===1?`1 isn't`:`${o} aren't`} in your Google Drive, so you'd add ${o===1?'it':'them'} again. `:'')+`${o?'The rest':f===1?'It':'They'} can be opened from your Drive once you sign in again.`}`:'',
     con=[['-jx','Jiten'],['-wk','WaniKani']].filter(x=>ls.get(STORE+x[0])).map(x=>x[1]),more=files+(con.length?`\n\nYou'd connect ${listed(con)} again too.`:'');
   if(!confirm(un.length?`Sign out and lose what isn't saved?\n\nNot in your Google Sheet yet: ${listed(un)}. If you sign out now, that's gone for good.\n\nTo keep it, press Cancel, then ${un.length===1&&/^the timer/.test(un[0])?'save the timer':!navigator.onLine?'sign out once you\'re online':live()?'press Sync now':'press Reconnect to Google'}.${more}`
