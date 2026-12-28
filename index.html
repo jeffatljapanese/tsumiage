@@ -1706,10 +1706,6 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
       <h4 class="ssub">Class library</h4>
       <p id="clSetNote" class="mute small" style="margin:0 0 8px"></p>
       <div class="acctbtns"><button type="button" id="clPick">Choose a folder</button><button type="button" id="clClear" hidden>Remove</button><span id="clSt" class="mute small" role="status" style="align-self:center"></span></div>
-      <h4 class="ssub">Folders for class setup</h4>
-      <p class="mute small" style="margin:0 0 8px">Students open these once when they set up, like the Genki readers. You can change the name they see. The class library is on that list already. Share each folder with your students in Google Drive too.</p>
-      <ul class="cslist" id="cfList" hidden></ul>
-      <div class="acctbtns"><button type="button" id="cfPick">Add folders</button><span id="cfSt" class="mute small" role="status" style="align-self:center"></span></div>
     </section>
     </details>
     <details class="setfold sarea" id="sfAcct"><summary><span><h3>Account and data</h3><small class="sval"></small></span></summary>
@@ -1895,7 +1891,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 547</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 548</p>
     </section>
   </div>
 </div>
@@ -2218,7 +2214,7 @@ function ttlApply(delta){const sel=$('fT');if(!sel||!sel.value)return null;const
   if(delta>0){x.min=(x.min||0)+delta;tlAdd($('date').value,x.t,delta)}const pv=parseInt($('fTr').value,10);if(pv>=0)x.r=x.v?Math.min(x.v,pv):pv;$('fTr').value='';sel.value='';ttlShow();return x}
 // First-run setup for a brand-new student, after the welcome screen. One sheet, one to three steps:
 // a. can they read hiragana and katakana, a daily goal, and whether they're one of Jeff's students. "Not yet" (or no answer) to kana leaves out step t, so Today opens on Start kana;
-// c. only for his students: Class setup (classup.js), with their study so far from other apps (after "Yes" to kana) and the class folders. It comes before t, since an import fills in t;
+// c. only for his students: Class setup (classup.js), with their study so far from other apps (after "Yes" to kana), sharing and the leaderboard. It comes before t, since an import fills in t;
 // t. only after "Yes" to kana: what they're reading or watching now, known words and kanji, and a small link to bring in history from other apps (Settings > Account and data > Import).
 // Titles already finished can still be added on Titles, and imports stay in Settings. The tour doesn't start by itself: Today offers it once (tour.js).
 function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e){}if(st.days.length||st.words||st.kana||st.finished.length||st.bc.length)return;
@@ -2226,7 +2222,7 @@ function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e
   // Steps: a, first questions; i, the import menu (can read kana); c, class setup (Jeff's students); t, titles and counts, only what the imports didn't bring.
   let step='a',kana=null,goal=st.goal||30,stu=null,ask=null;const pick=new Set();
   const need=()=>({t:!st.bc.some(x=>!x.st),w:!st.words&&!imCounted()});
-  const flow=()=>{const n=need();return['a',...(kana?['i']:[]),...(stu&&!(csNoF()&&!cloudOk())?['c']:[]),...(kana&&(step==='t'||n.t||n.w)?['t']:[])]},nth=()=>{const f=flow(),i=f.indexOf(step);return f.length>1?`Step ${i+1} of ${f.length}`:''},last=()=>flow().at(-1)===step;
+  const flow=()=>{const n=need();return['a',...(kana?['i']:[]),...(stu?['c']:[]),...(kana&&(step==='t'||n.t||n.w)?['t']:[])]},nth=()=>{const f=flow(),i=f.indexOf(step);return f.length>1?`Step ${i+1} of ${f.length}`:''},last=()=>flow().at(-1)===step;
   const sh=lsheet('<div id="ob"></div>',(e,close)=>{const s=sh.el,b=e.target.closest('button');if(!e.target.closest('button,a,input'))return;if(step==='c'&&csTap(e,draw)||!b)return;
     if(b.dataset.im){imTap(b,pick);return navDraw()}
     if(b.dataset.kana){kana=b.dataset.kana==='1';return draw()}
@@ -2255,7 +2251,7 @@ function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e
       <div class="lopt" id="suG" role="group" aria-labelledby="suGh">${[15,20,30,45,60].map(n=>`<button data-g="${n}" aria-pressed="${n===goal}" aria-label="${n} minutes">${n}</button>`).join('')}</div>
       <b style="display:block;margin-top:16px">Are you an ATLJapanese or PDXJapanese student?</b><div class="lopt" id="suS" style="margin:6px 0 0"><button data-stu="1" aria-pressed="${stu===true}">Yes</button><button data-stu="0" aria-pressed="${stu===false}">No</button></div>`+nav;
     if(step==='i')el.innerHTML=hd('What do you want to bring in?')+`<p class="mute small" style="margin:0 0 10px">Tick everything you use.</p>`+imMenu(pick)+nav;
-    if(step==='c')el.innerHTML=hd('Class setup')+csHtml()+nav;
+    if(step==='c')el.innerHTML=hd('Class setup')+csHtml(true)+nav;
     if(step==='t'){const now=st.bc.filter(x=>!x.st),W=n=>`${ask.t?`<b style="display:block;margin-top:16px">${n}</b>`:''}<p class="mute small" style="margin:2px 0 6px">Leave these blank if you're not sure.</p>
       <div class="lform2"><label>Words<input id="suW" data-nofocus inputmode="numeric" placeholder="0" value="${st.words||''}"></label><label>Kanji<input id="suJ" data-nofocus inputmode="numeric" placeholder="0" value="${st.kanji||''}"></label></div>`,Q='About how many words and kanji do you know?';
       el.innerHTML=hd(ask.t?'What are you reading or watching now?':Q)+(ask.t?`${now.length?`<ul class="oblist">${now.slice(0,8).map(x=>`<li>${esc(x.t)} <span class="mute small">· ${esc(tylOf(x))}</span></li>`).join('')}${now.length>8?`<li class="mute small">and ${now.length-8} more</li>`:''}</ul>`:''}
@@ -4257,28 +4253,15 @@ const rdFileRow=()=>`<div id="lfiles"><p class="mute small" style="margin:16px 0
 function rdFileGo(t,close){if(!t||!/^af(Lib|Drv|Dev)$/.test(t.id))return false;close();if(t.id==='afDrv')drvPick();else if(t.id==='afDev')rDevPick();else{const c=clGet();if(c)drvPick({parent:c.id})}return true}
 // Jeff picks the folder in Settings. Tsumiage's Worker keeps it, so every student's app gets it after they sign in.
 const CL_KEY=STORE+'-clib';let clAt=0,clBusy=false,clErr=false;
-// The folders new students open once in Class setup (classup.js), like the Genki readers. Kept and fetched with the class library.
-const CF_KEY=STORE+'-cfold',CF_MAX=8,cfClean=a=>(Array.isArray(a)?a:[]).filter(x=>x&&/^[\w-]{10,120}$/.test(x.id)).slice(0,CF_MAX).map(x=>({id:x.id,name:String(x.name||'Folder').slice(0,120)}));
-function cfGet(){try{return cfClean(JSON.parse(localStorage.getItem(CF_KEY)))}catch(e){return[]}}
-function cfPut(a){try{const l=cfClean(a);l.length?localStorage.setItem(CF_KEY,JSON.stringify(l)):localStorage.removeItem(CF_KEY)}catch(e){}}
 function clGet(){try{const o=JSON.parse(localStorage.getItem(CL_KEY));return o&&o.id?o:null}catch(e){return null}}
 function clPut(o){try{if(o&&o.id)localStorage.setItem(CL_KEY,JSON.stringify({id:o.id,name:o.name||''}));else localStorage.removeItem(CL_KEY)}catch(e){}}
 function clDraw(){clSetDraw()}
 async function clLoad(force){let ok=false;try{ok=cloudOk()&&tokenOk()}catch(e){}if(clBusy||!ok||!navigator.onLine)return;if(!force&&Date.now()-clAt<10*60e3)return;clBusy=true;clAt=Date.now();
-  try{const j=await cloud('/library');clPut(j.lib);cfPut(j.folders);clErr=false}catch(e){clErr=true;if(!(e&&e.auth))clAt=0}clBusy=false;clDraw();try{if(csUp)csUp.draw();csOfferDraw()}catch(e){}}
+  try{const j=await cloud('/library');clPut(j.lib);clErr=false}catch(e){clErr=true;if(!(e&&e.auth))clAt=0}clBusy=false;clDraw();try{if(csUp)csUp.draw();csOfferDraw()}catch(e){}}
 // Settings > Your class (Jeff only, with the class leaderboard).
 function clSetDraw(){if(!$('clSetNote'))return;setVals();const c=clGet();$('clClear').hidden=!c;$('clPick').textContent=c?'Choose another folder':'Choose a folder';
   $('clSetNote').textContent=c?`Students see Class library under + Add, which opens ${c.name?'"'+c.name+'"':'your folder'}. Share the folder with each student in Google Drive too, since the app only opens what they can see.`
-    :'Choose the Google Drive folder with books and manga for your students. They see it under + Add. Share the folder with each student in Google Drive too.';
-  cfDraw()}
-function cfDraw(){const l=cfGet(),u=$('cfList');u.hidden=!l.length;u.innerHTML=l.map(f=>`<li><input data-cfn="${esc(f.id)}" value="${esc(f.name)}" maxlength="60" aria-label="Name students see" style="flex:1;min-width:0"><button type="button" data-cfx="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">Remove</button></li>`).join('');$('cfPick').disabled=l.length>=CF_MAX}
-function cfSay(t){$('cfSt').textContent=t||''}
-async function cfSet(l){cfSay('Saving…');try{const j=await cloud('/library',{method:'POST',body:JSON.stringify({folders:cfClean(l)})});if(!Array.isArray(j.folders))throw new Error('old');cfPut(j.folders);cfSay('Saved')}
-  catch(e){cfSay(e&&e.auth?'Your Google sign-in expired. Try again.':"Couldn't save it. Check your connection and try again.")}cfDraw()}
-$('cfList').onclick=e=>{const b=e.target.closest('[data-cfx]');if(b)cfSet(cfGet().filter(f=>f.id!==b.dataset.cfx))};
-// The name students see can be changed. The folder in Google Drive keeps its own.
-$('cfList').onchange=e=>{const i=e.target.closest('[data-cfn]'),n=i&&i.value.trim();if(!i)return;if(n)cfSet(cfGet().map(f=>f.id===i.dataset.cfn?{id:f.id,name:n}:f));else cfDraw()};
-$('cfPick').onclick=()=>folderPick('Choose folders for class setup',true,cfSay,l=>cfSet([...cfGet(),...l.filter(f=>!cfGet().some(x=>x.id===f.id))]));
+    :'Choose the Google Drive folder with books and manga for your students. They see it under + Add. Share the folder with each student in Google Drive too.'}
 function clSay(t){$('clSt').textContent=t||''}
 async function clSet(o){clSay('Saving…');try{const j=await cloud('/library',{method:'POST',body:JSON.stringify(o||{})});clPut(j.lib);clAt=Date.now();clSay(j.lib?'Saved. Students see it the next time they open Titles.':'Removed.')}
   catch(e){clSay(e&&e.auth?'Your Google sign-in expired. Try again.':"Couldn't save it. Check your connection and try again.")}clDraw()}
@@ -6978,7 +6961,8 @@ function srsDraw(){const p=$('p-words');if(!p||p.hidden)return;const k=srsCounts
   // steps are counted on the line under it, and the minutes cover all of them.
   {const n=k.rev+k.lrnDue+k.nw,g=$('srsGo'),gl=sGoLabel(k);g.innerHTML=n?`<b>${esc(gl.t)}</b>${gl.s?`<small>${esc(gl.s)}</small>`:''}`:'No reviews due right now.';g.classList.toggle('prim',!!n);g.classList.toggle('off',!n);g.disabled=!n;$('srsHelp').hidden=k.total>0;
   // No cards at all: the one thing to do is add some, so that takes the place of the review buttons until there's a card.
-  const w=!sLive().length&&(gkWait()||gkKana()&&gkHas(gkKana())),z=!sLive().length&&!w;if(w)g.innerHTML=gkKana()?sDeckName(gkKana())+' starts once you can read kana.':gkErr?"Couldn't load your first words. Check your connection.":'Getting your first words…';$('srsZero').hidden=!z;g.hidden=z;$('srsMore').hidden=z;$('srsMoreGo').hidden=!sLive().some(c=>c.q.st!==0)}srsSetFill();
+  // Still learning kana (kn): only the line that says when cards start. Settings and adding words from books can wait.
+  const kn=!sLive().length&&!!gkKana()&&gkHas(gkKana()),w=!sLive().length&&(gkWait()||kn),z=!sLive().length&&!w;if(kn)$('srsHelp').hidden=true;if(w)g.innerHTML=kn?'Your first cards come once you can read kana.':gkErr?"Couldn't load your first words. Check your connection.":'Getting your first words…';$('srsZero').hidden=!z;g.hidden=z;$('srsMore').hidden=z||kn;$('srsMoreGo').hidden=!sLive().some(c=>c.q.st!==0)}srsSetFill();
   $('srsToday').textContent=((k.nw?'':k.nwAll?(k.nwOpen.length?'No new cards left today.':'No new cards can come up right now. Their decks may be off.'):'')+((()=>{const cu=sCatchUp(k);return cu?' '+cu:k.revAll>k.rev?` ${k.revAll-k.rev} due review${k.revAll-k.rev===1?' is':'s are'} over today's limit and will wait until tomorrow.`:''})())).trim();
   ycDraw(true);try{sDkDraw()}catch(e){}}
 function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Word','Reading','Meaning','Sentence','Source','Notes'],...sLive().map(c=>[c.w,c.r,c.m,c.s,c.src,c.n])];
@@ -13026,7 +13010,7 @@ const tSigned=()=>{try{return everSigned()&&!!ls.get(K.sid)}catch(e){return fals
 const tKana=()=>{const b=document.querySelector('#subnav [data-sub=kana]');return !!b&&!b.dataset.off};
 // The starter decks new cards are coming from, for the stop on cards.
 const tDecks=()=>{try{const o=sPref().dkx||[];return Object.keys(GKS).filter(k=>gkHas(k)&&!o.includes(k)&&(!GKW||gkLeft(k).length)).map(k=>SDKN[k])}catch(e){return[]}};
-const tCards=()=>{const d=tDecks();try{if(gkKana())return`Your first deck, ${SDKN[gkKana()]}, starts once you can read kana.`}catch(e){}
+const tCards=()=>{const d=tDecks();try{if(gkKana())return''}catch(e){} // the screen itself says when cards start
   return d.length?`New cards come from ${d.slice(0,2).join(', then ')}. You can turn those off under Decks.`:'You can choose where new cards come from under Decks.'};
 // Nine stops, one idea each: what each area is for and where things live, not how to work them (the screens should show that themselves) and no study advice.
 // A new feature gets a stop only if a beginner needs it in the first week.
@@ -13034,9 +13018,9 @@ const TOUR=[
   {tab:'today',sel:'#qs',h:'Start here',x:()=>'The first button is always the next thing to do.'+(tKana()?" For now, that's kana.":'')},
   {tab:'today',sel:['#tmFold','#manFold'],h:'Your study time',x:'Study in the app is counted for you. Use Timer or Add time for anything else, like a paper book.'},
   {tab:'words',sel:'#subnav',h:'Study 勉強',x:()=>(tKana()?'Kana is hiragana and katakana. ':'')+'SRS is your flashcards. Grammar follows Genki, then Quartet. Speaking is shadowing and phrases you say from memory.'},
-  {tab:'words',sel:'#p-words .stack>section:first-child',h:'Your cards 復習',x:()=>'SRS brings a word back right before you forget it. '+tCards()},
+  {tab:'words',sel:'#p-words .stack>section:first-child',h:'Your cards 復習',x:()=>('SRS brings a word back right before you forget it. '+tCards()).trim()},
   {tab:'read',sel:'#imSeg',h:'Immersion 多読多聴',x:'Free stories, articles, YouTube and podcasts, sorted by level. N6 is the easiest.'},
-  {tab:'read',sel:'#dictBtn',h:'Dictionary 辞書',x:'Look up a word from any page. You can also tap words in books, manga and subtitles.'},
+  {tab:'read',sel:'#dictBtn',h:'Dictionary 辞書',x:'Look up a word or translate a sentence from any page. You can also tap words in books, manga and subtitles.'},
   {tab:'library',sel:['#libAdd','#lmode','#lnow .lempty'],h:'Titles 作品',x:()=>'What you read, watch and play. Press +\u00a0Add to find a title or open your own book or manga.'+(clGet()?' The class library is there too.':'')},
   {tab:'stats',sel:'#subnav',h:'Stats 記録',x:()=>'Your stage, practice tests, badges and charts, and a recap of each month.'},
   {sel:['#sync','#gear'],h:'Settings 設定',x:()=>(tSigned()?'':'Sign in here to save your progress to your Google Drive. ')+(csGet().s&&!csShOn()?'You can share your progress with me here too. ':'')+'This tour is at the bottom if you want to see it again.'}];
@@ -13082,14 +13066,13 @@ if($('tourOffGo')){$('tourOffGo').onclick=()=>{try{localStorage.removeItem(STORE
 // ---------- Import menu and class setup ----------
 // The import menu: tick every app you used, then go through them one at a time in Settings > Import, each on its own with a bar to go on to the next.
 // First-run setup shows it to anyone who can read kana, and Class setup has a button for it.
-// Class setup is for Jeff's own students. Setup asks "Are you an ATLJapanese or PDXJapanese student?" After a Yes, one screen has the class folders in
-// Google Drive, to open once so Drive knows them, and the switches to share with Jeff and join the leaderboard (the same as Settings > Sharing, both off
-// until they're ticked). Every part can be skipped. The words on that screen are Jeff's own, so "I" and "me" are Jeff.
+// Class setup is for Jeff's own students. Setup asks "Are you an ATLJapanese or PDXJapanese student?" After a Yes, one screen has the switches to share with
+// Jeff and join the leaderboard (the same as Settings > Sharing, both off until they're ticked) and the Discord. Every part can be skipped. The words on
+// that screen are Jeff's own, so "I" and "me" are Jeff.
 // What's left stays one tap away: a line on Today until it's done or hidden, and Class setup at the bottom of Settings for good.
-// A wrong Yes gives nothing away: the folders are locked by their sharing in Google Drive, not here.
-// The folders are the class library and the ones Jeff adds in Settings > Your class. They come from Tsumiage's Worker, so no link is in this code.
+// The class folders aren't here: Jeff shares them with each student's email in Google Drive, so there's nothing for students to set up.
 // The Discord has one place for each person: a row here for his students, and the end of the tour for everyone else (dcjEnd). Never a reminder.
-// What's done is kept in one small object that syncs (DEV cls in sync.js): s student, x line hidden, d Join the Discord pressed, f:<id> a folder opened, and when each app was brought in, by its key below.
+// What's done is kept in one small object that syncs (DEV cls in sync.js): s student, x line hidden, d Join the Discord pressed, and when each app was brought in, by its key below.
 const CSK=STORE+'-cls',csGet=()=>{try{return JSON.parse(localStorage.getItem(CSK))||{}}catch(e){return{}}};
 // Where Join the Discord goes. The Discord is private, and people get in through Jeff's Patreon. His students are on it already, so theirs opens the page
 // where Patreon connects Discord (its steps are named in the row: check them if Patreon changes that page). Everyone else gets his membership page.
@@ -13126,22 +13109,16 @@ function imOpen(){const pick=new Set(),sh=lsheet('<div id="imBox"></div>',e=>{co
   sh.el.querySelector('#imBox').innerHTML=`<h3>What do you want to bring in?<button class="x" data-close aria-label="Close">×</button></h3>${imMenu(pick)}<div class="obnav"><button type="button" class="prim" id="imGo" disabled>Next</button></div>`}
 
 // ----- class setup -----
-const csFolders=()=>{const l=clGet(),f=cfGet().filter(x=>!l||x.id!==l.id);return[...(l?[{id:l.id,name:'Class library',lib:1}]:[]),...f]};
 const csSigned=()=>everSigned()&&!!ls.get(K.sid);
-// Signed in, asked, and Jeff has no folders set: that part isn't shown.
-const csNoF=()=>csSigned()&&!clBusy&&!clErr&&!!clAt&&!csFolders().length;
 const csShOn=()=>!!(st.shc||{}).on;
-const csLeft=()=>{const s=csGet();return csSigned()?csFolders().filter(f=>!s['f:'+f.id]).length+(cloudOk()&&!csShOn()?1:0):1};
-const csAny=()=>{const s=csGet();return csShOn()||!!s.d||csFolders().some(f=>s['f:'+f.id])};
+const csLeft=()=>csSigned()?cloudOk()&&!csShOn()?1:0:1;
+const csAny=()=>csShOn()||!!csGet().d;
 // What's typed in the name box, kept while the screen draws itself again, and the line under the switches.
 let csNm=null,csSt='',csBusy=false;
 const csDisc=()=>`<ul class="cslist"><li><div><b>Join the Discord</b><small class="mute">On Patreon, press Discord, Connect, then Join server. Skip this if you're already in it.</small></div>${csGet().d?'<span class="csok" role="img" aria-label="Done">✓</span>':''}<a class="btnlink" href="${DCJ.stu}" target="_blank" rel="noopener" data-csd>Open</a></li></ul>`;
-function csHtml(){const s=csGet(),F=csFolders();
-  if(!csSigned())return csDisc()+'<p class="small csp">Sign in with Google to open the class folders and share your progress with me.</p><button type="button" class="cssign" data-css>Sign in with Google</button>';
-  return csDisc()+(csNoF()?'':'<h4 class="csh">Class folders</h4>'
-      +(!F.length?`<p class="mute small csp">${clErr&&!clBusy?"The folders didn't load. Check your connection and try again.":'Looking for the class folders…'}</p>`
-      :`<p class="mute small csp">Open each one once. If Google says you need access, press Request access and I'll add you.</p><ul class="cslist">${F.map(f=>`<li><div><b>${esc(f.name)}</b>${f.lib?'<small class="mute">Books and manga</small>':''}</div>${s['f:'+f.id]?'<span class="csok" role="img" aria-label="Done">✓</span>':''}<a class="btnlink" href="https://drive.google.com/drive/folders/${esc(f.id)}" target="_blank" rel="noopener" data-csf="${esc(f.id)}">Open</a></li>`).join('')}</ul>`))
-    +csShare()}
+// first: during first-run setup, someone who just chose Use without signing in isn't asked to sign in again. The rest waits in the line on Today.
+const csHtml=first=>csSigned()?csShare()+csDisc():first&&!everSigned()?csDisc()
+  :'<p class="small csp">Sign in with Google to share your progress with me and join the class leaderboard.</p><button type="button" class="cssign" data-css>Sign in with Google</button>'+csDisc();
 // Sharing with Jeff and the leaderboard: the switches from Settings > Sharing (share.js, board.js), on this screen.
 function csShare(){if(!cloudOk())return'';const c=st.shc||{},on=!!c.on,nm=csNm??(c.n||(st.dc&&st.dc.n)||''),dis=csBusy?' disabled':'';
   return`<h4 class="csh">Share with me</h4>
@@ -13163,10 +13140,9 @@ async function csName(i){csNm=i.value;const v=i.value.trim().slice(0,24),c=st.sh
 // Typing in the name box, for the sheet this screen is on.
 function csWire(el){el.addEventListener('input',e=>{if(e.target.id==='csN')csNm=e.target.value});el.addEventListener('change',e=>{if(e.target.id==='csN')csName(e.target)});csSt='';csNm=null}
 // Taps on the screen above. True if it was one of its own.
-function csTap(e,draw){const b=e.target.closest('[data-csf],[data-css],[data-csh],[data-csd]');if(!b)return false;
+function csTap(e,draw){const b=e.target.closest('[data-css],[data-csh],[data-csd]');if(!b)return false;
   if(b.dataset.csh)setTimeout(()=>csShDo(b.dataset.csh,b.checked,draw),0);
   else if('csd' in b.dataset){csPut({d:Date.now()});setTimeout(draw,0)}
-  else if(b.dataset.csf){csPut({s:1,['f:'+b.dataset.csf]:Date.now()});setTimeout(draw,0)}
   else csSign(b,draw);return true}
 async function csSign(b,draw){b.disabled=true;try{await requestToken(true);$('welcome').hidden=true;await sync();await clLoad(true)}catch(e){signErr(e)}draw()}
 // The same screen on its own, from Today or from the bottom of Settings.

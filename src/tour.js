@@ -6,7 +6,7 @@ const tSigned=()=>{try{return everSigned()&&!!ls.get(K.sid)}catch(e){return fals
 const tKana=()=>{const b=document.querySelector('#subnav [data-sub=kana]');return !!b&&!b.dataset.off};
 // The starter decks new cards are coming from, for the stop on cards.
 const tDecks=()=>{try{const o=sPref().dkx||[];return Object.keys(GKS).filter(k=>gkHas(k)&&!o.includes(k)&&(!GKW||gkLeft(k).length)).map(k=>SDKN[k])}catch(e){return[]}};
-const tCards=()=>{const d=tDecks();try{if(gkKana())return`Your first deck, ${SDKN[gkKana()]}, starts once you can read kana.`}catch(e){}
+const tCards=()=>{const d=tDecks();try{if(gkKana())return''}catch(e){} // the screen itself says when cards start
   return d.length?`New cards come from ${d.slice(0,2).join(', then ')}. You can turn those off under Decks.`:'You can choose where new cards come from under Decks.'};
 // Nine stops, one idea each: what each area is for and where things live, not how to work them (the screens should show that themselves) and no study advice.
 // A new feature gets a stop only if a beginner needs it in the first week.
@@ -14,9 +14,9 @@ const TOUR=[
   {tab:'today',sel:'#qs',h:'Start here',x:()=>'The first button is always the next thing to do.'+(tKana()?" For now, that's kana.":'')},
   {tab:'today',sel:['#tmFold','#manFold'],h:'Your study time',x:'Study in the app is counted for you. Use Timer or Add time for anything else, like a paper book.'},
   {tab:'words',sel:'#subnav',h:'Study 勉強',x:()=>(tKana()?'Kana is hiragana and katakana. ':'')+'SRS is your flashcards. Grammar follows Genki, then Quartet. Speaking is shadowing and phrases you say from memory.'},
-  {tab:'words',sel:'#p-words .stack>section:first-child',h:'Your cards 復習',x:()=>'SRS brings a word back right before you forget it. '+tCards()},
+  {tab:'words',sel:'#p-words .stack>section:first-child',h:'Your cards 復習',x:()=>('SRS brings a word back right before you forget it. '+tCards()).trim()},
   {tab:'read',sel:'#imSeg',h:'Immersion 多読多聴',x:'Free stories, articles, YouTube and podcasts, sorted by level. N6 is the easiest.'},
-  {tab:'read',sel:'#dictBtn',h:'Dictionary 辞書',x:'Look up a word from any page. You can also tap words in books, manga and subtitles.'},
+  {tab:'read',sel:'#dictBtn',h:'Dictionary 辞書',x:'Look up a word or translate a sentence from any page. You can also tap words in books, manga and subtitles.'},
   {tab:'library',sel:['#libAdd','#lmode','#lnow .lempty'],h:'Titles 作品',x:()=>'What you read, watch and play. Press +\u00a0Add to find a title or open your own book or manga.'+(clGet()?' The class library is there too.':'')},
   {tab:'stats',sel:'#subnav',h:'Stats 記録',x:()=>'Your stage, practice tests, badges and charts, and a recap of each month.'},
   {sel:['#sync','#gear'],h:'Settings 設定',x:()=>(tSigned()?'':'Sign in here to save your progress to your Google Drive. ')+(csGet().s&&!csShOn()?'You can share your progress with me here too. ':'')+'This tour is at the bottom if you want to see it again.'}];

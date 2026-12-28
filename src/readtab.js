@@ -302,28 +302,15 @@ const rdFileRow=()=>`<div id="lfiles"><p class="mute small" style="margin:16px 0
 function rdFileGo(t,close){if(!t||!/^af(Lib|Drv|Dev)$/.test(t.id))return false;close();if(t.id==='afDrv')drvPick();else if(t.id==='afDev')rDevPick();else{const c=clGet();if(c)drvPick({parent:c.id})}return true}
 // Jeff picks the folder in Settings. Tsumiage's Worker keeps it, so every student's app gets it after they sign in.
 const CL_KEY=STORE+'-clib';let clAt=0,clBusy=false,clErr=false;
-// The folders new students open once in Class setup (classup.js), like the Genki readers. Kept and fetched with the class library.
-const CF_KEY=STORE+'-cfold',CF_MAX=8,cfClean=a=>(Array.isArray(a)?a:[]).filter(x=>x&&/^[\w-]{10,120}$/.test(x.id)).slice(0,CF_MAX).map(x=>({id:x.id,name:String(x.name||'Folder').slice(0,120)}));
-function cfGet(){try{return cfClean(JSON.parse(localStorage.getItem(CF_KEY)))}catch(e){return[]}}
-function cfPut(a){try{const l=cfClean(a);l.length?localStorage.setItem(CF_KEY,JSON.stringify(l)):localStorage.removeItem(CF_KEY)}catch(e){}}
 function clGet(){try{const o=JSON.parse(localStorage.getItem(CL_KEY));return o&&o.id?o:null}catch(e){return null}}
 function clPut(o){try{if(o&&o.id)localStorage.setItem(CL_KEY,JSON.stringify({id:o.id,name:o.name||''}));else localStorage.removeItem(CL_KEY)}catch(e){}}
 function clDraw(){clSetDraw()}
 async function clLoad(force){let ok=false;try{ok=cloudOk()&&tokenOk()}catch(e){}if(clBusy||!ok||!navigator.onLine)return;if(!force&&Date.now()-clAt<10*60e3)return;clBusy=true;clAt=Date.now();
-  try{const j=await cloud('/library');clPut(j.lib);cfPut(j.folders);clErr=false}catch(e){clErr=true;if(!(e&&e.auth))clAt=0}clBusy=false;clDraw();try{if(csUp)csUp.draw();csOfferDraw()}catch(e){}}
+  try{const j=await cloud('/library');clPut(j.lib);clErr=false}catch(e){clErr=true;if(!(e&&e.auth))clAt=0}clBusy=false;clDraw();try{if(csUp)csUp.draw();csOfferDraw()}catch(e){}}
 // Settings > Your class (Jeff only, with the class leaderboard).
 function clSetDraw(){if(!$('clSetNote'))return;setVals();const c=clGet();$('clClear').hidden=!c;$('clPick').textContent=c?'Choose another folder':'Choose a folder';
   $('clSetNote').textContent=c?`Students see Class library under + Add, which opens ${c.name?'"'+c.name+'"':'your folder'}. Share the folder with each student in Google Drive too, since the app only opens what they can see.`
-    :'Choose the Google Drive folder with books and manga for your students. They see it under + Add. Share the folder with each student in Google Drive too.';
-  cfDraw()}
-function cfDraw(){const l=cfGet(),u=$('cfList');u.hidden=!l.length;u.innerHTML=l.map(f=>`<li><input data-cfn="${esc(f.id)}" value="${esc(f.name)}" maxlength="60" aria-label="Name students see" style="flex:1;min-width:0"><button type="button" data-cfx="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">Remove</button></li>`).join('');$('cfPick').disabled=l.length>=CF_MAX}
-function cfSay(t){$('cfSt').textContent=t||''}
-async function cfSet(l){cfSay('Saving…');try{const j=await cloud('/library',{method:'POST',body:JSON.stringify({folders:cfClean(l)})});if(!Array.isArray(j.folders))throw new Error('old');cfPut(j.folders);cfSay('Saved')}
-  catch(e){cfSay(e&&e.auth?'Your Google sign-in expired. Try again.':"Couldn't save it. Check your connection and try again.")}cfDraw()}
-$('cfList').onclick=e=>{const b=e.target.closest('[data-cfx]');if(b)cfSet(cfGet().filter(f=>f.id!==b.dataset.cfx))};
-// The name students see can be changed. The folder in Google Drive keeps its own.
-$('cfList').onchange=e=>{const i=e.target.closest('[data-cfn]'),n=i&&i.value.trim();if(!i)return;if(n)cfSet(cfGet().map(f=>f.id===i.dataset.cfn?{id:f.id,name:n}:f));else cfDraw()};
-$('cfPick').onclick=()=>folderPick('Choose folders for class setup',true,cfSay,l=>cfSet([...cfGet(),...l.filter(f=>!cfGet().some(x=>x.id===f.id))]));
+    :'Choose the Google Drive folder with books and manga for your students. They see it under + Add. Share the folder with each student in Google Drive too.'}
 function clSay(t){$('clSt').textContent=t||''}
 async function clSet(o){clSay('Saving…');try{const j=await cloud('/library',{method:'POST',body:JSON.stringify(o||{})});clPut(j.lib);clAt=Date.now();clSay(j.lib?'Saved. Students see it the next time they open Titles.':'Removed.')}
   catch(e){clSay(e&&e.auth?'Your Google sign-in expired. Try again.':"Couldn't save it. Check your connection and try again.")}clDraw()}
