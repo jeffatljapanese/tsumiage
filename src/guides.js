@@ -54,7 +54,7 @@ function gdOpen(id,list){const g=gdOf(id);if(!g)return gdList();
   // The phone's back button goes back a step, like Back, and closes the guide on the first one.
   r.el._back=()=>p?(go(-1),true):false;r.el._deep=()=>p;keep()}
 function gdRows(o=gdSeen()){const nx=gdAll().find(g=>!gdRead(g.id,o));
-  return gdAll().map(g=>{const rd=gdRead(g.id,o),n=g===nx,at=rd?0:+o['@'+g.id]||0;return`<button type="button" class="gdrow${n?' nx':''}" data-gdo="${g.id}"><i lang="ja" aria-hidden="true">${GDS[g.id].jp}</i><span>${esc(g.t)}</span><em class="mute small">${rd?'Read':at?`${at+1} of ${gdSteps(g.id).length}`:n?'Next':''}</em></button>`}).join('')}
+  return gdAll().map(g=>{const rd=gdRead(g.id,o),n=!!nx&&g.id===nx.id,at=rd?0:+o['@'+g.id]||0;return`<button type="button" class="gdrow${n?' nx':''}" data-gdo="${g.id}"><i lang="ja" aria-hidden="true">${GDS[g.id].jp}</i><span>${esc(g.t)}</span><em class="mute small">${rd?'Read':at?`${at+1} of ${gdSteps(g.id).length}`:n?'Next':''}</em></button>`}).join('')}
 function gdList(){gdSheet(`<h3>Guides<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small gdm">Listed in the order you'll need them.</p><div class="gdrows">${gdRows()}</div>`,
   ()=>{})}
 document.addEventListener('click',e=>{const x=e.target.closest('[data-gdx]');if(x)return gdMark(x.dataset.gdx);const b=e.target.closest('[data-gdo]');if(b)gdOpen(b.dataset.gdo,!!b.closest('.gdsheet'))});
