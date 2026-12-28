@@ -20,6 +20,13 @@ function sdOpt(fs){fs=fs||[];const q=sdQ(),go=fs.filter(f=>f.m&&q[lnId(f)]),can=
   if(go.length)return`<button data-o="sdx">Stop saving to my Drive<small>${esc(SD.msg.get(lnId(go[0]))||'Waiting to save')}</small></button>`;
   if(can.length)return`<button data-o="sd">Save to my Drive<small>Opens on your other devices at your page. Takes ${sdMb(n)} of your Google storage${can.length>1?` for ${can.length} files`:''}.</small></button>`;
   return fs.some(f=>f.m&&(sdHas(f.m)||{}).o)?'<div class="sdok">✓ Saved to my Drive<small>Opens on your other devices at your page.</small></div>':''}
+// Asks Google whether the copies the app saved are still in Drive. One that was deleted there comes off the list, so nothing promises a copy that's gone.
+// fs: files as {m, k}. True when something came off.
+async function sdGone(fs){if(!navigator.onLine||!live())return false;let n=0;const es=new Set(fs.filter(f=>f.m).map(f=>sdHas(f.m)).filter(e=>e&&e.o));
+  await Promise.all([...es].map(async e=>{let off=false;try{off=!!(await api(DRV+e.i+'?fields=trashed')).trashed}catch(x){off=/^404/.test(String(x&&x.message||''))}
+    if(!off||!drvList().includes(e))return;n++;st.drv=drvList().filter(y=>y!==e);
+    for(const f of fs)if(f.m&&f.m.drv===e.i){delete f.m.drv;if(e.t&&!f.m.link)f.m.link=e.t;await sdMeta(f.k,f.m.id,m=>{delete m.drv;if(e.t&&!m.link)m.link=e.t}).catch(()=>{})}}));
+  if(n)save();return n>0}
 // Pressed. Signs in first if needed, and checks that everything fits before anything is sent.
 async function sdGo(fs){if($('banner').querySelector('.bna'))banner('');if(!tokenOk()){if(!everSigned())return drvSignAsk(()=>sdGo(fs),'To save files to your Google Drive, sign in with your Google account.');try{await requestToken(false)}catch(e){signErr(e);return}}
   fs=fs.filter(sdCan);const big=fs.filter(f=>sdSize(f.m)>VOL_MAX);

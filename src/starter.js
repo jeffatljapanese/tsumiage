@@ -20,7 +20,7 @@ function gkLoad(){return gkP||(gkP=(async()=>{let v=null;try{v=await dIdb('reado
 // whose starter card was deleted.
 // Gives the card that matches a word of the list, or a false value. ok: only among cards that pass it.
 function gkMatch(){const m=new Map(),add=(k,c)=>{const l=m.get(k);l?l.push(c):m.set(k,[c])},K=s=>!kjAny(s);
-  for(const c of SR.cards.values())if(!c.x&&c.t!=='k'){add(c.w,c);if(c.seq)add(+c.seq,c)}
+  for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&!(c.seq>=JNQ)){add(c.w,c);if(c.seq)add(+c.seq,c)}
   return(x,not,ok)=>(m.get(x.w)||[]).find(c=>c!==not&&(!ok||ok(c))&&(!c.r||!x.r||c.r===x.w||dHira(c.r)===dHira(x.r)))||!!x.q&&(m.get(x.q)||[]).find(c=>c!==not&&(!ok||ok(c))&&dHira(c.r||c.w)===dHira(x.r||x.w)&&(K(c.w)||K(x.w)))}
 // An untouched card in a starter deck that's off doesn't count: with First kanji off, its words come up in Genki.
 const gkIdle=c=>gkNew(c)&&!!GKS[c.wl]&&((st.srs||{}).dkx||[]).includes(c.wl);

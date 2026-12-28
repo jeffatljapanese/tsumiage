@@ -33,7 +33,7 @@ async function mnRanks(){try{await mnFreq()}catch(e){}await jtSoon();await jnSoo
 // Waits up to 2.5 seconds, once, then not again for half a minute.
 const jtSoon=()=>MN.jt?0:MN.jtW||(MN.jtW=Promise.race([jtFreq().catch(()=>{}),new Promise(r=>setTimeout(r,2500))]).then(()=>{setTimeout(()=>{MN.jtW=null},3e4)}));
 // Known words: everything in your cards, mastered and Jiten words included.
-function mnKw(){if(MN.kw)return MN.kw;const s=new Set();for(const c of SR.cards.values())if(!c.x&&c.t!=='k')s.add(c.w);return MN.kw=s}
+function mnKw(){if(MN.kw)return MN.kw;const s=new Set();for(const c of SR.cards.values())if(!c.x&&c.t!=='k'&&!(c.seq>=JNQ))s.add(c.w);return MN.kw=s}
 function mnKnownN(){return Math.max(st.words||0,mnKw().size)}
 function mnCut(){const p=mnPref().cut;if(p==='none')return Infinity;if(p&&p!=='auto')return +p;const k=mnKnownN();return MNCUT.find(c=>c>k)||MNCUT[MNCUT.length-1]}
 // Inside the cutoff? It goes by the # shown (n), so a word with no number is only in when there's no limit. wordfreq stands in until Jiten's numbers are here.

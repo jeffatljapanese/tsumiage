@@ -20,7 +20,7 @@ async function clRec(f,a,b){const mt=['audio/mp4;codecs=mp4a.40.2','audio/webm;c
     const full=v.currentTime>=till-.3||v.ended;v.pause();mr.stop();await end;return full&&loud>.002?new Blob(ch,{type:mt.split(';')[0]}):null}
   finally{clearInterval(t);v.pause();if(src)src.disconnect();v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}}
 // Called as + Add saves the sentence (snAdd). One line at a time, and closing the player doesn't stop it.
-function clTake(sid,p){const sp=spRead(p),f=sp&&sp.k==='f'&&sc&&sc.kind==='f'&&sc.o.file;if(!f||f.size!==sp.size||f.name!==sp.name||!(sp.e>sp.t)||!window.MediaRecorder||!window.AudioContext)return;
+function clTake(sid,p){const sp=spRead(p),f=sp&&sp.k==='f'&&sc&&sc.o.file;if(!f||f.size!==sp.size||f.name!==sp.name||!(sp.e>sp.t)||!window.MediaRecorder||!window.AudioContext)return;
   try{CL.ac=CL.ac||new AudioContext();if(CL.ac.state!=='running')CL.ac.resume().catch(()=>{})}catch(e){return}
   CL.q=CL.q.then(async()=>{const has=await snTx('a','readonly',o=>o.get(sid));if(!has||has.au)return;const b=await clRec(f,sp.t,sp.e);if(!b)return;
     const id=sId('v');await clTx('readwrite',o=>o.put({id,b,n:1}));await snAu(sid,id);syncSoon()}).catch(e=>console.warn('line audio',e)).then(()=>{if(CL.ac)CL.ac.suspend().catch(()=>{})})}

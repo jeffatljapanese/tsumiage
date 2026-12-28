@@ -26,14 +26,14 @@ async function cvWords(text,prog){const v=await fwScan(cvSample(text).join('\n')
 // What you know, from the Words page: JMdict ids and spellings (both the word and its reading).
 let cvKs=null;
 function cvKnown(){if(cvKs&&Date.now()-cvKs.at<3000)return cvKs;const ids=new Set(),forms=new Set(),bl=new Set();
-  for(const c of sLive()){if(c.sus===3&&c.w)bl.add(c.w);if(c.t==='k'||!(c.sus===2||!c.sus&&c.q.st===2))continue;if(c.seq)ids.add(+c.seq);if(c.w)forms.add(dHira(c.w));if(c.r)forms.add(dHira(c.r))}
+  for(const c of sLive()){if(c.seq>=JNQ)continue;if(c.sus===3&&c.w)bl.add(c.w);if(c.t==='k'||!(c.sus===2||!c.sus&&c.q.st===2))continue;if(c.seq)ids.add(+c.seq);if(c.w)forms.add(dHira(c.w));if(c.r)forms.add(dHira(c.r))}
   return cvKs={ids,forms,bl,at:Date.now()}}
 const cvIs=(K,id,f)=>K.ids.has(id)||K.forms.has(dHira(f));
 // What you knew at a time t in the past, from your reviews: each one keeps the state its card was in before it, so the first review after t
 // says how things stood at t. A card with none since hasn't changed. Acquired words count as known all along, since that's what the button says.
 function cvKnownAt(t){const ids=new Set(),forms=new Set(),nx=new Map(),had=new Set();
   for(const r of SR.revs.values()){if(r.undone)continue;if(r.t<t)had.add(r.c);else if(r.st>=0){const y=nx.get(r.c);if(!y||r.t<y.t)nx.set(r.c,r)}}
-  for(const c of sLive()){if(c.t==='k'||c.sus&&c.sus!==2)continue;if(c.sus!==2){if(!(c.a<t||had.has(c.id)))continue;const r=nx.get(c.id);if((r?r.st:c.q.st)!==2)continue}
+  for(const c of sLive()){if(c.t==='k'||c.seq>=JNQ||c.sus&&c.sus!==2)continue;if(c.sus!==2){if(!(c.a<t||had.has(c.id)))continue;const r=nx.get(c.id);if((r?r.st:c.q.st)!==2)continue}
     if(c.seq)ids.add(+c.seq);if(c.w)forms.add(dHira(c.w));if(c.r)forms.add(dHira(c.r))}
   return{ids,forms,bl:cvKnown().bl}}
 // The score for a word list: share of the words seen (counting repeats) that you know, plus the unknown words seen most.

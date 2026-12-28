@@ -124,7 +124,7 @@ async function gkRead(k){const [bk,v,pg]=k.split(' '),B=GKB[bk];if(gkRdOn)return
     if(i<0)throw new Error("That one isn't in the file yet.");
     const z=await drvVolZip(e,ix,vs[i],(a,b)=>gkRdSay(k,`Downloading ${Math.min(99,Math.floor(a/b*100))}% of ${mb(b)}`));gkRdSay(k,'Opening…');
     // The book has one card on Titles, and the time counts toward it.
-    if(!e.t||!st.bc.some(b=>b.t===e.t&&!b.st)){const t=tagless(e.n.replace(RD_EXT,'')),b=st.bc.find(b=>b.t===t);if(b)delete b.st;else st.bc.unshift({t,y:'Manga',v:0,r:0});e.t=t}
+    if(!e.t||!st.bc.some(b=>b.t===e.t&&!b.st)){const t=tagless(e.n.replace(RD_EXT,'')),b=st.bc.find(b=>b.t===e.t)||st.bc.find(b=>b.t===t);if(b)delete b.st;else st.bc.unshift({t,y:'Manga',v:0,r:0});e.t=b?b.t:t}
     const id=await rdVolSave(e,i,vs[i],z);e.vt=vs.map(x=>x.base.slice(0,120));const l=await mMetaAll(),m=l.find(m=>m.id===id);
     e.keep=[...new Set([...(e.keep||[]),i+1,...l.filter(m=>m.drv===e.i&&m.vol).map(m=>m.vol)])].sort((a,b)=>a-b);save();gkRdSay(k,'');
     if(curPanel()===from&&!rd&&!mg&&!document.querySelector('.lscrim'))gkRdOpen(m,pg);else dlReady(tagless(m.title)+' is downloaded.',()=>gkRdOpen(m,pg))}

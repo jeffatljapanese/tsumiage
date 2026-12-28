@@ -51,7 +51,7 @@ const fwProper=v=>v.senses.some(s=>{const g=String(s[2]).split(/[ ;,(]/)[0];retu
 // rb: the text's furigana, as [where in the text, how many kanji, how they're read].
 async function fwScan(text,rb,prog){await Promise.all([mnFreq(),jtFreq(),jnLoad().catch(()=>{})]);const NN=await fwNames(),SS=mnSentences(String(text).slice(0,FWMAX)),S=SS.map(x=>x[1]),miss=dMiss,lk=Object.assign(await fwIndex(S,p=>prog&&prog(p*.55)),{cast:new Map()}),W=new Map(),hits=new Map();
   const RB=new Map((rb||[]).map(x=>[x[0],x]));let k=0,N=0,last=Date.now();const add=(m,x)=>m.set(x,(m.get(x)||0)+1);
-  for(const [at,s] of SS){const T=await mnTok(s,lk);N+=T.length;for(let i=0;i<T.length;i++){const [p,l,it]=T[i],f=s.substr(p,l);kj=mnKj(f);if(cvSkip(it.e,f)||(kj?mnPiece(s,T,i):f.length<2)||/[ァ-ヺー]/.test(f[0])&&/[ァ-ヺー]/.test(s[p-1]||''))continue;const id=it.e[0];let x=W.get(id);
+  for(const [at,s] of SS){const T=await mnTok(s,lk);N+=T.length;for(let i=0;i<T.length;i++){const [p,l,it]=T[i],f=s.substr(p,l),kj=mnKj(f);if(cvSkip(it.e,f)||(kj?mnPiece(s,T,i):f.length<2)||/[ァ-ヺー]/.test(f[0])&&/[ァ-ヺー]/.test(s[p-1]||''))continue;const id=it.e[0];let x=W.get(id);
       if(x===undefined){const r=jtRank(id),v=dView(it),cl=mnClass(it.e,v.w);x={id,r,cl,ok:!!r&&r<=FWR&&(cl==='n'||cl==='w'),all:0,n:0,w:v.w,f:new Map(),fk:new Map(),L:new Map(),R:new Map(),h:0,o:0,d:0,k:0,e:0,g:0,s:[],rb:new Map()};W.set(id,x)}
       x.all++;if(kj){x.n++;add(x.f,f)}else add(x.fk,f);const a=s[p-1]||'',b=s[p+l]||'',B=T[i-1]&&T[i-1][0]+T[i-1][1]===p?T[i-1]:null,D=T[i+1]&&T[i+1][0]===p+l?T[i+1]:null;
       if(kj){

@@ -597,6 +597,8 @@ function mkGo(){if(!mk)return;const p=mkPlan(),dm=new Map(st.days.map(r=>[r[0],r
 // Files picked so far, so volume-data.json and the history files can be picked one folder at a time and read together.
 const mkHeld=new Map();
 const MK_HK='tsumiage-mkheld',b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)},ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+// What's in a Drive folder, as far as Google lets the app see it.
+async function drvKids(id){let out=[],pt='';do{const j=await(await drvApi('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(`'${id}' in parents and trashed=false`)+'&fields=nextPageToken,files(id,name,mimeType,size)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true'+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();out=out.concat(j.files||[]);pt=j.nextPageToken}while(pt);return out}
 function mkHeldSave(){try{const a=[...mkHeld.values()].filter(x=>x.u8&&x.u8.length<2e6).map(x=>[x.key,x.name,b64(x.u8)]);if(a.length)sessionStorage.setItem(MK_HK,JSON.stringify(a));else sessionStorage.removeItem(MK_HK)}catch(e){}}
 function mkHeldNote(){const n=[...mkHeld.values()].map(x=>x.name),el=$('mkHeld');if(!el)return;el.hidden=!n.length;
   el.innerHTML=n.length?`Files so far: ${n.map(esc).join(', ')}. Pick more to add them. <button type="button" class="textbtn" id="mkClr">Start over</button>`:'';const c=$('mkClr');if(c)c.onclick=()=>{mkHeld.clear();mkHeldSave();mk=null;$('mkBox').innerHTML='';mkHeldNote()}}

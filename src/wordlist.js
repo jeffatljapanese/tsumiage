@@ -33,7 +33,7 @@ function wlItems(rows,c,hdr){const out=[];let skip=0;for(const r of hdr?rows.sli
     const b=wlBare(g('k')||g('w'));out.push({w,r:wlClean(rd)===w?'':wlClean(rd),b:b!==w?b:'',m:g('m'),s:g('s'),o:raw,x:g('n'),l:wlLesson(g('l'))})}
   return{items:out,skip}}
 // Cards already there: same word with the same reading, or either has no reading.
-function wlHave(){const m=new Map();for(const c of sLive())if(c.t!=='k'){if(!m.has(c.w))m.set(c.w,[]);m.get(c.w).push(c)}return m}
+function wlHave(){const m=new Map();for(const c of sLive())if(c.t!=='k'&&!(c.seq>=JNQ)){if(!m.has(c.w))m.set(c.w,[]);m.get(c.w).push(c)}return m}
 const wlFind=(have,it)=>(have.get(it.w)||[]).find(c=>!c.r||!it.r||dHira(c.r)===dHira(it.r)||c.r===it.w);
 function wlCount(items,have=wlHave()){const seen=new Set();let had=0,add=0;for(const it of items){const k=it.w+'|'+dHira(it.r);if(seen.has(k))continue;seen.add(k);if(wlFind(have,it))had++;else add++}return{had,add}}
 // Each word is matched to its JMdict entry, which gives the card its meaning. When the word as written isn't in JMdict, the card becomes the entry it matched

@@ -83,7 +83,7 @@ const lt=m=>{banner(m)};
 // ---------- now ----------
 // Logging time against a title: the "What was it?" picker under Add time. The time added counts toward the title (x.min), and "Now at" moves its progress.
 function ttlFill(){const sel=$('fT');if(!sel)return;const now=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st);$('ttlRow').hidden=!now.length;
-  let want=sel.value?((st.bc[+sel.value]||{}).t):null;
+  let want=sel.value?sel.selectedOptions[0].textContent:null;
   sel.innerHTML='<option value="">No specific title</option>'+now.map(([x,i])=>`<option value="${i}">${esc(x.t)}</option>`).join('');
   const hit=now.find(([x])=>x.t===want);sel.value=hit?String(hit[1]):'';ttlShow()}
 function ttlShow(){const sel=$('fT'),x=sel.value?st.bc[+sel.value]:null;const u=x&&uOf(x);$('ttlP').hidden=!x||u==='none';if(!x||u==='none')return;$('fTr').placeholder=String(x.r);$('fTu').textContent=x.v?`of ${x.v} ${W[u]}`:W[u]}
@@ -255,7 +255,7 @@ $('lnow').onclick=e=>{let b=e.target.closest('button');
   else if(b.dataset.d)return libFinish(+b.dataset.d);
   else if(b.dataset.m)return libMore(+b.dataset.m);
   else if(b.dataset.res){delete st.bc[+b.dataset.res].st;banner('Back under Now.')}
-  else if(b.dataset.rm){const snap=libSnap(),x=st.bc.splice(+b.dataset.rm,1)[0];refresh();return undoBar(`Removed ${x.t}.`,snap)}
+  else if(b.dataset.rm){let x=st.bc[+b.dataset.rm];return void rmAsk(x,()=>x=st.bc.includes(x)?x:st.bc.find(b=>b.t===x.t)||null)}
   refresh()};
 $('lnow').onchange=e=>{const t=e.target.closest('[data-pg]');if(!t)return;const i=+t.dataset.pg,x=st.bc[i],v=parseInt(t.value,10);if(!(v>=0))return refresh();const before=x.r,pre=libSnap();x.r=x.v?Math.min(x.v,v):v;if(x.v&&x.r>=x.v)return libFinish(i,null,pre);if(x.r>before)floatAt(t.getBoundingClientRect(),'+'+(x.r-before)+' pages','#7c9cff');refresh()};
 // Undo for finishing, removing or stopping: a bar at the bottom for 10 seconds that puts the library back how it was.
@@ -282,8 +282,8 @@ function rnDo(S,R,fin){const n=t=>rnTo(R,t),A=x=>Array.isArray(x)?x:[];
     if(x.min)y.min=(y.min||0)+x.min;if(uOf(y)===uOf(x)){y.r=Math.max(y.r||0,x.r||0);if(!y.v&&x.v)y.v=x.v}if(!y.c&&x.c)y.c=x.c;if(!x.st)delete y.st;S.bc.splice(S.bc.indexOf(x),1)}
   if(fin)S.fin.forEach(f=>{if(fin(f))f[2]=n(f[2])});
   A(S.ss).forEach(s=>{const t=n(s[9]);if(t!==s[9]){if(s[5]===s[9])s[5]=t;s[9]=t}});A(S.tl).forEach(e=>{e[1]=n(e[1])});A(S.rs).forEach(r=>{r[2]=n(r[2])});
-  // A ZIP of several volumes keeps its file name, which Read in Grammar looks for (gkRead).
-  A(S.drv).forEach(e=>{if(!e.t)return;const t=n(e.t);if(t===e.t)return;if(!e.vt&&rnFile(e.t,e.n))e.n=t.slice(0,115)+(e.n.match(RD_EXT)||[''])[0];e.t=t});
+  // A ZIP of several volumes keeps its file name, and so does a textbook's before its first Read, which is what Read in Grammar looks for (gkRead).
+  A(S.drv).forEach(e=>{if(!e.t)return;const t=n(e.t);if(t===e.t)return;if(!e.vt&&!Object.values(GKB).some(B=>String(e.n).normalize('NFC').startsWith(B.n))&&rnFile(e.t,e.n))e.n=t.slice(0,115)+(e.n.match(RD_EXT)||[''])[0];e.t=t});
   if(devIsObj(S.tdy)){const o={};for(const k in S.tdy)o[n(k)]=Math.max(o[n(k)]||0,S.tdy[k]);S.tdy=o}if(Array.isArray(S.rsHide))S.rsHide=[...new Set(S.rsHide.map(n))];
   for(const g of [devIsObj(S.steam)&&S.steam.g,S.stp])for(const k in devIsObj(g)?g:{})if(g[k]&&g[k].t)g[k].t=n(g[k].t);
   // Finished volumes of a series (finvol.js) are kept under a key made from its name.
@@ -309,7 +309,7 @@ function rnMerge(L,B,R){const P=X=>{try{return JSON.parse(X.prof.ren||'null')||{
 // Files saved here whose title got a new name on another device. all: every file here, as {m,k}.
 function rnFiles(all){const R=st.ren;if(!R)return;for(const {m,k} of all){if(!m.link||!rnHas(R,m.link)||st.bc.some(b=>b.t===m.link))continue;rnMeta(m,m.link,rnTo(R,m.link));(k==='b'?rMetaPut(m):mMetaPut(m)).catch(()=>{})}}
 // A file that was named like its title takes the new name too, and so does its reading place. A file set to Reading only stays apart from the title.
-function rnMeta(m,a,t){const f=rnFile(a,m.title||m.name||'');if(!m.nolink)m.link=t;if(f&&(m.fp||noName(m.title))){m.title=t;const P=(st.pos||{})[m.fp];if(P&&rnFile(a,P.n)){P.n=t.slice(0,60);P.t=(+P.t||0)+1}}}
+function rnMeta(m,a,t){const f=rnFile(a,m.title||m.name||'')&&(isVolT(t)||!isVolT(m.title||''));if(!m.nolink)m.link=t;if(f&&(m.fp||noName(m.title))){m.title=t;const P=(st.pos||{})[m.fp];if(P&&rnFile(a,P.n)){P.n=t.slice(0,60);P.t=(+P.t||0)+1}}}
 async function ttName(x,t){const a=x.t,kd=KIND(x.y),J=JSON.stringify,all=/^(manga|book)$/.test(kd)?[...(await rMetaAll().catch(()=>[])).map(m=>({m,k:'b'})),...(await mMetaAll().catch(()=>[])).map(m=>({m,k:'m'}))]:[];
   if(!st.bc.includes(x)&&!(x=st.bc.find(b=>b.t===a)))return;const dl=drvList(),f=all.length||dl.length?lnFile(x,all,dl):null,own=f&&/^(manga|book)$/.test(kd)?lnTwins(x,f,all,dl):[],y=st.bc.find(b=>b!==x&&b.t===t),fs=all.filter(o=>o.m.link===a||own.some(q=>q.m===o.m));
   // A file matched by its name only is tied to the title now, since the names stop matching.
@@ -342,7 +342,7 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
    <div class="lopt"><button data-o="name">Change the title<small>Its time${fid?', your place and the file stay':' stays'} with it</small></button><button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to Finished</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}${sdOpt(fs)}<button data-o="hold">Stop for now<small>Keeps how far you got. Pick it back up anytime.</small></button><button data-o="rm" class="lred">Remove<small>${fs.some(f=>f.m)?'From this device, or everywhere':!fid?'Deletes it completely, like you never added it':sent?'Takes it off all your devices':'Takes it off your list. The file in your Google Drive stays.'}</small></button></div>`,
   (e,close)=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;close();
     if(!cur()){refresh();banner(`${x.t} isn't on your list anymore.`);return}
-    if(o==='cover')return coverPick([[null,x.y,x.t,x.s?{s:x.s}:{}]],c=>{x.c=c});
+    if(o==='cover')return coverPick([[null,x.y,x.t,x.s?{s:x.s}:{}]],c=>{if(cur())x.c=c});
     if(o==='done')return libFinish(st.bc.indexOf(x));
     if(o==='rs')return rsToggle(x.t);
     if(o==='tdy')return qcToggle(x);
@@ -353,6 +353,7 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
     x.st='hold';refresh();undoBar(`Stopped ${x.t}. It's under "Stopped for now."`,snap)},
   // Closed with a number typed and the box never left (back, Escape, some phones' ×): it saves too, before anything the tap goes on to do.
   ()=>{if(typed)typed.onchange()});
+  if(sh.el.querySelector('.sdok'))sdGone(fs).then(y=>{const o=y&&sh.el.isConnected&&sh.el.querySelector('.sdok');if(o)o.outerHTML=sdOpt(fs)}).catch(()=>{});
   let typed=null;sh.el.addEventListener('input',e=>{typed=e.target.tagName==='INPUT'?e.target:null});sh.el.addEventListener('change',()=>{typed=null});
   const q=id=>sh.el.querySelector(id),open=()=>x.y==='YouTube'||x.y==='Podcast';
   const paint=()=>{const u=uOf(x),none=u==='none',opts=unitsFor(x.y,isOne(x));if(!opts.includes(u))opts.unshift(u);q('#eu').innerHTML=opts.map(k=>`<option value="${k}">${ULAB(k)}</option>`).join('');q('#eu').value=u;q('#ey').value=x.y;q('#erl').hidden=q('#evl').hidden=none;

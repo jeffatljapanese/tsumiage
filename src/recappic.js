@@ -22,7 +22,7 @@ function rpData(p){const R=rpRange(p),s=series().filter(x=>{const k=key(x.d);ret
   let bars=[];if(p==='w'||p==='lw'||p==='m'){const L=[];for(let d=new Date(R.a);d<=R.b;d.setDate(d.getDate()+1)){const v=map.get(key(d))||[0,0,0];L.push({imm:(v[1]||0)+(v[2]||0),srs:v[0]||0,lab:p==='m'?String(d.getDate()):'MTWTFSS'[(d.getDay()+6)%7]})}
     if(p==='m'){const end=new Date(R.a.getFullYear(),R.a.getMonth()+1,0).getDate();for(let i=L.length+1;i<=end;i++)L.push({imm:0,srs:0,lab:String(i)})}bars=L}
   else{const months=p==='a'&&(R.b.getFullYear()-R.a.getFullYear())>=3;const g=new Map();s.forEach(x=>{const k=months?String(x.d.getFullYear()):x.d.getFullYear()+'-'+x.d.getMonth();const o=g.get(k)||{imm:0,srs:0,lab:months?"'"+String(x.d.getFullYear()).slice(2):x.d.toLocaleDateString('en-US',{month:'narrow'})};o.imm+=x.lis+x.read;o.srs+=x.srs;g.set(k,o)});
-    bars=[...g.values()];if(p==='y')for(let i=bars.length;i<12;i++)bars.push({imm:0,srs:0,lab:new Date(2000,i,1).toLocaleDateString('en-US',{month:'narrow'})})}
+    bars=[...g.values()];if(p==='y')bars=Array.from({length:12},(_,i)=>g.get(R.a.getFullYear()+'-'+i)||{imm:0,srs:0,lab:new Date(2000,i,1).toLocaleDateString('en-US',{month:'narrow'})})}
   return{R,lis,read,srs,mins,days,best,top,bars}}
 function rpColors(){const cs=getComputedStyle(document.documentElement),v=(n,d)=>(cs.getPropertyValue(n)||'').trim()||d;
   return{bg:v('--bg','#000'),card:v('--card','#161616'),ink:v('--ink','#f7f5f0'),mute:v('--mute','#a3a3a3'),line:v('--line','#2a2a2a'),imm:v('--pur','#9db2ff'),srs:v('--srs','#fbbf24'),serif:v('--serif','Georgia,serif')}}

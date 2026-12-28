@@ -94,7 +94,8 @@ function drvDlRows(id){return[...document.querySelectorAll('[data-rd="d:'+id+'"]
 function drvDlSay(id,msg){const d=drvDl.get(id);if(d)d.msg=msg;drvDlRows(id).forEach(r=>rdNote(r,msg))}
 function drvDlDraw(){for(const [id,d] of drvDl)drvDlSay(id,d.msg)}
 // A download that finishes after you moved on says so in a note with Read, instead of opening the reader over what you're doing.
-function dlReady(msg,go){let el=$('dlBar');if(!el){el=document.createElement('div');el.id='dlBar';el.className='undobar';el.setAttribute('role','status');document.body.append(el)}
+// It waits for a reader, player, review or note that would cover it.
+function dlReady(msg,go){if(rd||mg||sc||yt||sv||document.querySelector('.svnote,.lscrim:not([hidden])'))return void setTimeout(()=>dlReady(msg,go),2000);let el=$('dlBar');if(!el){el=document.createElement('div');el.id='dlBar';el.className='undobar';el.setAttribute('role','status');document.body.append(el)}
   el.innerHTML='<span></span><button type="button" data-go>Read</button>';el.querySelector('span').textContent=msg;noteX(el,()=>{el.hidden=true;clearTimeout(el._t)});
   el.querySelector('[data-go]').onclick=()=>{el.hidden=true;clearTimeout(el._t);go()};el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},30000)}
 const curPanel=()=>{const p=document.querySelector('.panel:not([hidden])');return p?p.id:''};
@@ -112,7 +113,7 @@ async function drvFetch(e,row){const say=t=>drvDlSay(e.i,t);
     buf=n===u.length?u.buffer:u.slice(0,n).buffer}
   else buf=await r.arrayBuffer();
   say('Opening…');const id='drv:'+e.i;
-  if(e.k==='b'){const bk=await rEpub(buf);const m={id,name:e.n,title:bk.title||e.n.replace(RD_EXT,''),pos:0,total:0,sec:0,ch:0,drv:e.i,opened:Date.now()};await rCovFill(m,bk);await rFilePut({id,buf});await rMetaPut(m)}
+  if(e.k==='b'){const bk=await rEpub(buf);const m={id,name:e.n,title:bk.title||e.n.replace(RD_EXT,''),pos:0,total:0,sec:0,ch:0,drv:e.i,...(e.t?{link:e.t}:{}),opened:Date.now()};await rCovFill(m,bk);await rFilePut({id,buf});await rMetaPut(m)}
   else{const z=await rUnzip(buf),names=mNames(z);if(!names.length)throw new Error('No page images were found in that file.');
     // A whole series in one ZIP: each volume is saved on its own, with its own text, and its reading time counts toward the series card.
     // The ZIP itself isn't kept, so it takes no extra room.
@@ -120,7 +121,7 @@ async function drvFetch(e,row){const say=t=>drvDlSay(e.i,t);
       for(const [j,v] of vols.entries()){if(!want.includes(j+1))continue;say(`Getting volume ${j+1} of ${vols.length} ready…`);await rdVolSave(e,j,v,z)}
       return id+'#'+want[0]}
     let mk=null;if(e.mk){say('Getting the .mokuro file…');try{mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}if(!mk)mk=await mkInZip(z);
-    const m={id,name:e.n,title:nmPick([mk&&mk.volume,e.n,mk&&mk.title])||e.n.replace(RD_EXT,''),page:0,pages:names.length,sec:0,ch:0,ocr:{},drv:e.i,opened:Date.now(),cov:await rdCover(z,names[0])||''};if(mk)m.mk=mk;await mFilePut({id,buf});await mMetaPut(m)}
+    const m={id,name:e.n,title:nmPick([mk&&mk.volume,e.n,mk&&mk.title])||e.n.replace(RD_EXT,''),page:0,pages:names.length,sec:0,ch:0,ocr:{},drv:e.i,...(e.t?{link:e.t}:{}),opened:Date.now(),cov:await rdCover(z,names[0])||''};if(mk)m.mk=mk;await mFilePut({id,buf});await mMetaPut(m)}
   return id}
 // Saves volume j of a series ZIP on this device, with its own text, its reading time counting toward the series card. z holds its pages.
 async function rdVolSave(e,j,v,z){let vk=null;try{vk=JSON.parse(new TextDecoder().decode(await z.get(v.mk)))}catch(x){}

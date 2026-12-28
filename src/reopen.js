@@ -15,6 +15,9 @@ const opGet=()=>{try{const r=JSON.parse(localStorage.getItem(OPK));return r&&r.k
   opClear=()=>{const r=opGet();if(r&&r.tab===opT)try{localStorage.removeItem(OPK)}catch(e){}};
 // opN: a book or manga is being opened right now. opWait: the record being reopened. Both hold back a new version of the app (upBusy in sync.js).
 // opOwn: what came back by itself, until something else is opened.
+// opIn: what is being opened, so a second tap on Read doesn't open a second reader over the first. One that was stopped (×, r.x) doesn't count,
+// and once the reader is there, that's what counts.
+const opIn=new Set(),opTwo=()=>!!(mg||rd)||[...opIn].some(o=>!o.x);
 let opN=0,opWait=null,opOwn=null,opLast=null,opAt=0,opC=0,opLeft=0;
 // What's open, as a record. A visit from a card's source (spot.js) isn't kept: the review under it is gone too.
 function opNow(){const o=mg||rd||sc||yt;if(!o||vs)return null;const g=o.lg||o,r={sec:g.sec,done:g.done,mt:[...(o.met||[])]};

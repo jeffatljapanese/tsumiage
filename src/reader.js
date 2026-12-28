@@ -158,13 +158,14 @@ function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.clas
 // and not for a Wikipedia article.
 function rNowLink(m,y){if(m.at0)return false;if(m.link&&st.bc.some(b=>b.t===m.link&&!b.st))return false;if(m.nolink||!m.title||/^wp:/.test(m.id||''))return false;
   const t=tagless(m.title),k=lnowKey(t);if(!k)return false;
-  let b=st.bc.find(b=>!b.st&&ttNames(b).some(n=>n===m.title||n.includes(m.title)||m.title.includes(n)||lnowKey(n)===k))||st.bc.find(b=>b.st&&ttNames(b).some(n=>lnowKey(n)===k));
+  const e=m.drv&&drvList().find(e=>e.i===m.drv&&e.t);
+  let b=e&&st.bc.find(b=>b.t===e.t)||st.bc.find(b=>!b.st&&ttNames(b).some(n=>n===m.title||lnowKey(n)===k))||st.bc.find(b=>!b.st&&ttNames(b).some(n=>!isVolT(n)&&(n.includes(m.title)||m.title.includes(n))))||st.bc.find(b=>b.st&&ttNames(b).some(n=>lnowKey(n)===k));
   // One manga volume counts pages (the reader fills them in), not volumes.
   if(!b){b={t,y,v:0,r:0};if(y==='Manga'&&isVolT(t)){b.u='pages';if(m.pages)b.v=m.pages}st.bc.unshift(b)}else if(b.st)delete b.st;m.link=b.t;refresh();return true}
 function rLinkOpts(m,none){const now=st.bc.filter(b=>!b.st);const has=now.some(b=>b.t===m.link);
   return `<option value="">${none||"Don't count toward a title"}</option>`+now.map(b=>`<option value="${esc(b.t)}"${b.t===m.link?' selected':''}>${esc(b.t)}</option>`).join('')+(m.title&&!now.some(b=>b.t===m.title)?`<option value="+add">Add “${esc(m.title)}” to Titles</option>`:'')+(m.link&&!has?`<option value="${esc(m.link)}" selected>${esc(m.link)}</option>`:'')}
 // op: the record of a book that was open when the app was closed in the background (reopen.js). It opens at its own line, with its timer going on.
-async function rOpen(id,sp,op){opN++;try{await rOpen1(id,sp,op)}finally{opN--}}
+async function rOpen(id,sp,op){if(opTwo())return;const o=op||{};opIn.add(o);opN++;try{await rOpen1(id,sp,op)}finally{opN--;opIn.delete(o)}}
 async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh();else if(!op)await posFresh();const m=(await rMetaAll()).find(x=>x.id===id),f=await rFileGet(id);if(op&&(op.x||!m||!f))return;if(op){m.pos=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}if(!m||!f){banner('That book is no longer saved in this browser. Open the file again.','stay');return}
   if(sp){m.at0={pos:m.pos||0,pt:m.pt};vsOn(sp)}
   const pref=rPref(),wrap=document.createElement('div');wrap.id='rdr';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Book reader');
@@ -174,18 +175,20 @@ async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh()
     <div class="rmenu" hidden>${rSegH('rDir','Direction',[['v','縦書き','Vertical text'],['h','横書き','Horizontal text']],pref.v?'v':'h')}${rColH('rTh')}<label class="rmlink">Counts toward<select id="rLink" aria-label="Count reading time toward">${rLinkOpts(m,'Reading only')}</select></label></div></span></div>
     <div class="rscr${pref.v?' v':''}" id="rScr" tabindex="0"><div class="rtxt" id="rTxt" style="--rf:${pref.fs}px"><p class="mute">Opening…</p></div></div>
     <div class="rst" id="rSt"><i class="rpg" aria-hidden="true"><i id="rPg"></i></i><span id="rStx" role="status"></span></div><button type="button" class="posjump" id="rJump" hidden></button>`;
-  document.body.append(wrap);rd={meta:m,pref,urls:[],leaves:[],sec:0,done:0,pos:m.pos||0,p0:m.pos||0,idle:false,held:!!sp,last:Date.now(),sid:'b'+Date.now(),d0:key(today()),chs:0,hi:m.pos||0,pgA:0,dHi:null};
+  document.body.append(wrap);rd={meta:m,pref,urls:[],leaves:[],sec:0,done:0,pos:m.pos||0,p0:m.pos||0,idle:false,held:!!sp,last:Date.now(),sid:'b'+Date.now(),d0:key(today()),chs:0,hi:m.pos||0,pgA:0,dHi:null};opIn.clear();
   if(op)op.on=1,Object.assign(rd,{sec:op.sec,done:op.done,held:!!op.held,chs:op.ch||0,hi:Math.max(op.hi||0,rd.pos),pgA:op.pg||0,p0:op.p0||0,sid:op.sid,d0:op.d0});
   if(rNowLink(m,'Novel'))$('rLink').innerHTML=rLinkOpts(m,'Reading only');
-  try{const bk=await rEpub(f.buf),tx=$('rTxt');tx.innerHTML='';for(const it of bk.spine){if(!/html|xml/.test(it.t))continue;const s=await rChapter(bk,it,rd.urls);if(s)tx.append(s)}
+  // Closed again, or stopped with × (op.x), before the book was ready: the rest of the opening stops here.
+  const me=rd,off=()=>rd!==me||!!(op&&op.x)&&(rd=null,wrap.remove(),me.urls.forEach(u=>URL.revokeObjectURL(u)),true);
+  try{const bk=await rEpub(f.buf),tx=$('rTxt');if(off())return;tx.innerHTML='';for(const it of bk.spine){if(!/html|xml/.test(it.t))continue;const s=await rChapter(bk,it,me.urls);if(off()){me.urls.forEach(u=>URL.revokeObjectURL(u));return}if(s)tx.append(s)}
     let c=0;rd.leaves=[...tx.querySelectorAll(RBLK)].filter(el=>!el.querySelector(RBLK)&&(el.textContent.trim()||el.querySelector('img')));
-    for(const el of rd.leaves){el.dataset.c=c;c+=rCount(el)}m.total=c;await rCovFill(m,bk);if(!m.fp)m.fp='b'+fpHash((bk.title||'')+'|'+c+'|'+rd.leaves.length);drvNote(m);
-    const P=posNewer(m,rd.pos);if(P&&P.p<=c){rd.pos=rd.p0=rd.hi=m.pos=P.p;m.pt=P.t;posTip('rJump','Picked up where you stopped on your other device.')}await rMetaPut(m).catch(()=>{});
+    for(const el of rd.leaves){el.dataset.c=c;c+=rCount(el)}m.total=c;await rCovFill(m,bk);if(off())return;if(!m.fp)m.fp='b'+fpHash((bk.title||'')+'|'+c+'|'+rd.leaves.length);drvNote(m);
+    const P=posNewer(m,rd.pos);if(P&&P.p<=c){rd.pos=rd.p0=rd.hi=m.pos=P.p;m.pt=P.t;posTip('rJump','Picked up where you stopped on your other device.')}await rMetaPut(m).catch(()=>{});if(off())return;
     const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=rd.pos);if(sp)vsBook(sp,sp.s);else if(at&&rd.pos>0)at.scrollIntoView({block:'start',inline:'start'});
     if(op&&op.an&&rd.pos===op.p&&rd.leaves[op.an.l]){const a={el:rd.leaves[op.an.l],i:op.an.i,d:op.an.d},t0=rd.last,put=()=>{if(rd&&a.el.isConnected&&rd.last===t0){rd.an=a;rKeep()}};rStatus();put();
       // Pictures before your line take up their room once they load, and the bars settle at their height, which would push the line along.
       const im=[...tx.querySelectorAll('img')].filter(i=>!i.complete&&a.el.compareDocumentPosition(i)&2);Promise.all(im.map(i=>new Promise(k=>{i.onload=i.onerror=k}))).then(put);setTimeout(put,400)}rMark();setTimeout(()=>{if(rd)mnBook()},800)}
-  catch(e){if(op){rd.urls.forEach(u=>URL.revokeObjectURL(u));wrap.remove();rd=null;op.on=0;return}$('rTxt').innerHTML=`<p>${esc(e.message||'This book could not be opened.')}</p>`}
+  catch(e){if(off())return;if(op){rd.urls.forEach(u=>URL.revokeObjectURL(u));wrap.remove();rd=null;op.on=0;return}$('rTxt').innerHTML=`<p>${esc(e.message||'This book could not be opened.')}</p>`}
   const sc=$('rScr');sc.focus();let st0;sc.addEventListener('scroll',()=>{if(rd){rd.sp=rOff();if(!rd.fr)rd.fr=requestAnimationFrame(rLive)}clearTimeout(st0);st0=setTimeout(rPos,250)});
   sc.addEventListener('wheel',e=>{if(rd&&rd.pref.v&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){sc.scrollLeft-=e.deltaY;e.preventDefault()}},{passive:false});
   // Keys work while the page has focus, not while typing in a box or with a card editor open.

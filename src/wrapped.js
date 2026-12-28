@@ -64,8 +64,8 @@ const WRC=[
    return `<span class="jp" lang="ja">新しい単語</span><div class="wrnum"><span data-n="${N}">${wrN(N)}</span></div><h3>new words you started learning</h3><div class="wrwds" lang="ja">${a.map((x,i)=>i&&i<a.length-1?`<span>${esc(x[1])}</span>`:`<b>${esc(x[1])}</b>`).join('')}</div>
    <p>The first was <b lang="ja">${esc(w[0][1])}</b> on ${wrDay(new Date(w[0][0]))}. The last was <b lang="ja">${esc(z[1])}</b> on ${wrDay(new Date(z[0]))}.</p>`}},
  {n:9,f:5,on:D=>D.ch>0,h:D=>`<span class="jp" lang="ja">読んだ文字数</span><div class="wrnum"><span data-n="${D.ch}">${wrN(D.ch)}</span></div><h3>characters read</h3><p>In Tsumiage’s book and manga readers${D.chFrom?`, since ${wrDay(parse(D.chFrom))}`:''}.</p>`},
- {n:7,f:7,on:()=>true,sh:true,h:D=>{const t=wrTicks(D);return `<h3 class="sr-only">Share</h3><canvas class="wrpic" role="img" aria-label="The picture to share"></canvas><div class="wrtk">${t.map(([k,l])=>`<label><input type="checkbox" data-wt="${k}"${wrPref()[k]?' checked':''}><span>${wrL(l)}</span></label>`).join('')}</div>
-   <div class="wrbt"><button type="button" data-wa="save">Save</button><button type="button" data-wa="copy">Copy</button>${rpCan()?'<button type="button" data-wa="share">'+wrL('Share')+'</button>':''}</div>
+ {n:7,f:7,on:()=>true,sh:true,h:D=>{const t=wrTicks(D);return `<h3 class="sr-only">Share</h3><canvas class="wrpic" role="img" aria-label="The picture to share"></canvas><div class="wrtk">${t.map(([k,l])=>`<label><input type="checkbox" data-wt="${k}"${wrPref()[k]?' checked':''}><span>${l}</span></label>`).join('')}</div>
+   <div class="wrbt"><button type="button" data-wa="save">Save</button><button type="button" data-wa="copy">Copy</button>${rpCan()?'<button type="button" data-wa="share">Share</button>':''}</div>
    <div class="wrln"><button type="button" data-wa="text">Copy as text</button>${D.P.yr&&wrMins('m'+D.P.y+'-12')>=WR_MIN?`<button type="button" data-wa="dec">See December</button>`:''}</div><p class="wrsay" role="status"></p>`}}];
 // ---------- the picture ----------
 // Drawn by rpDraw (recappic.js), with the month's or year's own numbers. The ticks are kept with the Recap picture's (st.rcp).

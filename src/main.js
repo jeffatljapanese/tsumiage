@@ -153,7 +153,7 @@ $('tStop').onclick=()=>{if(podT()){tAfter=null;if(pod)pod.a.pause();podSave();ba
 function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;if(st.timer){if(x)st.timer.t=x;tDone()}};
   lsheet(`<h3>Which title was this for?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 10px">${hm(mins)} of ${['SRS and Grammar','Listening','Reading'][cat]}</p>
     <div class="lopt">${L.map(([b,i])=>`<button type="button" data-ti="${i}">${esc(b.t)}<small>${esc(tylOf(b))}</small></button>`).join('')}<button type="button" data-ti="">No specific title<small>Saves the time to the day only</small></button></div>`,
-    (e,close)=>{const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(st.bc[+b.dataset.ti]||{}).t||'';fin(x);close()},()=>fin(''))}
+    (e,close)=>{const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(L.find(z=>z[1]===+b.dataset.ti)||[{}])[0].t||'';fin(x);close()},()=>fin(''))}
 function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl().t,after=tAfter;tAfter=null;ssNext={d:key(today()),start:Date.now()-tElapsed(),n:tEl().n,src:tEl().src};st.timer=null;tLoop();
   if(mins<1){ssNext=null;save();if(after)after(mins,cat,tt);return}
   setDate(today());$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();addTime(cat,mins);if(after)after(mins,cat,tt,ssGot({},ssPut))}
@@ -220,6 +220,10 @@ $('wGoal').onchange=()=>{const raw=$('wGoal').value.trim(),v=parseFloat(raw);
 // The goals are set in Settings > Goals.
 $('gEdit').onclick=()=>setGo('sfGoal');
 $('avGo').onclick=()=>show('today');
+// The app can stay open past midnight. The new day starts on Today, and Add time moves to it, unless another day is picked or a time is being typed.
+let dayNow=key(today());
+function dayTurn(){const k=key(today());if(k===dayNow||document.hidden)return;const was=$('date').value===dayNow;if(was&&$('fA').value.trim())return;dayNow=k;if(was)setDate(today());const q=quiet;quiet=true;try{refresh()}finally{quiet=q}}
+document.addEventListener('visibilitychange',dayTurn);addEventListener('focus',dayTurn);setInterval(dayTurn,60000);
 $('gMin').onchange=()=>{const raw=$('gMin').value.trim(),v=parseInt(raw,10);if(!raw||v===0){st.goal=0;refresh()}else if(v>0&&v<=600){st.goal=v;refresh()}else $('gMin').value=dGoal()||''};
 $('nWords').onchange=()=>{st.words=Math.max(0,parseInt($('nWords').value.replace(/,/g,''),10)||0);st.wH=snap(st.wH,st.words);refresh()};
 $('nKanji').onchange=()=>{st.kanji=Math.max(0,parseInt($('nKanji').value.replace(/,/g,''),10)||0);st.kH=snap(st.kH,st.kanji);refresh()};

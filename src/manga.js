@@ -447,7 +447,7 @@ async function mOcrLoad(){if(!mOcrP)mOcrP=(async()=>{const want=(location.hash.m
     for(const k of order){try{const r=await mOcrTry(k);return r}catch(e){err=e;console.warn('Tsumiage manga-ocr',MSETS[k].nm,MSETS[k].d,'failed:',e)}}throw err})();
   try{return await mOcrP}catch(e){mOcrP=null;throw e}}
 // op: the record of a manga that was open when the app was closed in the background (reopen.js). It opens at its own page, with its timer going on.
-async function mOpen(id,sp,op){opN++;try{await mOpen1(id,sp,op)}finally{opN--}}
+async function mOpen(id,sp,op){if(opTwo())return;const o=op||{};opIn.add(o);opN++;try{await mOpen1(id,sp,op)}finally{opN--;opIn.delete(o)}}
 async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();const m=(await mMetaAll()).find(x=>x.id===id),f=await mFileGet(id);if(op&&(op.x||!m||!f))return;if(!m||!f){banner('That manga is no longer saved in this browser. Open the file again.','stay');return}
   if(sp){m.at0={page:m.page||0,pt:m.pt};m.page=sp.i;vsOn(sp)}
   if(op){m.page=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}
@@ -456,7 +456,7 @@ async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();co
     <span class="rtools">${rFsH('mFull','Fill the screen and hide the bars. Move the mouse to the top or bottom edge to see them again (F)')}<button type="button" class="rmore" aria-label="More reader options" title="More reader options" aria-haspopup="true" aria-expanded="false">⋯</button>
     <div class="rmenu" hidden>${rSegH('mScr','Pages',[['s','Scroll'],['f','Flip']],pref.scroll?'s':'f')}${rSegH('mTwo','At a time',[['1','One page'],['2','Two pages']],pref.two?'2':'1',pref.scroll)}${rSegH('mDir','Direction',[['r','Right to left'],['l','Left to right']],pref.rtl?'r':'l')}${rColH('mTh')}<button type="button" class="rsw" id="mAuto" role="switch" aria-checked="${!!pref.auto}" title="Find and read every speech bubble on each page"><span>Scan all pages</span><i aria-hidden="true"></i></button><div id="mGvW" class="rgv" hidden><button type="button" class="rsw" id="mGv" role="switch" aria-checked="${!!pref.gv}" aria-describedby="mGvT"><span>Read with Google</span><i aria-hidden="true"></i></button><small id="mGvT"></small></div><label class="rmlink">Counts toward<select id="mLink" aria-label="Count reading time toward">${rLinkOpts(m)}</select></label></div></span></div>
     <div class="mview" id="mView" tabindex="0"></div><div class="rst" id="mSt" role="status"></div><button type="button" class="posjump" id="mJump" hidden></button>`;
-  document.body.append(wrap);const z=await rUnzip(f.buf);if(op&&op.x){wrap.remove();return}mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:!!sp,last:Date.now(),seq:0,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};
+  document.body.append(wrap);const z=await rUnzip(f.buf);if(op&&op.x){wrap.remove();return}mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:!!sp,last:Date.now(),seq:0,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};opIn.clear();
   if(op)op.on=1,Object.assign(mg,{sec:op.sec,done:op.done,held:!!op.held,ch:op.ch||0,tp:op.tp||0,sid:op.sid,d0:op.d0,viewed:new Set(op.vw),counted:new Map(op.ct)});
   if(rNowLink(m,'Manga'))$('mLink').innerHTML=rLinkOpts(m);
   if(!m.fp){try{const n=mg.names,a=await z.get(n[0]),b=await z.get(n[n.length-1]),L=x=>x?(x.byteLength||x.length||0):0;m.fp='m'+fpHash(n.length+'|'+n.map(x=>x.split('/').pop()).join('/')+'|'+L(a)+'|'+L(b));mMetaPut(m).catch(()=>{})}catch(e){}}
@@ -544,7 +544,7 @@ const MAUTO=2;
 // The pages on screen go to the front of the line. Once they are read, the rest of the volume is read ahead from the current page while the
 // reader is open (on a phone only the next 5 pages, to save battery), so later pages already have text when they come up.
 // With Google reading on, the next GV_AHEAD pages are, since each page counts toward the month's.
-function mQueue(list){mg.qa=Date.now();const add=list.filter(i=>!(mg.meta.auto&&mg.meta.auto[mg.names[i]]>=MAUTO));mg.q=add.concat(mg.q.filter(i=>!add.includes(i)));if(!mg.qRun)mRunQ()}
+function mQueue(list){mg.qa=Date.now();const add=list.filter(i=>!mHasMk(i)&&!(mg.meta.auto&&mg.meta.auto[mg.names[i]]>=MAUTO));mg.q=add.concat(mg.q.filter(i=>!add.includes(i)));if(!mg.qRun)mRunQ()}
 function mAhead(){const from=mg.meta.page||0,end=gvUse()?Math.min(mg.names.length,gvEnd()+1):matchMedia('(pointer:coarse)').matches?Math.min(mg.names.length,from+6):mg.names.length;
   for(let j=from;j<end;j++){if(mHasMk(j))continue;if(!(mg.meta.auto&&mg.meta.auto[mg.names[j]]>=MAUTO))return j}return -1}
 async function mRunQ(){if(!mg)return;mg.qRun=true;const me=mg;
@@ -619,16 +619,18 @@ async function gvLook(me,i,im){const m=me.meta,nm=me.names[i],lk=me.lk=me.lk||ne
   const save=()=>{gvPut=gvPut.then(()=>mMetaPut(m)).catch(()=>{});return gvPut};if(!left.length)return save();
   const say=t=>{if(mg===me){me.ocrMsg=t;mStatus()}},fits=(t,n)=>JTX.test(t)&&[...t].length<=n*2+1,len=(b,g)=>(g.y1-g.y0)/mEm(b,P)/1.05;let hit=false;
   // Puts what was read in its place in the bubble, and gives back what's still missing.
-  const take=(jobs,read)=>jobs.map(({b,w})=>{const add=[],no=[];for(const g of w){const t=read(b,g);t&&fits(t,len(b,g))?add.push({x:g.x0/P.W,y:g.y0/P.H,w:(g.x1-g.x0)/P.W,h:(g.y1-g.y0)/P.H,t}):no.push(g)}
+  // Never while a word's box is open: a correction being typed goes by the text as it is now. One made since the start is left alone.
+  const quiet=async()=>{while(mg===me&&dPop)await new Promise(r=>setTimeout(r,300))};
+  const take=(jobs,read)=>jobs.map(({b,w})=>{if(mFxd(m,i).has(b.t))return{b,w:[]};const add=[],no=[];for(const g of w){const t=read(b,g);t&&fits(t,len(b,g))?add.push({x:g.x0/P.W,y:g.y0/P.H,w:(g.x1-g.x0)/P.W,h:(g.y1-g.y0)/P.H,t}):no.push(g)}
     if(add.length){hit=true;const N=[...b.L,...add].sort((p,q)=>q.x+q.w/2-p.x-p.w/2),bx=Math.min(...N.map(l=>l.x)),by=Math.min(...N.map(l=>l.y));
       Object.assign(b,mWave({...b,x:bx,y:by,w:Math.max(...N.map(l=>l.x+l.w))-bx,h:Math.max(...N.map(l=>l.y+l.h))-by,L:N,t:N.map(l=>l.t).join('\n')},P))}return{b,w:no}}).filter(o=>o.w.length);
   const device=async jobs=>{const got=new Map();try{const pipe=await mOcrLoad();for(const {b,w} of jobs)for(const g of w){if(mg!==me)return null;const z=mEm(b,P),W=g.x1-g.x0+z*.5,H=g.y1-g.y0+z*.5,c=document.createElement('canvas');c.width=Math.round(W);c.height=Math.round(H);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
-        x.drawImage(im,g.x0-z*.1,g.y0-z*.2,g.x1-g.x0+z*.2,g.y1-g.y0+z*.4,z*.15,z*.05,g.x1-g.x0+z*.2,g.y1-g.y0+z*.4);const o=await pipe(c);got.set(g,mClean((o&&o[0]&&o[0].generated_text)||''))}}catch(e){console.warn('Tsumiage: a skipped line could not be read on this device',e)}return take(jobs,(b,g)=>got.get(g))};
+        x.drawImage(im,g.x0-z*.1,g.y0-z*.2,g.x1-g.x0+z*.2,g.y1-g.y0+z*.4,z*.15,z*.05,g.x1-g.x0+z*.2,g.y1-g.y0+z*.4);const o=await pipe(c);got.set(g,mClean((o&&o[0]&&o[0].generated_text)||''))}}catch(e){console.warn('Tsumiage: a skipped line could not be read on this device',e)}await quiet();return take(jobs,(b,g)=>got.get(g))};
   const google=async jobs=>{const SW=1800,GAP=70,parts=[];let x=GAP,y=GAP,row=0;const put=(R,o)=>{const w=(R.x1-R.x0)*o.s,h=(R.y1-R.y0)*o.s;if(x+w+GAP>SW){x=GAP;y+=row+GAP;row=0}if(w+GAP*2>SW||y+h+GAP>2400)return;parts.push({...o,R,x,y,w,h});x+=w+GAP;row=Math.max(row,h)};
     for(const o of jobs){const z=mEm(o.b,P),s=Math.max(.5,Math.min(4,46/z)),B=o.b,e=z*.5;for(const g of o.w)put({x0:g.x0-z*.12,x1:g.x1+z*.12,y0:g.y0-z*.3,y1:g.y1+z*.3},{s,o,g});
       put({x0:Math.min(B.x*P.W,...o.w.map(g=>g.x0))-e,x1:Math.max((B.x+B.w)*P.W,...o.w.map(g=>g.x1))+e,y0:Math.min(B.y*P.H,...o.w.map(g=>g.y0))-e,y1:Math.max((B.y+B.h)*P.H,...o.w.map(g=>g.y1))+e},{s,o})}
     if(!parts.length)return jobs;const c=document.createElement('canvas');c.width=SW;c.height=Math.round(Math.max(600,y+row+GAP));const CH=c.height,g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,SW,CH);g.imageSmoothingQuality='high';for(const p of parts)g.drawImage(im,p.R.x0,p.R.y0,p.R.x1-p.R.x0,p.R.y1-p.R.y0,p.x,p.y,p.w,p.h);
-    let j;try{j=await gvSend(me,c,gvUse)}catch(e){return jobs}if(!j)return null;tried=true;if(j.cap!=null)gvN=[+j.used||0,+j.cap];
+    let j;try{j=await gvSend(me,c,gvUse)}catch(e){return jobs}if(!j)return null;await quiet();tried=true;if(j.cap!=null)gvN=[+j.used||0,+j.cap];
     const L=(j.boxes||[]).flatMap(b=>(b.L||[]).map(l=>({x:(l.x+l.w/2)*SW,y:(l.y+l.h/2)*CH,t:mClean(String(l.t||''))}))).filter(l=>l.t),txt=a=>a.sort((p,q)=>p.y-q.y).map(l=>l.t).join('');
     return take(jobs,(b,g)=>{const z=mEm(b,P),n=len(b,g),seen=[];for(const p of parts){if(p.o.b!==b||p.g&&p.g!==g)continue;const x0=p.x+(g.x0-p.R.x0-z*.25)*p.s,x1=p.x+(g.x1-p.R.x0+z*.25)*p.s,t=txt(L.filter(l=>l.x>x0&&l.x<x1&&l.y>p.y&&l.y<p.y+p.h));if(JTX.test(t))seen.push(t)}
       return seen.sort((p,q)=>Math.abs([...p].length-n)-Math.abs([...q].length-n))[0]})};

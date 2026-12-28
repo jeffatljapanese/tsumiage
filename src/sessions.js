@@ -51,7 +51,7 @@ function ssForm(d,was,now,title){const o=ssNext&&ssNext.d===d?ssNext:null;ssNext
 function ssEdit(id,ch){const a=st.ss||[],i=a.findIndex(x=>x[0]===id);if(i<0)return;const s=a[i],d=s[1],r=dayRow(d);
   r[s[3]+1]=Math.max(0,(+r[s[3]+1]||0)-s[4]);ssUnlink(s);
   if(ch.del){a.splice(i,1);return}
-  if(ch.cat!=null)s[3]=ch.cat;if(ch.m!=null)s[4]=Math.max(1,Math.round(ch.m));if(ch.t!=null){s[5]=String(ch.t).slice(0,160);const x=st.bc.find(b=>b.t===s[5]&&!b.st);s[9]=x?x.t:s[9]===s[5]?'':s[9]}
+  if(ch.cat!=null)s[3]=ch.cat;if(ch.m!=null)s[4]=Math.max(1,Math.round(ch.m));if(ch.t!=null){const o=s[5];s[5]=String(ch.t).slice(0,160);const x=st.bc.find(b=>b.t===s[5]&&!b.st);s[9]=x?x.t:s[9]===o?'':s[9]}
   if(ch.m!=null&&s[2]&&s[8])s[8]=s[2]+s[4]*60000;
   r[s[3]+1]=(+r[s[3]+1]||0)+s[4];ssRelink(s)}
 function ssUnlink(s){if(!s[9])return;const x=st.bc.find(b=>b.t===s[9]);if(x)x.min=Math.max(0,(x.min||0)-s[4]);

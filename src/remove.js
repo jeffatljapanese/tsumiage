@@ -15,7 +15,8 @@ async function rmFiles(x){const all=[...(await rMetaAll().catch(()=>[])).map(m=>
   // The same file on another title: its Drive copy stays, for that title.
   const to=new Map();for(const e of [...E]){const o=all.find(o=>!L.has(o)&&o.m.link&&has(o.m.link)&&sdHas(o.m)===e),y=!o&&st.bc.find(b=>b!==x&&/^(manga|book)$/.test(KIND(b.y))&&(g=>g&&(g.e===e||g.m&&sdHas(g.m)===e))(lnFile(b,all,dl)));if(o||y){to.set(e,[o?o.m.link:y.t,o]);E.delete(e)}}
   return{l:[...L],d:[...E],to}}
-async function rmAsk(x,cur){const g=await rmFiles(x),sv=g.d.filter(e=>e.o),pk=g.d.length-sv.length,n=new Set([...g.d,...g.l.map(o=>sdHas(o.m)||o)]).size,inD=g.l.filter(o=>sdHas(o.m)).length,s=n>1;
+async function rmAsk(x,cur){let g=await rmFiles(x);if(await Promise.race([sdGone(g.l).catch(()=>false),new Promise(r=>setTimeout(r,2500))]))g=await rmFiles(cur()||x);
+  const sv=g.d.filter(e=>e.o),pk=g.d.length-sv.length,n=new Set([...g.d,...g.l.map(o=>sdHas(o.m)||o)]).size,inD=g.l.filter(o=>sdHas(o.m)).length,s=n>1;
   if(!g.l.length&&!sv.length)return cur()&&rmAll(x,g);
   lsheet(`<h3>Remove ${esc(x.t)}?<button class="x" data-close aria-label="Close">×</button></h3>
    <div class="lopt">${g.l.length?`<button data-r="here">From this device<small>${inD===g.l.length?`Frees up space here. The ${s?'copies':'copy'} in your Google Drive ${s?'stay':'stays'}, and Read gets ${s?'them':'it'} back.`
