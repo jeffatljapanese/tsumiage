@@ -1,18 +1,25 @@
 # Vocab Mining
 
-Mining means making cards from words you find in your own reading and listening. Start once you know about 1,000-3,000 common words. Until then, use the **First kanji** and **Genki** decks.
+## What Is Vocab Mining?
+Vocab mining is the process of actively selecting and learning words from native content rather than relying on pre-made vocabulary lists. Instead of memorizing random words, you extract vocabulary that naturally appears in your immersion, making your learning more efficient and relevant. It is best to start this after already developing a base of 1-3k common words. Until then, use the **First kanji** and **Genki** decks.
 
-## Words to Mine
-- Words you've seen at least three times. The app lists these under **Ready to mine**.
-- Common words. The lower the number next to a word, the more common it is.
-- Words that use kanji or readings you already know.
+The goal is to prioritize high-frequency, useful words that will help you comprehend more material over time. But not all words are worth mining. This guide will help you filter, collect, and retain words effectively without overwhelming yourself.
 
-## Words to Skip
-- Rare words, proper nouns, and formal or archaic words.
-- Grammar. Study it with your textbook.
-- Words you can already understand, like ホテル, 取り出す and 〜的. Press **Acquire** to count them as known.
+## Step 1: What Words Should You Mine?
+You want high-value words: words that appear often and will help you understand more content as you progress.
 
-Be careful with Japanese-made English. コンセント means an electrical outlet, so it's worth a card.
+**Good Words to Mine:**
+- **Common Words:** Create a rolling frequency cutoff. Start at 1k, then 3k, 6k, 10k, etc. Mine any words within it. The app's **Frequency cutoff** does this for you.
+- **Frequent Words:** If you see a word three times or more across different materials, mine it. The app keeps count and lists these under **Ready to mine**.
+- **Words from Frequent Kanji Combinations:** If a new word shares a kanji or reading with words you already know, it'll be easier to remember.
+- **Words That Unlock More Content:** If the word is going to appear many times again in your immersion material, mine it. For a book, check **Words to know first**. If it will make future immersion smoother, mine it.
+
+**Words to Avoid (or Delay Mining):**
+- **Overly Rare or Niche Words:** If you see a word once in a novel and never again, skip it.
+- **Proper Nouns & Names:** These don't contribute much to fluency.
+- **Highly Formal or Archaic Language:** Unless your goal is reading classical literature, these can wait.
+- **Katakana Loanwords You Already Know:** If it's just "コンピューター", press **Acquire** and move on.
+- **Grammar & Set Phrases:** These are best acquired naturally through exposure rather than memorized in an SRS. Seeing grammar in context multiple times is far more effective than drilling isolated structures.
 
 ## Step 3: Add Context When Possible
 When mining a word, include a sentence from your immersion material whenever possible. This helps reinforce meaning and ensures that you understand how the word is used naturally. **+ Add** keeps the sentence where you found the word.

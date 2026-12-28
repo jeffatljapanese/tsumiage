@@ -143,12 +143,12 @@ function devSet(n,v){let raw=null;if(devIsObj(v)){const keep=DEV[n].keep;if(keep
   else if(v!=null)raw=typeof v==='string'?v:JSON.stringify(v);
   devQuiet=true;try{raw==null?localStorage.removeItem(STORE+DEV[n].k):localStorage.setItem(STORE+DEV[n].k,raw)}catch(e){}devQuiet=false}
 function devGet0(n){try{const r=localStorage.getItem(STORE+DEV[n].k);return r&&/^{/.test(r)?JSON.parse(r):null}catch(e){return null}}
-// Three-way merge of one dev value: objects entry by entry (of two places with a time, the newer), anything else as a whole. A row the sheet doesn't have yet counts as empty,
+// Three-way merge of one dev value: objects entry by entry (of two places with a time, the newer; a guide finished on either device is finished), anything else as a whole. A row the sheet doesn't have yet counts as empty,
 // so the first sync after the update adds what each device has instead of clearing it.
 function devMerge(L,B,R){const P=x=>{try{return x===undefined?undefined:JSON.parse(x)}catch(e){return null}};let l=P(L),b=P(B),r=P(R);
   if(R===undefined||r==='__big')return l;if(l==='__big')return undefined;if(b===undefined)b=devIsObj(l)||devIsObj(r)?{}:null;
   if(devIsObj(l)||devIsObj(r)){l=devIsObj(l)?l:{};b=devIsObj(b)?b:{};r=devIsObj(r)?r:{};const J=x=>JSON.stringify(x===undefined?null:x),o={};
-    for(const k of new Set([...Object.keys(l),...Object.keys(b),...Object.keys(r)])){const m=J(l[k])!==J(b[k]),v=m&&J(r[k])!==J(b[k])&&l[k]&&r[k]&&r[k].at>l[k].at?r[k]:m?l[k]:r[k];if(v!==undefined)o[k]=v}return o}
+    for(const k of new Set([...Object.keys(l),...Object.keys(b),...Object.keys(r)])){const m=J(l[k])!==J(b[k]),v=m&&J(r[k])!==J(b[k])&&(r[k]==='done'||l[k]&&r[k]&&r[k].at>l[k].at)?r[k]:m?l[k]:r[k];if(v!==undefined)o[k]=v}return o}
   return JSON.stringify(l)!==JSON.stringify(b)?l:r}
 // Settings read once when the app opens are picked up again after a sync brings in a change.
 function devApplied(ns){try{if(ns.includes('lib')&&typeof libMode!=='undefined'){const o=devGet('lib')||{};libMode=o.m==='fin'?'fin':'now';libGroup=o.g!==false}}catch(e){}
