@@ -335,8 +335,9 @@ const addUp=(x,y,z)=>{x=+x||0;y=+y||0;return z==null?Math.max(x,y):Math.max(0,x+
 // The shadowing list (st.shd): words and sentences one by one, the times added up. One taken off the list on either device stays off.
 function mergeShd(l,b,r){const it=(x,y,z)=>{const o=Object.assign({},y,x,{l:Math.max(x.l||0,y.l||0),n:addUp(x.n,y.n,z&&z.n)});if(x.ls||y.ls)o.ls=Math.max(x.ls||0,y.ls||0);return o},f=(k,key)=>mergeList((l||{})[k],(b||{})[k],(r||{})[k],key,it);
   return{w:f('w',x=>x.w+'|'+(x.r||'')),s:f('s',x=>String(x.id))}}
-// Phrases (st.say). p: a phrase said on both devices keeps the one further along. me: the student's details, one at a time.
-function mergeSay(l,b,r){return merge3(l,b,r,(x,y,z,k)=>k==='p'?merge3(x,z,y,(m,n)=>!m||!n?m||n:m[0]!==n[0]?(m[0]>n[0]?m:n):m[1]>=n[1]?m:n):k==='me'?merge3(x,z,y,mine3):x||y)}
+// Phrases (st.say). q: a phrase reviewed on both devices keeps the later review. off: the later of removing it and bringing it back. p: days said, from
+// before there was a schedule, where the one further along is kept. me: the student's details, one at a time.
+function mergeSay(l,b,r){return merge3(l,b,r,(x,y,z,k)=>k==='p'?merge3(x,z,y,(m,n)=>!m||!n?m||n:m[0]!==n[0]?(m[0]>n[0]?m:n):m[1]>=n[1]?m:n):k==='q'?merge3(x,z,y,(m,n)=>!m||!n?m||n:(m[6]!==n[6]?m[6]>n[6]:m[4]>=n[4])?m:n):k==='off'?merge3(x,z,y,(m,n)=>!m||!n?m||n:m[1]>=n[1]?m:n):k==='me'?merge3(x,z,y,mine3):x||y)}
 const mergeSet=(l,b,r)=>merge3(l,b,r,mine3),mergeHist=(l,b,r)=>mergeList(l,b,r,x=>x[0],mine3).sort((x,y)=>x[0]<y[0]?-1:1);
 // A session changed on both (one sitting picked up again on the other device): its minutes add up, from the earlier start to the later end.
 function ssBoth(x,y,z){const o=x.slice();o[4]=addUp(x[4],y[4],z&&z[4]);o[2]=x[2]&&y[2]?Math.min(x[2],y[2]):x[2]||y[2];o[8]=Math.max(x[8],y[8]);if(z)[1,3,5,6,9].forEach(i=>{if(x[i]===z[i])o[i]=y[i]});return o}
