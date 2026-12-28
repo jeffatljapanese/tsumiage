@@ -55,7 +55,7 @@ function bdJlpt(a){if(!BDJ)return null;const w=new Set(),k=new Set();for(const c
   const g=BDJ.n.map(()=>0);for(const o of w)g[Math.floor(o/1e4)]++;for(const x of k)g[BDJ.kj.get(x)]++;return g.map((x,i)=>({k:x,n:BDJ.n[i],p:Math.floor(x/BDJ.n[i]*100)}))}
 // Loads the levels, then takes in what they earn as quietly as the rest of opening. Until that's done, the page for things already done waits for it (bdShow).
 function bdJgo(){if(BDJ||bdJw||bdJp||Date.now()-bdJt<6e4)return;bdJt=Date.now();bdJw=true;setTimeout(()=>{bdJw=false},9000);bdJload().then(()=>{const q=quiet;quiet=true;try{badges();save()}finally{quiet=q}}).catch(()=>{}).finally(()=>{bdJw=false;bdWait()})}
-function badgeVals(){const s=series(),m=f=>s.reduce((p,x)=>p+f(x),0)/60,c=bdCards(),y={},x=bdSpeed();for(const k of BDMED)y[k]=st.finished.filter(f=>BADGES[k].y.includes(f[1])).length;if(c.a.length)bdJgo();
+function badgeVals(){const s=series(),m=f=>s.reduce((p,x)=>p+f(x),0)/60,c=bdCards(),y={},x=bdSpeed();for(const k of BDMED)y[k]=st.finished.filter(f=>BADGES[k].y.includes(f[1])&&!finTb(f)).length;if(c.a.length)bdJgo();
   return{...y,c:x.v,cs:x.o,j:bdJlpt(c.a),h:m(tot)+preOf(st),r:m(x=>x.read),l:m(x=>x.lis),d:st.days.filter(r=>r[1]+r[2]+r[3]>0).length,s:st._best||0,w:Math.max(st.words||0,c.w),k:Math.max(st.kanji||0,c.k),f:st.finished.length}}
 const bdHas=(k,n,v)=>k==='j'?!!v.j&&v.j[Math.floor(n/100)].p>=n%100:v[k]>=n;
 function bdEarned(v){const a=[];for(const c in BADGES)for(const n of BADGES[c].lv)if(bdHas(c,n,v))a.push(c+n);return a}
@@ -86,7 +86,7 @@ const bdSay=(k,n)=>k==='c'||k==='d'&&(n===365||n===730);
 // One kind: every level, and the day it was earned when that's known.
 function bdOpen(k){const K=BADGES[k],v=badgeVals(),bd=st.bd||{},when=d=>{if(!d||d<'1000')return'';const x=parse(d);return x.toLocaleDateString('en-US',x.getFullYear()===today().getFullYear()?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'})};
   // A first title's day is on the shelf already.
-  const day=(id,n)=>K.y&&n===1&&st.finished.filter(f=>K.y.includes(f[1])).map(f=>f[0]).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).sort()[0]||bd[id];
+  const day=(id,n)=>K.y&&n===1&&st.finished.filter(f=>K.y.includes(f[1])&&!finTb(f)).map(f=>f[0]).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).sort()[0]||bd[id];
   const li=n=>`<li class="${bd[k+n]?'':'no'}">${bdArt(k+n)}<span${bdSay(k,n)?'':' class="sr"'}>${K.f(n)}</span>${bd[k+n]?`<small>${when(day(k+n,n))}</small>`:'<span class="sr">Not yet</span>'}</li>`,ul=(a,c='')=>`<ul class="bdl${c}">${a.map(li).join('')}</ul>`,note=t=>`<p class="mute small bdnt">${t}</p>`;
   let top,body=ul(K.lv);
   if(k==='c'){const T=x=>x.ok?`${bdN(x.c)} a minute`:'not enough yet',o=v.cs,h=x=>`${hm(Math.round(x.s/60))} on ${x.d} ${x.d===1?'day':'days'}`;top=`Last 30 days. Books: ${T(o.b)}. Manga: ${T(o.m)}.`;

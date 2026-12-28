@@ -123,6 +123,15 @@ const QKP=[[2,3],[2,4],[2,4],[2,4],[2,5],[2,4]];
 const GKB={g1:{n:'Genki I Readers',v:'Genki '},g2:{n:'Genki II Readers',v:'Genki '},q1:{n:'Quartet I 読み物',v:'Quartet I '}};
 const gkRdB=k=>`<button type="button" class="gkgo" data-rdg="${k}">Read</button>`;
 const gkRdRow=k=>{const b=document.querySelector(`[data-rdg="${k}"]`);return b&&b.closest('.gkitem')},gkRdSay=(k,t)=>{const r=gkRdRow(k);if(!r)return;if(t)rdNote(r,t);else r.querySelectorAll('.rdnote').forEach(n=>n.remove())};
+// Their cards on Titles say Textbook and the lesson, not Manga and the volume, and have no +1 volume. Only what's shown changes: the saved type stays Manga,
+// so the time still counts as Reading and an older version of the app reads the same card.
+// gkOf: the book a reading is from, by its name (Genki L3-2 ..., Quartet I L4 ...). gkTb: the same for a title card (or a finished reading), by its name or its Drive file's.
+const gkM=t=>String(t||'').match(/^(Genki |Quartet I )?L(\d+)(?:-(\d))?(?=\s|$)/);
+const gkOf=t=>{const m=gkM(t);return m&&m[1]?m[1]==='Genki '?GKB[+m[2]<=12?'g1':'g2']:GKB.q1:null};
+const gkTb=x=>{if(!x||x.y!=='Manga')return null;const is=n=>Object.values(GKB).find(B=>String(n||'').normalize('NFC').startsWith(B.n));return is(x.t)||gkOf(x.t)||(drvList().filter(e=>e.t===x.t).map(e=>is(e.n)).find(Boolean)||null)};
+const gkLes=t=>{const m=gkM(t);return m?`Lesson ${m[2]}${m[3]?`, reader ${m[3]}`:''}`:''};
+// The lesson and page a book is at: the newest place saved for one of its readings, on any device.
+const gkAt=B=>{const P=Object.values(st.pos||{}).filter(P=>P&&P.k!=='b'&&gkOf(P.n)===B).sort((a,b)=>(+b.t||0)-(+a.t||0))[0];return P?`${gkLes(P.n)}, page ${(+P.p||0)+1}`:''};
 let gkRdOn=false;
 async function gkRead(k){const [bk,v,pg]=k.split(' '),B=GKB[bk];if(gkRdOn)return;
   const m=(await mMetaAll().catch(()=>[])).find(m=>m.mk&&String(m.mk.volume||'').startsWith(B.v+v+' '));if(m)return gkRdOpen(m,pg);

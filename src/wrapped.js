@@ -29,7 +29,7 @@ function wrData(id){const P=wrPer(id),R=wrRows(P),k=[0,1,2].map(i=>R.reduce((p,r
   D.hi=P.yr?D.bars.reduce((p,b,i)=>wrT(b)>wrT(D.bars[p])?i:p,0):D.best?+D.best.d.slice(8)-1:-1;
   const f=st.finished.filter(x=>x[0].slice(0,P.pre.length)===P.pre&&KIND(x[1])!=='web');D.fin=f.length;D.pages=f.reduce((p,x)=>p+(+meta(x).p||0),0);
   // One tile a title, and one for all the volumes of a series, newest first.
-  const tl=new Map(),kd={};[...f].sort((x,y)=>x[0]<y[0]?1:-1).forEach(x=>{const kk=KIND(x[1]),t=kk==='manga'?serOf(x[2],meta(x)):x[2],o=tl.get(kk+t)||{t,c:'',n:0,m:kk==='manga'};o.n++;o.c=o.c||meta(x).c||'';tl.set(kk+t,o);kd[kk]=(kd[kk]||0)+1});
+  const tl=new Map(),kd={};[...f].sort((x,y)=>x[0]<y[0]?1:-1).forEach(x=>{const kk=finKind(x),t=kk==='manga'?serOf(x[2],meta(x)):finTb(x)&&meta(x).s||x[2],o=tl.get(kk+t)||{t,c:'',n:0,m:kk==='manga'};o.n++;o.c=o.c||meta(x).c||'';tl.set(kk+t,o);kd[kk]=(kd[kk]||0)+1});
   D.tiles=[...tl.values()];D.ser=D.tiles.filter(o=>o.m&&o.n>1).sort((x,y)=>y.n-x.n)[0]||null;
   const KN={book:'book',movie:'movie',show:'drama',game:'game'},kl=Object.entries(kd).sort((x,y)=>y[1]-x[1]).map(([kk,n])=>n+' '+(KN[kk]?wrPl(n,KN[kk]):kk));D.kinds=kl.length>1?kl.slice(0,-1).join(', ')+' and '+kl[kl.length-1]:kl[0]||'';
   D.words=wrWords(P);
