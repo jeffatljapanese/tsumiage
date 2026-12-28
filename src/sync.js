@@ -600,14 +600,18 @@ if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;
 // that a reload would cut into: a review, drill or Conjugation, the book or manga reader (also while it's still opening), a video or scene, shadowing, a kana lesson or test,
 // Settings or a sheet, a note with Undo, a sync, or a download from Google Drive. Then the New version toast stays, and it loads the next time the app comes back.
 // A new version that another tab loads takes over every open tab. A tab with something open doesn't reload then either (upNow): it waits the same way.
-let upWait=null,upNow=false,upMine=false,upBack=Date.now(),upT=0;
-function upBusy(){try{return !!(sv||rd||mg||sc||sh||yt||pod||opN||opWait||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
+// A page that was reloaded with a manga, book or video open brings it back by itself (reopen.js). Until it's touched, and in the first 10 seconds,
+// the new version may load under it: it comes back once more at the same place. Without this, one reload kept the old version.
+let upWait=null,upNow=false,upMine=false,upBack=Date.now(),upT=0,upUse=false;const upAt=Date.now();
+for(const e of ['pointerdown','keydown','wheel'])addEventListener(e,()=>{upUse=true},{capture:true,passive:true});
+function upOpen(){const o=rd||mg||sc||yt;return !!(o||opN||opWait)&&(upUse||Date.now()-upAt>1e4||!(opWait||o&&o===opOwn))}
+function upBusy(){try{return !!(sv||upOpen()||sh||pod||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
 const upDo=()=>{if(upNow)location.reload();else if(upWait)upWait.postMessage('skip')};
 function upToast(){$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{upMine=true;upDo()};if(!$('toast').querySelector('.notex'))noteX($('toast'),()=>{$('toast').hidden=true})}
 function upTook(first){if(upMine||!upBusy()){location.reload();return true}if(!first){upNow=true;upToast();upTry()}return false}
-function upTry(){if(!(upWait||upNow)||document.visibilityState!=='visible'||Date.now()-upBack>20000)return;clearTimeout(upT);if(upBusy()){upT=setTimeout(upTry,2000);return}upDo()}
+function upTry(){if(!(upWait||upNow)||document.visibilityState!=='visible'||Date.now()-upBack>20000)return false;clearTimeout(upT);if(upBusy()){upT=setTimeout(upTry,2000);return false}upDo();return true}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(reg=>{
-  const ask=w=>{upWait=w;upNow=false;upToast();upTry()};
+  const ask=w=>{upWait=w;upNow=false;if(!upTry())upToast()};
   if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
   reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){upBack=Date.now();upTry();reg.update().catch(()=>{})}})}).catch(()=>{});

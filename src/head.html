@@ -406,6 +406,8 @@ input.bad{border-color:var(--red)}
 .toast{width:max-content;max-width:calc(100% - 24px)}.toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.toast button{flex:none;white-space:nowrap;padding:0 14px}
 .toast[hidden]{display:none}.toast button{min-height:38px;background:var(--ver);border-color:var(--ver);color:#0b1033}
 @media(min-width:760px){.toast{bottom:24px}}
+/* Over an open book or manga, above its bottom line, and above the note that another device is further on. */
+body:has(#mgr,#rdr) .toast{z-index:95;bottom:calc(56px + env(safe-area-inset-bottom))}body:has(.posjump:not([hidden])) .toast{bottom:calc(108px + env(safe-area-inset-bottom))!important}
 [hidden]{display:none!important}
 @media(max-width:480px){.streak span{display:none}.streak{padding:5px 10px}.top h1{font-size:18px}.topin{gap:8px}}
 .heat{overflow-x:auto;padding-bottom:4px}.heat svg{display:block}

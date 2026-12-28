@@ -406,6 +406,8 @@ input.bad{border-color:var(--red)}
 .toast{width:max-content;max-width:calc(100% - 24px)}.toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.toast button{flex:none;white-space:nowrap;padding:0 14px}
 .toast[hidden]{display:none}.toast button{min-height:38px;background:var(--ver);border-color:var(--ver);color:#0b1033}
 @media(min-width:760px){.toast{bottom:24px}}
+/* Over an open book or manga, above its bottom line, and above the note that another device is further on. */
+body:has(#mgr,#rdr) .toast{z-index:95;bottom:calc(56px + env(safe-area-inset-bottom))}body:has(.posjump:not([hidden])) .toast{bottom:calc(108px + env(safe-area-inset-bottom))!important}
 [hidden]{display:none!important}
 @media(max-width:480px){.streak span{display:none}.streak{padding:5px 10px}.top h1{font-size:18px}.topin{gap:8px}}
 .heat{overflow-x:auto;padding-bottom:4px}.heat svg{display:block}
@@ -1889,7 +1891,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 526</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 527</p>
     </section>
   </div>
 </div>
@@ -13118,7 +13120,8 @@ const opApp=['standalone','fullscreen','minimal-ui'].some(m=>matchMedia(`(displa
 const opGet=()=>{try{const r=JSON.parse(localStorage.getItem(OPK));return r&&r.k?r:null}catch(e){return null}},opPut=r=>{try{localStorage.setItem(OPK,JSON.stringify(r))}catch(e){}},
   opClear=()=>{const r=opGet();if(r&&r.tab===opT)try{localStorage.removeItem(OPK)}catch(e){}};
 // opN: a book or manga is being opened right now. opWait: the record being reopened. Both hold back a new version of the app (upBusy in sync.js).
-let opN=0,opWait=null,opLast=null,opAt=0,opC=0,opLeft=0;
+// opOwn: what came back by itself, until something else is opened.
+let opN=0,opWait=null,opOwn=null,opLast=null,opAt=0,opC=0,opLeft=0;
 // What's open, as a record. A visit from a card's source (spot.js) isn't kept: the review under it is gone too.
 function opNow(){const o=mg||rd||sc||yt;if(!o||vs)return null;const g=o.lg||o,r={sec:g.sec,done:g.done,mt:[...(o.met||[])]};
   if(mg||rd){Object.assign(r,{id:o.meta.id,n:tagless(o.meta.title||o.meta.name||''),link:o.meta.link||'',held:o.held,sid:o.sid,d0:o.d0,p0:o.p0,hb:$(mg?'mgr':'rdr').classList.contains('hb')});
@@ -13162,7 +13165,7 @@ async function opStart(){const r=opGet();if(!r||r.tab!==opT&&!(r.app&&opApp))ret
     else if(r.k==='f'){if(await opVid(r))return}
     else if(navigator.onLine){if(r.k!=='s'&&(r.v||r.list)){ytOpen({v:r.v,list:r.list,ids:r.ids,t:r.t},r.n,r.add);opLg(yt.lg,r);yt.lg.save=!!r.save;$('ytLink').innerHTML=ytLinkOpts(yt.lg)}}}
   catch(e){console.warn('reopen',e);if(!mg&&$('mgr'))$('mgr').remove()}finally{clearTimeout(slow)}
-  if(r.x)return;const o=mg||rd||sc||yt;opDone();if(!o){r.on?opClear():await opDrop(r);return}if(r.mt&&r.mt.length)o.met=new Set([...r.mt,...(o.met||[])]);opLast=o;opAt=opLeft=Date.now();opC=r.c;opSave()}
+  if(r.x)return;const o=mg||rd||sc||yt;opDone();if(!o){r.on?opClear():await opDrop(r);return}if(r.mt&&r.mt.length)o.met=new Set([...r.mt,...(o.met||[])]);opOwn=opLast=o;opAt=opLeft=Date.now();opC=r.c;opSave()}
 // A video file isn't kept by the app. Where the browser still lets it open the file, it opens. Otherwise that takes a tap, so a sheet asks, once.
 async function opVid(r){const id=vidKey(r.f,r.z);let h=null,f=null;try{h=((await vidTx('readonly',o=>o.get(id)))||{}).h;if(h&&(!h.queryPermission||await h.queryPermission({mode:'read'})==='granted'))f=await h.getFile()}catch(e){if(e&&e.name==='NotFoundError')return false}
   if(r.x)return true;const go=(f,keep)=>{scOpen({kind:'f',file:f,name:f.name.replace(/\.[^.]+$/,''),key:f.size===r.z?r.key:'',t:f.size===r.z?r.t:0});if(keep)opLg(sc.lg,r);else sc.lg.link=r.link&&st.bc.some(b=>b.t===r.link&&!b.st)?r.link:sc.lg.link;$('scLink').innerHTML=lgOpts(sc.lg)};
@@ -14657,14 +14660,18 @@ if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;
 // that a reload would cut into: a review, drill or Conjugation, the book or manga reader (also while it's still opening), a video or scene, shadowing, a kana lesson or test,
 // Settings or a sheet, a note with Undo, a sync, or a download from Google Drive. Then the New version toast stays, and it loads the next time the app comes back.
 // A new version that another tab loads takes over every open tab. A tab with something open doesn't reload then either (upNow): it waits the same way.
-let upWait=null,upNow=false,upMine=false,upBack=Date.now(),upT=0;
-function upBusy(){try{return !!(sv||rd||mg||sc||sh||yt||pod||opN||opWait||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
+// A page that was reloaded with a manga, book or video open brings it back by itself (reopen.js). Until it's touched, and in the first 10 seconds,
+// the new version may load under it: it comes back once more at the same place. Without this, one reload kept the old version.
+let upWait=null,upNow=false,upMine=false,upBack=Date.now(),upT=0,upUse=false;const upAt=Date.now();
+for(const e of ['pointerdown','keydown','wheel'])addEventListener(e,()=>{upUse=true},{capture:true,passive:true});
+function upOpen(){const o=rd||mg||sc||yt;return !!(o||opN||opWait)&&(upUse||Date.now()-upAt>1e4||!(opWait||o&&o===opOwn))}
+function upBusy(){try{return !!(sv||upOpen()||sh||pod||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
 const upDo=()=>{if(upNow)location.reload();else if(upWait)upWait.postMessage('skip')};
 function upToast(){$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{upMine=true;upDo()};if(!$('toast').querySelector('.notex'))noteX($('toast'),()=>{$('toast').hidden=true})}
 function upTook(first){if(upMine||!upBusy()){location.reload();return true}if(!first){upNow=true;upToast();upTry()}return false}
-function upTry(){if(!(upWait||upNow)||document.visibilityState!=='visible'||Date.now()-upBack>20000)return;clearTimeout(upT);if(upBusy()){upT=setTimeout(upTry,2000);return}upDo()}
+function upTry(){if(!(upWait||upNow)||document.visibilityState!=='visible'||Date.now()-upBack>20000)return false;clearTimeout(upT);if(upBusy()){upT=setTimeout(upTry,2000);return false}upDo();return true}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(reg=>{
-  const ask=w=>{upWait=w;upNow=false;upToast();upTry()};
+  const ask=w=>{upWait=w;upNow=false;if(!upTry())upToast()};
   if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
   reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){upBack=Date.now();upTry();reg.update().catch(()=>{})}})}).catch(()=>{});
