@@ -379,7 +379,9 @@ $('lv-shelf').onclick=e=>{const f=e.target.closest('[data-f]');if(f){libFilt=f.d
   const t=e.target.closest('.ltile');if(t)tileSheet(t.dataset.ids.split(',').map(Number))};
 $('lv-shelf').onchange=e=>{if(e.target.id==='lgrp'){libGroup=e.target.checked;libSave();drawShelf()}};
 function tileSheet(ids){const fs=ids.map(i=>st.finished[i]).filter(Boolean);if(!fs.length)return;const one=fs.length===1,f=fs[0],m=meta(f),vw=f[1]==='YouTube'?'videos':finTb(f)?'readings':'volumes';
-  lsheet(`<h3>${esc(one?f[2]:f[1]==='YouTube'?m.s||f[2]:serOf(f[2],m))}<button class="x" data-close aria-label="Close">×</button></h3>
+  // What Remove takes off the shelf. A sync can swap in the sheet's copies while this is open, so they're found again by date, type and name.
+  const rx=()=>{const l=fs.map(z=>st.finished.find(f=>f===z)||st.finished.find(f=>finEq(z,f))).filter(Boolean);return l.length?{t:one?f[2]:`${fs.length} ${vw} of ${f[1]==='YouTube'?m.s||f[2]:serOf(f[2],m)}`,fs:l}:null};
+  const sh=lsheet(`<h3>${esc(one?f[2]:f[1]==='YouTube'?m.s||f[2]:serOf(f[2],m))}<button class="x" data-close aria-label="Close">×</button></h3>
    <div class="lhead">${coverHTML(f[2],m.c,m.lv)}<div class="small mute">${esc(tylOf({t:f[2],y:f[1]}))}${LV&&m.lv?` · level ${m.lv}`:''}${m.p?` · ${m.p} pages`:''}${(()=>{const mn=fs.reduce((t,x)=>t+(meta(x).min||0),0)+[...new Set(fs.map(x=>x[2]))].reduce((t,n)=>t+stmPastMin(n),0);return mn?` · ${hm(mn)} logged`:''})()}<br>${one?(f[0]?'Finished '+esc(finLabel(f[0]).replace(/^Sometime/,'sometime')):'Finished, date unknown'):fs.length+' '+vw}</div></div>
    ${one?`${dpick('td',f[0])}<div class="lform2"><label>Type<select id="ty">${tyOpts(f[1])}</select></label></div><button id="tsv" style="width:100%;margin-top:10px">Save changes</button>`
      :`<ul class="lvols">${fs.map(x=>`<li>${esc(x[2])}<span class="mute small">${esc(finLabel(x[0]))}</span></li>`).join('')}</ul>`}
@@ -388,8 +390,9 @@ function tileSheet(ids){const fs=ids.map(i=>st.finished[i]).filter(Boolean);if(!
     if(e.target.id==='tsv'){f[0]=dpickVal(s.querySelector('#td'));f[1]=s.querySelector('#ty').value;st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);close();return refresh()}
     const b=e.target.closest('[data-o]');if(!b)return;
     if(b.dataset.o==='rs'){close();return rsToggle(f[2])}
-    if(b.dataset.o==='rm'){const snap=libSnap();close();ids.sort((a,b)=>b-a).forEach(i=>st.finished.splice(i,1));refresh();return undoBar(one?`Removed ${f[2]} from Finished.`:`Removed ${fs.length} ${vw} from Finished.`,snap)}
-    if(b.dataset.o==='cover'){close();coverPick(fs)}});dpickInit(document)}
+    if(b.dataset.o==='rm'){close();const x=rx();return x?void rmAsk(x,rx):refresh()}
+    if(b.dataset.o==='cover'){close();coverPick(fs)}});dpickInit(document);
+  if(fs.some(f=>/^(manga|book)$/.test(KIND(f[1]))))rmFiles(rx()).then(g=>{const s=sh.el.querySelector('[data-o=rm] small');if(s)s.textContent=g.l.length?'From this device, or everywhere':'Takes '+(one?'it':'them')+' off all your devices'}).catch(()=>{})}
 async function coverPick(fs,onSet){const f=fs[0],k=KIND(f[1]),q=String(f[2]).replace(/[\s　]*[「【［\[][^」】］\]]*[」】］\]]\s*$/,'');const sh=lsheet(`<h3>Pick a cover<button class="x" data-close aria-label="Close">×</button></h3><input id="cq" value="${esc(q)}" aria-label="Search for a cover">
    <div class="lform2" style="grid-template-columns:1fr auto;margin-top:10px"><input id="cl" placeholder="Or paste an Amazon link, ISBN, or image address" aria-label="Amazon link, ISBN, or image address"><button id="clgo">Use it</button></div><p class="small" style="margin:8px 0 0"><a id="cgi" href="#" target="_blank" rel="noopener" style="color:var(--pur)">Search Google Images</a>${k==='game'?' · <a id="cbl" href="#" target="_blank" rel="noopener" style="color:var(--pur)">Search Backloggd</a>':''}</p><p id="clmsg" class="mute small" style="margin:4px 0 0">On Google Images, right-click the picture you want (or press and hold on a phone), choose Copy image address, and paste it above.</p>
    <div id="cr" class="lcovs"><p class="mute small">Searching…</p></div>`,
