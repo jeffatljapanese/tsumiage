@@ -1895,7 +1895,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 545</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 546</p>
     </section>
   </div>
 </div>
@@ -9717,7 +9717,7 @@ function shDraw(){if(!sh)return;if(sh.kind==='p'){siDraw();return}const c=$('shC
     c.innerHTML=`<div class="srvdone"><b>${n?`You shadowed ${n} of ${sh.items.length}`:'End of the list'}</b><p class="mute">Shadowing works best a few minutes at a time, every day.</p>
       <div class="srsrow" style="justify-content:center"><button type="button" class="prim" data-shmore>${S?'More sentences':'Again'}</button><button type="button" data-shend>Close</button></div></div>`;shUi();return}
   const it=sh.items[sh.i];$('shN').textContent=`${sh.i+1} / ${sh.items.length} · `+(S?'Sentences':'Words');
-  const big=S?`<div class="srvs shs" lang="ja" id="shJ">${it.f?sHl(it.j,it.f,it.f):esc(it.j)}</div>`:`<div class="srvw" lang="ja" id="shJ">${esc(it.j)}</div>${it.r?`<div class="kjrd" lang="ja">${esc(it.r)}</div>`:''}`;
+  const big=S?`<div class="srvs shs" lang="ja" id="shJ">${it.f?sHl(it.j,it.f,it.f):esc(it.j)}</div>`:`<div class="srvw" lang="ja" id="shJ">${esc(it.j)}</div>${it.r?`<div class="kjrd" lang="ja" id="shK">${esc(it.r)}</div>`:''}`;
   const en=it.en?(S?`<div class="tbe" tabindex="0" title="Tap to show the English">${esc(it.en)}</div>`:`<div class="srvm">${esc(it.en)}</div>`):'';
   const ip=S&&!it.add&&ipNo(it)?`<p class="mute small">Not i+1: it has ${it.u} other new ${it.u===1?'word':'words'}. Tatoeba had nothing closer.</p>`:'';
   const cr=it.id?`<div class="mute small"><a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(it.id)}" target="_blank" rel="noopener">Tatoeba #${esc(String(it.id))}</a> · CC BY 2.0 FR${it.by?' · recorded by '+esc(it.by):''}</div>`:'';
@@ -9725,7 +9725,7 @@ function shDraw(){if(!sh)return;if(sh.kind==='p'){siDraw();return}const c=$('shC
   c.innerHTML=big+en+ip+`<div class="shmeter" aria-hidden="true"><i id="shM"></i></div><div class="shhd" id="shH" aria-live="polite"></div><p class="shmsg" id="shS" aria-live="polite"></p>`+cr+rm;
   shMsg();sttDraw();shUi()}
 function shMsg(t){if(sh&&sh.kind==='p'){siMsg(t);return}const s=$('shS');if(!s)return;if(t){s.textContent=t;return}const it=sh.items[sh.i];
-  s.textContent=sh.takes[sh.i]?(sttBase()&&!sttSigned()?'Sign in with Google in Settings, under Account and data, to see which parts matched. ':'')+'Record again as often as you like.':'Listen, then tap Record. It plays once more, then it\'s your turn.';
+  s.textContent=sh.takes[sh.i]?(sttBase()&&!sttSigned()?'Sign in with Google in Settings, under Account and data, to see which parts matched. ':'')+'Record again as often as you like.':'Listen, then record yourself.';
   if(it&&!it.au&&!shVoiceOk())s.textContent="This device has no Japanese voice, so words can't play here. Sentences use people's recordings and still work."}
 function shUi(){if(!sh)return;if(sh.kind==='p'){siUi();return}const has=sh.i<sh.items.length&&sh.items.length>0,busy=!!(sh.rec||sh.wait);
   $('shL').disabled=!has||busy;$('shL').textContent=sh.playing==='m'?'■ Stop':'▶ Listen';const mt=$('shM');if(mt)mt.parentNode.classList.toggle('on',!!sh.rec);
@@ -9769,17 +9769,16 @@ async function shMic(){const md=navigator.mediaDevices;
       :n==='NotFoundError'?'No microphone was found. Connect one, or pick one in your device\'s sound settings.'
       :n==='NotReadableError'||n==='AbortError'?'Another app or tab is using the microphone. Close it there, then tap Record again.'
       :`The microphone didn't start (${n||'unknown error'}). Tap Record to try again.`);return null}}
-// In Shadowing, Record plays the original once more and then it's your turn. In Phrases it only records.
-const shEcho=()=>sh.kind!=='p';
+// Record only records: Listen plays the original. The last take's marks go first, and it stops on its own (15 seconds at most).
 async function shRec(){if(!sh)return;if(sh.rec){shRecEnd();return}if(sh.wait)return;const i=sh.i,it=sh.items[i];if(!it)return;shStopAll();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){shMsg("This browser can't record. Try Chrome, Edge, Firefox or Safari.");return}
   sh.wait=true;shUi();const live=()=>sh&&sh.wait&&sh.i===i;
-  const echo=shEcho();if(echo)shMsg('Listen…');else{sh.heard[i]=null;sttDraw()}const d=echo?await shModel(it):5;if(!live())return;
+  sh.heard[i]=null;sttDraw();
   const stream=await shMic();if(!stream){if(sh){sh.wait=false;shUi()}return}
   if(!live()){stream.getTracks().forEach(t=>t.stop());return}
   shBeep();await new Promise(r=>setTimeout(r,200));if(!live()){stream.getTracks().forEach(t=>t.stop());return}
-  shRecStart(stream,i,Math.max(5,d*2.5+2.5));if(sh&&sh.rec)shMsg((echo?'Your turn. ':'')+'Say it now.')}
-// Records until you stop, or (when speaking after the original) until you go quiet for a moment after speaking.
+  shRecStart(stream,i,15);if(sh&&sh.rec)shMsg('Say it now.')}
+// Records until you stop, or until you go quiet for a moment after speaking.
 // If the level meter can't read the microphone on this device, it records until you tap Stop.
 function shRecStart(stream,i,maxS){let mr;try{mr=new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(t=>t.stop());sh.wait=false;shUi();shMsg("This browser can't record.");return}
   const r={mr,stream,i,parts:[],t0:Date.now(),auto:maxS>0,max:maxS,spoke:0,quiet:0,floor:0,n:0,zero:0};sh.rec=r;sh.wait=false;shUi();
@@ -9876,25 +9875,28 @@ function sttAlign(a,b){a=a.slice(0,240);b=b.slice(0,240);const n=a.length,m=b.le
   const ma=new Uint8Array(n),mb=new Uint8Array(m);for(let i=0,j=0;i<n&&j<m;){if(a[i]===b[j]){ma[i]=mb[j]=1;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
   return{ma,mb}}
 const sttRuns=g=>g.reduce((n,x,i)=>n+(x.bad&&!(i&&g[i-1].bad)?1:0),0);
+// A word on its own in pieces: the kanji part with its reading, and the kana around it one by one (食べる: 食 た, べ, る).
+function sttWord(it){const s=it.j,r=dHira(it.r||s),each=t=>[...t].map(c=>({s:c,k:sttNorm(c)}));if(!STT_KJ.test(s))return each(s);
+  let a=0,b=s.length;while(!STT_KJ.test(s[a]))a++;while(!STT_KJ.test(s[b-1]))b--;const x=dHira(s.slice(0,a)),y=dHira(s.slice(b));
+  return r.length>x.length+y.length&&r.startsWith(x)&&r.endsWith(y)?[...each(s.slice(0,a)),{s:s.slice(a,b),k:sttNorm(r.slice(x.length,r.length-y.length))},...each(s.slice(b))]:[{s,k:sttNorm(r)}]}
 // Marks each piece of the sentence (ms) and of what was heard (hs) that has a sound the other doesn't.
 async function sttDiff(it,text){const W=it.k==='w';if(!/[0-9０-９]/.test(it.j))text=sttNums(text);const got=await sttSegs(W?[text]:[text,it.j]),hs=got[0];
-  const ms=W?[{s:it.j,k:sttNorm(it.r||it.j)}]:got[1];
+  const ms=W?sttWord(it):got[1],R=W&&it.r?[...it.r].map(c=>({s:c,k:sttNorm(c)})):null;
   const flat=g=>{const ch=[],own=[];g.forEach((x,i)=>{x.bad=0;for(const c of x.k){ch.push(c);own.push(i)}});return{ch:sttLong(ch),own}},A=flat(ms),B=flat(hs),al=sttAlign(A.ch,B.ch);
   A.own.forEach((x,i)=>{if(i>=al.ma.length||!al.ma[i])ms[x].bad=1});B.own.forEach((x,i)=>{if(i>=al.mb.length||!al.mb[i])hs[x].bad=1});
-  return{ms,hs,miss:sttRuns(ms),extra:sttRuns(hs),n:A.ch.length,ok:A.own.filter((x,i)=>i<al.ma.length&&al.ma[i]).length}}
+  // The reading under a word has the same sounds, so it gets the same marks, one kana at a time.
+  if(R){let i=0;for(const x of R)for(const c of x.k){if(i>=al.ma.length||!al.ma[i])x.bad=1;i++}}
+  return{ms,R,hs,miss:sttRuns(ms),extra:sttRuns(hs),n:A.ch.length,ok:A.own.filter((x,i)=>i<al.ma.length&&al.ma[i]).length}}
 function sttHtml(segs,t,f){const at=f?t.indexOf(f):-1;let p=0;
-  return segs.map(g=>{const a=p;p+=g.s.length;let x=esc(g.s);if(!g.bad&&g.k)x=`<span class="shok">${x}</span>`;return at>=0&&a<at+f.length&&p>at?`<b class="shtg">${x}</b>`:x}).join('')}
-// After a take: the sentence's parts that matched turn green (the target word too, which is plain when it didn't), with one
-// short line under it, and what was heard when something didn't match.
-function sttDraw(){if(!sh)return;if(sh.kind==='p'){siHeard();return}const box=$('shH'),J=$('shJ');if(!box)return;const it=sh.items[sh.i],h=sh.heard[sh.i];
-  if(J&&J.dataset.o!=null&&!(h&&h.ms)){J.innerHTML=J.dataset.o;delete J.dataset.o}
+  return segs.map(g=>{const a=p;p+=g.s.length;let x=esc(g.s);if(g.k)x=`<span class="${g.bad?'shno':'shok'}">${x}</span>`;return at>=0&&a<at+f.length&&p>at?`<b class="shtg">${x}</b>`:x}).join('')}
+// After a take: the parts of the sentence that matched turn green, the target word too, and the rest turns red with a wavy line under it.
+// Under it, what was heard when something didn't match.
+function sttDraw(){if(!sh)return;if(sh.kind==='p'){siHeard();return}const box=$('shH');if(!box)return;const it=sh.items[sh.i],h=sh.heard[sh.i],p=t=>`<p class="mute small">${t}</p>`;
+  for(const [e,g,f] of [[$('shJ'),h&&h.ms,it&&it.k==='s'?it.f:''],[$('shK'),h&&h.R,'']]){if(!e)continue;if(e.dataset.o==null)e.dataset.o=e.innerHTML;e.innerHTML=g?sttHtml(g,g.map(x=>x.s).join(''),f):e.dataset.o}
   if(!h||!it){box.innerHTML='';return}
-  if(h.wait){box.innerHTML='<p class="mute small">Checking…</p>';return}
-  if(h.err){box.innerHTML=`<p class="mute small">${esc(h.err)}</p>`;return}
-  if(!h.text||!h.ms){box.innerHTML='<p class="mute small">Couldn\'t make out words in that recording. Try again a little closer to the microphone.</p>';return}
-  if(J){if(J.dataset.o==null)J.dataset.o=J.innerHTML;J.innerHTML=sttHtml(h.ms,it.j,it.k==='s'?it.f:'')}
-  const all=h.ok>=h.n&&!h.extra;
-  box.innerHTML=`<p class="small">${h.ok>=h.n?'It all matched.':`${h.ok} of ${h.n} sounds matched.`}</p>`+(all?'':`<p class="mute small">Heard: <span lang="ja">${esc(h.text)}</span></p>`)}
+  if(h.wait||h.err){box.innerHTML=p(h.wait?'Checking…':esc(h.err));return}
+  if(!h.text||!h.ms){box.innerHTML=p("Couldn't make out words in that recording. Try again a little closer to the microphone.");return}
+  const all=h.ok>=h.n;box.innerHTML=(all?p('It all matched.'):'')+(all&&!h.extra?'':p(`Heard: <span lang="ja">${esc(h.text)}</span>`));if($('shJ'))$('shJ').scrollIntoView({block:'nearest'})}
 // ---------- Phrases (named Say it before): read the English and the situation, say it in Japanese from memory, then check ----------
 // The second part of Speaking: an SRS of its own, apart from the cards. The phrases (dict/say.json) are 5 for each Genki and Quartet lesson, in words
 // and grammar the student has by then. A phrase opens once its lesson's grammar is done and its words are known (cvKnown), so the first ones open a
