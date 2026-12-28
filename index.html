@@ -1891,7 +1891,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 535</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 537</p>
     </section>
   </div>
 </div>
@@ -3099,6 +3099,17 @@ const rDropOn=()=>!matchMedia('(pointer:coarse)').matches;
 function rSets(l){const d=nmDirs(l.map(x=>x.p)).length,sub=new Map(),here=[];for(const x of l){const a=x.p.split('/');if(a.length-1===d)here.push(x);else{if(!sub.has(a[d]))sub.set(a[d],[]);sub.get(a[d]).push(x)}}
   const ch=[...sub].filter(([n,v])=>/\d\s*話|^(ch|chap|chapter|ep|episode)[\s._-]*\d/i.test(n)||noName(n)&&!/^(第|v)|巻/i.test(n)&&v.length<100).length;
   return sub.size<2||here.length>1||ch*2>=sub.size?[l]:[...sub.values()].flatMap(rSets)}
+// The volumes in a ZIP picked on this device, as jobs for rFilesIn, or null for a ZIP that is one volume. Only its table of contents is read here, and later
+// one volume at a time. Volumes are folders with their own .mokuro file (mVols, the same as a series ZIP in Drive), folders named as volumes, or CBZ and EPUB
+// files packed together. Chapters stay together, and so does a textbook from Grammar, which is one title.
+async function rZipVols(f,at){const src={f,z:f.size},base=at.split('/').pop();if(Object.values(GKB).some(B=>base.normalize('NFC').startsWith(B.n)))return null;
+  let ix=null;try{ix=await drvZipIndex(src)}catch(x){}if(!ix)return null;const all=ix.ents.map(x=>x.n).filter(n=>!/(^|\/)(__MACOSX|\.)/.test(n)),names=mNames({names:all}),P=n=>at+'/'+n;
+  const zv=v=>{const dirs=nmDirs(v.names.map(P));return{k:'m',zv:[src,ix,v],dirs,at:dirs.slice().reverse().join('/'),nm:dirs[0]}};
+  if(!names.length){const l=all.filter(n=>/\.(cbz|zip|epub)$/i.test(n)).sort(mNat);return l.length?l.map(n=>({k:/\.epub$/i.test(n)?'b':'m',zf:[src,ix,n],nm:n.split('/').pop(),at:P(n).replace(RD_EXT,''),dirs:nmDirs([P(n)]),mk:all.find(m=>/\.mokuro$/i.test(m)&&m.replace(/\.mokuro$/i,'')===n.replace(RD_EXT,''))})):null}
+  const vs=mVols({names:all},names);if(vs)return vs.map(zv);
+  const sets=rSets(names.map(n=>({p:P(n),n}))).map(l=>({names:l.map(x=>x.n),base:nmDirs(l.map(x=>x.p))[0],mk:null}));if(sets.length<2)return null;
+  const no=sets.map(s=>nmNum(s.base)||(isVolT(s.base)?volOf(tagless(s.base)):0));
+  return new Set(no).size===no.length&&!no.includes(0)&&(sets.every(s=>/第?\s*\d+\s*巻|(^|[^a-z])v(ol(ume)?)?[.\s_-]*\d/i.test(s.base.normalize('NFKC')))||names.length/sets.length>=80)?sets.map(zv):null}
 // Every EPUB, CBZ and ZIP picked is added, one after another so only one is in memory at a time, and loose page images make one volume.
 // Each gets a card in Reading now with Read on it. Only a file added from a card's Add file opens by itself.
 // to: the title whose Add file was pressed. path: where each file sits in the folders that were dropped.
@@ -3108,11 +3119,13 @@ async function rFilesIn(fs,to,path){const P=f=>path&&path.get(f)||f.name,is=re=>
   for(const l of [...tops.values()].flatMap(rSets)){const dirs=nmDirs(l.map(x=>x.p));jobs.push({k:'m',ims:l.map(x=>x.f),dirs,at:dirs.slice().reverse().join('/')})}
   if(!jobs.length){banner(fs.some(f=>P(f)!==f.name)||!fs.length?'No books or manga pages were found in that folder.':"That isn't a file the app can open. Pick an EPUB, a CBZ or ZIP, or page images.",true);return}
   const skip=fs.filter(f=>P(f)===f.name).length-loose.length-mks.filter(f=>P(f)===f.name).length-jobs.filter(j=>j.f&&P(j.f)===j.f.name).length;
+  // A ZIP of several volumes is taken apart, like a folder of them.
+  for(const j of jobs.filter(j=>j.f&&j.k==='m')){const l=await rZipVols(j.f,j.at);if(l)jobs.splice(jobs.indexOf(j),1,...l)}
   // A .mokuro file goes with the volume of the same name, or else with the page images, or with the only volume picked.
   let off=0;{const key=p=>lnowKey(p.split('/').pop()),vs=jobs.filter(j=>j.k==='m');for(const f of mks){const p=P(f).replace(/\.mokuro$/i,''),j=vs.find(j=>j.at===p)||vs.find(j=>!j.mf&&j.at&&key(j.at)===key(p))||vs.find(j=>j.ims&&!j.mf&&(j.at===up(p)||!j.at))||(vs.length===1&&!vs[0].mf?vs[0]:null);if(j)j.mf=f;else off++}}
-  const N=jobs.length,got=[],bad=[],nm=j=>j.f?j.f.name:j.dirs[0]||'the page images';lnAsking=true;
+  const N=jobs.length,got=[],bad=[],nm=j=>j.nm||(j.f?j.f.name:j.dirs[0]||'the page images');lnAsking=true;
   try{for(const [i,j] of jobs.entries()){if(N>1||j.ims)banner(N>1?`Adding ${i+1} of ${N}…`:`Packing ${j.ims.length} pages…`,'stay');
-      try{got.push(await(j.k==='b'?rAddBook(j):rAddManga(j)))}
+      try{if(j.zv||j.zf)await rZipGet(j);got.push(await(j.k==='b'?rAddBook(j):rAddManga(j)))}
       catch(x){const full=x&&x.name==='QuotaExceededError';bad.push([nm(j),full?'This browser is out of room. Remove a book or manga and try again.':(x&&x.message)||'That file could not be opened.']);if(full){bad.push(...jobs.slice(i+1).map(j=>[nm(j),'']));break}}}
     banner('');const card=to&&got.length===1&&st.bc.find(b=>b.t===to&&KIND(b.y)===(got[0].k==='b'?'book':'manga'));
     if(card)rName(got[0],nmVol(card.t,got[0].v));else await rAskNames(got);
@@ -3123,14 +3136,18 @@ async function rFilesIn(fs,to,path){const P=f=>path&&path.get(f)||f.name,is=re=>
     if(card&&!bad.length){(got[0].k==='b'?rOpen:mOpen)(got[0].m.id);return}
     const sv=got.filter(sdCan),z=sv.reduce((t,g)=>t+sdSize(g.m),0);banner(msg,!got.length||(bad.length||skip||off?'stay':false),nw&&sv.length&&z?[`Save to my Drive (${sdMb(z)})`,()=>sdGo(sv)]:null)}
   finally{lnAsking=false;readDraw()}}
+// Reads one volume out of its ZIP: its pages and .mokuro file, or the CBZ or EPUB packed in it.
+async function rZipGet(j){const one=(n,z)=>({name:n.split('/').pop(),arrayBuffer:async()=>{const d=await z.get(n);if(!d)throw new Error('A page of '+j.nm+' could not be read.');return d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength)},text:async()=>new TextDecoder().decode(await z.get(n))});
+  if(j.zv){const [s,ix,v]=j.zv,z=await drvVolZip(s,ix,v);j.ims=v.names.map(n=>one(n,z));j.as=nmPick(j.dirs).replace(/[\\/:*?"<>|]/g,' ');if(v.mk&&!j.mf)j.mf=one(v.mk,z);return}
+  const [s,ix,n]=j.zf,z=await drvVolZip(s,ix,{names:[n],mk:j.mk,base:j.nm});j.f=new File([await z.get(n)],j.nm);if(j.mk&&!j.mf)j.mf=one(j.mk,z)}
 // Both save the file in this browser and give {m: its record, k, v: the volume number in a name that is only a number, no: there's no title in it, old}.
 async function rAddBook({f}){const buf=await f.arrayBuffer(),bk=await rEpub(buf),id=f.name+'|'+f.size,old=(await rMetaAll().catch(()=>[])).find(x=>x.id===id),base=f.name.replace(RD_EXT,'');
   const m=old||{id,name:f.name,title:bk.title||base,pos:0,total:0,sec:0,ch:0};m.opened=Date.now();await rCovFill(m,bk);await rFilePut({id,buf});await rMetaPut(m);
   return{m,k:'b',f:base,v:nmNum(base),w:'file',no:!old&&!bk.title&&noName(base),old:!!old}}
-async function rAddManga({f,ims,mf,dirs}){
+async function rAddManga({f,ims,mf,dirs,as}){
   // Loose pages are named by what their names share (すうとタイちゃん_1.jpg, _2.jpg… make すうとタイちゃん). Their numbers are pages, not volumes.
   const pre=ims&&ims.map(f=>f.name.replace(/\.[^.]+$/,'')).reduce((a,b)=>{let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(0,i)}).replace(/[\s_\-.(（0-9０-９]*$/,'');
-  const zf=f||new File([await mZip(ims)],(mf?mf.name.replace(/\.mokuro$/i,''):dirs[0]||(pre.length>1?pre:ims[0].name.replace(/\.[^.]+$/,'')))+'.cbz');
+  const zf=f||new File([await mZip(ims)],(as||(mf?mf.name.replace(/\.mokuro$/i,''):dirs[0]||(pre.length>1?pre:ims[0].name.replace(/\.[^.]+$/,''))))+'.cbz');
   const buf=await zf.arrayBuffer(),z=await rUnzip(buf),names=mNames(z);if(!names.length)throw new Error('No page images were found in that file.');
   let mk=null;if(mf){try{mk=JSON.parse(await mf.text())}catch(x){throw new Error("That .mokuro file couldn't be read.")}}else mk=await mkInZip(z);
   const id=zf.name+'|'+zf.size,old=(await mMetaAll().catch(()=>[])).find(x=>x.id===id),base=zf.name.replace(RD_EXT,''),t=nmPick([mk&&mk.volume,...(ims?dirs:[base]),mk&&mk.title,...(ims?[mf&&base,pre.length>1&&pre]:[...nmDirs(names),...dirs])]);
@@ -4073,7 +4090,8 @@ async function rdVolSave(e,j,v,z){let vk=null;try{vk=JSON.parse(new TextDecoder(
 // The most the app downloads into memory at once, for one file or one volume.
 const VOL_MAX=1.5e9;
 const DRV_MEDIA=id=>'https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media&supportsAllDrives=true';
-async function drvRange(e,a,b,prog){const ac=typeof AbortController!=='undefined'?new AbortController():null;
+// e.f: the same for a ZIP picked on this device, which is read straight from the file (rZipVols in reader.js).
+async function drvRange(e,a,b,prog){if(e.f)return new Uint8Array(await e.f.slice(a,b).arrayBuffer());const ac=typeof AbortController!=='undefined'?new AbortController():null;
   const r=await fetch(DRV_MEDIA(e.i),{headers:{Authorization:'Bearer '+tok.t,Range:'bytes='+a+'-'+(b-1)},signal:ac&&ac.signal});
   if(r.status===401){tok=null;throw{auth:true}}if(r.status===404||r.status===403)throw new Error("Google Drive won't share that file with the app anymore. Pick it again with My Google Drive, under + Add.");
   // Google sent the whole file, not the piece: stop at once.
@@ -4102,7 +4120,7 @@ async function drvVolZip(e,ix,v,prog){const want=new Set(v.names.concat(v.mk?[v.
   // A volume's files can sit in more than one place in the ZIP (some tools put every .mokuro file together, apart from the pages),
   // so each stretch of the volume's own files is fetched on its own, never the other volumes' bytes between them.
   const runs=[];for(const x of mine){const r=runs[runs.length-1];if(r&&x.o-r.b<1048576)r.b=Math.max(r.b,end.get(x));else runs.push({a:x.o,b:end.get(x)})}
-  const tot=runs.reduce((t,r)=>t+r.b-r.a,0);if(runs.some(r=>r.b-r.a>VOL_MAX))throw new Error(v.base+' is too big to download in the app.');
+  const tot=runs.reduce((t,r)=>t+r.b-r.a,0);if(runs.some(r=>r.b-r.a>VOL_MAX))throw new Error(v.base+(e.f?' is too big to open in the app.':' is too big to download in the app.'));
   let done=0;for(const r of runs){r.u=await drvRange(e,r.a,r.b,n=>prog&&prog(done+n,tot));r.dv=new DataView(r.u.buffer);done+=r.b-r.a}
   const map=new Map(mine.map(x=>[x.n,x]));
   const get=async name=>{const x=map.get(name);if(!x)return null;const r=runs.find(r=>x.o>=r.a&&x.o<r.b),u=r.u,dv=r.dv,h=x.o-r.a;if(dv.getUint32(h,true)!==0x04034b50)throw new Error('That ZIP file looks damaged.');

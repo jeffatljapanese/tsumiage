@@ -139,7 +139,8 @@ async function rdVolSave(e,j,v,z){let vk=null;try{vk=JSON.parse(new TextDecoder(
 // The most the app downloads into memory at once, for one file or one volume.
 const VOL_MAX=1.5e9;
 const DRV_MEDIA=id=>'https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media&supportsAllDrives=true';
-async function drvRange(e,a,b,prog){const ac=typeof AbortController!=='undefined'?new AbortController():null;
+// e.f: the same for a ZIP picked on this device, which is read straight from the file (rZipVols in reader.js).
+async function drvRange(e,a,b,prog){if(e.f)return new Uint8Array(await e.f.slice(a,b).arrayBuffer());const ac=typeof AbortController!=='undefined'?new AbortController():null;
   const r=await fetch(DRV_MEDIA(e.i),{headers:{Authorization:'Bearer '+tok.t,Range:'bytes='+a+'-'+(b-1)},signal:ac&&ac.signal});
   if(r.status===401){tok=null;throw{auth:true}}if(r.status===404||r.status===403)throw new Error("Google Drive won't share that file with the app anymore. Pick it again with My Google Drive, under + Add.");
   // Google sent the whole file, not the piece: stop at once.
@@ -168,7 +169,7 @@ async function drvVolZip(e,ix,v,prog){const want=new Set(v.names.concat(v.mk?[v.
   // A volume's files can sit in more than one place in the ZIP (some tools put every .mokuro file together, apart from the pages),
   // so each stretch of the volume's own files is fetched on its own, never the other volumes' bytes between them.
   const runs=[];for(const x of mine){const r=runs[runs.length-1];if(r&&x.o-r.b<1048576)r.b=Math.max(r.b,end.get(x));else runs.push({a:x.o,b:end.get(x)})}
-  const tot=runs.reduce((t,r)=>t+r.b-r.a,0);if(runs.some(r=>r.b-r.a>VOL_MAX))throw new Error(v.base+' is too big to download in the app.');
+  const tot=runs.reduce((t,r)=>t+r.b-r.a,0);if(runs.some(r=>r.b-r.a>VOL_MAX))throw new Error(v.base+(e.f?' is too big to open in the app.':' is too big to download in the app.'));
   let done=0;for(const r of runs){r.u=await drvRange(e,r.a,r.b,n=>prog&&prog(done+n,tot));r.dv=new DataView(r.u.buffer);done+=r.b-r.a}
   const map=new Map(mine.map(x=>[x.n,x]));
   const get=async name=>{const x=map.get(name);if(!x)return null;const r=runs.find(r=>x.o>=r.a&&x.o<r.b),u=r.u,dv=r.dv,h=x.o-r.a;if(dv.getUint32(h,true)!==0x04034b50)throw new Error('That ZIP file looks damaged.');
