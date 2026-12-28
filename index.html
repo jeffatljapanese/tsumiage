@@ -1891,7 +1891,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 530</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 531</p>
     </section>
   </div>
 </div>
@@ -5547,12 +5547,12 @@ const dfItem=(e,h)=>({e,form:dfSpell(e,h),len:h.length,why:[]});
 // Forms in one piece of the dictionary that pass a test, as entries, best first.
 function dfPick(m,ok,n,skip){const best=new Map();for(const [h,es] of m)if(ok(h))for(const e of es){if(skip&&skip.has(e[0]))continue;const s=dfScore(e,h,n),b=best.get(e[0]);if(!b||s<b.s)best.set(e[0],{s,h,e})}
   return[...best.values()].sort((a,b)=>a.s-b.s).map(x=>dfItem(x.e,x.h))}
-// Japanese: entries for the text itself (conjugations undone), then longer words that start with it.
-async function dfJa(t){const h=dHira(t),res=await dLookup(t);let full=res?res.all.filter(x=>x.len===t.length):[];if(!full.length&&t.length>14)full=(await dGet(t)).map(e=>({e,form:t,len:t.length,why:[]}));
+// Japanese: entries for the text itself (conjugations undone), then longer words that start with it. g: the name it is in the sentence above it, shown first.
+async function dfJa(t,g){const h=dHira(t),res=await dLookup(t);let full=res?res.all.filter(x=>x.len===t.length):[];if(!full.length&&t.length>14)full=(await dGet(t)).map(e=>({e,form:t,len:t.length,why:[]}));
   const key=x=>[dfCom(x.e)?0:1,x.why.length,dfRank(x.e,dHira(x.form))];
   full=full.map(x=>({x,k:key(x)})).sort((a,b)=>a.k[0]-b.k[0]||a.k[1]-b.k[1]||a.k[2]-b.k[2]).map(({x})=>Object.assign({},x,{form:dfSpell(x.e,dHira(x.form))}));
   // A name comes after the words written the same way, or first when it's far more often a name (上田). One that's nearly always a word (上手) isn't listed.
-  await jnSoon();const nx=full.some(x=>x.why.length)?null:jnGet(t),nm=nx&&(nx.p>-4.5||!full.length)?jnItem(t,nx,7):null;if(nm)full.splice(nx.p>1?0:full.length,0,nm);const have=new Set(full.map(x=>x.e[0])),raw=full.some(x=>!x.why.length)||!!nm,longer=async w=>{const k=dHira(w);
+  await jnSoon();const nx=full.some(x=>x.why.length)?null:jnGet(t),nm=g||(nx&&(nx.p>-4.5||!full.length)?jnItem(t,nx,7):null);if(nm)full.splice(g||nx.p>1?0:full.length,0,nm);const have=new Set(full.map(x=>x.e[0])),raw=full.some(x=>!x.why.length)||!!nm,longer=async w=>{const k=dHira(w);
     if(k.length>1)return dfPick(await dShard(dBucket(dKey(k))),f=>f.length>k.length&&f.startsWith(k),k.length,have);
     const i=dfHash(k,32),o=await dfFile('o'+i,'dict/o/'+String(i).padStart(2,'0')+'.json');return(o[k]||'').split(' ').filter(Boolean).map(f=>({f,skip:have}))};
   let more=[],miss=false;try{more=await longer(h);if(!more.length&&full.length&&!raw)more=await longer(full[0].form)}catch(e){miss=true}
@@ -5586,12 +5586,12 @@ async function dfMany(T){const ja=T.filter(t=>dJa.test(t)).map(dHira),en=T.filte
   const r=await dfEn(en.join(' ')),by=new Map(r.ids.map(x=>[x.s,x]));return l.filter(x=>by.has(x[0])).sort((a,b)=>(ja.includes(a[1])?0:1)-(ja.includes(b[1])?0:1)||by.get(b[0]).v-by.get(a[0]).v).map(([s,f])=>({s,f,ws}))}
 // The whole search. items: found entries, best first, some still to be fetched (dfLoad). kana: what romaji was read as. alt: the other way to
 // read Latin letters, when it finds something too. part: nothing matched the whole text, so this is the first word in it.
-async function dfFind(q){const v=q.replace(/＊/g,'*').replace(/？/g,'?').replace(/[“”„＂]/g,'"').replace(/[　\s]+/g,' ').trim(),quoted=/^"[^"]*"?$/.test(v),T=(v.match(/"[^"]*"?|[^\s"]+/g)||[]).map(x=>x.replace(/"/g,'').trim()).filter(Boolean),isJa=T.some(t=>dJa.test(t));
+async function dfFind(q,g){const v=q.replace(/＊/g,'*').replace(/？/g,'?').replace(/[“”„＂]/g,'"').replace(/[　\s]+/g,' ').trim(),quoted=/^"[^"]*"?$/.test(v),T=(v.match(/"[^"]*"?|[^\s"]+/g)||[]).map(x=>x.replace(/"/g,'').trim()).filter(Boolean),isJa=T.some(t=>dJa.test(t));
   const en=async(x,ph)=>{const r=await dfEn(x);return{items:r.ids.map(o=>({s:o.s,b:o.b,ws:r.ws,ph})),whole:r.whole}},none={items:[]},first=r=>({items:r.res?r.res.all.filter(x=>x.len===r.res.len):[],part:true});if(!T.length)return none;
   if(isJa){const t=T.join(''),plain=v.length<=40&&!/[。、！!,.]/.test(v);
     if(plain&&T.length>1){const l=await dfMany(T);if(l.length)return{items:l,many:true}}
     if(plain&&T.length===1&&dfHasW(t)){const l=await dfWild(t);if(l.length||!/^[^*?]+\?+$/.test(t))return{items:l,many:true}}
-    const r=await dfJa(T.length>1?T[0]:t.replace(/[*?]+$/,''));if(r.items.length&&T.length===1)return r;return first(r)}
+    const r=await dfJa(T.length>1?T[0]:t.replace(/[*?]+$/,''),g);if(r.items.length&&T.length===1)return r;return first(r)}
   const w=T.join(' '),W=dfWords(w);if(quoted)return en(w,W.length>1?W.join(' '):'');
   const wild=dfHasW(w),kv=wild?(/[aiueo]/i.test(w)&&T.length===1?(p=>p.every((x,i)=>x!=null)?p.join(''):null)(w.split(/([*?])/).map(x=>/[*?]/.test(x)||!x?x:dRomaji(x))):null):dRomaji(w);
   const J=async()=>wild?{items:await dfWild(kv)}:dfJa(kv),tag=(r,alt)=>Object.assign(r,{kana:kv,alt});
@@ -6822,14 +6822,14 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   // and shadowing, conjugations undone). A tap on a word shows its entry; particles and other grammar words are quieter.
   let lt2,ln=0;const wrow=$('srsWords');
   // What a search finds is in find.js. The first answer replaces the old one when it's ready, so nothing flickers while you type.
-  const boxShow=async(q,n)=>{const out=$('srsRes'),wait=setTimeout(()=>{if(n===ln)out.innerHTML='<p class="mute small">Searching…</p>'},700);let R=null,page;
-    try{if(!MN.jt||!MN.fq)await Promise.race([Promise.all([jtFreq(),mnFreq()]).catch(()=>{}),new Promise(ok=>setTimeout(ok,1500))]);R=await dfFind(q);page=await dfPage(R);if(!page.length&&R.miss)throw 0}
+  const boxShow=async(q,n,g)=>{const out=$('srsRes'),wait=setTimeout(()=>{if(n===ln)out.innerHTML='<p class="mute small">Searching…</p>'},700);let R=null,page;
+    try{if(!MN.jt||!MN.fq)await Promise.race([Promise.all([jtFreq(),mnFreq()]).catch(()=>{}),new Promise(ok=>setTimeout(ok,1500))]);R=await dfFind(q,g);page=await dfPage(R);if(!page.length&&R.miss)throw 0}
     catch(x){if(n===ln)out.innerHTML='<p class="mute small">The dictionary couldn\'t load. Check your connection.</p>';return}finally{clearTimeout(wait)}if(n!==ln)return;
     const kv=R.kana,ja=kv?`<span lang="ja">${esc(kv)}</span>`:'',p=document.createElement('p');p.className='mute small dlrom';
     if(!page.length){p.innerHTML=`No match${kv?' for '+ja:''}. Try Japanese, romaji or an English word.`;out.replaceChildren(p);return}
     p.innerHTML=kv?`Looking up ${ja} `:'';p.hidden=!kv;out.replaceChildren(p);dfList(out,R,page);
     Promise.resolve(R.alt).then(a=>{if(!a||!p.isConnected)return;const b=document.createElement('button');b.type='button';b.className='lnk';b.textContent=a.t;b.onclick=()=>{const s=$('srsQ');s.value=a.q;s.dispatchEvent(new Event('input'))};p.append(b);p.hidden=false});return R};
-  wrow.onclick=e=>{const b=e.target.closest('[data-dw]');if(!b)return;wrow.querySelectorAll('[data-dw]').forEach(x=>x.classList.toggle('on',x===b));boxShow(b.dataset.dw,ln)};
+  wrow.onclick=e=>{const b=e.target.closest('[data-dw]');if(!b)return;wrow.querySelectorAll('[data-dw]').forEach(x=>x.classList.toggle('on',x===b));boxShow(b.dataset.dw,ln,b.dataset.nk?jnAs(b.dataset.dw,+b.dataset.nk,b.dataset.nr):null)};
   // Tapping back into the box selects what's in it, so the next word types over it. A second tap, once the box is in
   // use, places the cursor as usual. Done after the tap ends, since phones move the cursor on the tap itself.
   {const q=$('srsQ');let fresh=false;const all=()=>{if(document.activeElement===q&&q.value)q.select()};
@@ -6839,9 +6839,9 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   $('srsQ').oninput=e=>{clearTimeout(lt2);lt2=setTimeout(async()=>{const v=e.target.value.trim(),n=++ln,out=$('srsRes');wrow.hidden=true;wrow.innerHTML='';$('srsTr').hidden=true;if(!v){out.innerHTML='';return}
     const R=await boxShow(v,n);if(n!==ln||!R||R.kana||R.many||!dJa.test(v))return;
     let ws=[];try{ws=(await dSplitText(v)).filter(it=>it.s)}catch(x){}if(n!==ln||ws.length<2)return;
-    wrow.innerHTML=ws.map((it,i)=>`<button type="button" class="dw${cvSkip(it.e,it.s)?' dwq':''}${i===0&&v.startsWith(it.s)?' on':''}" data-dw="${esc(it.s)}">${esc(it.s)}</button>`).join('');wrow.hidden=false;trShow(v);
+    wrow.innerHTML=ws.map((it,i)=>`<button type="button" class="dw${cvSkip(it.e,it.s)?' dwq':''}${i===0&&v.startsWith(it.s)?' on':''}" data-dw="${esc(it.s)}"${it.nm?` data-nk="${it.k}" data-nr="${esc(it.e[2][0][0])}"`:''}>${esc(it.s)}</button>`).join('');wrow.hidden=false;trShow(v);
     // The card under a sentence is its first word. A name there (上田さんが来た) shows as the name, as its button does.
-    if(ws[0].e[0]>=JNQ&&v.startsWith(ws[0].s))boxShow(ws[0].s,n)},300)};
+    if(ws[0].nm&&v.startsWith(ws[0].s))boxShow(ws[0].s,n,ws[0])},300)};
   // Translate: a sentence (two words or more) gets a Translate link (trAsk in lookup.js).
   const trBox=$('srsTr'),trOut=$('srsTrOut');let trText='';
   function trShow(v){trText=v;trBox.hidden=false;const m=trMem.get(v);$('srsTrGo').hidden=!!m;trOut.innerHTML=m?trHtml({en:m}):''}
@@ -7454,7 +7454,7 @@ if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoi
 // The readers count each word as its sentence comes on screen (a sentence counts once, even if you read it again), and
 // underline the words that are ready to add. Counts live in this browser. The cutoffs go by Jiten's ranks (dict/jiten.json), the # each word
 // shows. dict/freq.json (tools/freq.py) helps split sentences, and stands in until Jiten's ranks are here.
-const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=8;
+const MNDB='tsumiage-mine',MNCUT=[1000,3000,6000,10000,15000,20000,25000,30000,40000,50000],MNRV=9;
 const MN={fresh:new Set(),pc:new Map(),els:new Set(),redo:false,w:new Map(),snt:new Set(),ready:null,fq:null,fqP:null,wasei:new Set(),kw:null,hl:null,marks:[],memo:new Map(),q:Promise.resolve()};
 const mnPref=()=>Object.assign({on:1,cut:'auto'},st.mine||{});
 let mnDbP=null;
@@ -7825,7 +7825,7 @@ function spSplit(s,at){if(!spW)spLoad();const n=s.length,E=spEdges(s,at),st=Arra
 // it (さん, a second name, a particle, a kanji it touches). tools/names/ has how they were learned. No rules for single names.
 // A name stands in the split like a word from the dictionary (nm: 1 on the item), so the popup, word colors, mining, the score and card furigana agree on it. Names aren't
 // counted, colored or offered for mining, but + Add works. Their ids start at JNQ, past every JMdict id.
-const JNQ=5e9,JNV='2',JNK=[[1,'surname'],[2,'given name'],[4,'place name'],[8,'full name']],JN={m:null,f:new Map(),p:null,c:new Map(),cast:new Map(),e:new Map()};
+const JNQ=5e9,JNV='3',JNK=[[1,'surname'],[2,'given name'],[4,'place name'],[8,'full name'],[16,'name']],JN={m:null,f:new Map(),p:null,c:new Map(),cast:new Map(),e:new Map()};
 function jnLoad(){return JN.p||(JN.p=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('names'));if(v&&v.v===JNV)d=v.d}catch(e){}
   if(!d){const r=await fetch('dict/jmnames.json',{cache:'no-cache'});if(!r.ok)throw new Error('names '+r.status);const j=await r.json();d={n:j.n,f:j.f||''};dIdb('readwrite',o=>o.put({v:JNV,d},'names')).catch(()=>{})}
   const m=new Map();for(const l of d.n.split('\n')){const i=l.search(/[0-9a-z]/);m.set(l.slice(0,i),l.slice(i))}
@@ -7883,6 +7883,8 @@ function jnItem(w,x,k,rd){let l=x.r.filter(y=>y[0]&k);if(!l.length)l=x.r;if(rd){
   const n=l[0][0]&k||l[0][0],t=JNK.filter(y=>y[0]&n).map(y=>y[1]).join(', ').replace(/, ([^,]*)$/,' or $1'),key=w+'|'+n+'|'+l.map(y=>y[1]).join();let e=JN.e.get(key);
   if(!e){const kj=mnKj(w);e=[jnId(w,l[0][1]),kj?[[w,0,'']]:[],kj?l.map(y=>[y[1],0,0,0,'']):[[w,0,0,0,'']],[['name','',(x.g||jnRoma(l[0][1]))+' ('+t+')',0,0,'','']]];if(JN.e.size>5e3)JN.e.clear();JN.e.set(key,e)}
   return{e,form:w,len:w.length,why:[],nm:1,k:n}}
+// A name as it was read in its sentence, for the Dictionary box's row of words.
+const jnAs=(w,k,r)=>{const x=jnGet(w);r=dHira(r);return jnItem(w,x&&x.k&k?x:{p:3,k,r:[[k,r]],g:''},k,r)};
 // Which kind it is here, from what stands around it: a surname or given name beside another name or before さん, a place before 駅.
 function jnKind(s,c,L){const [a,n,x]=c,b=a+n,r=s.slice(b),B=L.find(y=>y[0]===b),A=L.find(y=>y[0]+y[1]===a);
   if(x.k&1&&B&&B[2].k&2&&!(A&&A[2].k&1&&x.k&2))return 1;if(x.k&2&&A&&A[2].k&1)return 2;if(x.k&3&&(JNS.test(r)||JNH.test(r)))return x.k&3;return x.k&4&&JNP.test(r)?4:7}
@@ -7893,6 +7895,7 @@ const JNU=2.5,jnFree=(s,[a,n])=>jnT(s[a-1])!=='C'&&jnT(s[a+n])!=='C'&&!/[ぁ-ゖ
 // in this book, each with its printed reading where there was one.
 // A given name right after a surname (誠 in 新海誠は) counts for more than the text it was learned from says, which has few of one kanji. Not before another kanji (森田光学), さん's
 // kind aside. Two that fill a run of three or more kanji the dictionary has no word in (星秀和) are nearly always a name.
+const JNE=[['内親王','ないしんのう'],['親王','しんのう'],['天皇','てんのう'],['上皇','じょうこう'],['法皇','ほうおう'],['皇后','こうごう']];
 const JNG=3,JNF=20,jnAfter=(s,c,K)=>{const e=c[0]+c[1],end=jnT(s[e])!=='C'||JNH.test(s.slice(e)),un=x=>x[3].includes('un'),clear=(d,g)=>d[1]+g[1]>2&&end_(s,g)&&!K.some(x=>x[0]===d[0]&&x[1]===d[1]+g[1])&&jnT(s[d[0]-1])!=='C'&&un(d)&&un(g);let v=0;
   if(c[2].k&2&&end&&!JNH.test(s.slice(c[0]))&&!JNP.test(s.slice(c[0])))for(const d of K)if(d[0]+d[1]===c[0]&&d[2].k&1){if(clear(d,c))v=Math.max(v,8);else if(d[1]>1&&jnScore(d)>0)v=Math.max(v,JNG)}
   if(c[2].k&1)for(const g of K)if(g[0]===e&&g[2].k&2&&clear(c,g))v=Math.max(v,8);return v},end_=(s,g)=>{const e=g[0]+g[1];return jnT(s[e])!=='C'||JNH.test(s.slice(e))};
@@ -7902,11 +7905,16 @@ function jnLay(s,T,at,cast){if(!JN.m||!/[\u3400-\u9fff豈-﫿ァ-ヺ]/.test(s))r
   // The names that go together best, none over another.
   const best=[[0,[]]];C.forEach((c,i)=>{let j=i;while(j&&C[j-1][0]+C[j-1][1]>c[0])j--;const v=best[j][0]+c[4];best.push(v>best[i][0]?[v,[...best[j][1],c]]:best[i])});
   const L=best[C.length][1],out=[],put=(p,e)=>{for(const t of T){const z=t[0]+t[1];if(t[0]>=p&&z<=e)out.push(t);else if(t[0]<e&&z>p&&at){const a=Math.max(p,t[0]),q=s.slice(a,Math.min(e,z));
-      for(const [o,l,it] of spSplit(q,i=>{const x=at(a+i);return x&&x.filter(y=>i+y.len<=q.length)}))out.push([a+o,l,it])}}};
+      for(const [o,l,it] of spSplit(q,i=>{const x=at(a+i);return x&&x.filter(y=>i+y.len<=q.length)}))out.push([a+o,l,it])}}
+    // A title the split had no word for (早良親王).
+    const y=at&&!out.some(t=>t[0]===p)&&JNE.some(t=>s.startsWith(t[0],p))&&(at(p)||[]).find(y=>JNE.some(t=>t[0]===s.substr(p,y.len)));if(y)out.push([p,y.len,y])};
   // A full name becomes its two parts. One read another way than usual is read the same on its own later in the book (駿).
-  const rd=new Map(),M=L.flatMap(c=>{if(c[2])return[c];const [n,x,y]=c[3],part=(p,l,k,r)=>{const w=s.substr(p,l),e=jnGet(w),d=[p,l,e&&e.k&k?e:{p:3,k,r:[[k,r||dHira(w)]],g:''},[k===1?'g3':'s3']];if(r)rd.set(d,r);return d};return n?[part(c[0],n,1,x),part(c[0]+n,c[1]-n,2,y)]:[part(c[0],c[1],8,y)]});
+  // An emperor's or prince's title stays the word it is (清寧 + 天皇), and so does the name before it when that's a word read the same way (昭和).
+  const rd=new Map(),M=L.flatMap(c=>{if(c[2])return[c];const [n,x,y]=c[3],part=(p,l,k,r)=>{const w=s.substr(p,l),e=jnGet(w),d=[p,l,e&&e.k&k?e:{p:3,k,r:[[k,r||dHira(w)]],g:''},[k===1?'g3':'s3']];if(r)rd.set(d,r);return d},w=s.substr(c[0],c[1]),t=!n&&JNE.find(t=>w.length>t[0].length&&w.endsWith(t[0])&&y.endsWith(t[1]));
+    if(t){const l=c[1]-t[0].length,r=y.slice(0,-t[1].length);return r&&!(at&&(at(c[0])||[]).some(i=>i.len===l&&i.e[2].some(z=>dHira(z[0])===r)))?[part(c[0],l,16,r)]:[]}
+    return n?[part(c[0],n,1,x),part(c[0]+n,c[1]-n,2,y)]:[part(c[0],c[1],8,y)]});
   let p=0;for(const c of M){if(c[0]>p)put(p,c[0]);const w=s.substr(c[0],c[1]);const r0=rd.get(c);if(cast&&jnSure(c)&&!cast.get(w)&&(r0||!cast.has(w)))cast.set(w,r0||'');out.push([c[0],c[1],jnItem(w,c[2],jnKind(s,c,M),r0||cast&&cast.get(w))]);p=c[0]+c[1]}
-  if(p<s.length)put(p,s.length);return out}
+  if(p<s.length)put(p,s.length);return out.sort((a,b)=>a[0]-b[0])}
 // A tapped word that could well be a name too (桜 on its own): the name, for the popup's Also. A word too rare to have a rank (穣, ten octillion) always offers it.
 function jnAlso(s,T,p,len){if(!JN.m)return null;const c=jnCand(s,jnFeed(T),jnGet).find(c=>c[0]===p&&c[1]===len);return c&&(jnScore(c)>JNO||c[3].includes('j10'))?jnItem(s.substr(p,len),c[2],jnKind(s,c,[])):null}
 const JNO=-3.5;
@@ -8450,7 +8458,7 @@ function mtLine(o){return !o||!o.met?null:(o.mq||Promise.resolve()).then(()=>{co
 // goal needs that (fwGoal). Anything else goes by samples spread through its text, which is quicker. Known: a word card that has passed learning
 // (in review) or is marked known. Kanji cards don't count, and words you blacklisted are left out of the score. Each file's word list is kept on
 // this device, so the score updates as your cards change.
-const CVV=7,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
+const CVV=8,CV_MAX=9000,CV_SKIP=new Set(['prt','aux','aux-v','aux-adj','cop','num']);
 const cvKana=s=>/^[ぁ-ゖァ-ヺー]+$/.test(s);
 // Pieces spread evenly through the text, starting at a sentence where one starts nearby.
 function cvSample(t){t=String(t||'').replace(/[\s　]+/g,' ');if(t.length<=CV_MAX)return[t];const n=18,L=Math.floor(CV_MAX/n),out=[];

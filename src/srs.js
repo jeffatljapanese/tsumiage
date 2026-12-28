@@ -900,14 +900,14 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   // and shadowing, conjugations undone). A tap on a word shows its entry; particles and other grammar words are quieter.
   let lt2,ln=0;const wrow=$('srsWords');
   // What a search finds is in find.js. The first answer replaces the old one when it's ready, so nothing flickers while you type.
-  const boxShow=async(q,n)=>{const out=$('srsRes'),wait=setTimeout(()=>{if(n===ln)out.innerHTML='<p class="mute small">Searching…</p>'},700);let R=null,page;
-    try{if(!MN.jt||!MN.fq)await Promise.race([Promise.all([jtFreq(),mnFreq()]).catch(()=>{}),new Promise(ok=>setTimeout(ok,1500))]);R=await dfFind(q);page=await dfPage(R);if(!page.length&&R.miss)throw 0}
+  const boxShow=async(q,n,g)=>{const out=$('srsRes'),wait=setTimeout(()=>{if(n===ln)out.innerHTML='<p class="mute small">Searching…</p>'},700);let R=null,page;
+    try{if(!MN.jt||!MN.fq)await Promise.race([Promise.all([jtFreq(),mnFreq()]).catch(()=>{}),new Promise(ok=>setTimeout(ok,1500))]);R=await dfFind(q,g);page=await dfPage(R);if(!page.length&&R.miss)throw 0}
     catch(x){if(n===ln)out.innerHTML='<p class="mute small">The dictionary couldn\'t load. Check your connection.</p>';return}finally{clearTimeout(wait)}if(n!==ln)return;
     const kv=R.kana,ja=kv?`<span lang="ja">${esc(kv)}</span>`:'',p=document.createElement('p');p.className='mute small dlrom';
     if(!page.length){p.innerHTML=`No match${kv?' for '+ja:''}. Try Japanese, romaji or an English word.`;out.replaceChildren(p);return}
     p.innerHTML=kv?`Looking up ${ja} `:'';p.hidden=!kv;out.replaceChildren(p);dfList(out,R,page);
     Promise.resolve(R.alt).then(a=>{if(!a||!p.isConnected)return;const b=document.createElement('button');b.type='button';b.className='lnk';b.textContent=a.t;b.onclick=()=>{const s=$('srsQ');s.value=a.q;s.dispatchEvent(new Event('input'))};p.append(b);p.hidden=false});return R};
-  wrow.onclick=e=>{const b=e.target.closest('[data-dw]');if(!b)return;wrow.querySelectorAll('[data-dw]').forEach(x=>x.classList.toggle('on',x===b));boxShow(b.dataset.dw,ln)};
+  wrow.onclick=e=>{const b=e.target.closest('[data-dw]');if(!b)return;wrow.querySelectorAll('[data-dw]').forEach(x=>x.classList.toggle('on',x===b));boxShow(b.dataset.dw,ln,b.dataset.nk?jnAs(b.dataset.dw,+b.dataset.nk,b.dataset.nr):null)};
   // Tapping back into the box selects what's in it, so the next word types over it. A second tap, once the box is in
   // use, places the cursor as usual. Done after the tap ends, since phones move the cursor on the tap itself.
   {const q=$('srsQ');let fresh=false;const all=()=>{if(document.activeElement===q&&q.value)q.select()};
@@ -917,9 +917,9 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   $('srsQ').oninput=e=>{clearTimeout(lt2);lt2=setTimeout(async()=>{const v=e.target.value.trim(),n=++ln,out=$('srsRes');wrow.hidden=true;wrow.innerHTML='';$('srsTr').hidden=true;if(!v){out.innerHTML='';return}
     const R=await boxShow(v,n);if(n!==ln||!R||R.kana||R.many||!dJa.test(v))return;
     let ws=[];try{ws=(await dSplitText(v)).filter(it=>it.s)}catch(x){}if(n!==ln||ws.length<2)return;
-    wrow.innerHTML=ws.map((it,i)=>`<button type="button" class="dw${cvSkip(it.e,it.s)?' dwq':''}${i===0&&v.startsWith(it.s)?' on':''}" data-dw="${esc(it.s)}">${esc(it.s)}</button>`).join('');wrow.hidden=false;trShow(v);
+    wrow.innerHTML=ws.map((it,i)=>`<button type="button" class="dw${cvSkip(it.e,it.s)?' dwq':''}${i===0&&v.startsWith(it.s)?' on':''}" data-dw="${esc(it.s)}"${it.nm?` data-nk="${it.k}" data-nr="${esc(it.e[2][0][0])}"`:''}>${esc(it.s)}</button>`).join('');wrow.hidden=false;trShow(v);
     // The card under a sentence is its first word. A name there (上田さんが来た) shows as the name, as its button does.
-    if(ws[0].e[0]>=JNQ&&v.startsWith(ws[0].s))boxShow(ws[0].s,n)},300)};
+    if(ws[0].nm&&v.startsWith(ws[0].s))boxShow(ws[0].s,n,ws[0])},300)};
   // Translate: a sentence (two words or more) gets a Translate link (trAsk in lookup.js).
   const trBox=$('srsTr'),trOut=$('srsTrOut');let trText='';
   function trShow(v){trText=v;trBox.hidden=false;const m=trMem.get(v);$('srsTrGo').hidden=!!m;trOut.innerHTML=m?trHtml({en:m}):''}

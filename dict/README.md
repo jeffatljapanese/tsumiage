@@ -59,5 +59,5 @@ CC BY-SA 4.0). The kanji levels are the ones in kanji.json. There is no official
 jmnames.json holds the common Japanese names (surnames, given names and places) and their usual readings, so the popup can say 上田 is うえだ. Names, readings and kinds are from JMnedict, the property of the EDRDG,
 used in conformance with its licence (CC BY-SA 4.0), in the copy inside the jamdict-data 1.5 package (JMnedict of 2020-05-29). tools/jmnames.py builds it, and also takes a current JMnedict.xml.gz from EDRDG.
 JMnedict doesn't say how common a name is. That comes from counting the names of the people it lists (44,607 full names), from IPADIC's name and place lists (see names-LICENSE.txt) and from wordfreq
-(CC BY-SA 4.0). It is shared under CC BY-SA 4.0. It also has the 49,000 full names of people JMnedict lists (f), so 宮崎駿 is みやざき はやお.
+(CC BY-SA 4.0). It is shared under CC BY-SA 4.0. It also has the 49,000 full names of people JMnedict lists (f), so 宮崎駿 is みやざき はやお. Emperors and the like (清寧天皇) have no surname and are kept whole.
 About 610 KB as sent, once, then kept in the browser.

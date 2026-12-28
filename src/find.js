@@ -23,12 +23,12 @@ const dfItem=(e,h)=>({e,form:dfSpell(e,h),len:h.length,why:[]});
 // Forms in one piece of the dictionary that pass a test, as entries, best first.
 function dfPick(m,ok,n,skip){const best=new Map();for(const [h,es] of m)if(ok(h))for(const e of es){if(skip&&skip.has(e[0]))continue;const s=dfScore(e,h,n),b=best.get(e[0]);if(!b||s<b.s)best.set(e[0],{s,h,e})}
   return[...best.values()].sort((a,b)=>a.s-b.s).map(x=>dfItem(x.e,x.h))}
-// Japanese: entries for the text itself (conjugations undone), then longer words that start with it.
-async function dfJa(t){const h=dHira(t),res=await dLookup(t);let full=res?res.all.filter(x=>x.len===t.length):[];if(!full.length&&t.length>14)full=(await dGet(t)).map(e=>({e,form:t,len:t.length,why:[]}));
+// Japanese: entries for the text itself (conjugations undone), then longer words that start with it. g: the name it is in the sentence above it, shown first.
+async function dfJa(t,g){const h=dHira(t),res=await dLookup(t);let full=res?res.all.filter(x=>x.len===t.length):[];if(!full.length&&t.length>14)full=(await dGet(t)).map(e=>({e,form:t,len:t.length,why:[]}));
   const key=x=>[dfCom(x.e)?0:1,x.why.length,dfRank(x.e,dHira(x.form))];
   full=full.map(x=>({x,k:key(x)})).sort((a,b)=>a.k[0]-b.k[0]||a.k[1]-b.k[1]||a.k[2]-b.k[2]).map(({x})=>Object.assign({},x,{form:dfSpell(x.e,dHira(x.form))}));
   // A name comes after the words written the same way, or first when it's far more often a name (上田). One that's nearly always a word (上手) isn't listed.
-  await jnSoon();const nx=full.some(x=>x.why.length)?null:jnGet(t),nm=nx&&(nx.p>-4.5||!full.length)?jnItem(t,nx,7):null;if(nm)full.splice(nx.p>1?0:full.length,0,nm);const have=new Set(full.map(x=>x.e[0])),raw=full.some(x=>!x.why.length)||!!nm,longer=async w=>{const k=dHira(w);
+  await jnSoon();const nx=full.some(x=>x.why.length)?null:jnGet(t),nm=g||(nx&&(nx.p>-4.5||!full.length)?jnItem(t,nx,7):null);if(nm)full.splice(g||nx.p>1?0:full.length,0,nm);const have=new Set(full.map(x=>x.e[0])),raw=full.some(x=>!x.why.length)||!!nm,longer=async w=>{const k=dHira(w);
     if(k.length>1)return dfPick(await dShard(dBucket(dKey(k))),f=>f.length>k.length&&f.startsWith(k),k.length,have);
     const i=dfHash(k,32),o=await dfFile('o'+i,'dict/o/'+String(i).padStart(2,'0')+'.json');return(o[k]||'').split(' ').filter(Boolean).map(f=>({f,skip:have}))};
   let more=[],miss=false;try{more=await longer(h);if(!more.length&&full.length&&!raw)more=await longer(full[0].form)}catch(e){miss=true}
@@ -62,12 +62,12 @@ async function dfMany(T){const ja=T.filter(t=>dJa.test(t)).map(dHira),en=T.filte
   const r=await dfEn(en.join(' ')),by=new Map(r.ids.map(x=>[x.s,x]));return l.filter(x=>by.has(x[0])).sort((a,b)=>(ja.includes(a[1])?0:1)-(ja.includes(b[1])?0:1)||by.get(b[0]).v-by.get(a[0]).v).map(([s,f])=>({s,f,ws}))}
 // The whole search. items: found entries, best first, some still to be fetched (dfLoad). kana: what romaji was read as. alt: the other way to
 // read Latin letters, when it finds something too. part: nothing matched the whole text, so this is the first word in it.
-async function dfFind(q){const v=q.replace(/＊/g,'*').replace(/？/g,'?').replace(/[“”„＂]/g,'"').replace(/[　\s]+/g,' ').trim(),quoted=/^"[^"]*"?$/.test(v),T=(v.match(/"[^"]*"?|[^\s"]+/g)||[]).map(x=>x.replace(/"/g,'').trim()).filter(Boolean),isJa=T.some(t=>dJa.test(t));
+async function dfFind(q,g){const v=q.replace(/＊/g,'*').replace(/？/g,'?').replace(/[“”„＂]/g,'"').replace(/[　\s]+/g,' ').trim(),quoted=/^"[^"]*"?$/.test(v),T=(v.match(/"[^"]*"?|[^\s"]+/g)||[]).map(x=>x.replace(/"/g,'').trim()).filter(Boolean),isJa=T.some(t=>dJa.test(t));
   const en=async(x,ph)=>{const r=await dfEn(x);return{items:r.ids.map(o=>({s:o.s,b:o.b,ws:r.ws,ph})),whole:r.whole}},none={items:[]},first=r=>({items:r.res?r.res.all.filter(x=>x.len===r.res.len):[],part:true});if(!T.length)return none;
   if(isJa){const t=T.join(''),plain=v.length<=40&&!/[。、！!,.]/.test(v);
     if(plain&&T.length>1){const l=await dfMany(T);if(l.length)return{items:l,many:true}}
     if(plain&&T.length===1&&dfHasW(t)){const l=await dfWild(t);if(l.length||!/^[^*?]+\?+$/.test(t))return{items:l,many:true}}
-    const r=await dfJa(T.length>1?T[0]:t.replace(/[*?]+$/,''));if(r.items.length&&T.length===1)return r;return first(r)}
+    const r=await dfJa(T.length>1?T[0]:t.replace(/[*?]+$/,''),g);if(r.items.length&&T.length===1)return r;return first(r)}
   const w=T.join(' '),W=dfWords(w);if(quoted)return en(w,W.length>1?W.join(' '):'');
   const wild=dfHasW(w),kv=wild?(/[aiueo]/i.test(w)&&T.length===1?(p=>p.every((x,i)=>x!=null)?p.join(''):null)(w.split(/([*?])/).map(x=>/[*?]/.test(x)||!x?x:dRomaji(x))):null):dRomaji(w);
   const J=async()=>wild?{items:await dfWild(kv)}:dfJa(kv),tag=(r,alt)=>Object.assign(r,{kana:kv,alt});

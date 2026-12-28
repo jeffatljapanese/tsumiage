@@ -5,7 +5,7 @@
 // it (さん, a second name, a particle, a kanji it touches). tools/names/ has how they were learned. No rules for single names.
 // A name stands in the split like a word from the dictionary (nm: 1 on the item), so the popup, word colors, mining, the score and card furigana agree on it. Names aren't
 // counted, colored or offered for mining, but + Add works. Their ids start at JNQ, past every JMdict id.
-const JNQ=5e9,JNV='2',JNK=[[1,'surname'],[2,'given name'],[4,'place name'],[8,'full name']],JN={m:null,f:new Map(),p:null,c:new Map(),cast:new Map(),e:new Map()};
+const JNQ=5e9,JNV='3',JNK=[[1,'surname'],[2,'given name'],[4,'place name'],[8,'full name'],[16,'name']],JN={m:null,f:new Map(),p:null,c:new Map(),cast:new Map(),e:new Map()};
 function jnLoad(){return JN.p||(JN.p=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('names'));if(v&&v.v===JNV)d=v.d}catch(e){}
   if(!d){const r=await fetch('dict/jmnames.json',{cache:'no-cache'});if(!r.ok)throw new Error('names '+r.status);const j=await r.json();d={n:j.n,f:j.f||''};dIdb('readwrite',o=>o.put({v:JNV,d},'names')).catch(()=>{})}
   const m=new Map();for(const l of d.n.split('\n')){const i=l.search(/[0-9a-z]/);m.set(l.slice(0,i),l.slice(i))}
@@ -63,6 +63,8 @@ function jnItem(w,x,k,rd){let l=x.r.filter(y=>y[0]&k);if(!l.length)l=x.r;if(rd){
   const n=l[0][0]&k||l[0][0],t=JNK.filter(y=>y[0]&n).map(y=>y[1]).join(', ').replace(/, ([^,]*)$/,' or $1'),key=w+'|'+n+'|'+l.map(y=>y[1]).join();let e=JN.e.get(key);
   if(!e){const kj=mnKj(w);e=[jnId(w,l[0][1]),kj?[[w,0,'']]:[],kj?l.map(y=>[y[1],0,0,0,'']):[[w,0,0,0,'']],[['name','',(x.g||jnRoma(l[0][1]))+' ('+t+')',0,0,'','']]];if(JN.e.size>5e3)JN.e.clear();JN.e.set(key,e)}
   return{e,form:w,len:w.length,why:[],nm:1,k:n}}
+// A name as it was read in its sentence, for the Dictionary box's row of words.
+const jnAs=(w,k,r)=>{const x=jnGet(w);r=dHira(r);return jnItem(w,x&&x.k&k?x:{p:3,k,r:[[k,r]],g:''},k,r)};
 // Which kind it is here, from what stands around it: a surname or given name beside another name or before さん, a place before 駅.
 function jnKind(s,c,L){const [a,n,x]=c,b=a+n,r=s.slice(b),B=L.find(y=>y[0]===b),A=L.find(y=>y[0]+y[1]===a);
   if(x.k&1&&B&&B[2].k&2&&!(A&&A[2].k&1&&x.k&2))return 1;if(x.k&2&&A&&A[2].k&1)return 2;if(x.k&3&&(JNS.test(r)||JNH.test(r)))return x.k&3;return x.k&4&&JNP.test(r)?4:7}
@@ -73,6 +75,7 @@ const JNU=2.5,jnFree=(s,[a,n])=>jnT(s[a-1])!=='C'&&jnT(s[a+n])!=='C'&&!/[ぁ-ゖ
 // in this book, each with its printed reading where there was one.
 // A given name right after a surname (誠 in 新海誠は) counts for more than the text it was learned from says, which has few of one kanji. Not before another kanji (森田光学), さん's
 // kind aside. Two that fill a run of three or more kanji the dictionary has no word in (星秀和) are nearly always a name.
+const JNE=[['内親王','ないしんのう'],['親王','しんのう'],['天皇','てんのう'],['上皇','じょうこう'],['法皇','ほうおう'],['皇后','こうごう']];
 const JNG=3,JNF=20,jnAfter=(s,c,K)=>{const e=c[0]+c[1],end=jnT(s[e])!=='C'||JNH.test(s.slice(e)),un=x=>x[3].includes('un'),clear=(d,g)=>d[1]+g[1]>2&&end_(s,g)&&!K.some(x=>x[0]===d[0]&&x[1]===d[1]+g[1])&&jnT(s[d[0]-1])!=='C'&&un(d)&&un(g);let v=0;
   if(c[2].k&2&&end&&!JNH.test(s.slice(c[0]))&&!JNP.test(s.slice(c[0])))for(const d of K)if(d[0]+d[1]===c[0]&&d[2].k&1){if(clear(d,c))v=Math.max(v,8);else if(d[1]>1&&jnScore(d)>0)v=Math.max(v,JNG)}
   if(c[2].k&1)for(const g of K)if(g[0]===e&&g[2].k&2&&clear(c,g))v=Math.max(v,8);return v},end_=(s,g)=>{const e=g[0]+g[1];return jnT(s[e])!=='C'||JNH.test(s.slice(e))};
@@ -82,11 +85,16 @@ function jnLay(s,T,at,cast){if(!JN.m||!/[\u3400-\u9fff豈-﫿ァ-ヺ]/.test(s))r
   // The names that go together best, none over another.
   const best=[[0,[]]];C.forEach((c,i)=>{let j=i;while(j&&C[j-1][0]+C[j-1][1]>c[0])j--;const v=best[j][0]+c[4];best.push(v>best[i][0]?[v,[...best[j][1],c]]:best[i])});
   const L=best[C.length][1],out=[],put=(p,e)=>{for(const t of T){const z=t[0]+t[1];if(t[0]>=p&&z<=e)out.push(t);else if(t[0]<e&&z>p&&at){const a=Math.max(p,t[0]),q=s.slice(a,Math.min(e,z));
-      for(const [o,l,it] of spSplit(q,i=>{const x=at(a+i);return x&&x.filter(y=>i+y.len<=q.length)}))out.push([a+o,l,it])}}};
+      for(const [o,l,it] of spSplit(q,i=>{const x=at(a+i);return x&&x.filter(y=>i+y.len<=q.length)}))out.push([a+o,l,it])}}
+    // A title the split had no word for (早良親王).
+    const y=at&&!out.some(t=>t[0]===p)&&JNE.some(t=>s.startsWith(t[0],p))&&(at(p)||[]).find(y=>JNE.some(t=>t[0]===s.substr(p,y.len)));if(y)out.push([p,y.len,y])};
   // A full name becomes its two parts. One read another way than usual is read the same on its own later in the book (駿).
-  const rd=new Map(),M=L.flatMap(c=>{if(c[2])return[c];const [n,x,y]=c[3],part=(p,l,k,r)=>{const w=s.substr(p,l),e=jnGet(w),d=[p,l,e&&e.k&k?e:{p:3,k,r:[[k,r||dHira(w)]],g:''},[k===1?'g3':'s3']];if(r)rd.set(d,r);return d};return n?[part(c[0],n,1,x),part(c[0]+n,c[1]-n,2,y)]:[part(c[0],c[1],8,y)]});
+  // An emperor's or prince's title stays the word it is (清寧 + 天皇), and so does the name before it when that's a word read the same way (昭和).
+  const rd=new Map(),M=L.flatMap(c=>{if(c[2])return[c];const [n,x,y]=c[3],part=(p,l,k,r)=>{const w=s.substr(p,l),e=jnGet(w),d=[p,l,e&&e.k&k?e:{p:3,k,r:[[k,r||dHira(w)]],g:''},[k===1?'g3':'s3']];if(r)rd.set(d,r);return d},w=s.substr(c[0],c[1]),t=!n&&JNE.find(t=>w.length>t[0].length&&w.endsWith(t[0])&&y.endsWith(t[1]));
+    if(t){const l=c[1]-t[0].length,r=y.slice(0,-t[1].length);return r&&!(at&&(at(c[0])||[]).some(i=>i.len===l&&i.e[2].some(z=>dHira(z[0])===r)))?[part(c[0],l,16,r)]:[]}
+    return n?[part(c[0],n,1,x),part(c[0]+n,c[1]-n,2,y)]:[part(c[0],c[1],8,y)]});
   let p=0;for(const c of M){if(c[0]>p)put(p,c[0]);const w=s.substr(c[0],c[1]);const r0=rd.get(c);if(cast&&jnSure(c)&&!cast.get(w)&&(r0||!cast.has(w)))cast.set(w,r0||'');out.push([c[0],c[1],jnItem(w,c[2],jnKind(s,c,M),r0||cast&&cast.get(w))]);p=c[0]+c[1]}
-  if(p<s.length)put(p,s.length);return out}
+  if(p<s.length)put(p,s.length);return out.sort((a,b)=>a[0]-b[0])}
 // A tapped word that could well be a name too (桜 on its own): the name, for the popup's Also. A word too rare to have a rank (穣, ten octillion) always offers it.
 function jnAlso(s,T,p,len){if(!JN.m)return null;const c=jnCand(s,jnFeed(T),jnGet).find(c=>c[0]===p&&c[1]===len);return c&&(jnScore(c)>JNO||c[3].includes('j10'))?jnItem(s.substr(p,len),c[2],jnKind(s,c,[])):null}
 const JNO=-3.5;
