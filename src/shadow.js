@@ -188,14 +188,16 @@ async function shMic(){const md=navigator.mediaDevices;
       :n==='NotFoundError'?'No microphone was found. Connect one, or pick one in your device\'s sound settings.'
       :n==='NotReadableError'||n==='AbortError'?'Another app or tab is using the microphone. Close it there, then tap Record again.'
       :`The microphone didn't start (${n||'unknown error'}). Tap Record to try again.`);return null}}
+// In Shadowing, Record plays the original once more and then it's your turn. In Phrases it only records.
+const shEcho=()=>sh.kind!=='p';
 async function shRec(){if(!sh)return;if(sh.rec){shRecEnd();return}if(sh.wait)return;const i=sh.i,it=sh.items[i];if(!it)return;shStopAll();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){shMsg("This browser can't record. Try Chrome, Edge, Firefox or Safari.");return}
   sh.wait=true;shUi();const live=()=>sh&&sh.wait&&sh.i===i;
-  const cold=it.m==='r'&&sh.face===0;if(!cold)shMsg('Listen…');const d=cold?5:await shModel(it);if(!live())return;
+  const echo=shEcho();if(echo)shMsg('Listen…');else{sh.heard[i]=null;sttDraw()}const d=echo?await shModel(it):5;if(!live())return;
   const stream=await shMic();if(!stream){if(sh){sh.wait=false;shUi()}return}
   if(!live()){stream.getTracks().forEach(t=>t.stop());return}
   shBeep();await new Promise(r=>setTimeout(r,200));if(!live()){stream.getTracks().forEach(t=>t.stop());return}
-  shRecStart(stream,i,Math.max(5,d*2.5+2.5));if(sh&&sh.rec)shMsg('Your turn. Say it now.')}
+  shRecStart(stream,i,Math.max(5,d*2.5+2.5));if(sh&&sh.rec)shMsg((echo?'Your turn. ':'')+'Say it now.')}
 // Records until you stop, or (when speaking after the original) until you go quiet for a moment after speaking.
 // If the level meter can't read the microphone on this device, it records until you tap Stop.
 function shRecStart(stream,i,maxS){let mr;try{mr=new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(t=>t.stop());sh.wait=false;shUi();shMsg("This browser can't record.");return}
@@ -303,7 +305,7 @@ function sttHtml(segs,t,f){const at=f?t.indexOf(f):-1;let p=0;
   return segs.map(g=>{const a=p;p+=g.s.length;let x=esc(g.s);if(!g.bad&&g.k)x=`<span class="shok">${x}</span>`;return at>=0&&a<at+f.length&&p>at?`<b class="shtg">${x}</b>`:x}).join('')}
 // After a take: the sentence's parts that matched turn green (the target word too, which is plain when it didn't), with one
 // short line under it, and what was heard when something didn't match.
-function sttDraw(){if(!sh)return;const box=$('shH'),J=$('shJ'),sp=sh.kind==='p';if(!box)return;const it=sh.items[sh.i],h=sh.heard[sh.i];
+function sttDraw(){if(!sh)return;if(sh.kind==='p'){siHeard();return}const box=$('shH'),J=$('shJ');if(!box)return;const it=sh.items[sh.i],h=sh.heard[sh.i];
   if(J&&J.dataset.o!=null&&!(h&&h.ms)){J.innerHTML=J.dataset.o;delete J.dataset.o}
   if(!h||!it){box.innerHTML='';return}
   if(h.wait){box.innerHTML='<p class="mute small">Checking…</p>';return}
@@ -311,4 +313,4 @@ function sttDraw(){if(!sh)return;const box=$('shH'),J=$('shJ'),sp=sh.kind==='p';
   if(!h.text||!h.ms){box.innerHTML='<p class="mute small">Couldn\'t make out words in that recording. Try again a little closer to the microphone.</p>';return}
   if(J){if(J.dataset.o==null)J.dataset.o=J.innerHTML;J.innerHTML=sttHtml(h.ms,it.j,it.k==='s'?it.f:'')}
   const all=h.ok>=h.n&&!h.extra;
-  box.innerHTML=(sp&&!all?`<p lang="ja">${sttHtml(h.ms,it.j,'')}</p>`:'')+`<p class="small">${h.ok>=h.n?'It all matched.':`${h.ok} of ${h.n} sounds matched.`}</p>`+(all?'':`<p class="mute small">Heard: <span lang="ja">${esc(h.text)}</span></p>`)}
+  box.innerHTML=`<p class="small">${h.ok>=h.n?'It all matched.':`${h.ok} of ${h.n} sounds matched.`}</p>`+(all?'':`<p class="mute small">Heard: <span lang="ja">${esc(h.text)}</span></p>`)}

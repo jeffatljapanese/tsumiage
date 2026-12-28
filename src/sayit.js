@@ -4,10 +4,10 @@
 // the first ones open a lesson into Genki. The first time a phrase comes up it's heard and repeated, and it comes back from memory at the end of the
 // same session. Said on 3 different days (2, then 7 days apart), it's finished. The student decides: the same meaning in other words counts.
 // Recorded with VOICEVOX Nemo (audio/say/<number>.mp3). A phrase with the student's own detail in it is read by the device's voice.
-// st.say = {p:{number:[days said, last day, next day]}, me:{field:{e,j}}, ok:1 once Your details has been seen}. It syncs with the sheet.
+// st.say = {p:{number:[days said, last day, next day]}, me:{field:{e,j}}, ok:1 once Your details has been seen or saved}. It syncs with the sheet.
 // The city used to be their hometown, under the same name (home), so one saved before is still there to keep or change.
 // An allergy stays on this device only (SIAL), so it's never on the sheet a student can share.
-const SIAL=STORE+'-sayal',SI_NEW=5,SI_MAX=10,SI_GAP=[0,2,7],SI_BOX=['name','country','home','job'];
+const SIAL=STORE+'-sayal',SI_NEW=5,SI_MAX=10,SI_GAP=[0,2,7];
 // The details a phrase can use. t: its name, l: over the box, h: an example in the empty box, no: the button for having none, p: picks show at once.
 // u: only a student who filled it in gets its phrases, so nobody practices talking about a cat they don't have.
 const SIF={name:{t:'Name',l:'Your name in English'},job:{t:'Job',l:'Job',h:'Like nurse or student',no:'No job'},hobby:{t:'Hobby',l:'Hobby',h:'Like cooking or games'},
@@ -51,7 +51,7 @@ function siPick(){const P=siSay().p,now=key(today()),o=siOpen(),nw=o.filter(p=>!
 const siExtra=()=>shShuf(siOpen().filter(p=>siSay().p[p[0]])).slice(0,5).map(p=>Object.assign(siItem(p,'r'),{x:1}));
 
 // ----- The button on Speaking -----
-async function siPanel(){const b=$('shSay'),n=$('shYn');if(!b)return;const dt=$('shMe');if(dt)dt.hidden=!siSay().ok;
+async function siPanel(){const b=$('shSay'),n=$('shYn');if(!b)return;
   try{await siLoad();await SR.ready;const o=siOpen().length;n.textContent=o?`${o} ${o===1?'phrase':'phrases'} open`:'None open yet'}catch(e){n.textContent=''}}
 if($('shSay')){$('shSay').onclick=()=>shOpen({kind:'p'});$('shMe').onclick=()=>siBox()}
 
@@ -65,17 +65,30 @@ const siSlot=(t,f,ja)=>{const m=/^([^{]*)\{(.*?)\}(.*)$/.exec(t),h=s=>ja?gRuby(s
 function siDraw(){if(!sh)return;const c=$('shC');c.scrollTop=0;if(!sh.items.length){siNone();return}
   if(sh.i>=sh.items.length){const said=sh.said||new Set(),x=sh.items.some(q=>q.x);$('shN').textContent='Done';
     c.innerHTML=`<div class="srvdone"><b>${said.size?`You said ${said.size} from memory`:'End of the list'}</b><p class="mute">${x?'':'Each phrase comes back on another day, until you\'ve said it on 3 days.'}</p></div>`;siFoot('<button type="button" class="prim srvshow" data-si="end">Close</button>');return}
-  const it=sh.items[sh.i],hear=it.m==='h',back=hear||sh.face===1;$('shN').textContent=`${sh.i+1} / ${sh.items.length} · Phrases`;
+  const it=sh.items[sh.i],hear=it.m==='h',back=hear||sh.face===1,say='<div class="sisay"><div id="shH" aria-live="polite"></div><p class="shmsg" id="shS" aria-live="polite"></p></div>';$('shN').textContent=`${sh.i+1} / ${sh.items.length} · Phrases`;
   c.innerHTML=`<p class="mute sis">${esc(it.s)}</p><div class="sie${back?' sm':''}">${siSlot(it.e,it.f)}</div>`+(back
-    ?`<div class="siln"></div><div class="srvs sij" lang="ja">${siSlot(it.jr,it.f,true)}</div><div class="shbtns sibt"><button type="button" id="shL">▶ Listen</button><button type="button" id="shR">● Record</button></div>
-      <label class="sisl"><input type="checkbox" id="shSlow" ${shPref().slow?'checked':''}> Slow</label>`:`<div class="shbtns sibt one"><button type="button" id="shR">● Record</button></div>`)
-    +`<div class="shmeter" aria-hidden="true"><i id="shM"></i></div><div class="shhd" id="shH" aria-live="polite"></div><p class="shmsg" id="shS" aria-live="polite"></p>`;
+    ?`<div class="siln"></div><div class="srvs sij" lang="ja" id="siJ">${siSlot(it.jr,it.f,true)}</div>${say}<div class="shbtns sibt"><button type="button" id="shL">▶ Listen</button><button type="button" id="shR">● Record</button></div>
+      <label class="sisl"><input type="checkbox" id="shSlow" ${shPref().slow?'checked':''}> Slow</label>`:`${say}<div class="shbtns sibt one"><button type="button" id="shR">● Record</button></div>`)
+    +`<div class="shmeter" aria-hidden="true"><i id="shM"></i></div>`;
   siFoot(hear?'<button type="button" class="prim srvshow" data-si="next">Next</button>':back?'<div class="sigr"><button type="button" class="sino" data-si="no">Not yet</button><button type="button" class="siyes" data-si="yes">I said it</button></div>'
     :'<button type="button" class="prim srvshow" data-si="show">Show answer</button>');
   if($('shL'))$('shL').onclick=()=>{shAc();const was=sh.playing==='m';shStopAll();if(was)shUi();else shListen()};$('shR').onclick=()=>{shAc();shRec()};
   if($('shSlow'))$('shSlow').onchange=e=>shPrefSet({slow:e.target.checked?1:0});
   siMsg();sttDraw();shUi()}
-function siMsg(t){const s=$('shS');if(!s)return;const it=sh.items[sh.i];s.textContent=t||(!it?'':it.m==='h'?"New. Listen and repeat it. You'll say it from memory in a minute.":sh.face===1?'Other words with the same meaning count too.':'Say it out loud first.')}
+// The line over the buttons: what to do now. On a new phrase, what was heard takes its place.
+const siSeen=()=>sh.items.slice(0,sh.i).some(q=>q.p===sh.items[sh.i].p);
+function siMsg(t){const s=$('shS');if(!s)return;const it=sh.items[sh.i];s.textContent=t||(!it?'':it.m==='h'?sh.heard[sh.i]?'':'Listen, then record yourself.':sh.face===1?'Other words with the same meaning count too.':(siSeen()?'You just practiced this one. ':'')+'Say it in Japanese, then check it.')}
+// After a take is checked: the parts of the sentence that matched are green, the rest is red with a wavy line under it, and what was heard is under the sentence.
+function siHeard(){const box=$('shH'),J=$('siJ'),it=sh.items[sh.i];if(!box||!it)return;let h=sh.heard[sh.i];
+  // A detail changed since the take: the marks belong to the old sentence.
+  if(h&&h.ms&&h.ms.map(g=>g.s).join('')!==it.j)h=sh.heard[sh.i]=null;
+  if(J){J.innerHTML=siSlot(it.jr,it.f,true);if(h&&h.ms)siMark(J,h.ms)}
+  const p=t=>`<p class="mute">${t}</p>`,all=h&&h.ms&&h.ok>=h.n;
+  box.innerHTML=!h?'':h.wait?p('Checking…'):h.err?p(esc(h.err)):!h.ms?p("Couldn't make out words in that recording. Try again a little closer to the microphone."):(all?p('It all matched.'):'')+(all&&!h.extra?'':p(`Heard: <span lang="ja">${esc(h.text)}</span>`));
+  if(J&&h&&h.ms)J.scrollIntoView({block:'nearest'})}
+// The marks go on the letters themselves, so the readings over the kanji and the student's own word stay as they were.
+function siMark(J,ms){const st=ms.flatMap(g=>[...g.s].flatMap(c=>Array(c.length).fill(g.bad?'shno':g.k?'shok':''))),w=document.createTreeWalker(J,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode.closest('rt')?2:1}),ns=[];while(w.nextNode())ns.push(w.currentNode);let i=0;
+  for(const n of ns){const t=n.data,f=document.createDocumentFragment();for(let a=0;a<t.length;){let b=a+1;while(b<t.length&&st[i+b]===st[i+a])b++;const c=st[i+a],x=c?document.createElement('span'):null;if(x){x.className=c;x.textContent=t.slice(a,b)}f.append(x||t.slice(a,b));a=b}i+=t.length;n.replaceWith(f)}}
 // Nothing to do: either no phrase is open yet, or today's are done.
 function siNone(){const P=siSay().p,o=siOpen(),c=$('shC');$('shN').textContent='Phrases';
   if(!o.length){const t=siTop(),K=cvKnown(),p=siD.p.find(x=>!siHid(x)&&(x[1]>t||siMiss(x,K).length)),l=p?p[1]:1,w=[...new Map(siD.p.filter(x=>x[1]===l).flatMap(x=>siMiss(x,K)).map(x=>[x[0],x[1]])).values()].slice(0,5);
@@ -85,7 +98,7 @@ function siNone(){const P=siSay().p,o=siOpen(),c=$('shC');$('shN').textContent='
   c.innerHTML=`<div class="srvdone"><b>That's all for today</b><p class="mute">${day?`More on ${parse(day).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}.`:'More phrases open as you finish lessons.'}${fin?` You've finished ${fin} so far.`:''}</p></div>`;
   siFoot('<div class="sigr"><button type="button" data-si="extra">Practice anyway</button><button type="button" class="prim" data-si="end">Close</button></div>')}
 function siGo(a){if(!sh||sh.kind!=='p')return;const it=sh.items[sh.i];
-  if(a==='end'){shClose();return}if(a==='extra'){siStart(true);return}if(a==='skip'||a==='start'){const b=$('shC').querySelector('.siform');if(a==='start'&&b&&!b._ok())return;siSay().ok=1;save();siStart();return}
+  if(a==='end'){shClose();return}if(a==='extra'){siStart(true);return}if(a==='skip'||a==='start'){const b=$('shC').querySelector('.siform');if(a==='start'&&b&&!b._ok())return;if(a==='skip'&&b)b._keep();siSay().ok=1;save();siStart();return}
   if(!it||sh.rec||sh.wait)return;
   if(a==='show'){if(sh.face===1)return;shAc();sh.face=1;siDraw();shListen();return}
   shStopAll();const P=siSay().p,n=it.p[0],now=key(today());
@@ -136,20 +149,26 @@ function siField(f,cur,lb,box){const F=SIF[f],w=document.createElement('div');w.
   // The value, null when it's empty, or undefined when something is typed but nothing is picked.
   w._val=()=>{const q=inp.value.trim(),D=w.closest('details');if(D&&q&&!pick)D.open=true;if(none)return{no:1};if(!q&&!pick)return null;if(!pick){why.textContent=list.length?'Tap the one you want, or clear the box.':'Clear the box, or try another word.';inp.focus();return undefined}
     const e=dJa.test(q)&&pick.own?siPlain(pick.j):pick.own||f==='name'?q||pick.e:pick.e;return{t:pick.own?q:pick.e,e:siEn(f,e),j:pick.j}};
+  // What's picked so far, or undefined: an empty box, or something typed with nothing picked.
+  w._got=()=>none||pick?w._val():undefined;
   w._now=()=>none?F.no:inp.value.trim();
   return w}
-// all: every detail a phrase can use, by topic, one topic open at a time (Your details). Without it, the four asked before the first phrases.
-function siForm(all){const w=document.createElement('div');w.className='siform';const fs=[],add=(to,f)=>{const x=siField(f,siMe(f),SIF[f].l,all);if(!(siMe(f)||{}).t)x._box();to.append(x);fs.push([f,x])};
-  if(!all)SI_BOX.forEach(f=>add(w,f));else SI_TP.forEach(([t,l],i)=>{const d=document.createElement('details');d.className='fold sitp';d.open=!i;d.innerHTML=`<summary><span>${t}<small></small></span></summary><div class="sitb"></div>`;const at=fs.length;l.forEach(f=>add(d.lastChild,f));
+// Every detail a phrase can use, by topic, one topic open at a time. The same before the first phrases and in Your details.
+function siForm(){const w=document.createElement('div');w.className='siform';const fs=[],add=(to,f)=>{const x=siField(f,siMe(f),SIF[f].l,true);if(!(siMe(f)||{}).t)x._box();to.append(x);fs.push([f,x])};
+  SI_TP.forEach(([t,l],i)=>{const d=document.createElement('details');d.className='fold sitp';d.open=!i;d.innerHTML=`<summary><span>${t}<small></small></span></summary><div class="sitb"></div>`;const at=fs.length;l.forEach(f=>add(d.lastChild,f));
     // Closed, a topic says what's in it.
     const say=()=>{d.querySelector('small').textContent=d.open?'':fs.slice(at,at+l.length).map(([,x])=>x._now()).filter(Boolean).join(', ')||'Not filled in'};say();
     d.addEventListener('toggle',()=>{say();if(!d.open)return;w.querySelectorAll('.sitp').forEach(o=>{if(o!==d)o.open=false});d.scrollIntoView({block:'nearest'});d.firstChild.scrollIntoView({block:'nearest'})});w.append(d)});
-  w._ok=()=>{const v=[];for(const [f,x] of fs){const y=x._val();if(y===undefined)return false;v.push([f,y])}for(const [f,y] of v)if(all||y||!(siMe(f)||{}).no)siMeSet(f,y);return true};return w}
-// Asked once, the first time Phrases opens. Skipping keeps the names and places the phrases were written with.
-function siAsk(){const c=$('shC');$('shN').textContent='Phrases';c.innerHTML='<h2 class="sih">Your details</h2><p class="mute sihp">Some phrases are about you. Type these in English and pick the Japanese.</p>';c.append(siForm());c.scrollTop=0;
+  w._ok=()=>{const v=[];for(const [f,x] of fs){const y=x._val();if(y===undefined)return false;v.push([f,y])}for(const [f,y] of v)siMeSet(f,y);return true};
+  w._keep=()=>fs.forEach(([f,x])=>{const y=x._got();if(y)siMeSet(f,y)});return w}
+// Who sees them: they're in the student's own sheet, which only Jeff can open, and only while they share with him (tchSheet).
+const SI_WHO="Other students can't see them. If you share your log with Jeff, he can.",SI_HOW='Some phrases are about you. Type in English and pick the Japanese.';
+// Asked once, the first time Phrases opens, unless Your details was saved before that. An empty box keeps the name or place the phrase was written with.
+// Skip keeps what's been picked.
+function siAsk(){const c=$('shC');$('shN').textContent='Phrases';c.innerHTML='<h2 class="sih">Your details</h2><p class="mute sihp">'+SI_HOW+' Fill in as many as you like. You can change them later in Your details.</p><p class="mute sihp">'+SI_WHO+'</p>';c.append(siForm());c.scrollTop=0;
   siFoot('<div class="sigr"><button type="button" data-si="skip">Skip</button><button type="button" class="prim" data-si="start">Start</button></div>')}
-async function siBox(){try{await siLoad()}catch(e){banner("Your details didn't load. Check your connection.",true);return}const s=lsheet('<h3>Your details <button type="button" data-close aria-label="Close">×</button></h3><p class="mute small">Some phrases are about you. Type these in English and pick the Japanese.</p><div id="siB"></div><div class="srsrow sisv"><button type="button" class="prim" data-sisave>Save</button></div>',
-  (e,close)=>{if(e.target.closest('[data-sisave]')&&fm._ok()){close();banner('Saved.')}}),fm=siForm(true);s.el.querySelector('#siB').append(fm)}
+async function siBox(){try{await siLoad()}catch(e){banner("Your details didn't load. Check your connection.",true);return}const s=lsheet('<h3>Your details <button type="button" data-close aria-label="Close">×</button></h3><p class="mute small">'+SI_HOW+' Fill in as many as you like. '+SI_WHO+'</p><div id="siB"></div><div class="srsrow sisv"><button type="button" class="prim" data-sisave>Save</button></div>',
+  (e,close)=>{if(e.target.closest('[data-sisave]')&&fm._ok()){siSay().ok=1;save();close();banner('Saved.')}}),fm=siForm();s.el.querySelector('#siB').append(fm)}
 // The underlined word in a phrase: change just that one.
 function siChange(f){const F=SIF[f],v=siMe(f);shStopAll();shUi();const s=lsheet(`<h3>${esc(F.t)} <button type="button" data-close aria-label="Close">×</button></h3>${F.s?`<p class="mute small">${F.s}</p>`:''}<div id="siB"></div><div class="srsrow">${F.no?`<button type="button" data-sino>${F.no}</button>`:''}<button type="button" class="prim" data-sisave>Save</button></div>`,(e,close)=>{
     const no=e.target.closest('[data-sino]');if(!no&&!e.target.closest('[data-sisave]'))return;const y=no?{no:1}:fl._val();if(y===undefined)return;siMeSet(f,y);close();if(!sh||sh.kind!=='p')return;
