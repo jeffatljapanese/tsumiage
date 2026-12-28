@@ -1,6 +1,6 @@
 // ---------- Tour: one short card at a time, pointing at each part of the app ----------
 // Today offers it once after first-run setup (the line under the next-step button), and Take the tour at the bottom of Settings starts it anytime. Skip or × ends it anytime; Esc too, and the arrow keys move between stops.
-// Each stop opens its tab, then lights up one thing there. A stop whose thing isn't on screen (hidden for this student) points at its tab button instead.
+// Each stop opens its tab, then lights up that tab at the top and one thing on its page, so it's clear where the thing is. A stop whose thing isn't on screen (hidden for this student) points at its tab button instead.
 // sel can be a list: the light then covers all of them that are on screen. x can be a function, for text that depends on this student.
 const tSigned=()=>{try{return everSigned()&&!!ls.get(K.sid)}catch(e){return false}};
 const tKana=()=>{const b=document.querySelector('#subnav [data-sub=kana]');return !!b&&!b.dataset.off};
@@ -23,8 +23,8 @@ const TOUR=[
 let tourOn=null;
 function tourStart(first){if(tourOn)return;let i=0;const back=document.querySelector('.panel:not([hidden])'),was=back?back.id.slice(2):'today',subs=Object.keys(GRP).map(g=>[STORE+'-sub-'+g,ls.get(STORE+'-sub-'+g)]);
   try{if(!$('settings').hidden)closeSettings()}catch(e){}
-  const el=document.createElement('div');el.className='tour';el.innerHTML='<div class="tspot" aria-hidden="true"></div><div class="tcard" role="dialog" aria-modal="true" aria-labelledby="tH" aria-describedby="tX"></div>';document.body.append(el);
-  const spot=el.querySelector('.tspot'),card=el.querySelector('.tcard');let tgt=null;
+  const el=document.createElement('div');el.className='tour';el.innerHTML='<div class="tdim" aria-hidden="true"><div class="tspot"></div></div><div class="ttab" aria-hidden="true" hidden></div><div class="tcard" role="dialog" aria-modal="true" aria-labelledby="tH" aria-describedby="tX"></div>';document.body.append(el);
+  const dim=el.querySelector('.tdim'),tab=el.querySelector('.ttab'),spot=el.querySelector('.tspot'),card=el.querySelector('.tcard');let tgt=null;
   function end(){el.remove();removeEventListener('resize',place);removeEventListener('keydown',key,true);tourOn=null;try{localStorage.setItem(STORE+'-tour','1');localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();
     // The Study and Stats pages the tour opened don't become the ones those tabs open next time.
     subs.forEach(([k,v])=>v==null?ls.del(k):ls.set(k,v));show(was);scrollTo(0,0);if(first)csGet().s?banner("You're all set. Good luck!"):dcjEnd()}
@@ -43,13 +43,17 @@ function tourStart(first){if(tourOn)return;let i=0;const back=document.querySele
     if(tgt&&!inTop()&&!inNav()){const r=box();scrollBy(0,r.top-(headB()+(r.height>innerHeight*.45?10:24)))}else scrollTo(0,0);
     requestAnimationFrame(()=>{place();card.querySelector('[data-t=n]').focus({preventScroll:true})})}
   // Light up the target and put the card below it, or above it when there's no room below. With no room either side, the card sits at the bottom, over the target's lower part.
-  function place(){const vw=innerWidth,vh=innerHeight,cw=Math.min(400,vw-24);card.style.width=cw+'px';
+  function place(){const vw=innerWidth,vh=innerHeight,cw=Math.min(400,vw-24);card.style.width=cw+'px';tabLit();
     if(!tgt){spot.style.opacity=0;card.style.left=(vw-cw)/2+'px';card.style.top=Math.max(12,(vh-card.offsetHeight)/2)+'px';return}
     const r=box(),pad=6,top=Math.max(inTop()||inNav()?4:headB()+2,r.top-pad),bot=Math.min(vh-4,r.bottom+pad),h=bot-top;spot.style.opacity=1;
     Object.assign(spot.style,{left:Math.max(4,r.left-pad)+'px',top:top+'px',width:Math.min(vw-8,r.width+pad*2)+'px',height:Math.max(0,h)+'px'});
     const ch=card.offsetHeight,below=vh-bot-12,above=top-12;let y;
     if(below>=ch)y=bot+10;else if(above>=ch)y=top-10-ch;else y=vh-ch-12;
     card.style.top=Math.max(12,Math.min(vh-ch-12,y))+'px';card.style.left=Math.max(12,Math.min(vw-cw-12,r.left+r.width/2-cw/2))+'px'}
+  // The stop's tab at the top: a second hole in the dark, with the same line around it. Not when the stop is about the header or the tabs themselves.
+  function tabLit(){const b=tgt&&!inTop()&&!inNav()&&TOUR[i].tab?document.querySelector('.nav [aria-selected=true]'):null,q=b&&b.getBoundingClientRect(),on=!!q&&q.width>0&&q.bottom>0;tab.hidden=!on;if(!on){dim.style.clipPath='';return}
+    const x=Math.max(4,q.left),y=Math.max(4,q.top),w=Math.min(innerWidth-4,q.right)-x,h=q.bottom-y,r=8;Object.assign(tab.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+    dim.style.clipPath=`path(evenodd,"M0 0H${innerWidth}V${innerHeight}H0ZM${x+r} ${y}h${w-2*r}a${r} ${r} 0 0 1 ${r} ${r}v${h-2*r}a${r} ${r} 0 0 1 ${-r} ${r}h${2*r-w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2*r-h}a${r} ${r} 0 0 1 ${r} ${-r}Z")`}
   // Bottom of the sticky header and tab bar, so the light never runs under them.
   function headB(){const n=document.querySelector('.top');if(!n)return 0;const b=n.getBoundingClientRect().bottom;return b>0?b:0}
   function key(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();end()}else if(e.key==='ArrowRight'){e.preventDefault();i<TOUR.length-1?go(i+1):end()}else if(e.key==='ArrowLeft'&&i){e.preventDefault();go(i-1)}}
