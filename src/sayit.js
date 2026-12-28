@@ -91,7 +91,7 @@ function siDraw(){if(!sh)return;const c=$('shC');c.scrollTop=0;if(!sh.items.leng
   if(sh.i>=sh.items.length){const said=sh.said||new Set();$('shN').textContent='Done';
     c.innerHTML=`<div class="srvdone"><b>${said.size?`You said ${said.size} from memory`:'End of the list'}</b><p class="mute">${siWhen()}</p></div>`;siFoot('<button type="button" class="prim srvshow" data-si="end">Close</button>');return}
   const it=sh.items[sh.i],hear=it.m==='h',back=hear||sh.face===1,say='<div class="sisay"><div id="shH" aria-live="polite"></div><p class="shmsg" id="shS" aria-live="polite"></p></div>';$('shN').textContent=`${sh.i+1} / ${sh.items.length} · Phrases`;
-  c.innerHTML=`<p class="mute sis">${esc(it.s)}</p><div class="sie${back?' sm':''}">${siSlot(it.e,it.f)}</div>`+(back
+  c.innerHTML=`<p class="mute sis">${esc(it.s)} <span class="siys">You say:</span></p><div class="sie${back?' sm':''}">“${siSlot(it.e,it.f)}”</div>`+(back
     ?`<div class="siln"></div><div class="srvs sij" lang="ja" id="siJ">${siSlot(it.jr,it.f,true)}</div>${say}<div class="shbtns sibt"><button type="button" id="shL">▶ Listen</button><button type="button" id="shR">● Record</button></div>`:`${say}<div class="shbtns sibt one"><button type="button" id="shR">● Record</button></div>`)
     +`<div class="shmeter" aria-hidden="true"><i id="shM"></i></div><div class="sirow">${back?`<label class="sisl"><input type="checkbox" id="shSlow" ${shPref().slow?'checked':''}> Slow</label>`:''}<button type="button" class="lnk sioff" id="siX">Don't show this phrase</button></div>`;$('siX').onclick=siDrop;
   siFoot(hear?'<button type="button" class="prim srvshow" data-si="next">Next</button>':back?siGrades(it)

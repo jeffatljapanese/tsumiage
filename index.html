@@ -909,7 +909,7 @@ html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun
 .shhd{max-width:640px;margin-top:8px}.shhd p{margin:4px 0 0}.shok{color:var(--grn)}.shs b .shok{color:var(--grn)}.shs b.shtg{color:inherit}
 .shmeter{visibility:hidden;width:min(320px,80%);height:6px;border-radius:3px;background:var(--line);overflow:hidden}.shmeter.on{visibility:visible}.shmeter i{display:block;height:100%;width:0;background:var(--grn);transition:width .08s linear}
 .shmsg{min-height:2.6em;margin:0;max-width:520px;color:var(--mute);font-size:15px}
-.sis{margin:0;font-size:16px}.sie{font-size:clamp(22px,5.4vw,30px);font-weight:700;line-height:1.35;max-width:640px}.sie.sm{font-size:19px;font-weight:500}.siln{width:min(100%,640px);border-top:1px solid var(--line)}.sij{word-break:auto-phrase;overflow-wrap:anywhere;max-width:100%;text-wrap:balance;font-size:clamp(22px,5.4vw,30px);line-height:1.9}
+.sis{margin:0;font-size:16px}.siys{white-space:nowrap}.sie{font-size:clamp(22px,5.4vw,30px);font-weight:700;line-height:1.35;max-width:640px}.sie.sm{font-size:19px;font-weight:500}.siln{width:min(100%,640px);border-top:1px solid var(--line)}.sij{word-break:auto-phrase;overflow-wrap:anywhere;max-width:100%;text-wrap:balance;font-size:clamp(22px,5.4vw,30px);line-height:1.9}
 .siown{all:unset;cursor:pointer;border-bottom:2px dotted var(--pur);color:inherit}.siown:focus-visible{outline:2px solid var(--pur);outline-offset:3px;border-radius:4px}.siown rt{color:inherit}
 .sisay{width:min(100%,640px);min-height:2.9em;display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:15px}.sisay p{margin:0;max-width:none;min-height:0}.shno{color:var(--red);text-decoration:underline wavy 2px;text-underline-offset:5px;text-decoration-skip-ink:none}.sibt{width:min(100%,640px)}.sibt.one{grid-template-columns:minmax(0,220px);justify-content:center}.sibt button{min-height:52px}.sisl{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}.sisl input{width:auto;margin:0}
 .shf>.srvshow{display:block}.sigr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sigr button{min-height:56px;font-size:17px;font-weight:700}.silnk{display:flex;flex-wrap:wrap;column-gap:22px}.silnk .lnk,.sioff{min-height:44px}.sioff{color:var(--mute);font-size:14px}.sirm{margin:0}.sirow{display:flex;align-items:center;justify-content:center;column-gap:28px;flex-wrap:wrap}.sirow .sisl{min-height:44px}.silist{list-style:none;margin:0;padding:0}.silist li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.silist li:first-child{border-top:0}.silist div{flex:1;min-width:0}.silist span{font-size:18px;line-height:1.8}.silist p{margin:0}.silist button{flex:none;min-height:44px}
@@ -1895,7 +1895,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 546</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 547</p>
     </section>
   </div>
 </div>
@@ -9990,7 +9990,7 @@ function siDraw(){if(!sh)return;const c=$('shC');c.scrollTop=0;if(!sh.items.leng
   if(sh.i>=sh.items.length){const said=sh.said||new Set();$('shN').textContent='Done';
     c.innerHTML=`<div class="srvdone"><b>${said.size?`You said ${said.size} from memory`:'End of the list'}</b><p class="mute">${siWhen()}</p></div>`;siFoot('<button type="button" class="prim srvshow" data-si="end">Close</button>');return}
   const it=sh.items[sh.i],hear=it.m==='h',back=hear||sh.face===1,say='<div class="sisay"><div id="shH" aria-live="polite"></div><p class="shmsg" id="shS" aria-live="polite"></p></div>';$('shN').textContent=`${sh.i+1} / ${sh.items.length} · Phrases`;
-  c.innerHTML=`<p class="mute sis">${esc(it.s)}</p><div class="sie${back?' sm':''}">${siSlot(it.e,it.f)}</div>`+(back
+  c.innerHTML=`<p class="mute sis">${esc(it.s)} <span class="siys">You say:</span></p><div class="sie${back?' sm':''}">“${siSlot(it.e,it.f)}”</div>`+(back
     ?`<div class="siln"></div><div class="srvs sij" lang="ja" id="siJ">${siSlot(it.jr,it.f,true)}</div>${say}<div class="shbtns sibt"><button type="button" id="shL">▶ Listen</button><button type="button" id="shR">● Record</button></div>`:`${say}<div class="shbtns sibt one"><button type="button" id="shR">● Record</button></div>`)
     +`<div class="shmeter" aria-hidden="true"><i id="shM"></i></div><div class="sirow">${back?`<label class="sisl"><input type="checkbox" id="shSlow" ${shPref().slow?'checked':''}> Slow</label>`:''}<button type="button" class="lnk sioff" id="siX">Don't show this phrase</button></div>`;$('siX').onclick=siDrop;
   siFoot(hear?'<button type="button" class="prim srvshow" data-si="next">Next</button>':back?siGrades(it)
