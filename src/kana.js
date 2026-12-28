@@ -317,11 +317,12 @@ const KINTRO=[
   <p>Hiragana and katakana each have 46 basic kana, and they cover the same sounds. The chart is read like a Japanese book: top to bottom, starting from the right.</p>
   ${kChart()}
   <p>The first column on the right is the five vowels <span lang="ja">あいうえお</span>. Each column after it adds one consonant to the same five vowels: <span lang="ja">かきくけこ</span> is ka ki ku ke ko. You may also see the chart turned on its side, with the vowels across the top.</p>
-  <p>The highlighted kana break the pattern: <span lang="ja">し</span> is shi, <span lang="ja">ち</span> is chi, <span lang="ja">つ</span> is tsu, <span lang="ja">ふ</span> is fu, <span lang="ja">を</span> is read o, and <span lang="ja">ん</span> (n) stands on its own.</p>`,
+  <p>The highlighted kana break the pattern: <span lang="ja">し</span> is shi, <span lang="ja">ち</span> is chi, <span lang="ja">つ</span> is tsu, <span lang="ja">ふ</span> is fu, <span lang="ja">を</span> is read o, and <span lang="ja">ん</span> (n) stands on its own.</p>
+  <p>You don't need <span lang="ja">ゐ</span> (wi) or <span lang="ja">ゑ</span> (we). They're on some charts but aren't used in modern Japanese.</p>`,
  ()=>`<h3 class="knh">How You'll Learn Them</h3>
   <p>One column of five at a time, each in four steps:</p>
-  <ol class="knol"><li><b>Listen</b> to each sound and repeat it out loud.</li><li><b>Write</b> each kana in stroke order.</li><li><b>Drill</b> until each one comes to you within 2 seconds.</li><li><b>Read</b> words that use only kana you know.</li></ol>
-  <p>First the hiragana column, then the same column in katakana, then both mixed. Two columns a day is a good pace.</p>
+  <ol class="knol"><li><b>Listen</b> to each sound, then "shadow" it by saying it out loud after it plays.</li><li><b>Write</b> each kana slowly, following the stroke order. Say it out loud as you write it.</li><li><b>Drill</b> the column. The goal is 1-2 second recall for every kana, with no mistakes.</li><li><b>Read</b> words that use only kana you know.</li></ol>
+  <p>First the hiragana column, then the same column in katakana, then both mixed. Alternating hiragana and katakana keeps katakana from falling behind. Aim for 1-2 columns per day.</p>
   <p>After the 46 kana come additional sounds, like <span lang="ja">が</span> and <span lang="ja">きゃ</span>, in the same four steps. Then sentences and a final test.</p>`
 ];
 function knIntro(p,fromHome){const n=KINTRO.length;p=Math.max(0,Math.min(n-1,p|0));const last=p===n-1;

@@ -10,6 +10,11 @@ def guides():
         t = open(f, encoding='utf-8').read().strip().split('\n')
         h, op = '', ''
         for l in t[1:]:
+            # A line indented under a list item is a list of its own inside that item.
+            if op and re.match(r'  +- ', l) and h.endswith('</li>'):
+                s = '<li>' + re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', H.escape(l.strip()[2:], quote=False)) + '</li>'
+                h = h[:-10] + s + '</ul></li>' if h.endswith('</ul></li>') else h[:-5] + '<ul>' + s + '</ul></li>'
+                continue
             l = l.strip()
             m = re.match(r'(- |(\d+)\. )', l)
             k = '' if not m else 'ul' if l[0] == '-' else 'ol'
