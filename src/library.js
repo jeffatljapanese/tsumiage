@@ -133,7 +133,7 @@ function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e
       nav=`<div class="obnav">${step!=='a'?'<button id="obBack">Back</button>':''}<button class="prim" id="obNext"></button></div>`;
     if(step==='a')el.innerHTML=hd('Welcome to Tsumiage')+`<b>Can you read hiragana and katakana?</b><div class="lopt" id="suK" style="margin:6px 0 14px"><button data-kana="1" aria-pressed="${kana===true}">Yes</button><button data-kana="0" aria-pressed="${kana===false}">Not yet</button></div>
       <b style="display:block" id="suGh">How many minutes a day do you want to study?</b><p class="mute small" style="margin:2px 0 6px">20 to 30 is enough to start.</p>
-      <div class="lopt" id="suG" role="group" aria-labelledby="suGh">${[15,20,30,45,60].map(n=>`<button data-g="${n}" aria-pressed="${n===goal}" aria-label="${n} minutes">${n}</button>`).join('')}</div>
+      <div class="lopt" id="suG" role="group" aria-labelledby="suGh">${[20,30,45,60,90,120].map(n=>`<button data-g="${n}" aria-pressed="${n===goal}" aria-label="${n} minutes">${n}</button>`).join('')}</div>
       <b style="display:block;margin-top:16px">Are you an ATLJapanese or PDXJapanese student?</b><div class="lopt" id="suS" style="margin:6px 0 0"><button data-stu="1" aria-pressed="${stu===true}">Yes</button><button data-stu="0" aria-pressed="${stu===false}">No</button></div>`+nav;
     if(step==='i')el.innerHTML=hd('What do you want to bring in?')+`<p class="mute small" style="margin:0 0 10px">Tick everything you use.</p>`+imMenu(pick)+nav;
     if(step==='c')el.innerHTML=hd('Class setup')+csHtml(true)+nav;

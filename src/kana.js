@@ -361,9 +361,12 @@ function knDraw(){const p=$('p-kana');if(!p||p.hidden)return;const v=kV.v;
 // press can't end it (Stop does).
 const kUpOf=v=>v==='col'?(kGrad()?'chart':'home'):['known','intro','part','sent','chart'].includes(v)?'home':'';
 const kBack=t=>`<button type="button" class="knback" data-go="${kUpOf(kV.v)||'home'}">← ${t||'Back'}</button>`;
-// How many pages up Kana's first page is: 2 on a column opened from the chart, 1 on the others.
-function kUps(){const p=$('p-kana');if(!p||p.hidden)return 0;let n=0;for(let v=kUpOf(kV.v);v;v=kUpOf(v))n++;return n}
-function kUp(){kV={v:kUpOf(kV.v)||'home'};knDraw();scrollTo(0,0)}
+// The intro pages and the steps of a column gone through on this page, so the browser's back goes to the one before. Another page or tab starts over.
+let kTr=[];
+const kTrGo=(k,from,to)=>{if(from===to)return;const t=kTr[kTr.length-1];if(t&&t.k===k&&t.x===to)kTr.pop();else kTr.push({k,x:from})};
+// How many steps back there are: those, then the pages up to Kana's first page (2 on a column opened from the chart, 1 on the others).
+function kUps(){const p=$('p-kana');if(!p||p.hidden){kTr=[];return 0}let n=kTr.length;for(let v=kUpOf(kV.v);v;v=kUpOf(v))n++;return n}
+function kUp(){const t=kTr.pop();if(!t)kV={v:kUpOf(kV.v)||'home'};else if(t.k==='s')kV.step=t.x;else if(kV.v==='intro')kV.p=t.x;else{KL().ip=t.x;save()}knDraw();scrollTo(0,0)}
 const knWords=list=>`<div class="knws">${list.map(w=>`<div class="knw" lang="ja"><button type="button" class="knwt"><b>${esc(w.k)}</b><span class="knwr">${esc(w.r)}${w.j?` · <span lang="ja">${esc(w.j)}</span>`:''}<br>${esc(w.m)}</span></button>${kPlay(w.k)}</div>`).join('')}</div>`;
 function knHome(){const L=kLr();
   if(kGrad())return knGrad();
@@ -413,7 +416,8 @@ function knColView(id,step,review){const c=KNC[id],R=c.R,b=c.sec==='b',h=c.s==='
   else if(step==='drill'){const P=c.pair&&KNC[c.pair],mix=P?[...P.ks,...c.ks]:[],what=c.lis||c.sec==='lv'?'word':'kana';
     body=(cc.a&&!review&&P?`<p class="knok">✓ You drilled these ${c.ks.length}.</p>`:`<p>Each card shows one ${what}. Say it out loud, then flip the card. ${KCARDS} cards.</p>
      <button type="button" class="prim knwide" data-drill="col">Drill these ${c.ks.length}</button>`)+
-     (P&&(cc.a||review)?`<p${review?' class="knh"':''}>Now mix them with the hiragana: <span lang="ja">${P.ks.join('')} ${c.ks.join('')}</span>.</p><button type="button" class="${cc.a&&!review?'prim ':''}knwide" data-drill="pair">Drill all ${mix.length}</button>`:'')}
+     (P&&(cc.a||review)?`<p${review?' class="knh"':''}>Now mix them with the hiragana: <span lang="ja">${P.ks.join('')} ${c.ks.join('')}</span>.</p><button type="button" class="${cc.a&&!review?'prim ':''}knwide" data-drill="pair">Drill all ${mix.length}</button>`:'')+
+     (review?'':`<button type="button" class="knlink" data-skipd>${cc.d?'Next: read words':'Skip the drill'}</button>`)}
   else{const look=b?kLookAt(KCOLS.indexOf(c)):[],nc=KALL[c.i+1];
     body=`<p>Every word here uses only kana you've learned. Read each one out loud, then tap it to check.</p>${knWords(c.words||[])}
      ${look.length?`<div class="knwatch"><b>Watch out for</b><ul class="knlook">${look.map(([g,t])=>`<li><b lang="ja">${esc(g)}</b>: ${esc(t)}</li>`).join('')}</ul></div>`:''}
@@ -561,14 +565,16 @@ function kClose(){$('knDrill').hidden=true;$('knDrill').innerHTML='';document.bo
 
 // ---------- Events ----------
 (()=>{const p=$('p-kana');if(!p)return;
-  const go=v=>{kV=v;knDraw();scrollTo(0,0)};
+  const go=v=>{kTr=[];kV=v;knDraw();scrollTo(0,0)};
   const mark=(ids,fs)=>{const L=KL(),d=key(today());ids.forEach(id=>{const c=L.c[id]||(L.c[id]={});fs.forEach(f=>{if(!c[f])c[f]=d})})};
-  const after=s=>{kV.step=s};
+  const after=s=>{kTrGo('s','drill',s);kV.step=s};
+  // The step a column's page is showing.
+  const stp=id=>{const s=kV.step||kStep(id);return s==='done'?'listen':s};
   $('knBody').addEventListener('click',e=>{const t=e.target;
     const say=t.closest('[data-say]');if(say){kSay(say.dataset.say,+say.dataset.rate||0);return}
     const sa=t.closest('[data-sayall]');if(sa){sa.dataset.sayall.split('|').forEach((k,j)=>setTimeout(()=>kSay(k),j*1700));return}
     const w=t.closest('.knwt');if(w){w.parentNode.classList.toggle('on');return}
-    const ip=t.closest('[data-ip]');if(ip){const n=+ip.dataset.ip;if(kV.v==='intro')kV.p=n;else{KL().ip=n;save()}knDraw();scrollTo(0,0);return}
+    const ip=t.closest('[data-ip]');if(ip){const n=+ip.dataset.ip;kTrGo('i',(kV.v==='intro'?kV.p:KL().ip)||0,n);if(kV.v==='intro')kV.p=n;else{KL().ip=n;save()}knDraw();scrollTo(0,0);return}
     const rw=t.closest('[data-rw]');if(rw){if(rw.dataset.rw==='ans')kRW.open=true;else kRW=null;knDraw();return}
     const kn=t.closest('[data-kn]');if(kn){const id=kn.dataset.kn,L=KL();if(kDone(id))delete L.c[id];else{mark([id],['l','wr','a','d','w']);L.c[id].kn=1;if(!L.intro)L.intro=key(today())}save();knDraw();return}
     const g=t.closest('[data-go]');if(g){const v=g.dataset.go,L=KL();
@@ -584,7 +590,8 @@ function kClose(){$('knDrill').hidden=true;$('knDrill').innerHTML='';document.bo
       go({v});return}
     const col=t.closest('[data-col]');if(col){go({v:'col',id:col.dataset.col,step:'listen'});return}
     const n=kNext(),id=kV.v==='col'?kV.id:n.t==='col'?n.c.id:null;
-    const sp=t.closest('[data-step]');if(sp&&id){if(sp.dataset.mark){mark([id],[sp.dataset.mark]);save()}kV.step=sp.dataset.step;knDraw();scrollTo(0,0);return}
+    const sp=t.closest('[data-step]');if(sp&&id){kTrGo('s',stp(id),sp.dataset.step);if(sp.dataset.mark){mark([id],[sp.dataset.mark]);save()}kV.step=sp.dataset.step;knDraw();scrollTo(0,0);return}
+    if(t.closest('[data-skipd]')&&id){kTrGo('s','drill','words');mark([id],['l','wr','a','d']);save();kV.step='words';knDraw();scrollTo(0,0);return}
     const dr=t.closest('[data-drill]');if(dr&&id){const c=KNC[id],P=c.pair&&KNC[c.pair],lab=c.sec==='b'||c.sec==='dk'||c.sec==='hk'?`${c.ks[0]} column`:c.t||kName(c);
       if(dr.dataset.drill==='col')kDrill(c.ks,lab,()=>{mark([id],P?['l','wr','a']:['l','wr','a','d']);after(P?'drill':'words')});
       else kDrill([...P.ks,...c.ks],`${P.ks[0]} and ${c.ks[0]} mixed`,()=>{mark([P.id],['l','wr','a','d']);mark([id],['l','wr','a','d']);after('words')});return}
