@@ -169,7 +169,7 @@ async function wkGet(u,tok){let r;try{r=await fetch(u.startsWith('http')?u:WK+u,
   if(r.status===401)throw new Error('tok');if(r.status===429)throw new Error('rate');if(!r.ok)throw new Error('fail');return r.json()}
 async function wkAll(path,tok){const out=[];let u=path;while(u){const j=await wkGet(u,tok);out.push(...(j.data||[]));u=j.pages&&j.pages.next_url}return out}
 try{$('wkTok').value=localStorage.getItem(STORE+'-wk')||''}catch(e){}
-// After the first update, WaniKani counts refresh by themselves on open (at most every 6 hours). Only the counts the student chose are updated.
+// After the first update, WaniKani counts refresh by themselves on open (at most every 6 hours). They only go up.
 const WKC=STORE+'-wkc',wkcGet=()=>{try{return JSON.parse(localStorage.getItem(WKC))}catch(e){return null}},wkcSet=v=>{try{v?localStorage.setItem(WKC,JSON.stringify(v)):localStorage.removeItem(WKC)}catch(e){}};
 function wkShow(){const c=wkcGet(),e=$('wkAuto');if(!c||!(c.k||c.w)){e.hidden=true;return}e.hidden=false;
   let tk='';try{tk=localStorage.getItem(STORE+'-wk')||''}catch(e){}
@@ -178,21 +178,40 @@ function wkShow(){const c=wkcGet(),e=$('wkAuto');if(!c||!(c.k||c.w)){e.hidden=tr
 async function wkAuto(){const c=wkcGet();let tok='';try{tok=localStorage.getItem(STORE+'-wk')||''}catch(e){}if(!c||!tok||!(c.k||c.w)||(c.at&&Date.now()-c.at<6*3600e3))return;
   try{const q='&srs_stages=5,6,7,8,9&hidden=false',n=async t=>(await wkGet('assignments?subject_types='+t+q,tok)).total_count;
     const kc=c.k?await n('kanji'):null,vc=c.w?await n('vocabulary,kana_vocabulary'):null;
-    const ch=(kc!=null&&kc!==st.kanji)||(vc!=null&&vc!==st.words);if(ch){setCounts(vc,kc);refresh()}c.at=Date.now();wkcSet(c);wkShow()}
+    const ku=kc!=null&&kc>(st.kanji||0),vu=vc!=null&&vc>(st.words||0);if(ku||vu){setCounts(vu?vc:null,ku?kc:null);refresh()}c.at=Date.now();wkcSet(c);wkShow()}
   catch(e){if(e.message==='tok'){wkcSet(null);wkShow()}}}
 wkShow();setTimeout(wkAuto,2500);addEventListener('focus',()=>wkAuto());
+const wkErr=e=>({tok:"WaniKani didn't accept that token. Copy it again from Settings → API Tokens.",rate:'WaniKani is busy. Wait a minute and try again.',net:"Couldn't reach WaniKani. Check your connection.",away:'Your WaniKani is on vacation mode, so nothing there has a review date. Turn that off first, then try again.'}[e.message]||'Something went wrong. Try again in a minute.');
+// The numbers set themselves from everything at Guru or higher. They only go up: a higher number from somewhere else (Jiten, or typed in) stays.
+const wkK=a=>a.data.subject_type==='kanji';
+function wkNums(all){const g=all.filter(a=>a.data.srs_stage>=5),ka=g.filter(wkK),vo=g.filter(a=>!wkK(a)),kc=ka.length,vc=vo.length,k=kc>=(st.kanji||0),w=vc>=(st.words||0),
+    day=a=>{const t=a.data.passed_at||a.data.started_at;return t?key(new Date(t)):null};
+  setCounts(w?vc:null,k?kc:null,w?cumHist(vo.map(day),vc):null,k?cumHist(ka.map(day),kc):null);return{k,w,kc,vc}}
 $('wkGet').onclick=async()=>{const tok=$('wkTok').value.trim(),box=$('wkBox');if(!tok){$('wkTok').focus();return}box.innerHTML='<p class="mute">Getting your numbers…</p>';$('wkGet').disabled=true;
-  try{const q='&srs_stages=5,6,7,8,9&hidden=false';const [u,ka,vo]=await Promise.all([wkGet('user',tok),wkAll('assignments?subject_types=kanji'+q,tok),wkAll('assignments?subject_types=vocabulary,kana_vocabulary'+q,tok)]);
+  try{const [u,all]=await Promise.all([wkGet('user',tok),wkAll('assignments?subject_types=kanji,vocabulary,kana_vocabulary&started=true&hidden=false',tok)]);
     try{localStorage.setItem(STORE+'-wk',tok)}catch(e){}
-    const day=a=>{const t=a.data.passed_at||a.data.started_at;return t?key(new Date(t)):null};const kc=ka.length,vc=vo.length;
-    box.innerHTML=`<p class="mute small" style="margin-top:12px">Level ${u.data.level}. ${nf(kc)} kanji and ${nf(vc)} words at Guru or higher.</p>
-      <label class="chk"><input type="checkbox" id="wkK"${kc>(st.kanji||0)?' checked':''}><span>Set my kanji to ${nf(kc)}${st.kanji?` (now ${nf(st.kanji)})`:''}</span></label>
-      <label class="chk"><input type="checkbox" id="wkW"${vc>(st.words||0)?' checked':''}><span>Set my known words to ${nf(vc)}${st.words?` (now ${nf(st.words)}). If you also use Jiten, your Jiten count is usually the better one.`:''}</span></label>
-      <div class="row"><button type="button" id="wkGo">Update my numbers</button><span id="wkSt" class="mute small"></span></div>`;
-    $('wkGo').onclick=()=>{const k=$('wkK').checked,w=$('wkW').checked;if(!k&&!w){say('wkSt','Nothing checked.');return}
-      setCounts(w?vc:null,k?kc:null,w?cumHist(vo.map(day),vc):null,k?cumHist(ka.map(day),kc):null);wkcSet({k,w,at:Date.now()});wkShow();refresh();csDone('wk');say('wkSt','Updated.');confetti($('wkGo').getBoundingClientRect(),40,1)}}
-  catch(e){box.innerHTML=`<p class="err">${{tok:"WaniKani didn't accept that token. Copy it again from Settings → API Tokens.",rate:'WaniKani is busy. Wait a minute and try again.',net:"Couldn't reach WaniKani. Check your connection."}[e.message]||'Something went wrong. Try again in a minute.'}</p>`}
+    const {k,w,kc,vc}=wkNums(all),nk=all.filter(wkK).length,up=[k&&`${nf(kc)} kanji`,w&&`${nf(vc)} words`].filter(Boolean).join(' and '),hi=[!k&&'kanji',!w&&'known words'].filter(Boolean).join(' and ');
+    wkcSet({k:true,w:true,at:Date.now()});wkShow();refresh();csDone('wk');
+    box.innerHTML=`<p style="margin-top:12px" role="status">Level ${u.data.level}. ${up?`Your known count is now ${up}.`:''}${hi?` Your ${hi} here ${hi==='kanji'?'is':'are'} already higher, so ${hi==='kanji'?'it stays':'they stay'}.`:''}</p>
+      ${all.length?`<p style="margin:14px 0 8px">Done with WaniKani? Move the ${nf(nk)} kanji and ${nf(all.length-nk)} words you've started into Study &gt; SRS, with the same review dates.</p>
+      <div class="row"><button type="button" id="wkGo">Move to Tsumiage</button><span id="wkSt" class="mute small" role="status"></span></div>`:''}`;
+    if($('wkGo'))$('wkGo').onclick=async()=>{const b=$('wkGo');b.disabled=true;say('wkSt','Moving your cards…');let now;try{now=await wkMove(tok)}catch(e){console.warn('wanikani',e);say('wkSt',wkErr(e));b.disabled=false;return}
+      // After the move the numbers from WaniKani stand still, so they stop updating and the token isn't kept.
+      wkNums(now);try{localStorage.removeItem(STORE+'-wk')}catch(e){}$('wkTok').value='';wkcSet(null);wkShow();refresh();confetti(b.getBoundingClientRect(),40,1);
+      const c=srsCounts(),n=c.rev+c.lrnDue;box.innerHTML=`<p style="margin-top:12px" role="status"><b>Your WaniKani cards are in Study &gt; SRS.</b> ${n?`${nf(n)} ${n===1?'is':'are'} due now.`:'None are due right now.'} Do your reviews here from now on, not on WaniKani.</p>`}}
+  catch(e){box.innerHTML=`<p class="err">${wkErr(e)}</p>`}
   $('wkGet').disabled=false};
+// Everything they've started on WaniKani, read again at the tap, so a review done there a minute ago counts. Each item's writing and readings come from its
+// subject, and how long each stage waits from its review system (levels 1 and 2 use a faster one).
+async function wkMove(tok){const [u,as,sy]=await Promise.all([wkGet('user',tok),wkAll('assignments?subject_types=kanji,vocabulary,kana_vocabulary&started=true&hidden=false',tok),wkAll('spaced_repetition_systems',tok)]);
+  if(u.data.current_vacation_started_at)throw new Error('away');
+  const MS={milliseconds:1,seconds:1e3,minutes:6e4,hours:36e5,days:864e5,weeks:6048e5},iv=new Map(sy.map(s=>[s.id,new Map(s.data.stages.map(g=>[g.position,(+g.interval||0)*(MS[g.interval_unit]||0)]))]));
+  const sub=new Map(),ids=as.map(a=>a.data.subject_id);for(let i=0;i<ids.length;i+=400)(await wkAll('subjects?ids='+ids.slice(i,i+400).join(','),tok)).forEach(s=>sub.set(s.id,s));
+  const T=v=>v?Date.parse(v)||0:0,list=[];
+  for(const a of as){const d=a.data,s=sub.get(d.subject_id),n=+d.srs_stage;if(!s||!(n>=1&&n<=9))continue;const w=String(s.data.characters||'').replace(/^[〜～]|[〜～]$/g,''),g=iv.get(s.data.spaced_repetition_system_id)||iv.get(1);if(!w)continue;if(!g)throw new Error('fail');
+    const rs=(s.data.readings||[]).filter(r=>r.accepted_answer!==false);rs.sort((x,y)=>(y.primary?1:0)-(x.primary?1:0));
+    list.push({k:d.subject_type==='kanji',w,rs:rs.map(r=>r.reading),n,due:T(d.available_at),iv:g.get(Math.min(n,8))||SDAY,first:T(d.started_at),burn:T(d.burned_at)})}
+  await srsWk(list);return as}
 
 // ----- JPDB -----
 const JFAIL=new Set(['nothing','something','fail','forgot','unknown','again']);

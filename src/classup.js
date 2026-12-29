@@ -17,7 +17,7 @@ function csPut(o){try{localStorage.setItem(CSK,JSON.stringify(Object.assign(csGe
 
 // ----- the import menu -----
 // In the order they're gone through: whole time logs first, so the apps after them know the time is already in, then flashcards, then titles.
-const IMA=[['csv','Spreadsheet','Your time'],['toggl','Toggl','Your time'],['jiten','Jiten','Cards, reviews and time'],['jpdb','JPDB','Cards, reviews and time'],['anki','Anki','Review time'],['wk','WaniKani','Word and kanji counts'],
+const IMA=[['csv','Spreadsheet','Your time'],['toggl','Toggl','Your time'],['jiten','Jiten','Cards, reviews and time'],['jpdb','JPDB','Cards, reviews and time'],['anki','Anki','Review time'],['wk','WaniKani','Cards and counts'],
   ['nat','Natively','Titles and time'],['anilist','AniList','Titles'],['mal','MyAnimeList','Titles'],['gr','Goodreads','Titles'],['ttsu','ttsu','Reading time and speed'],['mokuro','mokuro','Reading time and speed']],IMN=Object.fromEntries(IMA.map(x=>[x[0],x[1]]));
 // How the menu shows them: what his students use most comes first.
 const IMO=['jiten','jpdb','anki','wk','nat','anilist','mal','gr','csv','toggl','ttsu','mokuro'],IMT=new Set(['jiten','jpdb','anki','nat','ttsu','mokuro']);

@@ -34,10 +34,10 @@ const sPref=()=>{sApplyW();return Object.assign({nw:10,ret:.9,kf:1,an:1,tb:1,kp:
 // Decks: each word card belongs to one deck, from where it came: a word list, Jiten, mined from reading or watching, or added by hand.
 // Decks only decide which new cards come up and in what order; every card you've started stays in your reviews.
 // Cards brought in from another flashcard app.
-const sImpd=c=>c.src==='Jiten'||c.src==='JPDB';
-const sDeckOf=c=>c.wl||(c.src==='Jiten'?'jiten':c.src==='JPDB'?'jpdb':/^Genki L\d/.test(c.src||'')?'genki':c.src?'mined':'own');
+const sImpd=c=>c.src==='Jiten'||c.src==='JPDB'||c.src==='WaniKani';
+const sDeckOf=c=>c.wl||(c.src==='Jiten'?'jiten':c.src==='JPDB'?'jpdb':c.src==='WaniKani'?'wk':/^Genki L\d/.test(c.src||'')?'genki':c.src?'mined':'own');
 // Cards of the first deck keep 'First kanji L1' as their saved source, whatever the deck is called here.
-const SDKN={first:'First kanji and vocab',genki1:'Genki I',genki2:'Genki II',genki:'Genki',quartet:'Quartet',jiten:'From Jiten',jpdb:'From JPDB',mined:'Mined from reading and watching',own:'Added by you'};
+const SDKN={first:'First kanji and vocab',genki1:'Genki I',genki2:'Genki II',genki:'Genki',quartet:'Quartet',jiten:'From Jiten',jpdb:'From JPDB',wk:'From WaniKani',mined:'Mined from reading and watching',own:'Added by you'};
 // The name deck (key me): every account has it, at the top of the deck list until the student moves it, even with no cards,
 // so priority words have a place to go. It's named from the first name on the Google sign-in ("Jeff's deck"), saved as the
 // deck's name so it syncs and can be renamed; before a sign-in it's "My deck". Cards go in with c.wl='me', like a word list.
@@ -48,7 +48,7 @@ const sDkDef=k=>k===SME?'My deck':gkOn()&&k==='mined'?'Vocab mining':gkOn()&&k==
 // Every deck that has word cards, in priority order: the student's order first, then the rest by when they were added.
 function sDeckBase(){const m=new Map([[SME,{k:SME,a:-Infinity,n:0,nw:0,lrn:0,due:0,lch:0}]]),g=gkOn();if(g)for(const k of ['mined','first','genki1','genki2'])if(!GKS[k]||gkHas(k))m.set(k,{k,a:0,n:0,nw:0,lrn:0,due:0,lch:0});
   for(const c of sLive()){if(c.t==='k')continue;const k=sDeckOf(c);let d=m.get(k);if(!d){d={k,a:c.a,n:0,nw:0,lrn:0,due:0,lch:0};m.set(k,d)}
-    d.n++;if(c.a<d.a)d.a=c.a;if(c.sus||c.bur>Date.now())continue;if(c.q.st===0)d.nw++;else if(c.q.st!==2)d.lrn++;else if(c.q.due<=Date.now())d.due++}
+    d.n++;if(c.a<d.a)d.a=c.a;if(c.sus||c.bur>Date.now())continue;if(c.q.st===0)d.nw++;else if(c.q.st!==2){if(c.q.due<=Date.now()+60*SMIN)d.lrn++}else if(c.q.due<=Date.now())d.due++}
   const pr=sPref(),o=pr.dko||[],off=new Set(pr.dkx||[]),ds=[...m.values()];
   // Decks the student adds later go above First kanji and the starter Genki decks, as long as those sit under Vocab mining. Under them, a word added by hand would wait months.
   const gi=g?o.findIndex(k=>GKS[k]):-1,nx=gi>o.indexOf('mined')?gi-.5:1e9;ds.forEach(d=>{d.off=off.has(d.k);const i=o.indexOf(d.k);d.i=i<0?(d.k===SME?-1:nx):i});
@@ -136,11 +136,12 @@ function sFindIn(w,r){const c=srsFind(w,r);if(c)return c;const k=sRk(w,r);let no
 function sFindK(k){for(const c of SR.cards.values())if(!c.x&&c.t==='k'&&c.w===k)return c;return null}
 const sKMap=()=>{const m=new Map();for(const c of SR.cards.values())if(!c.x&&c.t==='k')m.set(c.w,c);return m};
 // A new card waits until each kanji card it builds on is open: out of learning and first studied 3 or more days ago
-// (or suspended or Acquired). A card with no reviews kept here (brought in from elsewhere) needs an interval of 3 days instead.
+// (or suspended or Acquired). A card with no reviews kept here (brought in from elsewhere) needs an interval of 3 days instead. One brought in without
+// its reviews (WaniKani) goes by the day it was first studied there, so its first review here doesn't hold back the words that use it.
 const SK_OPEN=3;let sKPC={n:-1,f:null};
 function sKFirst(){if(sKPC.n!==SR.revs.size){const f=new Map();for(const r of SR.revs.values()){if(r.undone)continue;const t=f.get(r.c);if(t==null||r.t<t)f.set(r.c,r.t)}sKPC={n:SR.revs.size,f}}return sKPC.f}
 function sKOpen(k,now){if(k.sus)return true;const q=k.q;if(q.st!==2)return false;const t=sKFirst().get(k.id);
-  if(t!=null)return Math.round((sMid(now||Date.now())-sMid(t))/SDAY)>=SK_OPEN;
+  if(t!=null)return Math.round((sMid(now||Date.now())-sMid(q.first?Math.min(t,q.first):t))/SDAY)>=SK_OPEN;
   return (q.ivl||Math.max(1,Math.round((sMid(q.due)-sMid(q.last||Date.now()))/SDAY)))>=SK_OPEN}
 function sLocked(c,km,now){const need=c.t==='k'?[...(c.p||'')]:[...new Set([...c.w])];
   return need.some(ch=>{if(c.t==='k'&&ch===c.w)return false;const k=km.get(ch);return k&&k!==c&&!sKOpen(k,now)})}
@@ -300,7 +301,8 @@ function sNext(){if(!sv)return;dHush();jHush();dClose();sTmOff();const now=Date.
   if(!c&&sv.full){const n=k.rev+k.lrnDue+k.nw;$('srvC').innerHTML=`<div class="srvdone"><b>That's ${sv.lim} cards</b><p class="mute">${n.toLocaleString()} more ${n===1?'is':'are'} waiting. Stop here or keep going.</p></div>`;
     $('srvF').innerHTML=`<div class="srvset"><button type="button" id="srvEnd">Close</button><button type="button" class="prim" id="srvMore">${n>sv.lim?sv.lim+' more':'Keep going'}</button></div>`;
     $('srvEnd').onclick=srsClose;$('srvMore').onclick=()=>{if(n<=sv.lim)sv.lim=0;sv.ids.clear();sv.n0=sv.n+sv.kn;sNext()};return}
-  if(!c){const later=sLive().filter(x=>!x.sus&&!(x.bur>now)&&(x.q.st===1||x.q.st===3)).sort((a,b)=>a.q.due-b.q.due)[0];
+  // A card from WaniKani can be in learning with its next review a day or two away: that one isn't part of today.
+  if(!c){const tdy=Math.max(sDayDue(now,1),now+60*SMIN),later=sLive().filter(x=>!x.sus&&!(x.bur>now)&&(x.q.st===1||x.q.st===3)&&x.q.due<tdy).sort((a,b)=>a.q.due-b.q.due)[0];
     const msg=later?`A card in learning comes back ${new Date(later.q.due).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`:k.revAll>k.rev?`You've reached today's review limit. ${k.revAll-k.rev} more wait until tomorrow.`:k.nwAll&&!k.nw?"You've reached today's new cards. You can change the number in Review settings.":'';
     if(sv.n)sEnd(msg,!!later);else $('srvC').innerHTML=`<div class="srvdone"><b>Nothing to review</b><p class="mute">${msg}</p></div>`;
     $('srvF').innerHTML=`<button type="button" class="prim" id="srvEnd">Close</button>`;$('srvEnd').onclick=srsClose;return}
@@ -779,6 +781,39 @@ async function srsJpdb(j,say){await SR.ready;const list=sJpRead(j),now=Date.now(
   await sPutCards(put);res.logs=revs.length;revs.forEach(r=>SR.revs.set(r.id,r));if(revs.length&&say)say(`Adding ${revs.length.toLocaleString()} reviews to your card histories…`);
   for(let i=0;i<revs.length;i+=5000)await sPutRevs(revs.slice(i,i+5000));srsChanged();
   const need=put.filter(c=>c.t!=='k'&&!c.m);if(need.length)srsMeanings(need,say).catch(()=>{});return res}
+// WaniKani: a one-time move for a student who's done with it. Every kanji and word they've started comes in at its WaniKani stage, due when it was due there.
+// Apprentice (stages 1 to 4) is learning, Guru to Enlightened are reviews, Burned is Acquired. Radicals and lessons not done yet stay out.
+// list: {k: kanji, w, rs: its readings (the main one first), n: stage, due, iv: the stage's wait in ms, first: lesson done, burn}. Times in ms.
+// WaniKani doesn't give out past reviews, so the last one is worked out: the due date less the stage's wait. That wait is the card's stability.
+const sWkQ=x=>{const q=sQ0(),d=x.n===9?x.burn||x.first:x.due||Date.now();q.st=x.n<5?1:2;q.step=q.st===1?SLS.length-1:0;q.last=x.n===9?d:d-x.iv;q.due=x.n===9?d+x.iv:d;
+  q.S=x.iv/SDAY;q.D=5;q.reps=x.n;q.first=Math.min(x.first||q.last,q.last);if(q.st===2)q.ivl=Math.max(1,Math.round((sMid(q.due)-sMid(q.last))/SDAY));return q};
+async function srsWk(list){await SR.ready;await kjLoad();await gkLoad();while(gkBusy)await gkBusy;let done;gkBusy=new Promise(r=>{done=r});
+  try{const now=Date.now(),s=Object.assign({},st.srs),moved=s.wkm,put=new Set(),km=sKMap(),by=new Map(),first=gkHas('first'),L=GKW.filter(x=>x.d==='first'),kana=(c,rs)=>!c.r||!rs.length||rs.includes(dHira(c.r));
+    for(const c of sLive())if(c.t!=='k'){const l=by.get(c.w);l?l.push(c):by.set(c.w,[c])}
+    const miss=new Map();for(const r of SR.revs.values())if(r.g===1&&!r.undone&&r.t>(miss.get(r.c)||0))miss.set(r.c,r.t);
+    // A card already studied here keeps its schedule if it's suspended or acquired, was missed here since, or isn't due sooner than on WaniKani. After the
+    // move, whichever was reviewed last holds, so doing it twice changes nothing.
+    const keep=(c,x,q)=>c.sus||(c.q.st||c.q.reps)&&(c.q.last===q.last||(moved?c.q.last>q.last:(miss.get(c.id)||0)>q.last||x.n<9&&c.q.st===2&&c.q.due>=q.due)),
+      take=(c,x)=>{const q=sWkQ(x),o=c.q;if(!c.x&&keep(c,x,q))return;if(!c.x&&o.first){q.first=Math.min(q.first,o.first);q.reps=Math.max(q.reps,o.reps||0);q.lap=o.lap||0}
+        if(q.st===2)q.r=sPref().ret;c.q=q;c.sus=x.n===9?2:0;c.x=0;c.bur=c.bur&&now;c.u=now;SR.cards.set(c.id,c);put.add(c)},
+      kanji=(k,id,a)=>{const j=KJD[k],an=j[9]||'';return{id,t:'k',w:k,r:kjRead(k),m:j[7]||'',s:'',f:'',src:first?'':'WaniKani',n:'',seq:0,p:kjParts(k).join(''),an:an?an.join('|'):'',a,u:now,q:sQ0(),sus:0,x:0,wl:first?'first':'wk'}},
+      had=(id,f)=>SR.cards.get(id)||f(id),started=new Set(list.filter(x=>x.k).map(x=>x.w)),has=gkMatch();
+    for(const x of list){if(x.k){if(!kjIs(x.w))continue;const c=km.get(x.w)||had((first?'kg-f-':'kw-')+x.w,id=>kanji(x.w,id,x.first||now));km.set(x.w,c);take(c,x);continue}
+      const rs=x.rs.map(dHira),l=(by.get(x.w)||[]).filter(c=>kana(c,rs)),g=L.find(y=>y.w===x.w&&kana(y,rs));
+      let c=l.find(c=>dHira(c.r||'')===rs[0])||l[0]||g&&has(g);
+      if(!c)c=g&&first?had(g.id,id=>({id,t:'',w:g.w,r:g.r,m:g.m,s:'',f:'',src:'First kanji L'+g.l,n:g.n,seq:g.q,a:x.first||now,u:now,q:sQ0(),sus:0,x:0,wl:'first'}))
+        :had('cw-'+fpHash(x.w+'|'+(rs[0]||'')),id=>({id,t:'',w:x.w,r:x.rs[0]||'',m:g?g.m:'',s:'',f:'',src:'WaniKani',n:'',seq:g?g.q:0,a:x.first||now,u:now,q:sQ0(),sus:0,x:0,wl:'wk'}));
+      take(c,x)}
+    // The parts Tsumiage teaches before a kanji (弓 before 引): once the kanji itself is started they're no use as new cards, so they come in Acquired.
+    // A part that's a word still to come in First kanji stays new.
+    const later=new Set(first?L.flatMap(x=>[...x.w]):[]);
+    for(const k of started)if(kjIs(k))for(const p of kjOrder(k)){if(started.has(p)||later.has(p))continue;let c=km.get(p);if(c&&(c.sus||c.q.st||c.q.reps))continue;
+      if(!c)c=had((first?'kg-f-':'kw-')+p,id=>kanji(p,id,now));c.sus=2;c.x=0;c.u=now;SR.cards.set(c.id,c);km.set(p,c);put.add(c)}
+    await sPutCards([...put]);
+    // What's left of the deck goes on from here, so its tick goes on. Someone who's done with WaniKani can read kana.
+    if(first)s.dkx=(s.dkx||[]).filter(k=>k!=='first'&&!(s.gw&&k==='genki1'));delete s.gw;s.wkm=now;st.srs=s;save();
+    const need=[...put].filter(c=>c.t!=='k'&&!c.m);if(need.length)srsMeanings(need).catch(()=>{});return put.size}
+  finally{gkBusy=null;done();srsChanged();gkSoon()}}
 // Fills in meanings from the dictionary, a few words at a time, saving as it goes.
 // Words the dictionary has no entry for are listed on this device (per dictionary version), so opening the app
 // doesn't look them up again every time.
