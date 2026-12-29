@@ -40,4 +40,4 @@ If a kanji still isn't sticking, please refer to the detailed guide at the botto
 Learning a kanji's readings helps, but it takes more work, so it's a tradeoff. Whatever you choose, never learn readings independently of words. Tie each reading to a word you're studying.
 
 ## Further Resources
-Kanji Damage for reading mnemonics
+[Kanji Damage](https://www.kanjidamage.com/) for reading mnemonics

@@ -29,6 +29,8 @@ def guides():
             elif l.startswith('## '): h += '<h4>' + x[3:] + '</h4>'
             elif l: h += '<p>' + x + '</p>'
         if op: h += '</%s>' % op
+        # [words](https://address) is a link, opened in a new tab like the app's other links out.
+        h = re.sub(r'\[([^\]]+)\]\((https://[^)\s"]+)\)', r'<a href="\2" target="_blank" rel="noopener">\1</a>', h)
         h = re.sub(r'[\u3005-\u30ff\u3400-\u9fff\u6c35\u5f73〜]+[。、]?', lambda m: '<span lang="ja">' + m.group(0) + '</span>', h)
         out.append({'id': id, 't': t[0][2:], 'm': max(1, round(len(re.sub(r'[#*]', '', ' '.join(t)).split()) / 150)), 'h': h})
     return out
