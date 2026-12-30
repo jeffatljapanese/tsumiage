@@ -60,6 +60,9 @@ const X={
     D.say();await nap(300);ok(!D.ja(),'between lines nothing shows');
     D.say('Did you study already?');await nap(300);ok(!D.ja()&&!D.hid(),'switched to English subtitles: the site has its own back');
     D.say('你已经学习了吗');await nap(300);ok(!D.ja()&&!D.hid(),'Chinese is left alone')},
+  async 'Prime Video, its line outside the overlay'(){const D=await open('pv');const c=D.w.document.createElement('div');D.w.document.querySelector('.webPlayerSDKContainer').append(c);D.cap=c;D.say('地球の70%は海だ');await until(()=>D.ja());await nap(150);
+    const see=()=>{for(let e=c.querySelector('.atvwebplayersdk-captions-text');e;e=e.parentElement)if(D.w.getComputedStyle(e).opacity==='0')return false;return true};
+    ok(D.ja()==='地球の70%は海だ'&&!see()&&D.w.getComputedStyle(D.v).opacity!=='0',"not doubled: the site's own line can't be seen, and the video can");D.say('Did you study already?');await nap(300);ok(see()&&!D.ja(),'in English it is back')},
   async 'Prime Video without its files'(){for(const o of [{noPage:1},{bad:1}]){const D=await open('pv',o);D.say('もう勉強した？');await until(()=>D.ja());await nap(600);ok(D.ja()==='もう勉強した？'&&!D.en()&&!D.note(),(o.bad?'the files are refused':'the page part is missing')+': the Japanese still shows, with no English and no note')}},
   async 'Prime Video, player closed'(){const D=await open('pv',{shut:1});D.say('もう勉強した？');D.mouse();await nap(500);ok(!D.ja()&&D.q('.sub').hidden&&!D.hid(),'a show page with a trailer: nothing');const f=D.file('a.srt',SRT);await D.drop(f);ok(!D.took,'and a file dropped there is not taken')},
   async 'Add a file, on Hulu'(){const W=world();let D=await open('hu',{W,t:10.5});D.mouse();await nap(200);ok(!D.q('.sub').hidden&&D.q('.sbo').textContent==='Add subtitles','the button comes with the mouse');

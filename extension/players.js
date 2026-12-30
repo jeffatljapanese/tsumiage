@@ -30,7 +30,8 @@ self.tsPlayer = (() => {
     // The player opens over the show's own page, which has videos too (trailers), so the address doesn't say.
     on: () => [...document.querySelectorAll(PV)].some(e => area(e) > 40000),
     inside: v => !!v.closest(PV),
-    lines: '.atvwebplayersdk-captions-text', hide: '.atvwebplayersdk-captions-overlay',
+    // The text isn't always inside the overlay, so what's read is hidden itself too.
+    lines: '.atvwebplayersdk-captions-text', hide: '.atvwebplayersdk-captions-text,.atvwebplayersdk-captions-overlay',
     show: () => ({ title: txt($('.atvwebplayersdk-title-text')), ep: epOf(txt($('.atvwebplayersdk-subtitle-text'))), sure: true })
   } : site('disneyplus.com') ? {
     id: 'dp', name: 'Disney+', page: true, deep: true,
