@@ -2,8 +2,9 @@
 // keeping, and brings the popup's copy of the student's cards up to date.
 // The app answers only messages from this same window (see src/ext.js).
 (() => {
-  if (window.__tsumiageBridge) return;
-  window.__tsumiageBridge = true;
+  // One that is left over from before the extension updated has lost its line to it (no id), so this one takes over.
+  if (window.__tsumiageBridge && window.__tsumiageBridge.id) return;
+  window.__tsumiageBridge = chrome.runtime;
   const bg = m => { try { return chrome.runtime.sendMessage(m).catch(() => null); } catch (e) { return Promise.resolve(null); } };
   const post = o => window.postMessage(Object.assign({ from: 'tsumiage-ext' }, o), location.origin);
   let ready = false, busy = false, again = false, both = false, had = false, rowsAt = 0, chain = Promise.resolve();

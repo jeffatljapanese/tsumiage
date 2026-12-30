@@ -102,7 +102,9 @@ async function wait() {
   const r = await send({ k: 'state' }), el = $('wait');
   if (!r || r.error) return;
   const parts = [r.words ? r.words + (r.words === 1 ? ' word' : ' words') : '', r.revs ? r.revs + (r.revs === 1 ? ' review' : ' reviews') : '', r.mins ? r.mins + ' min' : ''].filter(Boolean);
-  el.innerHTML = (parts.length ? `<b>${parts.join(' and ')}</b> will go in when you open Tsumiage.<br><button id="open">Open Tsumiage</button>` : '')
+  // Without a copy of the student's cards, every word looks new and nothing gets a color.
+  const none = !parts.length && !(await get('copyAt', 0));
+  el.innerHTML = (none ? "Your cards aren't here yet. Open Tsumiage in this browser to bring them in.<br><button id=\"open\">Open Tsumiage</button>" : '') + (parts.length ? `<b>${parts.join(' and ')}</b> will go in when you open Tsumiage.<br><button id="open">Open Tsumiage</button>` : '')
     + (r.waiting ? `<p class="mute">${r.waiting} min waits for you to say whether a channel is in Japanese.</p>` : '');
   el.hidden = !el.innerHTML;
   const b = $('open');

@@ -117,6 +117,12 @@ chrome.permissions && chrome.permissions.onAdded && chrome.permissions.onAdded.a
   const a = (await chrome.storage.local.get('ask')).ask;
   if (a && Date.now() - a.at < 10 * 60e3) await siteOn(a);
 }));
+// Tsumiage may be open already when the extension is added or updated. Its page gets the bridge now, so the cards come over without a reload.
+chrome.runtime.onInstalled && chrome.runtime.onInstalled.addListener(async () => {
+  const B = chrome.runtime.getManifest().content_scripts.find(c => c.js.includes('bridge.js'));
+  let l = []; try { l = await chrome.tabs.query({ url: B.matches }); } catch (e) {}
+  for (const x of l) try { await chrome.scripting.executeScript({ target: { tabId: x.id }, files: B.js }); } catch (e) {}
+});
 // The browser forgets the scripts above each time the extension updates, so they're put back.
 chrome.runtime.onInstalled && chrome.runtime.onInstalled.addListener(() => inTurn(async () => {
   // A site that has since been listed in the manifest needs no switch of its own.

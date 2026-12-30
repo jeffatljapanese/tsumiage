@@ -25,7 +25,9 @@ const send=m=>new Promise(res=>{const r=bgHandler(m,{id:'ext'},res);if(r!==true)
   console.log('  app loaded:',w.eval('typeof srsFind'),w.eval('typeof extTake'),w.eval('typeof extPost'),w.eval('typeof sId'),w.eval('typeof kanaNav'),w.eval('typeof SR'),w.eval('typeof st'),html.includes('extTake'));
   w.postMessage=(data,origin)=>setTimeout(()=>w.dispatchEvent(new w.MessageEvent('message',{data,origin:'https://tsumiage.atljapanese.com',source:w})),0);
   w.chrome={runtime:{id:'ext',sendMessage:send},storage};
-  w.eval(fs.readFileSync(EXT+'/bridge.js','utf8'));
+  // One left over from before an update has lost its id. The new one takes over, and a second new one doesn't start.
+  const B=fs.readFileSync(EXT+'/bridge.js','utf8'),old={};w.__tsumiageBridge=old;w.eval(B);ok(w.__tsumiageBridge===w.chrome.runtime,'a bridge left over from before the update is replaced');
+  let pings=0;const pm=w.postMessage;w.postMessage=(d,o)=>{if(d.type==='ping')pings++;pm(d,o)};w.eval(B);ok(!pings,'one that works is not started twice');w.postMessage=pm;
   await sleep(2000);
   const all=await new Promise((ok,no)=>{const r=w.indexedDB.open('tsumiage-srs',1);r.onsuccess=()=>{const t=r.result.transaction('cards','readonly').objectStore('cards').getAll();t.onsuccess=()=>ok(t.result)};r.onerror=no});
   const cards=all.filter(c=>c.t!=='k').sort((a,b)=>a.a-b.a).map(c=>c.w+'|'+c.r+'|'+c.s+'|'+c.src);console.log('  cards:',JSON.stringify(cards));
