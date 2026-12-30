@@ -167,43 +167,24 @@
   font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic","Meiryo",sans-serif;font-weight:600;
   font-size:clamp(20px,3.1vw,46px);line-height:1.5;color:#fff;transition:bottom .2s;
   text-shadow:0 0 3px #000,0 0 3px #000,0 2px 4px #000,0 0 1px #000}
-.box[hidden],.pill[hidden],.pop[hidden]{display:none}
+.box[hidden],.pill[hidden]{display:none}
 .ln{white-space:pre-wrap}
 .cue+.cue{margin-top:.25em}
 .c{cursor:pointer;border-radius:.12em}
 .c:hover{background:rgba(255,255,255,.18)}
-.c.hl{background:rgba(242,166,90,.55)}
+.c.hl{background:rgba(157,178,255,.35)}
 rt{font-size:.48em;font-weight:500;opacity:.92}
 .pill{position:fixed;top:14px;left:50%;transform:translateX(-50%);pointer-events:none;font:500 13px/1.2 system-ui,sans-serif;
   color:#f3f0ea;background:rgba(20,20,28,.78);padding:6px 12px;border-radius:999px;transition:opacity .4s}
 .pill b{font-family:"Noto Sans JP","Hiragino Sans",sans-serif;margin-right:6px;color:#f7c873}
-.pop{position:fixed;width:min(420px,calc(100vw - 16px));max-height:60vh;overflow:auto;pointer-events:auto;
-  font:15px/1.45 system-ui,"Noto Sans JP","Hiragino Sans",sans-serif;color:#f3f0ea;background:rgba(24,24,32,.97);
-  border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 10px 32px rgba(0,0,0,.55);padding:10px 12px 8px}
-.x{position:absolute;top:4px;right:6px;background:none;border:0;color:#bbb;font-size:22px;line-height:1;cursor:pointer;padding:4px 8px}
-.e+.e{border-top:1px solid rgba(255,255,255,.1);margin-top:8px;padding-top:8px}
-.h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding-right:26px}
-.w{font-size:24px;font-weight:700}
-.r{color:#d8cfc2}
-.com{font-size:11px;color:#9fd6a5;border:1px solid #4e7d53;border-radius:6px;padding:0 5px}
-.btns{margin-left:auto;display:flex;gap:6px}
-button.b{font:600 13px system-ui,sans-serif;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#f3f0ea;padding:5px 10px;cursor:pointer}
-button.b.prim{background:#f2a65a;border-color:#f2a65a;color:#1c1408}
-button.b:disabled{opacity:.7;cursor:default}
-.why{font-size:12px;color:#b9b2a8;margin-top:2px}
-ol{margin:4px 0 0;padding-left:20px}
-li{margin:2px 0}
-i.p{color:#b9b2a8;font-size:12px}
-em{color:#b9b2a8;font-size:12px}
-.f{font-size:11px;color:#8d877f;margin-top:8px;text-align:right}
-.msg{color:#d8cfc2}
+.c[data-k=nc]{color:#c8a2ff}.c[data-k=new]{color:#7fb6ff}.c[data-k=lrn]{color:#f6b24f}.c[data-k=due]{color:#ff8a80}
 `;
   const host = document.createElement('div');
   host.id = 'tsumiage-nf';
   host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646';
   const root = host.attachShadow({ mode: 'closed' });
-  root.innerHTML = `<style>${CSS}</style><div class="box" hidden lang="ja"></div><div class="pill" hidden></div><div class="pop" hidden lang="ja" role="dialog" aria-label="Dictionary"></div>`;
-  const box = root.querySelector('.box'), pill = root.querySelector('.pill'), pop = root.querySelector('.pop');
+  root.innerHTML = `<style>${CSS}</style><div class="box" hidden lang="ja"></div><div class="pill" hidden></div>`;
+  const box = root.querySelector('.box'), pill = root.querySelector('.pill');
   const hide = document.createElement('style');
   hide.textContent = '.player-timedtext{opacity:0!important}';
   function place() {
@@ -211,9 +192,15 @@ em{color:#b9b2a8;font-size:12px}
     if (p && host.parentNode !== p) p.append(host);
   }
   document.addEventListener('fullscreenchange', place);
+  // The app's reader popup, in a frame (pop-host.js). Opening it pauses the video, and closing it plays on.
+  const pop = tsPop({
+    root, onWord: marked, onClose: () => shut(true), onColors: paint,
+    onNone(err) { shut(true); if (err) note("The dictionary couldn't load. Check your connection."); },
+    onAdd() { V.words++; pillDraw(); }
+  });
   // Keep taps on the subtitles and the popup from also pausing or playing the video.
   for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend', 'contextmenu'])
-    for (const el of [box, pop]) el.addEventListener(t, e => e.stopPropagation());
+    for (const el of [box, pop.el]) el.addEventListener(t, e => e.stopPropagation());
 
   function setHide(on) {
     if (on && !hide.isConnected) (document.head || document.documentElement).append(hide);
@@ -239,13 +226,38 @@ em{color:#b9b2a8;font-size:12px}
       }).join('') + `</div>`;
     }).join('');
     box.hidden = false;
+    color();
+  }
+
+  // ---------- word colors ----------
+  // A line's words by where they stand in the student's cards. The next lines are asked for ahead, so the colors are there when a line shows.
+  const cols = new Map();
+  let cid = 0;
+  const segOf = c => { const out = []; c.lines.forEach((l, li) => { if (li) out.push(['\n']); l.forEach(s => out.push(s.r ? [s.b, s.r] : [s.b])); }); return out; };
+  const srcOf = () => V.title ? V.title + (V.ep ? ' ' + V.ep : '') : 'Netflix';
+  function want(c) {
+    let x = cols.get(c.plain);
+    if (!x) {
+      cols.set(c.plain, x = { id: ++cid, list: [] });
+      pop.mark(x.id, segOf(c), srcOf());
+      if (cols.size > 60) { const [k, o] = cols.entries().next().value; cols.delete(k); pop.drop([o.id]); }
+    }
+    return x;
+  }
+  function paint(id, list) { for (const x of cols.values()) if (x.id === id) x.list = list; color(); }
+  function color() {
+    V.act.forEach((c, ci) => {
+      const by = new Map();
+      for (const [i, len, k] of want(c).list) for (let j = i; j < i + len; j++) by.set(j, k);
+      root.querySelectorAll(`.c[data-c="${ci}"]`).forEach(s => { const k = by.get(+s.dataset.i); if (k) s.dataset.k = k; else delete s.dataset.k; });
+    });
   }
 
   function pillDraw() {
     const now = Date.now();
     const noteOn = V.note && now - V.noteT < 7000;
     const counting = S.log && V.total >= 60;
-    const show = noteOn || (onWatch() && (now - V.moveT < 3000 || !pop.hidden) && (counting || V.words));
+    const show = noteOn || (onWatch() && (now - V.moveT < 3000 || pop.open) && (counting || V.words));
     if (!show) { pill.hidden = true; return; }
     const parts = [];
     if (noteOn) parts.push(esc(V.note));
@@ -259,80 +271,31 @@ em{color:#b9b2a8;font-size:12px}
 
   // ---------- lookups ----------
   const sentenceOf = c => tight(c.plain.replace(/\n+/g, ' ')).slice(0, 200);
-  let lookT = 0;
-  async function look(span, paused) {
+  let at = 0;
+  const plainHl = () => root.querySelectorAll('.c.hl').forEach(x => x.classList.remove('hl'));
+  function look(span, paused) {
     const cue = V.act[+span.dataset.c];
     if (!cue) return;
     const i = +span.dataset.i;
-    const txt = cue.plain.slice(i);
-    if (!JA.test(txt[0] || '')) return;
-    const my = ++lookT;
-    let res = null;
-    try { res = await dLookup(txt); } catch (e) { note("The dictionary couldn't load. Check your connection."); return; }
-    if (my !== lookT) return;
-    if (!res) { closePop(false); return; }
-    root.querySelectorAll('.c.hl').forEach(x => x.classList.remove('hl'));
-    root.querySelectorAll(`.c[data-c="${span.dataset.c}"]`).forEach(x => { const k = +x.dataset.i; if (k >= i && k < i + res.len) x.classList.add('hl'); });
+    if (!JA.test(cue.plain[i] || '')) return;
+    plainHl();
+    at = +span.dataset.c;
     if (paused && S.pause) {
       const v = video();
       if (v && !v.paused) { V.wePaused = true; ask('pause'); }
     }
-    showPop(res, span, { s: sentenceOf(cue), f: cue.plain.slice(i, i + res.len) });
-  }
-
-  function showPop(res, span, ctx) {
-    const views = res.items.map(it => Object.assign(dView(it), { why: it.why, sv: it.sv }));
-    pop.innerHTML = `<button type="button" class="x" aria-label="Close">×</button>` + views.map((v, n) => `<div class="e">
-      <div class="h"><b class="w">${esc(v.w)}</b>${v.r !== v.w ? `<span class="r">${esc(v.r)}</span>` : ''}${v.com ? '<span class="com">common</span>' : ''}
-        <span class="btns"><button type="button" class="b" data-say="${esc(v.r)}" aria-label="Say it">▶</button><button type="button" class="b prim" data-add="${n}">+ Add</button></span></div>
-      ${v.why && v.why.length ? `<div class="why">${esc(v.why.join(' · '))}${v.sv ? ' · with する' : ''}</div>` : v.sv ? '<div class="why">with する</div>' : ''}
-      <ol>${v.senses.slice(0, 5).map(s => { const pt = dPosTxt(s[0]), mt = s[1].split(',').map(x => DMISC[x]).filter(Boolean).join(', '); return `<li>${pt ? `<i class="p">${esc(pt)}</i> ` : ''}${esc(s[2])}${mt ? ` <em>${esc(mt)}</em>` : ''}</li>`; }).join('')}</ol>
-      ${v.alt.length ? `<div class="why">Also ${esc(v.alt.join('、'))}</div>` : ''}</div>`).join('') + `<div class="f">JMdict, CC BY-SA 4.0</div>`;
-    pop.hidden = false;
-    // Show whether each word is already saved or in the student's cards.
-    views.forEach((v, n) => bg({ k: 'word', w: v.w, r: v.r }).then(r => label(pop.querySelector(`[data-add="${n}"]`), r && r.status)));
-    // Above the subtitles, lined up with the word.
-    const sr = span.getBoundingClientRect(), br = box.getBoundingClientRect(), W = innerWidth;
-    const w = Math.min(420, W - 16);
-    pop.style.left = Math.max(8, Math.min(W - w - 8, sr.left - 24)) + 'px';
-    pop.style.top = '';
-    pop.style.bottom = Math.max(8, innerHeight - br.top + 10) + 'px';
-    pop.style.maxHeight = Math.max(160, br.top - 30) + 'px';
-    pop.scrollTop = 0;
-    pop.onclick = e => {
-      if (e.target.closest('.x')) return closePop(true);
-      const s = e.target.closest('[data-say]');
-      if (s) return say(s.dataset.say);
-      const a = e.target.closest('[data-add]');
-      if (a && !a.disabled) {
-        const v = views[+a.dataset.add];
-        a.disabled = true;
-        const src = V.title ? V.title + (V.ep ? ' ' + V.ep : '') : 'Netflix';
-        bg({ k: 'addWord', word: { w: v.w, r: v.r, m: dMeaning(v), s: ctx.s, f: ctx.f, src, seq: v.seq } }).then(r => {
-          if (r && r.status === 'saved') V.words++;
-          label(a, r && r.status || 'error');
-          pillDraw();
-        });
-      }
-    };
+    // Clear of all the lines: above them, or wherever there's more room, as over the app's own subtitles.
+    const b = box.getBoundingClientRect(), x = span.getBoundingClientRect().left;
+    pop.look(segOf(cue), i, srcOf(), { x, y: b.top, avoid: { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width, x } }, sentenceOf(cue));
     pillDraw();
   }
-  function label(a, st) {
-    if (!a) return;
-    if (st === 'cards') { a.textContent = 'In your cards'; a.disabled = true; a.classList.remove('prim'); }
-    else if (st === 'saved') { a.textContent = 'Saved'; a.disabled = true; a.classList.remove('prim'); a.title = 'It goes to your cards next time Tsumiage is open.'; }
-    else if (st === 'error') { a.textContent = 'Try again'; a.disabled = false; }
-  }
-  function closePop(resume) {
-    lookT++;
-    if (!pop.hidden) { pop.hidden = true; pop.innerHTML = ''; }
-    root.querySelectorAll('.c.hl').forEach(x => x.classList.remove('hl'));
+  function marked(i, len) { plainHl(); root.querySelectorAll(`.c[data-c="${at}"]`).forEach(x => { const k = +x.dataset.i; if (k >= i && k < i + len) x.classList.add('hl'); }); }
+  function shut(resume) {
+    plainHl();
     if (resume !== false && V.wePaused) { const v = video(); if (v && v.paused) ask('play'); }
     V.wePaused = false;
   }
-  function say(t) {
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = .9; speechSynthesis.speak(u); } catch (e) {}
-  }
+  function closePop(resume) { pop.close(); shut(resume); }
 
   box.addEventListener('click', e => {
     if (e.button !== 0) return;
@@ -354,7 +317,7 @@ em{color:#b9b2a8;font-size:12px}
   const inside = e => e.composedPath().includes(host);
   for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
     window.addEventListener(t, e => {
-      if (t === 'pointerdown') swallow = !pop.hidden && !inside(e);
+      if (t === 'pointerdown') swallow = pop.busy && !inside(e);
       if (!swallow) return;
       e.stopImmediatePropagation();
       e.preventDefault();
@@ -362,10 +325,10 @@ em{color:#b9b2a8;font-size:12px}
     }, true);
   }
   window.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !pop.hidden) { e.stopImmediatePropagation(); e.preventDefault(); closePop(true); }
+    if (e.key === 'Escape' && pop.busy) { e.stopImmediatePropagation(); e.preventDefault(); closePop(true); }
   }, true);
   document.addEventListener('mousemove', () => { V.moveT = Date.now(); });
-  document.addEventListener('play', e => { if (e.target.localName === 'video' && !pop.hidden && !V.wePaused) closePop(false); }, true);
+  document.addEventListener('play', e => { if (e.target.localName === 'video' && pop.busy && !V.wePaused) closePop(false); }, true);
 
   // ---------- following the video ----------
   async function loadTrack(info, key) {
@@ -416,6 +379,7 @@ em{color:#b9b2a8;font-size:12px}
       if (V.mode === 'ttml') {
         const t = v.currentTime + V.offset;
         act = V.cues.filter(c => c.b <= t && t < c.e);
+        for (const c of V.cues) if (c.b > t) { if (c.b < t + 12) want(c); else break; }
       } else if (V.mode === 'dom') {
         const c = domCue();
         if (c) act = [c];
@@ -423,9 +387,9 @@ em{color:#b9b2a8;font-size:12px}
     }
     const ours = onWatch() && S.look && (V.mode === 'ttml' || (V.mode === 'dom' && act.length));
     setHide(ours);
-    if (!pop.hidden && !act.length && v && v.paused) return;
+    if (pop.busy && !act.length && v && v.paused) return;
     draw(ours ? act : []);
-    if (!ours && !pop.hidden) closePop(false);
+    if (!ours && pop.busy) closePop(false);
     const lift = Date.now() - V.moveT < 2500 || (v && v.paused);
     box.style.setProperty('--lift', lift ? '17vh' : '9vh');
   }

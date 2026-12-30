@@ -1,38 +1,18 @@
-# Builds extension/dict.js from the app's own lookup code in src/lookup.js, so the extension's lookups
-# match the app's (same dictionary files, same deinflection rules). Run from the repo root: python3 extension/build.py
-import os, re
+# Makes the extension's popup from the app's own code (core.py: core.js, place.js, pop.css), so it looks and works like the reader popup, then the zips.
+# Run from the repo root, after python3 src/build.py: python3 extension/build.py
+import os, sys
+sys.dont_write_bytecode = True
 here = os.path.dirname(os.path.abspath(__file__))
-src = open(os.path.join(here, '..', 'src', 'lookup.js')).read()
-
-def grab(pattern):
-    m = re.search(pattern, src, re.M)
-    assert m, 'not found in src/lookup.js: ' + pattern
-    return m.group(0)
-
-parts = [
-    grab(r'^const dHira=.*$'),
-    grab(r'^const dKey=.*$'),
-    grab(r'^// FNV-1a.*\nfunction dBucket.*$'),
-    grab(r'^function dIndex.*$'),
-    grab(r'^// Deinflection:[\s\S]*?(?=^// Text from the tapped character onward)'),
-]
-glue = '''
-// Dictionary pieces come from the Tsumiage site through the extension's background worker, which keeps a copy.
-const DN=1024;const dMem=new Map(),dWait=new Map();
-function dShard(i){if(dMem.has(i))return Promise.resolve(dMem.get(i));if(dWait.has(i))return dWait.get(i);
-  const p=chrome.runtime.sendMessage({k:'shard',i}).then(r=>{if(!r||!r.list)throw new Error(r&&r.error||'dict');const m=dIndex(r.list);dMem.set(i,m);if(dMem.size>160)dMem.delete(dMem.keys().next().value);dWait.delete(i);return m});
-  p.catch(()=>dWait.delete(i));dWait.set(i,p);return p}
-async function dGet(form){const m=await dShard(dBucket(dKey(form)));return m.get(dHira(form))||[]}
-'''
-out = ('// Built by extension/build.py from src/lookup.js. Do not edit by hand.\n'
-       '// Dictionary: JMdict (EDRDG), Creative Commons Attribution-ShareAlike 4.0.\n'
-       + '\n'.join(parts[:4]) + '\n' + glue + '\n' + parts[4])
-open(os.path.join(here, 'dict.js'), 'w').write(out)
-print('extension/dict.js built,', len(out), 'bytes')
+sys.path.insert(0, here)
+import core
+core.write(os.path.join(here, 'core.js'))
+core.place(os.path.join(here, 'place.js'))
+core.css(os.path.join(here, 'pop.css'))
+print('extension/core.js, place.js and pop.css made from src/')
 
 # The download students install from: tsumiage.atljapanese.com/extension/tsumiage-for-netflix.zip
 import zipfile
-files = ['manifest.json', 'background.js', 'page.js', 'dict.js', 'netflix.js', 'youtube.js', 'watch.js', 'ytpage.js', 'bridge.js', 'tadoku.js', 'look.js', 'ocr.html', 'ocr.js', 'ort/ort.wasm.min.js', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.wasm', 'ort/LICENSE.txt', 'popup.html', 'popup.js',
+files = ['manifest.json', 'background.js', 'page.js', 'cards.js', 'pop.html', 'pop.css', 'pop.js', 'core.js', 'place.js', 'pop-host.js', 'netflix.js', 'youtube.js', 'watch.js', 'ytpage.js', 'bridge.js', 'tadoku.js', 'look.js', 'ocr.html', 'ocr.js', 'ort/ort.wasm.min.js', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.wasm', 'ort/LICENSE.txt', 'popup.html', 'popup.js',
          'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png', 'LICENSE.txt']
 with zipfile.ZipFile(os.path.join(here, 'tsumiage-for-netflix.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
     for f in files:
@@ -46,8 +26,8 @@ print('extension/tsumiage-for-netflix.zip built')
 # pages for it. Mozilla's add-on site wants manifest.json at the top of the zip. Made from manifest.json so the two match.
 import json
 m = json.load(open(os.path.join(here, 'manifest.json')))
-m['description'] = 'Counts Japanese video as Listening. Shows YouTube captions as tappable lines in Tsumiage. Tap Japanese text on sites you turn on to look it up.'
-m['background'] = {'scripts': ['background.js']}
+m['description'] = 'Counts Japanese video as Listening. Shows YouTube captions as tappable lines in Tsumiage. Word colors and the reader popup on Netflix, NHK Easy and sites you turn on.'
+m['background'] = {'scripts': ['cards.js', 'background.js']}
 m['permissions'] = [p for p in m['permissions'] if p != 'offscreen']
 m['content_scripts'] = [c for c in m['content_scripts'] if 'tadoku.js' not in c['js']]
 for k in ('content_security_policy', 'minimum_chrome_version'):

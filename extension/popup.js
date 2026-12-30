@@ -1,17 +1,19 @@
-// Tsumiage extension: the toolbar popup. Settings, sites to count, and what's waiting to go into the app.
+// Tsumiage extension: the toolbar popup. It shows what applies to the page the student is on. The rest is under
+// All settings. What's waiting to go into the app shows only when something is.
 const D = { look: true, log: true, furi: true, pause: true, yt: true, cr: true, tw: true };
-const ids = Object.keys(D);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const BUILT = /(^|\.)(youtube\.com|youtube-nocookie\.com|crunchyroll\.com|twitch\.tv|netflix\.com|atljapanese\.com|github\.io)$/;
-chrome.storage.local.get('set').then(g => {
-  const s = Object.assign({}, D, g.set || {});
-  for (const k of ids) {
-    const el = $(k);
-    el.checked = !!s[k];
-    el.onchange = async () => { const now = Object.assign({}, D, (await chrome.storage.local.get('set')).set || {}); now[k] = el.checked; chrome.storage.local.set({ set: now }); };
-  }
-});
+const bare = h => h.replace(/^www\./, '');
+const send = m => chrome.runtime.sendMessage(m).catch(() => null);
+const get = async (k, d) => (await chrome.storage.local.get(k))[k] || d;
+
+// Sites with a switch of their own for video time. log is Netflix's.
+const VIDEO = [[/(^|\.)netflix\.com$/, 'log', 'Netflix'], [/(^|\.)youtube(-nocookie)?\.com$/, 'yt', 'YouTube'], [/(^|\.)crunchyroll\.com$/, 'cr', 'Crunchyroll'], [/(^|\.)twitch\.tv$/, 'tw', 'Twitch']];
+const APP = /(^|\.)(atljapanese\.com|github\.io)$/;
+// The websites in the app's Immersion tab, with lookups on from the start. The list is in manifest.json.
+const LISTED = chrome.runtime.getManifest().content_scripts.find(c => c.js.includes('look.js')).matches.map(m => m.replace(/^https:\/\/(\*\.)?/, '').replace(/\/.*$/, ''));
+const listed = h => LISTED.find(d => h === d || h.endsWith('.' + d));
+const NETFLIX = /(^|\.)netflix\.com$/, TADOKU = /(^|\.)tadoku\.org$/;
 
 // The page the student is on. On Firefox for Android the toolbar popup can open as a tab of its own, so the page
 // is then the last web page they had open.
@@ -22,82 +24,65 @@ async function pageTab() {
   try { const all = (await chrome.tabs.query({})).filter(t => /^https?:/.test(t.url || '')); all.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0)); return all[0] || tab; } catch (e) { return tab; }
 }
 
-// Sites the student added. Chrome asks them to allow the site first.
-async function sitesDraw() {
-  const sites = (await chrome.storage.local.get('sites')).sites || [];
-  $('sites').innerHTML = sites.map(x => `<div class="row"><span>${esc(x.host.replace(/^www\./, ''))}</span><button class="lnk" data-rm="${esc(x.host)}">Remove</button></div>`).join('');
-  const tab = await pageTab();
-  let u = null;
-  try { u = tab && tab.url && new URL(tab.url); } catch (e) {}
-  const b = $('add');
-  if (u && /^https?:$/.test(u.protocol) && !BUILT.test(u.hostname) && !sites.some(x => x.host === u.hostname)) {
-    b.hidden = false;
-    b.textContent = 'Count ' + u.hostname.replace(/^www\./, '');
-    b.onclick = async () => {
-      const origin = u.origin;
-      if (!(await chrome.permissions.request({ origins: [origin + '/*'] }))) return;
-      const id = 'site-' + u.hostname;
-      try { await chrome.scripting.unregisterContentScripts({ ids: [id] }); } catch (e) {}
-      await chrome.scripting.registerContentScripts([{ id, matches: [origin + '/*'], js: ['watch.js'], allFrames: true, runAt: 'document_idle', persistAcrossSessions: true }]);
-      const now = (await chrome.storage.local.get('sites')).sites || [];
-      now.push({ host: u.hostname, origin });
-      await chrome.storage.local.set({ sites: now });
-      try { await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['watch.js'] }); } catch (e) {}
-      sitesDraw();
-    };
-  } else b.hidden = true;
+let u = null, tab = null, own = null; // the page's address, its tab, and its entry in VIDEO
+const tip = t => { $('tip').textContent = t; $('tip').hidden = !t; };
+
+async function draw() {
+  const s = Object.assign({}, D, await get('set', {})), sites = await get('sites', []), looks = await get('looks', []);
+  document.querySelectorAll('[data-set]').forEach(el => { el.checked = !!s[el.dataset.set]; });
+  const list = (a, kind) => a.map(x => `<div class="row"><span>${esc(bare(x.host))}</span><button class="lnk" data-kind="${kind}" data-host="${esc(x.host)}" aria-label="Remove ${esc(bare(x.host))}">Remove</button></div>`).join('');
+  $('sites').innerHTML = list(sites, 'site');
+  $('lkSites').innerHTML = list(looks, 'look');
+  if (!u) return;
+  const L = listed(u.hostname);
+  $('lkHere').checked = L ? !(await get('lookOff', [])).includes(L) : looks.some(x => x.host === u.hostname);
+  $('ctHere').checked = own ? !!s[own[1]] : sites.some(x => x.host === u.hostname);
 }
-$('sites').onclick = async e => {
-  const host = e.target.dataset.rm;
-  if (!host) return;
-  const sites = ((await chrome.storage.local.get('sites')).sites || []).filter(x => x.host !== host);
-  const gone = ((await chrome.storage.local.get('sites')).sites || []).find(x => x.host === host);
-  await chrome.storage.local.set({ sites });
-  try { await chrome.scripting.unregisterContentScripts({ ids: ['site-' + host] }); } catch (e) {}
-  // Keep the site's permission while Look up words still uses it.
-  const looks = (await chrome.storage.local.get('looks')).looks || [];
-  try { if (gone && !looks.some(x => x.host === host)) await chrome.permissions.remove({ origins: [gone.origin + '/*'] }); } catch (e) {}
-  sitesDraw();
+async function put(k, v) { await chrome.storage.local.set({ set: Object.assign({}, D, await get('set', {}), { [k]: v }) }); draw(); }
+document.querySelectorAll('[data-set]').forEach(el => { el.onchange = () => put(el.dataset.set, el.checked); });
+document.querySelector('details').onclick = async e => {
+  const { kind, host } = e.target.dataset;
+  if (kind) { await send({ k: 'siteOff', kind, host }); draw(); }
 };
 
-// Look up words: tap lookups on sites the student turns on, one site at a time. Netflix and Tadoku have their own,
-// and Tsumiage has the app's.
-const OWN = /(^|\.)(netflix\.com|tadoku\.org|atljapanese\.com|github\.io)$/;
-async function looksDraw() {
-  const looks = (await chrome.storage.local.get('looks')).looks || [];
-  $('lkSites').innerHTML = looks.map(x => `<div class="row"><span>${esc(x.host.replace(/^www\./, ''))}</span><button class="lnk" data-lkrm="${esc(x.host)}">Remove</button></div>`).join('');
-  const tab = await pageTab();
-  let u = null;
-  try { u = tab && tab.url && new URL(tab.url); } catch (e) {}
-  const ok = u && /^https?:$/.test(u.protocol) && !OWN.test(u.hostname);
-  $('lkRow').hidden = !ok;
-  if (!ok) return;
-  $('lkLab').textContent = 'On ' + u.hostname.replace(/^www\./, '');
-  const box = $('lkHere');
-  box.checked = looks.some(x => x.host === u.hostname);
+// Turns this site on or off. The browser asks the student to allow the site, and that can close this popup, so the
+// background worker knows what was asked for and finishes it (siteAsk). Nothing may come before request(), since the
+// browser only takes it straight from the click.
+function here(box, kind) {
   box.onchange = async () => {
-    if (box.checked) {
-      if (!(await chrome.permissions.request({ origins: [u.origin + '/*'] }))) { box.checked = false; return; }
-      const id = 'look-' + u.hostname;
-      try { await chrome.scripting.unregisterContentScripts({ ids: [id] }); } catch (e) {}
-      await chrome.scripting.registerContentScripts([{ id, matches: [u.origin + '/*'], js: ['dict.js', 'look.js'], runAt: 'document_idle', persistAcrossSessions: true }]);
-      const now = ((await chrome.storage.local.get('looks')).looks || []).filter(x => x.host !== u.hostname);
-      now.push({ host: u.hostname, origin: u.origin });
-      await chrome.storage.local.set({ looks: now });
-      try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['dict.js', 'look.js'] }); } catch (e) {}
-    } else await lookOff(u.hostname);
-    looksDraw();
+    const m = { kind, host: u.hostname, origin: u.origin, tab: tab.id };
+    tip('');
+    if (!box.checked) { await send(Object.assign({ k: 'siteOff' }, m)); return draw(); }
+    send(Object.assign({ k: 'siteAsk' }, m));
+    let yes = false;
+    try { yes = await chrome.permissions.request({ origins: [u.origin + '/*'] }); } catch (e) {}
+    if (!yes) { send({ k: 'siteNo' }); return draw(); }
+    const r = await send(Object.assign({ k: 'siteOn' }, m));
+    await draw();
+    if (!r || !r.ok) tip("That didn't work. Try again.");
+    else if (!r.live) tip('Reload the page to start.');
   };
 }
-async function lookOff(host) {
-  const looks = (await chrome.storage.local.get('looks')).looks || [], gone = looks.find(x => x.host === host);
-  await chrome.storage.local.set({ looks: looks.filter(x => x.host !== host) });
-  try { await chrome.scripting.unregisterContentScripts({ ids: ['look-' + host] }); } catch (e) {}
-  // Keep the site's permission while the site is counted for listening time.
-  const sites = (await chrome.storage.local.get('sites')).sites || [];
-  try { if (gone && !sites.some(x => x.host === host)) await chrome.permissions.remove({ origins: [gone.origin + '/*'] }); } catch (e) {}
+
+async function start() {
+  tab = await pageTab();
+  try { u = new URL(tab.url); } catch (e) {}
+  if (!u || !/^https?:$/.test(u.protocol) || APP.test(u.hostname)) { u = null; tip('Open a page with Japanese text or video, then click here again.'); return draw(); }
+  own = VIDEO.find(v => v[0].test(u.hostname)) || null;
+  $('here').textContent = own ? own[2] : bare(u.hostname);
+  const nf = NETFLIX.test(u.hostname), td = TADOKU.test(u.hostname);
+  $('nf').hidden = !nf;
+  $('lkRow').hidden = nf || td;
+  $('ctRow').hidden = false;
+  if (nf) tip('Turn on Japanese subtitles first. Hold Shift and point to look up without pausing.');
+  if (td) tip("To look up a word, press Read text on a book's page.");
+  const L = listed(u.hostname);
+  if (L) $('lkHere').onchange = async () => { const off = (await get('lookOff', [])).filter(x => x !== L); await chrome.storage.local.set({ lookOff: $('lkHere').checked ? off : off.concat(L) }); draw(); };
+  else here($('lkHere'), 'look');
+  if (own) $('ctHere').onchange = () => put(own[1], $('ctHere').checked);
+  else here($('ctHere'), 'site');
+  draw();
 }
-$('lkSites').onclick = async e => { const host = e.target.dataset.lkrm; if (!host) return; await lookOff(host); looksDraw(); };
 
 // Channels and series the student said are or aren't in Japanese, so a wrong answer can be changed.
 async function chansDraw() {
@@ -112,17 +97,15 @@ $('chlist').onchange = e => {
   if (k) chrome.runtime.sendMessage({ k: 'answer', key: k, ja: e.target.value === '1' });
 };
 
+// Words and minutes that haven't reached the app yet.
 async function wait() {
-  const r = await chrome.runtime.sendMessage({ k: 'state' });
-  const el = $('wait');
-  if (!r || r.error) { el.textContent = ''; return; }
-  const parts = [r.words ? r.words + (r.words === 1 ? ' word' : ' words') : '', r.mins ? r.mins + ' min' : ''].filter(Boolean);
-  const last = r.last ? `<p class="mute">Last added ${new Date(r.last).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}: ${esc(r.lastN)}.</p>` : '';
-  const held = r.waiting ? `<p class="mute">${r.waiting} min waits for you to say whether a channel is in Japanese.</p>` : '';
-  el.innerHTML = parts.length
-    ? `<b>${parts.join(' and ')}</b> waiting for Tsumiage. They go in when you open the app.<br><button id="open">Open Tsumiage</button>${last}${held}`
-    : `Everything is in Tsumiage.${last}${held}`;
+  const r = await send({ k: 'state' }), el = $('wait');
+  if (!r || r.error) return;
+  const parts = [r.words ? r.words + (r.words === 1 ? ' word' : ' words') : '', r.revs ? r.revs + (r.revs === 1 ? ' review' : ' reviews') : '', r.mins ? r.mins + ' min' : ''].filter(Boolean);
+  el.innerHTML = (parts.length ? `<b>${parts.join(' and ')}</b> will go in when you open Tsumiage.<br><button id="open">Open Tsumiage</button>` : '')
+    + (r.waiting ? `<p class="mute">${r.waiting} min waits for you to say whether a channel is in Japanese.</p>` : '');
+  el.hidden = !el.innerHTML;
   const b = $('open');
   if (b) b.onclick = () => chrome.tabs.create({ url: 'https://tsumiage.atljapanese.com/' });
 }
-sitesDraw(); looksDraw(); chansDraw(); wait();
+start(); chansDraw(); wait();

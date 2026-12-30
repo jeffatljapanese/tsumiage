@@ -4,49 +4,58 @@
 <meta charset="utf-8">
 <title>Tsumiage</title>
 <style>
-  body{margin:0;width:310px;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d2238;background:#fbf7f1}
-  header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#1d2238;color:#fbf7f1}
-  header img{width:28px;height:28px;border-radius:7px}
-  header b{font-size:15px}
-  main{padding:4px 14px 12px}
-  h2{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6d6a76;margin:14px 0 2px;font-weight:600}
-  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #ece4d8}
-  .row:last-child{border-bottom:0}
+  body{margin:0;width:300px;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d2238;background:#fbf7f1}
+  [hidden]{display:none!important}
+  main{padding:14px 16px}
+  header{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+  header img{width:22px;height:22px;border-radius:6px}
+  header b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
   .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  label{cursor:pointer}
-  input[type=checkbox]{width:18px;height:18px;accent-color:#e0705c;cursor:pointer;flex:none}
+  label{cursor:pointer;flex:1}
+  input[type=checkbox]{appearance:none;width:36px;height:20px;border-radius:10px;background:#8f8a94;cursor:pointer;flex:none;margin:0;position:relative;transition:background .15s}
+  input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+  input[type=checkbox]:checked{background:#c9543f}
+  input[type=checkbox]:checked::after{left:18px}
+  :focus-visible{outline:2px solid #1d2238;outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){input,input::after{transition:none!important}}
   select{font:13px system-ui,sans-serif;border:1px solid #ddd3c4;border-radius:6px;background:#fff;padding:2px 4px;flex:none}
-  .wait{margin:12px 0 4px;padding:10px;background:#fff;border:1px solid #ece4d8;border-radius:10px}
   .mute{color:#6d6a76;font-size:12px}
-  button{font:600 13px system-ui,sans-serif;border-radius:8px;border:0;background:#e0705c;color:#fff;padding:7px 12px;cursor:pointer;margin-top:8px}
+  p{margin:4px 0 0}
+  #wait{margin-top:10px;padding-top:12px;border-top:1px solid #ece4d8}
+  button{font:600 13px system-ui,sans-serif;border-radius:8px;border:0;background:#c9543f;color:#fff;padding:7px 12px;cursor:pointer;margin-top:8px}
   button.lnk{background:none;color:#b04a37;padding:2px 0;margin:0;flex:none}
-  details{margin-top:12px}summary{cursor:pointer;font-weight:600;font-size:13px}
-  p{margin:8px 0 0}
+  details{margin-top:10px;padding-top:10px;border-top:1px solid #ece4d8}
+  summary{cursor:pointer;color:#6d6a76;font-size:13px}
+  h2{font-size:13px;margin:12px 0 0;font-weight:600}
+  details .row{min-height:34px}
 </style>
 </head>
 <body>
-<header><img src="icons/48.png" alt=""><b>Tsumiage</b></header>
 <main>
-  <h2>Listening time</h2>
-  <div class="row"><label for="log">Count video time</label><input type="checkbox" id="log"></div>
-  <div class="row"><label for="yt">YouTube</label><input type="checkbox" id="yt"></div>
-  <div class="row"><label for="cr">Crunchyroll</label><input type="checkbox" id="cr"></div>
-  <div class="row"><label for="tw">Twitch</label><input type="checkbox" id="tw"></div>
-  <div id="sites"></div>
-  <button id="add" hidden></button>
-  <p class="mute">Counts Japanese video while it plays with sound. A tab behind others counts too.</p>
-  <h2>Look up words</h2>
-  <div class="row" id="lkRow" hidden><label for="lkHere" id="lkLab"></label><input type="checkbox" id="lkHere"></div>
-  <div id="lkSites"></div>
-  <p class="mute">Turn it on for a site, then tap Japanese text there to look a word up. The browser asks once for each site.</p>
-  <h2>Netflix subtitles</h2>
-  <div class="row"><label for="look">Tap lookups</label><input type="checkbox" id="look"></div>
-  <div class="row"><label for="furi">Furigana</label><input type="checkbox" id="furi"></div>
-  <div class="row"><label for="pause">Pause on tap</label><input type="checkbox" id="pause"></div>
-  <details id="chans" hidden><summary>Channels you answered</summary><div id="chlist"></div></details>
-  <div class="wait" id="wait"></div>
-  <p class="mute">On Netflix, turn on Japanese subtitles, then tap a word. Hold Shift and point to look up without pausing.</p>
-  <p class="mute">Dictionary: JMdict (EDRDG), CC BY-SA 4.0</p>
+  <header><img src="icons/48.png" alt=""><b id="here">Tsumiage</b></header>
+  <div class="row" id="lkRow" hidden><label for="lkHere">Tap words to look them up</label><input type="checkbox" role="switch" id="lkHere"></div>
+  <div id="nf" hidden>
+    <div class="row"><label for="look">Tap words to look them up</label><input type="checkbox" role="switch" id="look" data-set="look"></div>
+    <div class="row"><label for="furi">Furigana</label><input type="checkbox" role="switch" id="furi" data-set="furi"></div>
+    <div class="row"><label for="pause">Pause on tap</label><input type="checkbox" role="switch" id="pause" data-set="pause"></div>
+  </div>
+  <div class="row" id="ctRow" hidden><label for="ctHere">Count video as Listening</label><input type="checkbox" role="switch" id="ctHere"></div>
+  <p class="mute" id="tip" hidden></p>
+  <div id="wait" hidden></div>
+  <details><summary>All settings</summary>
+    <h2>Count video as Listening</h2>
+    <div class="row"><label for="log">Netflix</label><input type="checkbox" role="switch" id="log" data-set="log"></div>
+    <div class="row"><label for="yt">YouTube</label><input type="checkbox" role="switch" id="yt" data-set="yt"></div>
+    <div class="row"><label for="cr">Crunchyroll</label><input type="checkbox" role="switch" id="cr" data-set="cr"></div>
+    <div class="row"><label for="tw">Twitch</label><input type="checkbox" role="switch" id="tw" data-set="tw"></div>
+    <div id="sites"></div>
+    <h2>Look up words</h2>
+    <p class="mute">On for the websites in Immersion.</p>
+    <div id="lkSites"></div>
+    <div id="chans" hidden><h2>Channels you answered</h2><div id="chlist"></div></div>
+    <p class="mute" style="margin-top:12px">Dictionary: JMdict (EDRDG), CC BY-SA 4.0</p>
+  </details>
 </main>
 <script src="popup.js"></script>
 </body>

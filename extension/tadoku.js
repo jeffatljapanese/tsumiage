@@ -25,7 +25,7 @@ button.b{font:600 13px system-ui,sans-serif;border-radius:999px;border:1px solid
 button.b.prim,button.b[aria-pressed="true"]{background:#f2a65a;border-color:#f2a65a;color:#1c1408}
 button.b:disabled{opacity:.7;cursor:default}
 .layer{position:fixed;inset:0;pointer-events:auto;cursor:crosshair}
-.layer[hidden],.sel[hidden],.box[hidden],.pop[hidden],.st[hidden]{display:none}
+.layer[hidden],.sel[hidden],.box[hidden],.st[hidden]{display:none}
 .sel{position:fixed;border:2px solid #f2a65a;background:rgba(242,166,90,.14);border-radius:4px;pointer-events:none}
 .st{position:fixed;left:50%;transform:translateX(-50%);top:14px;pointer-events:none;background:rgba(24,24,32,.94);padding:7px 14px;border-radius:999px;max-width:92vw;text-align:center}
 .box{position:fixed;left:50%;transform:translateX(-50%);bottom:70px;max-width:min(92vw,900px);pointer-events:auto;background:rgba(24,24,32,.96);
@@ -33,24 +33,9 @@ button.b:disabled{opacity:.7;cursor:default}
 .tx{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic","Meiryo",sans-serif;font-size:26px;font-weight:600;line-height:1.5;color:#fff}
 .c{cursor:pointer;border-radius:.12em}
 .c:hover{background:rgba(255,255,255,.18)}
-.c.hl{background:rgba(242,166,90,.55)}
+.c.hl{background:rgba(157,178,255,.35)}
 .x{position:absolute;top:4px;right:6px;background:none;border:0;color:#bbb;font-size:22px;line-height:1;cursor:pointer;padding:4px 8px}
-.pop{position:fixed;width:min(420px,calc(100vw - 16px));max-height:60vh;overflow:auto;pointer-events:auto;
-  font:15px/1.45 system-ui,"Noto Sans JP","Hiragino Sans",sans-serif;color:#f3f0ea;background:rgba(24,24,32,.98);
-  border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 10px 32px rgba(0,0,0,.45);padding:10px 12px 8px}
-.e+.e{border-top:1px solid rgba(255,255,255,.1);margin-top:8px;padding-top:8px}
-.h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding-right:26px}
-.w{font-size:24px;font-weight:700}
-.r{color:#d8cfc2}
-.com{font-size:11px;color:#9fd6a5;border:1px solid #4e7d53;border-radius:6px;padding:0 5px}
-.btns{margin-left:auto;display:flex;gap:6px}
-.pop button.b{border-radius:8px;padding:5px 10px}
-.why{font-size:12px;color:#b9b2a8;margin-top:2px}
-ol{margin:4px 0 0;padding-left:20px}
-li{margin:2px 0}
-i.p{color:#b9b2a8;font-size:12px}
-em{color:#b9b2a8;font-size:12px}
-.f{font-size:11px;color:#8d877f;margin-top:8px;text-align:right}
+.c[data-k=nc]{color:#c8a2ff}.c[data-k=new]{color:#7fb6ff}.c[data-k=lrn]{color:#f6b24f}.c[data-k=due]{color:#ff8a80}
 `;
   const host = document.createElement('div');
   host.id = 'tsumiage-td';
@@ -59,11 +44,10 @@ em{color:#b9b2a8;font-size:12px}
   root.innerHTML = `<style>${CSS}</style><div class="ui">
 <div class="layer" hidden></div><div class="sel" hidden></div><div class="st" hidden role="status"></div>
 <div class="box" hidden lang="ja"><button type="button" class="x" aria-label="Close">×</button><div class="tx"></div></div>
-<div class="pop" hidden lang="ja" role="dialog" aria-label="Dictionary"></div>
 <div class="pill"><b>積</b><button type="button" class="b" id="go" aria-pressed="false" title="Draw a box around words on a page to read them">Read text</button></div></div>`;
   (document.body || document.documentElement).append(host);
   const $ = s => root.querySelector(s);
-  const layer = $('.layer'), sel = $('.sel'), st = $('.st'), box = $('.box'), tx = $('.tx'), pop = $('.pop'), go = $('#go');
+  const layer = $('.layer'), sel = $('.sel'), st = $('.st'), box = $('.box'), tx = $('.tx'), go = $('#go');
   let on = false, stT = 0, warm = false, text = '';
   const say = (t, ms) => { clearTimeout(stT); st.textContent = t; st.hidden = !t; if (t && ms) stT = setTimeout(() => { st.hidden = true; }, ms); };
   function mode(v) {
@@ -136,63 +120,33 @@ em{color:#b9b2a8;font-size:12px}
     show(t);
   }
 
-  // ---------- the line of text and lookups ----------
+  // ---------- the line of text, its word colors, and lookups in the app's reader popup (pop-host.js) ----------
+  let id = 0;
+  const plainHl = () => root.querySelectorAll('.c.hl').forEach(x => x.classList.remove('hl'));
+  const each = (i, len, f) => root.querySelectorAll('.c').forEach(x => { const k = +x.dataset.i; if (k >= i && k < i + len) f(x); });
+  const pop = tsPop({
+    root: $('.ui'), onWord(i, len) { plainHl(); each(i, len, x => x.classList.add('hl')); }, onClose: plainHl,
+    onNone(err) { plainHl(); if (err) say("The dictionary couldn't load. Check your connection.", 4000); },
+    onColors(n, list) { if (n !== id) return; root.querySelectorAll('.c').forEach(x => { delete x.dataset.k; }); for (const [i, len, k] of list) each(i, len, x => { x.dataset.k = k; }); }
+  });
   function show(t) {
     text = t; closePop();
-    tx.innerHTML = [...t].map((ch, i) => JA.test(ch) ? `<span class="c" data-i="${i}">${esc(ch)}</span>` : esc(ch)).join('');
+    let i = 0;
+    tx.innerHTML = [...t].map(ch => { const h = JA.test(ch) ? `<span class="c" data-i="${i}">${esc(ch)}</span>` : esc(ch); i += ch.length; return h; }).join('');
     box.hidden = false;
+    pop.drop([id]); pop.mark(++id, [[t]], book());
   }
-  let lookT = 0;
-  async function look(span) {
-    const i = +span.dataset.i, rest = text.slice(i), my = ++lookT;
-    let res = null;
-    try { res = await dLookup(rest); } catch (e) { say("The dictionary couldn't load. Check your connection.", 4000); return; }
-    if (my !== lookT) return;
-    if (!res) { closePop(); return; }
-    root.querySelectorAll('.c.hl').forEach(x => x.classList.remove('hl'));
-    root.querySelectorAll('.c').forEach(x => { const k = +x.dataset.i; if (k >= i && k < i + res.len) x.classList.add('hl'); });
-    showPop(res, span, { s: text.slice(0, 200), f: text.slice(i, i + res.len) });
+  function look(span) {
+    plainHl();
+    const b = box.getBoundingClientRect(), x = span.getBoundingClientRect().left;
+    pop.look([[text]], +span.dataset.i, book(), { x, y: b.top, avoid: { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width, x } }, text.slice(0, 200));
   }
-  function showPop(res, span, ctx) {
-    const views = res.items.map(it => Object.assign(dView(it), { why: it.why, sv: it.sv }));
-    pop.innerHTML = `<button type="button" class="x" aria-label="Close">×</button>` + views.map((v, n) => `<div class="e">
-      <div class="h"><b class="w">${esc(v.w)}</b>${v.r !== v.w ? `<span class="r">${esc(v.r)}</span>` : ''}${v.com ? '<span class="com">common</span>' : ''}
-        <span class="btns"><button type="button" class="b" data-say="${esc(v.r)}" aria-label="Say it">▶</button><button type="button" class="b prim" data-add="${n}">+ Add</button></span></div>
-      ${v.why && v.why.length ? `<div class="why">${esc(v.why.join(' · '))}${v.sv ? ' · with する' : ''}</div>` : v.sv ? '<div class="why">with する</div>' : ''}
-      <ol>${v.senses.slice(0, 5).map(s => { const pt = dPosTxt(s[0]), mt = s[1].split(',').map(x => DMISC[x]).filter(Boolean).join(', '); return `<li>${pt ? `<i class="p">${esc(pt)}</i> ` : ''}${esc(s[2])}${mt ? ` <em>${esc(mt)}</em>` : ''}</li>`; }).join('')}</ol>
-      ${v.alt.length ? `<div class="why">Also ${esc(v.alt.join('、'))}</div>` : ''}</div>`).join('') + `<div class="f">JMdict, CC BY-SA 4.0</div>`;
-    pop.hidden = false;
-    views.forEach((v, n) => bg({ k: 'word', w: v.w, r: v.r }).then(r => label(pop.querySelector(`[data-add="${n}"]`), r && r.status)));
-    const sr = span.getBoundingClientRect(), br = box.getBoundingClientRect(), W = innerWidth, w = Math.min(420, W - 16);
-    pop.style.left = Math.max(8, Math.min(W - w - 8, sr.left - 24)) + 'px';
-    pop.style.bottom = Math.max(8, innerHeight - br.top + 10) + 'px';
-    pop.style.maxHeight = Math.max(160, br.top - 30) + 'px';
-    pop.scrollTop = 0;
-    pop.onclick = e => {
-      if (e.target.closest('.x')) return closePop();
-      const s = e.target.closest('[data-say]');
-      if (s) return speak(s.dataset.say);
-      const a = e.target.closest('[data-add]');
-      if (a && !a.disabled) {
-        const v = views[+a.dataset.add];
-        a.disabled = true;
-        bg({ k: 'addWord', word: { w: v.w, r: v.r, m: dMeaning(v), s: ctx.s, f: ctx.f, src: book(), seq: v.seq } }).then(r => label(a, r && r.status || 'error'));
-      }
-    };
-  }
-  function label(a, s) {
-    if (!a) return;
-    if (s === 'cards') { a.textContent = 'In your cards'; a.disabled = true; a.classList.remove('prim'); }
-    else if (s === 'saved') { a.textContent = 'Saved'; a.disabled = true; a.classList.remove('prim'); a.title = 'It goes to your cards next time Tsumiage is open.'; }
-    else if (s === 'error') { a.textContent = 'Try again'; a.disabled = false; }
-  }
-  function closePop() { lookT++; pop.hidden = true; pop.innerHTML = ''; root.querySelectorAll('.c.hl').forEach(x => x.classList.remove('hl')); }
-  function speak(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = .9; speechSynthesis.speak(u); } catch (e) {} }
+  function closePop() { pop.close(); plainHl(); }
   tx.addEventListener('click', e => { const sp = e.target.closest('.c'); if (sp) look(sp); });
   box.querySelector('.x').onclick = () => { closePop(); box.hidden = true; };
   window.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !alive()) return;
-    if (!pop.hidden) closePop(); else if (on) mode(false); else if (!box.hidden) box.hidden = true; else return;
+    if (pop.busy) closePop(); else if (on) mode(false); else if (!box.hidden) box.hidden = true; else return;
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
 })();

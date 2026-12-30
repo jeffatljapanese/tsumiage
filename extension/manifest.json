@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Tsumiage",
   "short_name": "Tsumiage",
-  "version": "1.4.0",
-  "description": "Counts Japanese video as Listening. Tap subtitles, or Japanese text on sites you turn on, to look up words. Reads Tadoku book pages.",
+  "version": "1.5.0",
+  "description": "Counts Japanese video as Listening. Word colors and the reader popup on Netflix, NHK Easy, Tadoku and sites you turn on.",
   "icons": {"16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png"},
   "action": {"default_popup": "popup.html", "default_title": "Tsumiage", "default_icon": {"16": "icons/16.png", "32": "icons/32.png"}},
   "background": {"service_worker": "background.js"},
@@ -12,13 +12,15 @@
   "optional_host_permissions": ["https://*/*", "http://*/*"],
   "content_scripts": [
     {"matches": ["https://www.netflix.com/*"], "js": ["page.js"], "world": "MAIN", "run_at": "document_idle"},
-    {"matches": ["https://www.netflix.com/*"], "js": ["dict.js", "netflix.js"], "run_at": "document_idle"},
+    {"matches": ["https://www.netflix.com/*"], "js": ["place.js", "pop-host.js", "netflix.js"], "run_at": "document_idle"},
     {"matches": ["https://www.youtube.com/embed/*", "https://www.youtube-nocookie.com/embed/*"], "js": ["youtube.js"], "world": "MAIN", "run_at": "document_start", "all_frames": true},
     {"matches": ["https://www.youtube.com/*", "https://m.youtube.com/*", "https://www.youtube-nocookie.com/embed/*"], "js": ["ytpage.js"], "world": "MAIN", "all_frames": true, "run_at": "document_idle"},
     {"matches": ["https://www.youtube.com/*", "https://m.youtube.com/*", "https://www.youtube-nocookie.com/embed/*", "https://www.crunchyroll.com/*", "https://static.crunchyroll.com/*", "https://www.twitch.tv/*", "https://player.twitch.tv/*"], "js": ["watch.js"], "all_frames": true, "run_at": "document_idle"},
-    {"matches": ["https://tadoku.org/japanese/*"], "js": ["dict.js", "tadoku.js"], "run_at": "document_idle"},
+    {"matches": ["https://news.web.nhk/*", "https://*.nhk.or.jp/*", "https://*.syosetu.com/*", "https://*.kakuyomu.jp/*", "https://*.yomujp.com/*", "https://*.jgrpg-sakura.com/*", "https://*.note.com/*", "https://*.japantv.app/*", "https://*.supernative.tv/*", "https://*.librivox.org/*"], "js": ["place.js", "pop-host.js", "look.js"], "run_at": "document_idle"},
+    {"matches": ["https://tadoku.org/japanese/*"], "js": ["place.js", "pop-host.js", "tadoku.js"], "run_at": "document_idle"},
     {"matches": ["https://tsumiage.atljapanese.com/*", "https://jeffatljapanese.github.io/tsumiage/*"], "js": ["bridge.js"], "run_at": "document_idle"}
   ],
+  "web_accessible_resources": [{"resources": ["pop.html"], "matches": ["https://*/*", "http://*/*"]}],
   "content_security_policy": {"extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"},
   "minimum_chrome_version": "116"
 }

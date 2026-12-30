@@ -5,14 +5,13 @@ const path0=require('path'),EXT=path0.resolve(__dirname,'..'),REPO=path0.resolve
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
 const store={};const listeners=[];
 const storage={local:{get:async k=>({[k]:store[k]&&JSON.parse(JSON.stringify(store[k]))}),set:async o=>{for(const[k,v]of Object.entries(o)){store[k]=JSON.parse(JSON.stringify(v));listeners.forEach(f=>f({[k]:{newValue:v}},'local'))}}},onChanged:{addListener:f=>listeners.push(f)}};
-let bgHandler=null;const bgCtx={chrome:{runtime:{id:'ext',onMessage:{addListener:f=>bgHandler=f}},storage},indexedDB,fetch:async()=>({ok:false}),URL,JSON,Promise,console,setTimeout,Date,Math,Object,Array,String,Number,Error,Map,Set,WeakSet};
-require('vm').runInNewContext(fs.readFileSync(EXT+'/background.js','utf8'),bgCtx);
+let bgHandler=null;const bgCtx={chrome:{runtime:{id:'ext',onMessage:{addListener:f=>bgHandler=f}},storage},indexedDB,fetch:async()=>({ok:false}),URL,JSON,Promise,console,setTimeout,Date,Math,Object,Array,String,Number,Error,Map,Set,WeakSet,IDBRequest,importScripts:f=>require('vm').runInContext(fs.readFileSync(EXT+'/'+f,'utf8'),bgCtx)};
+require('vm').createContext(bgCtx);require('vm').runInContext(fs.readFileSync(EXT+'/background.js','utf8'),bgCtx);
 const send=m=>new Promise(res=>{const r=bgHandler(m,{id:'ext'},res);if(r!==true)res(undefined)});
 (async()=>{
   const today=new Date(),dk=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
-  console.log(' ',JSON.stringify(await send({k:'addWord',word:{w:'読む',r:'よむ',m:'to read',s:'本を読みたくなかった',f:'読みたくなかった',src:'Midnight Diner S1E3'}})));
-  console.log(' ',JSON.stringify(await send({k:'addWord',word:{w:'読む',r:'よむ'}})),'(second time)');
-  await send({k:'addWord',word:{w:'勉強',r:'べんきょう',m:'study',s:'もう勉強した？',f:'勉強',src:'Midnight Diner S1E3'}});
+  // Words that were saved with 1.4.0 and still wait after the update.
+  store.q={w:[{id:'a1',w:'読む',r:'よむ',m:'to read',s:'本を読みたくなかった',f:'読みたくなかった',src:'Midnight Diner S1E3',seq:0,a:1},{id:'a2',w:'勉強',r:'べんきょう',m:'study',s:'もう勉強した？',f:'勉強',src:'Midnight Diner S1E3',seq:0,a:2}],t:{},s:{},p:{},r:{},out:{},known:['本|ほん'],last:0,lastN:''};
   await send({k:'addTime',d:dk,t:'Midnight Diner',sec:1500});await send({k:'addTime',d:'2026-12-12',t:'Other show',sec:90});await send({k:'addTime',d:dk,t:'Short',sec:40});
   console.log('  state before:',JSON.stringify(await send({k:'state'})));
   const vc=new VirtualConsole();vc.on('jsdomError',e=>{console.log('  page error:',e.message.slice(0,200))});
@@ -40,8 +39,8 @@ const send=m=>new Promise(res=>{const r=bgHandler(m,{id:'ext'},res);if(r!==true)
   const st2=await send({k:'state'});console.log('  state after:',JSON.stringify(st2));
   ok(st2.words===0&&st2.mins===0,'nothing waiting after the app takes it (the 30 s and 40 s leftovers wait)');
   ok(JSON.stringify(store.q.t)==='{"2026-12-12|Other show":30,"'+dk+'|Short":40}','leftover seconds stay in the queue');
-  ok(store.q.known.includes('読む|よむ'),'the extension learns which words are in the cards');
-  console.log(' ',JSON.stringify(await send({k:'word',w:'読む',r:'よむ'})),'(status after)');
+  ok(!('known' in store.q),'the old list of known words is gone');
+  const h=(await send({k:'have'})).have;ok(cards.length===2&&all.every(c=>h[c.id]),'the extension has a copy of the cards');
   // The same batch delivered twice is added once.
   const before=JSON.stringify(JSON.parse(w.localStorage.getItem('tsumiage-v1')).days);w.postMessage({from:'tsumiage-ext',type:'items',tok:JSON.parse(w.localStorage.getItem('tsumiage-v1-ext'))[0],w:[],t:[{id:'a',d:dk,t:'x',m:5}]},'https://tsumiage.atljapanese.com');
   await sleep(300);ok(JSON.stringify(JSON.parse(w.localStorage.getItem('tsumiage-v1')).days)===before,'a repeated batch is ignored');

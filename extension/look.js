@@ -1,53 +1,57 @@
-// Tsumiage extension: tap lookups on any site the student turns on from the toolbar button (Look up words).
-// A tap on Japanese text shows the word in the dictionary, the same JMdict lookups as the app, with ▶ and + Add.
+// Tsumiage extension: tap lookups on the websites in the app's Immersion tab (listed in manifest.json, on from the
+// start) and on any site the student turns on from the toolbar button.
+// A tap on Japanese text opens the app's reader popup (pop-host.js, pop.html), and words are colored by where they stand in the student's cards.
 // Furigana (ruby text) is skipped, so a tap on 漢字 finds the word and not its reading. Links, buttons and fields
-// work as usual. Nothing is copied off the page or sent anywhere: the lookup happens in this browser, and + Add keeps
-// the word with its sentence until Tsumiage is open (the same as on Netflix).
+// work as usual, except a word in a sentence whose link goes nowhere (NHK Easy's own word notes), which is looked up
+// too. Nothing is copied off the page or sent anywhere: the lookup happens in this browser, and what's
+// done in the popup is kept until Tsumiage is open (the same as on Netflix).
 (() => {
   if (window.__tsumiageLook || window.top !== window) return;
   window.__tsumiageLook = true;
   const alive = () => { try { return !!chrome.runtime.id; } catch (e) { return false; } };
-  const bg = m => { try { return chrome.runtime.sendMessage(m).catch(e => ({ error: String(e && e.message || e) })); } catch (e) { return Promise.resolve({ error: 'gone' }); } };
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Turned off from the toolbar while this page is open: stop here too.
+  // lookOff holds the listed sites that were turned off, looks the other sites that were turned on.
+  let on = false, ready = false;
+  const LISTED = chrome.runtime.getManifest().content_scripts.find(c => c.js.includes('look.js')).matches.map(m => m.replace(/^https:\/\/(\*\.)?/, '').replace(/\/.*$/, ''));
+  const mine = LISTED.find(d => location.hostname === d || location.hostname.endsWith('.' + d));
+  const read = () => chrome.storage.local.get(['looks', 'lookOff']).then(g => { on = mine ? !(g.lookOff || []).includes(mine) : (g.looks || []).some(x => x.host === location.hostname); if (ready) { if (!on) closePop(); colors(); } }).catch(() => {});
+  read();
+  try { chrome.storage.onChanged.addListener((c, a) => { if (a === 'local' && (c.looks || c.lookOff)) read(); }); } catch (e) {}
   const JA = /[぀-ヿ㐀-鿿豈-﫿々〆ヶー]/;
 
-  const CSS = `
-:host{all:initial}
-*{box-sizing:border-box}
-.pop[hidden]{display:none}
-.pop{position:fixed;width:min(420px,calc(100vw - 16px));max-height:60vh;overflow:auto;pointer-events:auto;
-  font:15px/1.45 system-ui,"Noto Sans JP","Hiragino Sans",sans-serif;color:#f3f0ea;background:rgba(24,24,32,.98);
-  border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 10px 32px rgba(0,0,0,.45);padding:10px 12px 8px}
-button.b{font:600 13px system-ui,sans-serif;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#f3f0ea;padding:5px 10px;cursor:pointer}
-button.b.prim{background:#f2a65a;border-color:#f2a65a;color:#1c1408}
-button.b:disabled{opacity:.7;cursor:default}
-.x{position:absolute;top:4px;right:6px;background:none;border:0;color:#bbb;font-size:22px;line-height:1;cursor:pointer;padding:4px 8px}
-.e+.e{border-top:1px solid rgba(255,255,255,.1);margin-top:8px;padding-top:8px}
-.h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding-right:26px}
-.w{font-size:24px;font-weight:700}
-.r{color:#d8cfc2}
-.com{font-size:11px;color:#9fd6a5;border:1px solid #4e7d53;border-radius:6px;padding:0 5px}
-.btns{margin-left:auto;display:flex;gap:6px}
-.why{font-size:12px;color:#b9b2a8;margin-top:2px}
-ol{margin:4px 0 0;padding-left:20px}
-li{margin:2px 0}
-i.p{color:#b9b2a8;font-size:12px}
-em{color:#b9b2a8;font-size:12px}
-.f{font-size:11px;color:#8d877f;margin-top:8px;text-align:right}
-`;
   const host = document.createElement('div');
   host.id = 'tsumiage-look';
   host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646';
   const root = host.attachShadow({ mode: 'closed' });
-  root.innerHTML = `<style>${CSS}</style><div class="pop" hidden lang="ja" role="dialog" aria-label="Dictionary"></div>`;
-  (document.body || document.documentElement).append(host);
-  const pop = root.querySelector('.pop');
-  // The looked-up word is marked on the page itself, where the browser can (a highlight changes no page text).
+  root.innerHTML = '<style>.note{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;max-width:calc(100vw - 32px);font:15px/1.45 system-ui,sans-serif;color:#f3f0ea;background:rgba(24,24,32,.98);border-radius:12px;padding:10px 14px}.note[hidden]{display:none}</style><div class="note" role="status" hidden></div>';
+  // Some pages redraw themselves after they load and drop what was added, so it goes back in when it's needed.
+  const back = () => { if (!host.isConnected) (document.body || document.documentElement).append(host); };
+  back();
+  // The looked-up word and the word colors are drawn on the page's text where it stands (a highlight changes no page text).
+  // Two sets, as in the app: one for text on a dark background, one (-l) for a light one.
   const HL = !!(window.CSS && CSS.highlights && window.Highlight);
-  if (HL) { const s = document.createElement('style'); s.textContent = '::highlight(tsumiage-look){background-color:rgba(242,166,90,.55);color:inherit}'; (document.head || document.documentElement).append(s); }
+  const KIND = { nc: ['#c8a2ff', '#7a3dc8'], new: ['#7fb6ff', '#1c64c8'], lrn: ['#f6b24f', '#a85d00'], due: ['#ff8a80', '#c62828'] };
+  const ink = document.createElement('style');
+  ink.textContent = Object.entries(KIND).map(([k, c]) => ['', '-l'].map((x, i) => `::highlight(tsumiage-${k}${x}){color:${c[i]};-webkit-text-fill-color:${c[i]}}`).join('')).join('')
+    + '::highlight(tsumiage-look){background-color:rgba(157,178,255,.35)}';
+  const inked = () => { if (HL && !ink.isConnected) (document.head || document.documentElement).append(ink); };
+  inked();
 
   // ---------- the text from the tapped character onward, skipping furigana (the same way as the app's reader) ----------
   const BLK = 'p,div,li,dd,dt,h1,h2,h3,h4,h5,h6,blockquote,td,th,figcaption,article,section';
+  // The text for the popup, as [text, its furigana if it has some].
+  function segs(map) {
+    const out = [];
+    let was = null;
+    for (const [n] of map) {
+      if (n === was) continue;
+      was = n;
+      const r = n.parentElement.closest('ruby');
+      const rt = r && r.querySelectorAll('rt').length === 1 ? r.querySelector('rt').textContent.trim() : '';
+      out.push(rt ? [n.nodeValue, rt] : [n.nodeValue]);
+    }
+    return out;
+  }
   function point(x, y) {
     let n, o;
     if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); if (!p) return null; n = p.offsetNode; o = p.offset; }
@@ -66,78 +70,110 @@ em{color:#b9b2a8;font-size:12px}
     const map = []; let full = '', i0 = -1;
     const w = document.createTreeWalker(blk, NodeFilter.SHOW_TEXT, { acceptNode: t => t.parentElement && t.parentElement.closest('rt,rp,script,style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
     while (w.nextNode()) { const t = w.currentNode; if (t === n) i0 = full.length + o; for (let i = 0; i < t.nodeValue.length; i++) { map.push([t, i]); full += t.nodeValue[i]; } if (full.length > 4000 && i0 >= 0) break; }
-    return i0 < 0 ? null : { full, map, i: i0 };
+    return i0 < 0 ? null : { full, map, i: i0, seg: segs(map) };
   }
-  // The sentence the word sits in, for its card.
-  function sentence(p, len) {
-    const f = p.full;
-    let a = p.i; while (a > 0 && !/[。！？!?\n]/.test(f[a - 1])) a--;
-    let b = p.i + len; while (b < f.length && !/[。！？!?\n]/.test(f[b])) b++;
-    if (b < f.length) b++;
-    return f.slice(a, b).replace(/\s+/g, ' ').trim().slice(0, 200);
-  }
-
   // ---------- the popup ----------
-  let lookT = 0;
-  function mark(p, len) {
-    if (!HL) return;
-    try { const r = document.createRange(), e = p.map[Math.min(p.i + len, p.map.length) - 1]; r.setStart(p.map[p.i][0], p.map[p.i][1]); r.setEnd(e[0], e[1] + 1); CSS.highlights.set('tsumiage-look', new Highlight(r)); } catch (e) {}
-  }
-  function closePop() { lookT++; pop.hidden = true; pop.innerHTML = ''; if (HL) try { CSS.highlights.delete('tsumiage-look'); } catch (e) {} }
-  function label(a, s) {
-    if (!a) return;
-    if (s === 'cards') { a.textContent = 'In your cards'; a.disabled = true; a.classList.remove('prim'); }
-    else if (s === 'saved') { a.textContent = 'Saved'; a.disabled = true; a.classList.remove('prim'); a.title = 'It goes to your cards next time Tsumiage is open.'; }
-    else if (s === 'error') { a.textContent = 'Try again'; a.disabled = false; }
-  }
-  function speak(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = .9; speechSynthesis.speak(u); } catch (e) {} }
-  function showPop(res, x, y, ctx) {
-    const views = res.items.map(it => Object.assign(dView(it), { why: it.why, sv: it.sv }));
-    pop.innerHTML = `<button type="button" class="x" aria-label="Close">×</button>` + views.map((v, n) => `<div class="e">
-      <div class="h"><b class="w">${esc(v.w)}</b>${v.r !== v.w ? `<span class="r">${esc(v.r)}</span>` : ''}${v.com ? '<span class="com">common</span>' : ''}
-        <span class="btns"><button type="button" class="b" data-say="${esc(v.r)}" aria-label="Say it">▶</button><button type="button" class="b prim" data-add="${n}">+ Add</button></span></div>
-      ${v.why && v.why.length ? `<div class="why">${esc(v.why.join(' · '))}${v.sv ? ' · with する' : ''}</div>` : v.sv ? '<div class="why">with する</div>' : ''}
-      <ol>${v.senses.slice(0, 5).map(s => { const pt = dPosTxt(s[0]), mt = s[1].split(',').map(z => DMISC[z]).filter(Boolean).join(', '); return `<li>${pt ? `<i class="p">${esc(pt)}</i> ` : ''}${esc(s[2])}${mt ? ` <em>${esc(mt)}</em>` : ''}</li>`; }).join('')}</ol>
-      ${v.alt.length ? `<div class="why">Also ${esc(v.alt.join('、'))}</div>` : ''}</div>`).join('') + `<div class="f">JMdict, CC BY-SA 4.0</div>`;
-    pop.hidden = false;
-    views.forEach((v, n) => bg({ k: 'word', w: v.w, r: v.r }).then(r => label(pop.querySelector(`[data-add="${n}"]`), r && r.status)));
-    // Below the tapped word when there's room, above it otherwise.
-    const W = innerWidth, H = innerHeight, w = Math.min(420, W - 16);
-    pop.style.left = Math.max(8, Math.min(W - w - 8, x - 24)) + 'px';
-    pop.style.top = pop.style.bottom = 'auto';
-    if (y < H * .55) { pop.style.top = (y + 22) + 'px'; pop.style.maxHeight = Math.max(160, H - y - 34) + 'px'; }
-    else { pop.style.bottom = (H - y + 14) + 'px'; pop.style.maxHeight = Math.max(160, y - 26) + 'px'; }
-    pop.scrollTop = 0;
-    pop.onclick = e => {
-      if (e.target.closest('.x')) return closePop();
-      const s = e.target.closest('[data-say]');
-      if (s) return speak(s.dataset.say);
-      const a = e.target.closest('[data-add]');
-      if (a && !a.disabled) {
-        const v = views[+a.dataset.add];
-        a.disabled = true;
-        bg({ k: 'addWord', word: { w: v.w, r: v.r, m: dMeaning(v), s: ctx.s, f: ctx.f, src: (document.title || location.hostname).slice(0, 120), seq: v.seq } }).then(r => label(a, r && r.status || 'error'));
-      }
-    };
-  }
+  let P = null, noteT = 0;
+  const range = (map, i, len) => { const r = document.createRange(), a = map[i], b = map[Math.min(i + len, map.length) - 1]; r.setStart(a[0], a[1]); r.setEnd(b[0], b[1] + 1); return r; };
+  function mark(i, len) { if (HL && P) try { inked(); CSS.highlights.set('tsumiage-look', Object.assign(new Highlight(range(P.map, i, len)), { priority: 1 })); } catch (e) {} }
+  function unmark() { if (HL) try { CSS.highlights.delete('tsumiage-look'); } catch (e) {} }
+  const pop = tsPop({
+    root, back, onWord: mark, onClose: unmark, onColors: paint,
+    onNone(err) { unmark(); if (err) showNote("The dictionary didn't load. Check your connection and tap again."); }
+  });
+  function closePop() { pop.close(); unmark(); }
+  function showNote(t) { back(); const n = root.querySelector('.note'); n.textContent = t; n.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { n.hidden = true; }, 6000); }
+  const title = () => (document.title || location.hostname).slice(0, 120);
 
   // ---------- taps ----------
   const SKIP = 'a,button,input,textarea,select,label,summary,[contenteditable=""],[contenteditable="true"],[role="button"],[role="link"]';
-  document.addEventListener('click', async e => {
-    if (!alive() || e.button !== 0 || e.defaultPrevented || e.composedPath().includes(host)) return;
-    if (e.target.closest && e.target.closest(SKIP)) return;
+  // A link that goes nowhere, on a word inside a sentence. A button made from such a link has no sentence around it.
+  function wordLink(a) {
+    if (a.tagName !== 'A' || a.getAttribute('role') === 'button' || !/^\s*(#|javascript:.*)?\s*$/i.test(a.getAttribute('href') || '')) return false;
+    const blk = a.closest(BLK);
+    if (!blk) return false;
+    const w = document.createTreeWalker(blk, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) { const t = w.currentNode; if (JA.test(t.nodeValue) && !t.parentElement.closest('rt,rp,script,style,' + SKIP)) return true; }
+    return false;
+  }
+  // On window, so it runs before the page's own scripts and other reading extensions that stop the click.
+  window.addEventListener('click', e => {
+    if (!alive() || !on || e.button !== 0 || e.defaultPrevented || e.composedPath().includes(host)) return;
+    const skip = e.target.closest && e.target.closest(SKIP);
+    if (skip && !wordLink(skip)) return;
     const sel = getSelection(); if (sel && !sel.isCollapsed) return;
     const p = point(e.clientX, e.clientY);
-    if (!p || !JA.test(p.full[p.i])) { if (!pop.hidden) closePop(); return; }
-    const my = ++lookT;
-    let res = null;
-    try { res = await dLookup(p.full.slice(p.i, p.i + 30)); } catch (err) { return; }
-    if (my !== lookT) return;
-    if (!res) { closePop(); return; }
-    lookT = my;
-    mark(p, res.len);
-    showPop(res, e.clientX, e.clientY, { s: sentence(p, res.len), f: p.full.slice(p.i, p.i + res.len) });
+    if (!p || !JA.test(p.full[p.i])) { closePop(); return; }
+    unmark();
+    P = p;
+    pop.look(p.seg, p.i, title(), { x: e.clientX, y: e.clientY });
   }, true);
-  window.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden && alive()) { closePop(); e.stopImmediatePropagation(); } }, true);
-  window.addEventListener('scroll', () => { if (!pop.hidden) closePop(); }, { passive: true });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && pop.busy && alive()) { closePop(); e.stopImmediatePropagation(); } }, true);
+  window.addEventListener('scroll', () => { if (pop.busy) closePop(); }, { passive: true });
+
+  // ---------- word colors ----------
+  // Each piece of Japanese text near the screen goes to the popup's frame, which says which of its words are what in the student's cards.
+  // Menus, buttons and links keep their own colors, and so does text with only a word or two.
+  const blocks = new Map(), marks = new Map(), known = new WeakMap();
+  let bid = 0, scanT = 0, seen = null;
+  function textOf(blk) {
+    const map = [];
+    let t = '';
+    const w = document.createTreeWalker(blk, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) {
+      const n = w.currentNode, a = n.parentElement;
+      if (a.closest(BLK) !== blk || a.closest('rt,rp,script,style,noscript,textarea,[contenteditable=""],[contenteditable="true"]')) continue;
+      const s = a.closest(SKIP);
+      if (s && blk.contains(s) && s !== blk && !wordLink(s)) continue;
+      for (let i = 0; i < n.nodeValue.length; i++) { map.push([n, i]); t += n.nodeValue[i]; }
+    }
+    return { map, t };
+  }
+  const light = el => { const m = getComputedStyle(el).color.match(/[\d.]+/g) || [0, 0, 0]; return m[0] * .3 + m[1] * .59 + m[2] * .11 < 140; };
+  function wipe(id) { const m = marks.get(id); if (m) for (const [r, k] of m.on) { const h = CSS.highlights.get(k); if (h) h.delete(r); } if (m) m.on = []; }
+  function paint(id, list) {
+    const m = marks.get(id);
+    if (!m) return;
+    wipe(id); inked();
+    const tone = light(m.blk) ? '-l' : '';
+    for (const [i, len, k] of list) try {
+      if (!KIND[k] || !m.map[i]) continue;
+      const name = 'tsumiage-' + k + tone, r = range(m.map, i, len);
+      if (!CSS.highlights.has(name)) CSS.highlights.set(name, new Highlight());
+      CSS.highlights.get(name).add(r); m.on.push([r, name]);
+    } catch (e) {}
+  }
+  function forget(blk) { const id = blocks.get(blk); if (id == null) return; wipe(id); blocks.delete(blk); marks.delete(id); known.delete(blk); pop.drop([id]); }
+  function show(blk) {
+    if (!on || !alive()) return;
+    const { map, t } = textOf(blk);
+    if (known.get(blk) === t && blocks.has(blk) && marks.get(blocks.get(blk)).map[0][0].isConnected) return;
+    forget(blk);
+    if ((t.match(new RegExp(JA, 'g')) || []).length < 8 || !/[ぁ-ゖ]/.test(t)) return;
+    const id = ++bid;
+    known.set(blk, t); blocks.set(blk, id); marks.set(id, { blk, map, on: [] });
+    pop.mark(id, segs(map), title());
+  }
+  function scan() {
+    if (!on || !alive()) return;
+    for (const blk of [...blocks.keys()]) if (!blk.isConnected) forget(blk);
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), had = new Set();
+    while (w.nextNode()) {
+      const n = w.currentNode;
+      if (!JA.test(n.nodeValue) || !n.parentElement) continue;
+      const blk = n.parentElement.closest(BLK);
+      if (blk && !had.has(blk)) { had.add(blk); if (blocks.has(blk)) show(blk); else seen.observe(blk); }
+    }
+  }
+  function colors() {
+    if (!HL || !window.IntersectionObserver) return;
+    if (!on) { if (seen) seen.disconnect(); for (const blk of [...blocks.keys()]) forget(blk); return; }
+    if (!seen) {
+      seen = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); show(e.target); } }), { rootMargin: '400px' });
+      new MutationObserver(l => { if (on && l.some(m => m.target !== ink && !(m.addedNodes.length === 1 && [host, ink].includes(m.addedNodes[0])))) { clearTimeout(scanT); scanT = setTimeout(scan, 400); } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    }
+    scan();
+  }
+  ready = true;
+  if (on) colors();
 })();

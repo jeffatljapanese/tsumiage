@@ -24,10 +24,55 @@ async function extTake(m){await SR.ready;const tok=String(m.tok||'').slice(0,40)
   if(mins)refresh();const wd=added.length?added.length+(added.length===1?' word':' words'):'';
   if(added.length||mins)srsChanged();if(mins)savedNote({m:mins,cat:1,from:'the extension',more:wd?`Also ${wd} to review.`:''});else if(wd)banner(`From the extension: ${wd}.`)
   extPost({type:'ack',tok,cards:extCards()})}
+// Since 1.5.0 the extension's popup is the reader popup, so it goes by a copy of the cards. While this app is open it sends what changed (extCopy), and
+// takes what was done in the popup (extRows): cards added, reviews, Acquire and Blacklist, reviews taken back, and the shadowing list. They come
+// as rows with their own ids, the way another device's would, so a row that comes twice counts once.
+const EX={v:1,h:null,r:new Set(),p:'',g:-1,busy:0};
+const extStamp=c=>[c.u,c.q&&c.q.due||0,c.bur||0].join('|');
+function extPref(){const met=[];for(const r of MN.w.values())if(r.n>0)met.push([r.id,r.n]);let th='auto',vo='mix';try{th=localStorage.getItem(STORE+'-theme')||'auto'}catch(e){}try{vo=wvPref()}catch(e){}
+  return{st:{words:st.words||0,mine:st.mine||null,srs:st.srs||null,wc:st.wc||null,shd:{w:shD().w,s:[]}},theme:th,voice:vo,met}}
+// The cards the extension doesn't have, or has in an older version, without their sentences and notes (a kanji card keeps its mnemonic).
+async function extCopy(){if(!EX.h||EX.busy)return;EX.busy=1;try{await SR.ready;await mnLoad();const first=!EX.r.size&&!EX.p,p=extPref(),ps=JSON.stringify(p);if(!first&&sGen===EX.g&&ps===EX.p)return;
+  const c=[],r=[],t0=sMid(Date.now())-864e5;for(const x of SR.cards.values()){if(x.x)continue;const s=extStamp(x);if(EX.h.get(x.id)===s)continue;EX.h.set(x.id,s);const o={id:x.id,w:x.w,r:x.r,u:x.u,a:x.a,q:x.q,sus:x.sus};
+      for(const k of ['t','seq','src','bur','wn','wl','p'])if(x[k])o[k]=x[k];if(x.t==='k'&&x.n)o.n=x.n;c.push(o)}
+  const del=[...EX.h.keys()].filter(i=>{const x=SR.cards.get(i);return !x||x.x});del.forEach(i=>EX.h.delete(i));
+  for(const x of SR.revs.values())if(x.t>=t0&&!x.undone&&!x.jt&&!EX.r.has(x.id)){EX.r.add(x.id);r.push(x)}
+  const np=ps!==EX.p;EX.g=sGen;EX.p=ps;if(!first&&!np&&!c.length&&!del.length&&!r.length)return;
+  const N=2000,big=c.length>N;let i=0;do{const last=i+N>=c.length;extPost({type:'copy',c:c.slice(i,i+N),big,last,...(last?{del,r,...(np?{pref:p}:{})}:{})});i+=N}while(i<c.length)}finally{EX.busy=0}}
+setInterval(()=>{extCopy().catch(()=>{})},4000);document.addEventListener('visibilitychange',()=>{if(document.hidden)extCopy().catch(()=>{})});
+const extNum=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d;
+const extQ=q=>Object.assign(sQ0(),Object.fromEntries(Object.entries(q||{}).filter(([k,v])=>/^[A-Za-z]{1,5}$/.test(k)&&(typeof v==='number'&&isFinite(v)||k==='o'&&Array.isArray(v)&&v.every(x=>typeof x==='number')))));
+async function extRows(m){await SR.ready;const L=k=>Array.isArray(m[k])?m[k]:[],cs=L('c').filter(c=>c&&typeof c.id==='string'&&c.id&&c.id.length<=80&&typeof c.w==='string'&&c.w);
+  // The cards here didn't load: nothing is taken, and the extension keeps it for the next time.
+  if(!SR.cards.size&&cs.some(c=>c.app))return;
+  const cut=(s,n)=>String(s==null?'':s).slice(0,n),put=new Map(),rv=[],gone=[],same=EX.same||(EX.same=new Map());let words=0,revs=0;WC.idx=null;
+  for(const c of cs){const l=SR.cards.get(c.id),q=extQ(c.q),u=extNum(c.u);
+    if(l){if(l.x)continue;
+      // Changed on both sides: the schedule comes from the later review, and the rest from the later change.
+      const nq=q.last>(l.q.last||0)||q.last===(l.q.last||0)&&u>l.u,nu=u>l.u;if(!nq&&!nu)continue;
+      if(nq)l.q=q;if(nu){l.sus=extNum(c.sus);l.bur=extNum(c.bur);if(c.x&&l.wn&&l.q.st===0&&!l.q.reps)l.x=1}l.u=nq&&nu?u:Math.max(Date.now(),l.u+1);put.set(l.id,l);continue}
+    if(c.x){gone.push(c.id);continue}if(c.app)continue;
+    // A card for the same word was made here meanwhile: this one keeps its place, and gets the reviews and Acquire or Blacklist from the other.
+    const d=c.t==='k'?sFindK(c.w):wcCard(extNum(c.seq),c.w)||srsFind(c.w,cut(c.r,40));
+    if(d){same.set(c.id,d.id);gone.push(c.id);if(extNum(c.sus)&&!d.sus){d.sus=extNum(c.sus);d.u=Math.max(Date.now(),d.u+1);put.set(d.id,d)}continue}
+    const o={id:c.id,t:c.t==='k'?'k':'',w:cut(c.w,40),r:cut(c.r,60),m:cut(c.m,500),s:cut(c.s,200),f:cut(c.f,40),src:cut(c.src,120),n:'',seq:extNum(c.seq),a:extNum(c.a,Date.now()),u,q,sus:extNum(c.sus),x:0};
+    if(c.bur)o.bur=extNum(c.bur);if(c.wn)o.wn=1;if(c.wl)o.wl=cut(c.wl,60);if(o.t==='k'){o.p=cut(c.p,40);o.an=cut(c.an,200)}SR.cards.set(o.id,o);put.set(o.id,o);WC.idx=null;if(o.t!=='k'&&!o.sus)words++}
+  for(const x of L('r').filter(x=>x&&typeof x.id==='string'&&/^r[\w.-]{3,60}$/.test(x.id)&&[1,2,3,4].includes(x.g)&&extNum(x.t)>0).sort((a,b)=>a.t-b.t)){if(SR.revs.has(x.id))continue;
+    const to=same.get(x.c),c=SR.cards.get(to||x.c);if(!c||c.x)continue;const o={id:x.id,c:c.id,w:c.w,t:x.t,g:x.g,st:to?c.q.st:extNum(x.st),d:0,sent:0};
+    if(to&&x.t>(c.q.last||0)){c.q=fNext(c.q,x.g,x.t,Math.random());c.u=Math.max(x.t,c.u+1);put.set(c.id,c)}
+    SR.revs.set(o.id,o);rv.push(o);revs++}
+  await sPutRevs(rv);await sPutCards([...put.values()]);
+  for(const i of L('x')){const r=SR.revs.get(i);if(r&&!r.undone&&!r.jt)await wcTakeBack(r)}
+  for(const o of L('s'))if(o&&typeof o.w==='string'&&o.w&&!!o.on!==shHasW(o.w,o.r||''))shToggleW({w:cut(o.w,40),r:cut(o.r,40),m:cut(o.m,500),seq:extNum(o.seq)});
+  if(put.size||rv.length||L('x').length)srsChanged();
+  const n=(k,w)=>k?k+' '+w+(k===1?'':'s'):'',t=[n(words,'word'),n(revs,'review')].filter(Boolean).join(' and ');if(t)banner(`From the extension: ${t}.`);
+  extPost({type:'rowsOk',keys:m.k&&typeof m.k==='object'?m.k:{},gone})}
 window.addEventListener('message',e=>{if(e.source!==window||e.origin!==location.origin)return;const m=e.data;if(!m||m.from!=='tsumiage-ext')return;
-  if(m.type==='ping'){$('extOn').hidden=false;$('extDl').textContent='Download again'}
-  if(m.type==='ping')SR.ready.then(()=>extPost({type:'hello',cards:extCards()}));else if(m.type==='items')extTake(m).catch(()=>{})});
-SR.ready.then(()=>extPost({type:'hello',cards:extCards()}));
+  if(m.type==='ping'){$('extOn').hidden=false;$('extDl').textContent='Download again';EX.v=+m.v||1}
+  if(m.type==='ping')SR.ready.then(()=>extPost({type:'hello',v:2,cards:EX.v>1?[]:extCards()}));else if(m.type==='items')extTake(m).catch(()=>{});
+  else if(m.type==='rows')EX.q=(EX.q||Promise.resolve()).then(()=>extRows(m)).catch(()=>{});
+  else if(m.type==='have'&&m.have&&typeof m.have==='object'){EX.h=new Map(Object.entries(m.have));EX.r.clear();EX.p='';extCopy().catch(()=>{})}});
+SR.ready.then(()=>extPost({type:'hello',v:2,cards:extCards()}));
 
 // Phones and tablets can't load the extension, so Settings shows it only on computers.
 if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent)))$('extSet').hidden=true;

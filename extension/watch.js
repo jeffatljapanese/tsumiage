@@ -22,7 +22,7 @@
   let set = {}, sites = [];
   chrome.storage.local.get(['set', 'sites']).then(g => { set = g.set || {}; sites = g.sites || []; }).catch(() => {});
   chrome.storage.onChanged.addListener((c, a) => { if (a !== 'local') return; if (c.set) set = c.set.newValue || {}; if (c.sites) sites = c.sites.newValue || []; });
-  const on = () => set.log !== false && (site === 'custom' ? sites.some(s => s.host === host) : set[site] !== false);
+  const on = () => site === 'custom' ? sites.some(s => s.host === host) : set[site] !== false;
 
   // The video playing with sound: the biggest one, if there are several.
   function playing() {

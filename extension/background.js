@@ -1,60 +1,24 @@
 // Tsumiage extension: background worker.
-// - Fetches dictionary pieces from the Tsumiage site and keeps a copy in this browser.
-// - Keeps the words you save and your watch time (Netflix, YouTube, Crunchyroll, Twitch, sites you add) until the
+// - Passes the student's cards from the app to the popup's copy of them, and what was done in the popup back to the app (cards.js).
+// - Keeps your watch time (Netflix, YouTube, Crunchyroll, Twitch, sites you add) until the
 //   Tsumiage app is open, then hands them over.
 //   It is the only part that changes the saved queue, so two tabs can't overwrite each other.
-const SITE = 'https://tsumiage.atljapanese.com/';
-const DVER = 'j1';
-
-// ---- dictionary ----
-let dbP = null;
-function db() {
-  return dbP || (dbP = new Promise((ok, no) => {
-    const r = indexedDB.open('tsumiage-dict', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('b');
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => no(r.error);
-  }));
-}
-async function idb(mode, fn) {
-  const d = await db();
-  return new Promise((ok, no) => {
-    const t = d.transaction('b', mode), q = fn(t.objectStore('b'));
-    t.oncomplete = () => ok(q && q.result);
-    t.onerror = () => no(t.error);
-  });
-}
-const shardWait = new Map();
-async function shard(i) {
-  i = Math.floor(+i);
-  if (!(i >= 0 && i < 1024)) throw new Error('bad shard');
-  try { const v = await idb('readonly', o => o.get(i)); if (v && v.v === DVER) return v.d; } catch (e) {}
-  if (shardWait.has(i)) return shardWait.get(i);
-  const p = (async () => {
-    const r = await fetch(SITE + 'dict/b/' + String(i).padStart(3, '0') + '.json');
-    if (!r.ok) throw new Error('dict ' + r.status);
-    const list = await r.json();
-    idb('readwrite', o => o.put({ v: DVER, d: list }, i)).catch(() => {});
-    return list;
-  })();
-  shardWait.set(i, p);
-  p.finally(() => shardWait.delete(i));
-  return p;
-}
+if (typeof XC === 'undefined') importScripts('cards.js'); // Firefox loads it from the manifest.
 
 // ---- queue ----
-// q.w: saved words not yet in the app. q.t: watch seconds by "date|title" (older versions), not yet in the app.
+// q.w: words saved before 1.5.0, not yet in the app (words are kept in cards.js now). q.t: watch seconds by "date|title" (older versions), not yet in the app.
 // q.s: watch sessions by id {sid, d, start, end, sec, src, ch, t, bg}: seconds not yet in the app.
 // q.p: seconds waiting on an answer to "Is this channel in Japanese?", by channel. q.r: seconds under a minute
 // left over from a finished session, by day, site, channel and front/background, added to the next one.
 // While the app is adding a batch, it sits in q.out under a token; if no answer comes in 60 seconds it goes back.
-const blank = () => ({ w: [], t: {}, s: {}, p: {}, r: {}, out: {}, known: [], last: 0, lastN: '' });
+const blank = () => ({ w: [], t: {}, s: {}, p: {}, r: {}, out: {}, last: 0, lastN: '' });
 let chain = Promise.resolve();
 function withQ(fn) {
   const run = chain.then(async () => {
     const got = await chrome.storage.local.get('q');
     const q = Object.assign(blank(), got.q || {});
     const before = JSON.stringify(q);
+    delete q.known; // Not kept since 1.5.0.
     const res = await fn(q);
     // Only write when something changed, since every write wakes the Tsumiage tab's bridge.
     if (JSON.stringify(q) !== before) await chrome.storage.local.set({ q });
@@ -64,7 +28,6 @@ function withQ(fn) {
   return run;
 }
 const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
-const wkey = (w, r) => w + '|' + (r || '');
 function giveBack(q) {
   const now = Date.now();
   for (const [tok, b] of Object.entries(q.out)) {
@@ -74,12 +37,6 @@ function giveBack(q) {
     for (const x of b.s || []) { const o = q.s[x.sid]; if (o) o.sec += x.m * 60; else q.s[x.sid] = Object.assign({}, x, { sec: x.m * 60 }); }
     delete q.out[tok];
   }
-}
-function status(q, w, r) {
-  const k = wkey(w, r);
-  if (q.known.includes(k) || q.known.includes(wkey(w, ''))) return 'cards';
-  if (q.w.some(x => wkey(x.w, x.r) === k) || Object.values(q.out).some(b => b.w.some(x => wkey(x.w, x.r) === k))) return 'saved';
-  return '';
 }
 function counts(q) {
   const words = q.w.length + Object.values(q.out).reduce((p, b) => p + b.w.length, 0);
@@ -116,8 +73,81 @@ function askTab(sender, a) {
   } catch (e) {}
 }
 
+// ---- sites the student turns on (Look up words, and counting video time) ----
+// The popup asks the browser for the site, and the browser can close the popup while it asks. So the popup first
+// leaves a note here of what was asked for (siteAsk), and onAdded finishes the job if the popup is gone.
+const KIND = {
+  look: { list: 'looks', id: 'look-', js: ['place.js', 'pop-host.js', 'look.js'], flag: '__tsumiageLook', all: false },
+  site: { list: 'sites', id: 'site-', js: ['watch.js'], flag: '__tsumiageWatch', all: true }
+};
+let siteChain = Promise.resolve();
+const inTurn = fn => { const run = siteChain.then(fn); siteChain = run.catch(() => {}); return run; };
+const siteList = async n => (await chrome.storage.local.get(n))[n] || [];
+const allowed = o => chrome.permissions.contains({ origins: [o + '/*'] });
+async function register(K, x) {
+  try { await chrome.scripting.unregisterContentScripts({ ids: [K.id + x.host] }); } catch (e) {}
+  await chrome.scripting.registerContentScripts([{ id: K.id + x.host, matches: [x.origin + '/*'], js: K.js, allFrames: K.all, runAt: 'document_idle', persistAcrossSessions: true }]);
+}
+// live: it also started on the page that's open now. If not, the page needs a reload.
+async function siteOn(m) {
+  const K = KIND[m.kind];
+  if (!K || !m.host || !(await allowed(m.origin))) return { ok: false };
+  await register(K, m);
+  await chrome.storage.local.set({ [K.list]: (await siteList(K.list)).filter(x => x.host !== m.host).concat({ host: m.host, origin: m.origin }) });
+  await chrome.storage.local.remove('ask');
+  let live = true;
+  try {
+    // Not twice on one page (onAdded and the popup can both get here).
+    const [r] = await chrome.scripting.executeScript({ target: { tabId: m.tab }, func: f => !!window[f], args: [K.flag] });
+    if (!r || !r.result) await chrome.scripting.executeScript({ target: { tabId: m.tab, allFrames: K.all }, files: K.js });
+  } catch (e) { live = false; }
+  return { ok: true, live };
+}
+async function siteOff(m) {
+  const K = KIND[m.kind], other = m.kind === 'look' ? 'sites' : 'looks';
+  if (!K) return { ok: false };
+  const l = await siteList(K.list), gone = l.find(x => x.host === m.host);
+  await chrome.storage.local.set({ [K.list]: l.filter(x => x.host !== m.host) });
+  try { await chrome.scripting.unregisterContentScripts({ ids: [K.id + m.host] }); } catch (e) {}
+  // Keep the site's permission while the other switch still uses it.
+  try { if (gone && !(await siteList(other)).some(x => x.host === m.host)) await chrome.permissions.remove({ origins: [gone.origin + '/*'] }); } catch (e) {}
+  return { ok: true };
+}
+chrome.permissions && chrome.permissions.onAdded && chrome.permissions.onAdded.addListener(() => inTurn(async () => {
+  const a = (await chrome.storage.local.get('ask')).ask;
+  if (a && Date.now() - a.at < 10 * 60e3) await siteOn(a);
+}));
+// The browser forgets the scripts above each time the extension updates, so they're put back.
+chrome.runtime.onInstalled && chrome.runtime.onInstalled.addListener(() => inTurn(async () => {
+  // A site that has since been listed in the manifest needs no switch of its own.
+  const listed = chrome.runtime.getManifest().content_scripts.find(c => c.js.includes('look.js')).matches.map(m => m.replace(/^https:\/\/(\*\.)?/, '').replace(/\/.*$/, ''));
+  for (const x of await siteList('looks')) if (listed.some(d => x.host === d || x.host.endsWith('.' + d))) await siteOff({ kind: 'look', host: x.host });
+  for (const K of Object.values(KIND)) for (const x of await siteList(K.list)) try { if (await allowed(x.origin)) await register(K, x); } catch (e) {}
+  // Before 1.5.0 one switch (log) stopped the counting everywhere. Now it's Netflix's own.
+  const g = await chrome.storage.local.get(['set', 'v15']);
+  if (!g.v15) await chrome.storage.local.set(Object.assign({ v15: 1 }, g.set && g.set.log === false ? { set: Object.assign({}, g.set, { yt: false, cr: false, tw: false }) } : {}));
+}));
+
+let ch = null;
+const tell = (k, a) => { try { (ch || (ch = new BroadcastChannel('tsumiage-cards'))).postMessage({ k, a }); } catch (e) {} };
 const handlers = {
-  async shard(m) { return { list: await shard(m.i) }; },
+  siteAsk(m) { return inTurn(async () => { await chrome.storage.local.set({ ask: { kind: m.kind, host: m.host, origin: m.origin, tab: m.tab, at: Date.now() } }); return { ok: true }; }); },
+  siteNo() { return inTurn(async () => { await chrome.storage.local.remove('ask'); return { ok: true }; }); },
+  siteOn(m) { return inTurn(() => siteOn(m)); },
+  siteOff(m) { return inTurn(() => siteOff(m)); },
+  // For a popup that may not open this browser's storage itself (a browser set to block it inside other sites).
+  async xc(m) { if (!['load', 'pref', 'put', 'takeBack', 'shadow'].includes(m.f)) return { error: 'no' }; return { v: await XC[m.f](...m.a) }; },
+  // The bridge on the Tsumiage page asks for these. Words and reviews from the popup go to the app first, then the app's cards come here.
+  async rows() { return XC.out(); },
+  async rowsDone(m) { await XC.done(m.keys, m.gone); if ((m.gone || []).length) tell('y', m.gone); return { ok: true }; },
+  async have() { return { have: await XC.have() }; },
+  async copy(m) {
+    await XC.copy(m);
+    // Open popups hear about it. After a big copy they read it all again.
+    if (m.big) { if (m.last) tell('all', []); } else { if (m.last) tell('p', []); if ((m.c || []).length) tell('c', m.c.map(c => Object.assign({}, c, { app: 1 }))); if ((m.del || []).length) tell('y', m.del); if ((m.r || []).length) tell('r', m.r); }
+    if (m.last) await chrome.storage.local.set({ copyAt: Date.now() });
+    return { ok: true };
+  },
   // The text reader (ocr.html) runs in an offscreen page, since a service worker can't hold the model.
   // tadoku.js asks for it here, then sends each picture straight to it with {to:'ocr'}.
   async ocrUp() {
@@ -126,18 +156,6 @@ const handlers = {
     catch (e) { if (!/single offscreen|already/i.test(String(e && e.message))) throw e; }
     return { ok: 1 };
   },
-  addWord(m) {
-    return withQ(q => {
-      const o = m.word || {};
-      const w = cut(o.w, 40), r = cut(o.r, 40);
-      if (!w) return { error: 'empty' };
-      const was = status(q, w, r);
-      if (was) return { status: was };
-      q.w.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), w, r, m: cut(o.m, 500), s: cut(o.s, 200), f: cut(o.f, 40), src: cut(o.src, 120), seq: +o.seq || 0, a: Date.now() });
-      return { status: 'saved' };
-    });
-  },
-  word(m) { return withQ(q => ({ status: status(q, cut(m.w, 40), cut(m.r, 40)) })); },
   addTime(m) {
     const sec = Math.round(+m.sec || 0);
     if (!(sec > 0 && sec <= 3600) || !/^\d{4}-\d\d-\d\d$/.test(m.d)) return { error: 'bad time' };
@@ -234,11 +252,6 @@ const handlers = {
       return { ok: true };
     });
   },
-  // The app tells us which words are already in its cards, so the popup on Netflix can say so.
-  known(m) {
-    if (!Array.isArray(m.list)) return { ok: false };
-    return withQ(q => { q.known = m.list.filter(x => typeof x === 'string').slice(0, 50000).map(x => x.slice(0, 82)); return { ok: true }; });
-  },
   // A second way to get a subtitle file, if the page couldn't fetch it itself. Netflix's file servers only.
   async fetchSub(m) {
     let u;
@@ -248,7 +261,10 @@ const handlers = {
     if (!r.ok) return { error: 'http-' + r.status };
     return { text: await r.text() };
   },
-  state() { return withQ(q => { giveBack(q); return counts(q); }); }
+  async state() {
+    const x = await XC.counts().catch(() => ({ words: 0, revs: 0 }));
+    return withQ(q => { giveBack(q); const c = counts(q); c.words += x.words; c.revs = x.revs; return c; });
+  }
 };
 
 chrome.tabs && chrome.tabs.onRemoved && chrome.tabs.onRemoved.addListener(id => tabMeta.delete(id));

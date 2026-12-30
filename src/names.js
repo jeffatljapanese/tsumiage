@@ -9,7 +9,9 @@ const JNQ=5e9,JNV='3',JNK=[[1,'surname'],[2,'given name'],[4,'place name'],[8,'f
 function jnLoad(){return JN.p||(JN.p=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('names'));if(v&&v.v===JNV)d=v.d}catch(e){}
   if(!d){const r=await fetch('dict/jmnames.json',{cache:'no-cache'});if(!r.ok)throw new Error('names '+r.status);const j=await r.json();d={n:j.n,f:j.f||''};dIdb('readwrite',o=>o.put({v:JNV,d},'names')).catch(()=>{})}
   const m=new Map();for(const l of d.n.split('\n')){const i=l.search(/[0-9a-z]/);m.set(l.slice(0,i),l.slice(i))}
-  for(const l of d.f.split('\n')){const [a,...g]=l.split(' '),[s,x='']=a.split(':');for(const y of g){const [b,z='']=y.split('=');JN.f.set(s+b,[s.length,x,z])}}JN.m=m;JN.c.clear();return m})().catch(e=>{JN.p=null;throw e}))}
+  for(const l of d.f.split('\n')){const [a,...g]=l.split(' '),[s,x='']=a.split(':');for(const y of g){const [b,z='']=y.split('=');JN.f.set(s+b,[s.length,x,z])}}
+  // 日本 is a surname too (やまと), but in a text it's Japan. It's the one very common word that was read as a name nearly everywhere.
+  m.delete('日本');JN.m=m;JN.c.clear();return m})().catch(e=>{JN.p=null;throw e}))}
 // Waits up to 2.5 seconds, once, then not again for half a minute, like jtSoon.
 const jnSoon=()=>JN.m?0:JN.w||(JN.w=Promise.race([jnLoad().catch(()=>{}),new Promise(r=>setTimeout(r,2500))]).then(()=>{setTimeout(()=>{JN.w=null},3e4)}));
 // A name in an old form of its kanji (宮﨑, 髙橋) that the list has only in the usual one.

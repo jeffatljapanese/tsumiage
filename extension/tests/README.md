@@ -1,9 +1,9 @@
 # Tests
 
-These run the extension in a mock Netflix page and the built app in jsdom (no browser needed). They check subtitle
-parsing (ruby, ticks and clock times), tap lookups, pausing, saving words, watch time, the on-screen fallback, and the
-hand-over to the app, and watch time on YouTube, Twitch and Crunchyroll (languages, the once-per-channel question, muted video, ads, background tabs).
+These run the extension in mock pages and the built app in jsdom (no browser needed): the toolbar menu and turning sites on (sites), the reader
+popup, word colors and what's done in the popup reaching the app once (popup), Netflix (netflix, and dom when its player can't be read), Tadoku's
+line of text (tadoku), words that wait from versions before 1.5.0 (bridge), and watch time (watch). `world.js` has the parts they share.
 
-    cd extension/tests && npm i jsdom@24 fake-indexeddb && node test-netflix.js && node test-dom.js && node test-bridge.js && node test-watch.js
+    cd extension/tests && npm i jsdom@24 fake-indexeddb && for t in sites popup netflix dom tadoku bridge watch; do node test-$t.js; done
 
-Build first (`python3 src/build.py` and `python3 extension/build.py`). They can't reach live Netflix.
+Build first (`python3 src/build.py` and `python3 extension/build.py`). They can't reach the live sites, and they can't show how anything looks.
