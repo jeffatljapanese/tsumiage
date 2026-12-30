@@ -5,7 +5,7 @@ import json,glob,os,sys
 root=sys.argv[1] if len(sys.argv)>1 else '.'
 m={}
 for f in sorted(glob.glob(os.path.join(root,'dict/b/*.json'))):
-    b=int(os.path.basename(f)[:3])
+    b=int(os.path.basename(f)[:-5])
     for e in json.load(open(f,encoding='utf-8')):m.setdefault(e[0],b)
 D='0123456789abcdefghijklmnopqrstuvwxyz'
 def b36(n):

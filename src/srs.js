@@ -517,7 +517,7 @@ function sBack(c,x){const pr=sPref();
   return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w&&!sRuns(c)?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
     ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div><div class="srvmn" data-mn="${esc(ks.join(''))}">${sMnHtml(ks)}</div>`:''}
     ${pr.tb&&!x?'<div class="srvtb"></div>':''}
-    <details class="srvmo"${pr.mo?' open':''}${pr.tb&&x?'':' hidden'}><summary>More</summary><div class="srvcmp" hidden></div>${pr.tb&&x?'<div class="srvtb"></div>':''}<div class="srvseen" hidden></div></details>
+    <details class="srvmo"${pr.mo?' open':''}${pr.tb&&x?'':' hidden'}><summary>More</summary><div class="srvcmp" hidden></div><div class="srvcmp srvuse" hidden></div>${pr.tb&&x?'<div class="srvtb"></div>':''}<div class="srvseen" hidden></div></details>
     <div class="srvsrc mute small">${sMined(c)&&!x?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
 // The kanji in a word card, each with its meaning, JLPT level and strokes (KANJIDIC2; levels from Kanjium, unofficial).
 // Plain buttons until the kanji data has loaded; a tap opens the kanji's page either way.
@@ -665,6 +665,17 @@ let SXR=null,sxrP=null;const SXRV='x1';
 function sXref(){if(SXR)return Promise.resolve(SXR);return sxrP||(sxrP=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('xref'));if(v&&v.v===SXRV)d=v.d}catch(e){}
   if(!d){const r=await fetch('dict/xref.json');if(!r.ok)throw new Error('xref '+r.status);d=(await r.json()).x;dIdb('readwrite',o=>o.put({v:SXRV,d},'xref')).catch(()=>{})}
   SXR=d;return d})().catch(e=>{sxrP=null;throw e}))}
+// Used with: up to three phrases a noun is often in, with their particles (電話: 電話をかける), from the dictionary's own phrases, most frequent
+// first (dict/usedwith.json, tools/usedwith.py). Kept in this browser like the links above.
+let SUW=null,suwP=null;const SUWV='u1';
+function sUsed(){if(SUW)return Promise.resolve(SUW);return suwP||(suwP=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('usedwith'));if(v&&v.v===SUWV)d=v.d}catch(e){}
+  if(!d){const r=await fetch('dict/usedwith.json');if(!r.ok)throw new Error('usedwith '+r.status);d=(await r.json()).n;dIdb('readwrite',o=>o.put({v:SUWV,d},'usedwith')).catch(()=>{})}
+  SUW=d;return d})().catch(e=>{suwP=null;throw e}))}
+// One phrase as the card's word is written and read (丸で囲む on 丸, not 円で囲む), with furigana and its first meaning.
+function sUseHtml(c,e){const at=(l,x)=>l.find(y=>y[0].startsWith(x)),kj=sKj.test(c.w),hr=dHira(c.r||c.w);const k=(!kj&&e[3][0][1].split(',').includes('uk')&&at(e[2],c.w)||at(e[1],c.w)||e[1][0]||e[2][0])[0];
+  const r=(e[2].find(x=>dHira(x[0]).startsWith(hr)&&(!x[2]||x[2].includes(k)))||e[2][0])[0],g=String(e[3][0][2]).split('; ')[0];
+  const t=sKj.test(k)?(sAlign(k,r)||[{t:k}]).map(x=>x.r&&dHira(x.r)!==x.t?`<ruby>${esc(x.t)}<rt>${esc(x.r)}</rt></ruby>`:esc(x.t)).join(''):esc(k);
+  return `<span class="srvcp"><span class="tslook" lang="ja">${t}</span> <span class="srvcg">${esc(g)}</span></span>`}
 // "祝い・1" is 祝い, sense 1; "祝い・いわい" names the reading too. Shown as the word with its sense number, tap to look it up.
 const sXrHtml=t=>{const p=String(t).split('・'),k=/^\d+$/.test(p[p.length-1])?p.pop():'';return `<span class="srvxr"><span class="tslook" lang="ja">${esc(p[0])}</span>${k?`<sup>${esc(k)}</sup>`:''}</span>`};
 async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;try{if(!MN.jt)await jtFreq()}catch(x){}let X=null;try{X=(await sXref())[e[0]]||null}catch(x){}if(!b.isConnected)return;
@@ -686,6 +697,11 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
     const row=x=>`<span class="srvst"><span class="mute">×${x[1]}</span> ${esc(x[0])}</span>`;
     sn.innerHTML=`<span class="mute small">Seen in</span><span class="srvsts">${ts.slice(0,3).map(row).join('')}</span>${ts.length>3?`<button type="button" class="lnk small" data-seenall>View all ${ts.length}</button>`:''}`;sn.hidden=false;sMoShow(sn);
     const all=sn.querySelector('[data-seenall]');if(all)all.onclick=ev=>{ev.stopPropagation();sn.querySelector('.srvsts').innerHTML=ts.map(row).join('');all.remove()}}).catch(()=>{});
+  // The phrases themselves are looked up only once More is open, so they don't hold up the next card's voice.
+  const us=b.querySelector('.srvuse'),mo=us&&us.closest('.srvmo');if(us)sUsed().then(d=>{const ids=d[e[0]];if(!ids||!us.isConnected)return;let on=0;
+    const go=()=>{if(!mo.open||on)return;on=1;dBySeq(ids).then(m=>{const l=ids.map(i=>m.get(i)).filter(Boolean);if(!l.length||!us.isConnected)return;
+      us.innerHTML=`<span class="mute small">Used with</span><span class="srvcps">${l.map(x=>sUseHtml(c,x)).join('')}</span>`;us.hidden=false}).catch(()=>{on=0})};
+    sMoShow(us);mo.addEventListener('toggle',go);go()}).catch(()=>{});
   const cp=b.querySelector('.srvcmp');if(cp)sCmp(c,e).then(ps=>{if(!ps||!cp.isConnected)return;
     cp.innerHTML=`<span class="mute small">Composed of</span><span class="srvcps">${ps.map(x=>`<span class="srvcp"><span class="tslook" lang="ja">${x.ruby}</span> <span class="srvcg">${esc(x.g)}${x.fw?`, from <span lang="ja">${esc(x.fw)}</span>`:''}</span></span>`).join('')}</span>`;cp.hidden=false;sMoShow(cp)}).catch(()=>{})}
 
