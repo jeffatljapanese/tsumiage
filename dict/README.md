@@ -35,7 +35,7 @@ xref.json holds JMdict's cross-references ("See also") for each sense, built wit
 as b/, so sense numbers line up. It is shared under CC BY-SA 4.0 too.
 
 usedwith.json lists, for a noun, up to three of JMdict's own phrases that use it with a particle and a verb or adjective, by entry
-number, for "Used with" on word cards. It is built with tools/usedwith.py from b/ and the order in jiten.json, and is shared under
+number, for "Common phrases" on word cards. It is built with tools/usedwith.py from b/ and the order in jiten.json, and is shared under
 CC BY-SA 4.0. Run it again after b/ or jiten.json changes.
 
 e/, o/ and forms.txt are for the search in the Dictionary box: an index of the English words in the meanings (256 pieces), the words that start

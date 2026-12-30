@@ -1917,7 +1917,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 570</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 571</p>
     </section>
   </div>
 </div>
@@ -6875,7 +6875,7 @@ let SXR=null,sxrP=null;const SXRV='x1';
 function sXref(){if(SXR)return Promise.resolve(SXR);return sxrP||(sxrP=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('xref'));if(v&&v.v===SXRV)d=v.d}catch(e){}
   if(!d){const r=await fetch('dict/xref.json');if(!r.ok)throw new Error('xref '+r.status);d=(await r.json()).x;dIdb('readwrite',o=>o.put({v:SXRV,d},'xref')).catch(()=>{})}
   SXR=d;return d})().catch(e=>{sxrP=null;throw e}))}
-// Used with: up to three phrases a noun is often in, with their particles (電話: 電話をかける), from the dictionary's own phrases, most frequent
+// Common phrases: up to three phrases a noun is often in, with their particles (電話: 電話をかける), from the dictionary's own phrases, most frequent
 // first (dict/usedwith.json, tools/usedwith.py). Kept in this browser like the links above.
 let SUW=null,suwP=null;const SUWV='u1';
 function sUsed(){if(SUW)return Promise.resolve(SUW);return suwP||(suwP=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('usedwith'));if(v&&v.v===SUWV)d=v.d}catch(e){}
@@ -6910,7 +6910,7 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
   // The phrases themselves are looked up only once More is open, so they don't hold up the next card's voice.
   const us=b.querySelector('.srvuse'),mo=us&&us.closest('.srvmo');if(us)sUsed().then(d=>{const ids=d[e[0]];if(!ids||!us.isConnected)return;let on=0;
     const go=()=>{if(!mo.open||on)return;on=1;dBySeq(ids).then(m=>{const l=ids.map(i=>m.get(i)).filter(Boolean);if(!l.length||!us.isConnected)return;
-      us.innerHTML=`<span class="mute small">Used with</span><span class="srvcps">${l.map(x=>sUseHtml(c,x)).join('')}</span>`;us.hidden=false}).catch(()=>{on=0})};
+      us.innerHTML=`<span class="mute small">Common phrases</span><span class="srvcps">${l.map(x=>sUseHtml(c,x)).join('')}</span>`;us.hidden=false}).catch(()=>{on=0})};
     sMoShow(us);mo.addEventListener('toggle',go);go()}).catch(()=>{});
   const cp=b.querySelector('.srvcmp');if(cp)sCmp(c,e).then(ps=>{if(!ps||!cp.isConnected)return;
     cp.innerHTML=`<span class="mute small">Composed of</span><span class="srvcps">${ps.map(x=>`<span class="srvcp"><span class="tslook" lang="ja">${x.ruby}</span> <span class="srvcg">${esc(x.g)}${x.fw?`, from <span lang="ja">${esc(x.fw)}</span>`:''}</span></span>`).join('')}</span>`;cp.hidden=false;sMoShow(cp)}).catch(()=>{})}

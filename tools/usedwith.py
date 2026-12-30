@@ -1,5 +1,5 @@
 # Builds dict/usedwith.json: for a noun, up to three phrases that use it with a particle and a verb or adjective (電話: 電話をかける, 電話に出る),
-# for "Used with" on the back of a word card. Everything comes from files already here: the phrases are JMdict's own expression entries
+# for "Common phrases" on the back of a word card. Everything comes from files already here: the phrases are JMdict's own expression entries
 # in b/, most frequent first by jiten.json (Jiten, CC BY-SA 4.0). Phrases outside Jiten's top 100,000 and ones JMdict marks as vulgar,
 # slang, old or rare are left out, and so are ones longer than eight characters. Phrases with the same meaning are listed once. Only entry numbers are kept, so the words and meanings shown are the dictionary's.
 # JMdict is the property of the Electronic Dictionary Research and Development Group, used under its licence (CC BY-SA 4.0);
