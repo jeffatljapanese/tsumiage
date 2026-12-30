@@ -31,7 +31,7 @@ function wipeDb(name){const keep=WIPEDB[name];return new Promise(ok=>{let none=f
 function wipeHere(m){try{localStorage.setItem(WIPE,JSON.stringify({m:m||''}))}catch(e){}wipeLs();location.reload()}
 let wipeSay='';
 const wipeP=(async()=>{const w=wipeGet();if(!w)return;if(!w.db){wipeLs();w.db=1;try{localStorage.setItem(WIPE,JSON.stringify(w))}catch(e){}}
-  const run=async()=>{if(!wipeGet())return;const ok=await Promise.all(Object.keys(WIPEDB).map(wipeDb));try{if(self.caches)for(const k of await caches.keys())if(/^ts-tatoeba/.test(k))await caches.delete(k)}catch(e){}
+  const run=async()=>{if(!wipeGet())return;const ok=await Promise.all(Object.keys(WIPEDB).map(wipeDb));try{if(self.caches)for(const k of await caches.keys())if(/^ts-(tatoeba|tr)/.test(k))await caches.delete(k)}catch(e){}
     localStorage.removeItem(WIPE);wipeSay=ok.every(x=>x)?w.m||'':'Some of your data couldn\'t be cleared from this browser. To finish, clear this site\'s data in your browser\'s settings.'};
   await (navigator.locks?navigator.locks.request(WIPE,run):run())})().catch(()=>{});
 let st, map=new Map(), chart='recent', log={finished:[]};

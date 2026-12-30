@@ -205,16 +205,20 @@ function tbSay(host,s){const n=host.querySelector('.tbnote'),say=m=>{if(n){n.tex
   if(!s.audio){if(v()){dSay(s.text);say("There's no recording of this sentence, so your device read it.")}else say("There's no recording of this sentence, and this device has no Japanese voice to read it.");return}
   if(!tbA)tbA=new Audio();
   tbStop=tbAuPlay(tbA,tbAuUrls(s.audio,s.id),{fail:()=>{if(v()){dDevSay(s.text);say("Tatoeba's recording didn't play, so your device read it.")}else say("Tatoeba's recording didn't play. Try again later.")}})}
-function tbBox(host,c){const w=c.w;host.innerHTML='<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Loading…</div></div>';let i=-1,list=[];
-  const one=()=>{const s=list[i%list.length],[p,n]=s.at,fr=sv&&sv.sx&&sv.sx.tb===s&&sv.sx.h,jp=fr||esc(s.text.slice(0,p))+'<b>'+esc(s.text.substr(p,n))+'</b>'+esc(s.text.slice(p+n));
-    host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example${list.length>1?' <button type="button" class="lnk" data-tb="next">Another</button>':''}</div>
-      <div class="tbr"><div class="tbj tslook" lang="ja">${jp}</div><button type="button" class="dlsay" data-tb="play" aria-label="${s.audio?'Play recording':"Play with your device's voice"}" title="${s.audio?'Play recording':"Play with your device's voice"}">▶</button>${s.audio?`<button type="button" class="dlsay shbtn" data-tb="sh" aria-pressed="${shHasS(s.id)}" aria-label="${shHasS(s.id)?'In shadowing. Tap to remove':'Add to shadowing'}" title="${shHasS(s.id)?'In shadowing (tap to remove)':'Add to shadowing'}">${SH_MIC}</button>`:''}</div>
-      <div class="tbnote mute small" role="status" hidden></div>
-      <div class="tbe" tabindex="0" title="Point at it or tap to show the English">${esc(s.en)}</div>
-      <div class="tbm mute"><a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(s.id)}" target="_blank" rel="noopener">Tatoeba #${esc(String(s.id))}</a> · CC BY 2.0 FR${s.audio&&s.by?` · recording by ${esc(s.by)}${s.lic?' ('+esc(s.lic)+')':''}`:''}</div></div>`};
+// The Tatoeba box on the answer side. It has the same place and form as a card's own sentence (sSentBox in srs.js): the sentence with ▶ at its right, then where it's from.
+// inReview: the one shown is the card's sentence (sv.sx), so it gets its furigana the same way and stays when the card is drawn again.
+function tbBox(host,c,inReview){const w=c.w,msg=t=>{host.classList.add('no');host.innerHTML=`<div class="snline"><div class="mute small">${t}</div></div>`};let i=0,list=[];
+  const one=()=>{const s=list[i%list.length],o=inReview&&sv.sx&&sv.sx.tb===s?sv.sx:null,x=o||sTbX(s),was=o&&host.querySelector('.srvst0'),sh=shHasS(s.id),pl=s.audio?'Play recording':"Play with your device's voice";if(inReview)sv.sx=x;host.classList.remove('no');
+    host.innerHTML=`<div class="srvs tbj tslook" lang="ja" data-src="${esc(x.src)}"><span class="srvst0">${was?was.innerHTML:sHl(x.s,x.f,w)}</span></div><button type="button" class="dlsay srvsp" data-tb="play" aria-label="${pl}" title="${pl}">▶</button>
+      <div class="snline"><div class="snsrc mute small">Tatoeba example</div>${list.length>1?'<button type="button" class="lnk" data-tb="next">Another</button>':''}</div>${s.audio?`<button type="button" class="dlsay shbtn" data-tb="sh" aria-pressed="${sh}" aria-label="${sh?'In shadowing. Tap to remove':'Add to shadowing'}" title="${sh?'In shadowing (tap to remove)':'Add to shadowing'}">${SH_MIC}</button>`:''}
+      <div class="tbt"><div class="tbnote mute small" role="status" hidden></div><div class="tbe" tabindex="0" title="Point at it or tap to show the English">${esc(s.en)}</div>
+      <div class="tbm mute"><a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(s.id)}" target="_blank" rel="noopener">Tatoeba #${esc(String(s.id))}</a> · CC BY 2.0 FR${s.audio&&s.by?` · recording by ${esc(s.by)}${s.lic?' ('+esc(s.lic)+')':''}`:''}</div></div>`;
+    if(inReview)sSent(c,x,true)};
   host.onclick=e=>{const b=e.target.closest('[data-tb]');if(b){e.stopPropagation();if(b.dataset.tb==='next'){i++;one()}else if(b.dataset.tb==='sh'){const s=list[i%list.length];shToggleS({id:s.id,j:s.text,en:s.en,au:s.audio,by:s.by,f:s.text.substr(...s.at)});one()}else{const s=list[i%list.length];tbSay(host,s)}return}
     const en=e.target.closest('.tbe');if(en)en.classList.toggle('on')};
-  const go=()=>tbReady(c,1500).then(l=>{if(!host.isConnected)return;list=l;if(!list.length){host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Tatoeba has no sentence with ${esc(w)} and an English translation.</div></div>`;return}i=0;one()})
-    .catch(()=>{if(host.isConnected)host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Tatoeba didn't answer in time. <button type="button" class="lnk" data-tbr>Try again</button> · <a href="https://tatoeba.org/en/sentences/search?from=jpn&to=eng&query=${encodeURIComponent(w)}" target="_blank" rel="noopener">Search Tatoeba</a></div></div>`;
-      const b=host.querySelector('[data-tbr]');if(b)b.onclick=e=>{e.stopPropagation();host.querySelector('.tbx .mute').textContent='Loading…';go()}});
+  const got=l=>{if(!host.isConnected)return;list=l;if(!l.length){msg(`Tatoeba has no sentence with <span lang="ja">${esc(w)}</span> and an English translation.`);return}i=Math.max(0,inReview&&sv.sx&&sv.sx.tb?l.indexOf(sv.sx.tb):0);one()},l=tbRk.get(w+'|'+(c.r||''));
+  // Nearly always here already (tbAhead), and then it's drawn with the rest of the answer. While it isn't, the box keeps its room, so the meanings don't jump.
+  if(l)return got(l);
+  const go=()=>{msg('Loading…');host.classList.remove('no');tbReady(c,1500).then(got).catch(()=>{if(!host.isConnected)return;msg(`Tatoeba didn't answer in time. <button type="button" class="lnk" data-tbr>Try again</button> · <a href="https://tatoeba.org/en/sentences/search?from=jpn&to=eng&query=${encodeURIComponent(w)}" target="_blank" rel="noopener">Search Tatoeba</a>`);
+    host.querySelector('[data-tbr]').onclick=e=>{e.stopPropagation();go()}})};
   go()}

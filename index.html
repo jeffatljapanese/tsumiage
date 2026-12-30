@@ -618,7 +618,7 @@ details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{displ
 .dlmk{font-size:12px;color:var(--grn);margin-left:4px}
 .mnlist{display:flex;flex-direction:column;gap:8px;margin:8px 0}.mnr{border:1px solid var(--line2);border-radius:10px;padding:8px 10px}
 .mnw b{font-size:20px}.mnn{font-size:12px;color:var(--mute);margin-left:4px}.mnkk{font-size:11px;border:1px solid var(--grn);color:var(--grn);border-radius:999px;padding:0 6px;margin-left:6px}
-.mnm{margin-top:2px}.mnr .snr{margin-top:6px;line-height:1.5;font-size:14px;color:var(--mute)}.mnr .snr b{color:var(--ink)}.snsrc,.snact{font-size:13px;overflow-wrap:anywhere}.sngo{border:0;background:none;min-height:0;font:inherit;font-size:13px;color:var(--pur);text-align:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:12px 6px;margin:-12px -6px}.snline .sngo{grid-column:2;text-align:center;min-width:0}.snsrc,.snact span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.mnr .snmo .snr+.snr{margin-top:12px}.mnr .snmo+.mnb{margin-top:10px}#srvC .srvs{line-height:2.1}.snline{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(44px,1fr);align-items:center;gap:8px;width:min(100%,720px)}.snline .snsrc{grid-column:2;min-width:0;text-align:center}.snline .srvsp{justify-self:start;margin:0;min-width:44px;min-height:44px}.mnr .snmo summary{color:var(--pur);min-height:32px;margin-top:2px;align-content:center;width:max-content}.snbox{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:100%}
+.mnm{margin-top:2px}.mnr .snr{margin-top:6px;line-height:1.5;font-size:14px;color:var(--mute)}.mnr .snr b{color:var(--ink)}.snsrc,.snact{font-size:13px;overflow-wrap:anywhere}.sngo{border:0;background:none;min-height:0;font:inherit;font-size:13px;color:var(--pur);text-align:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:12px 6px;margin:-12px -6px}.snline .sngo{text-align:left;min-width:0}.snsrc,.snact span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.mnr .snmo .snr+.snr{margin-top:12px}.mnr .snmo+.mnb{margin-top:10px}#srvC .srvs{line-height:2.1}.mnr .snmo summary{color:var(--pur);min-height:32px;margin-top:2px;align-content:center;width:max-content}
 .snl{color:var(--ink);font-size:16px}.snl .snr{padding:8px 0;border-bottom:1px solid var(--line)}.snl .snr b{color:var(--pur)}.snact{display:flex;align-items:center;gap:8px}.snact span{flex:1;min-width:0}.snact .lnk{flex:none;min-width:44px;min-height:32px;color:var(--mute);text-decoration:none}.snact .lnk:hover,.snx .lnk,.sned .lnk{color:var(--pur);text-decoration:underline}.sned .snact{justify-content:flex-end}.snx s{color:var(--mute)}.snl .snadd{display:block;min-height:32px;margin-top:4px}.snadds{display:flex;flex-wrap:wrap;column-gap:20px}@media(pointer:coarse){.snact .lnk,.snl .snadd,.mnr .snmo summary{min-height:44px!important}.snl .snr{padding:8px 0 0}}.sned input{width:100%}.mnb{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.mnb button{min-height:32px;font-size:14px;padding:0 12px}
 .dlk{position:fixed;z-index:97;background:var(--card);border:1px solid var(--line2);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);padding:12px 14px 8px;max-height:min(70vh,520px);overflow:auto;color:var(--ink);font-size:15px;line-height:1.45;text-align:left;writing-mode:horizontal-tb}
 .dlk.sheet{left:0;right:0;bottom:0;top:auto;border-radius:16px 16px 0 0;max-height:60vh;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
@@ -694,15 +694,16 @@ details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{displ
 .srvback{position:relative;width:min(520px,100%)}
 /* The answer side: one left edge for everything under the line. ▶ and the mic are beside the word (.sd), or under it when it's long and on phones. */
 .srvbk{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px;align-items:stretch;text-align:left}.srvbk>*{min-width:0}
-.srvr{justify-content:center;margin-bottom:14px;flex-wrap:wrap}
-@media(min-width:641px){.srvr.sd{position:absolute;margin:0;left:calc(50% + var(--ww)/2 + 16px);bottom:calc(100% + 14px + .6em - 22px);font-size:clamp(40px,9vw,64px);flex-wrap:nowrap}.ycback .srvr.sd{font-size:34px;bottom:calc(100% + 12px + .65em - 17px)}}
+.srvtop{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:14px}.srvr{justify-content:center;flex-wrap:wrap}.srv:not(.back) #srvC .srvr{visibility:hidden}
+.srvr.sd{position:absolute;flex-wrap:nowrap;font-size:clamp(40px,9vw,64px);left:calc(50% + var(--ww)/2 + 16px);bottom:calc(.6em - 22px)}.ycprev .srvr.sd{font-size:34px;bottom:calc(.65em - 17px)}
+@media(max-width:640px){.srvr.sd{left:0;right:0;justify-content:space-between;flex-direction:row-reverse}}
 .srvbk :is(.srvkj,.srvcmp,.srvcps,.srvseen,.srvsts,.srvkj:has(.srvkjr)){justify-content:flex-start}.srvbk .srvkj{margin-top:4px}.srvbk .srvkjr{margin:2px 14px 2px 0}.srvbk .srvmeta{justify-content:space-between}:is(#srvC,.ycprev) .srvw rt{position:relative;top:-4px}.srvbk .srvm.msl{max-width:100%;width:auto}.srvback .srvbk .srvsn.one,.srvbk .kjrl{text-align:left}.srvbk .srvsn{padding-left:1.05em}.srvbk .srvsn li{padding-left:0}.srvbk .srvsn.one{padding-left:0}
 .srvbk .srvpt{list-style:none;margin:6px 0 0 -1.05em;color:var(--mute)}.srvpt span{font-size:13px}.srvbk .srvmo>summary{justify-content:flex-start}.srvbk .srvmnb{margin:0;padding:0}.srvbk .srvmnl{margin:2px 0 8px}.srvbk .srvcw .kjcws{margin:4px 0 0}.srvbk .kjr1:first-of-type{margin-left:0}
-.srvbk .tbr{display:flex;align-items:center;gap:10px}.srvbk .tbj{flex:1;min-width:0}.srvbk .tbr .dlsay{flex:none}.srvbk .srvtb{margin-top:4px}.srvbk .tbj:has(rt){line-height:2.1}.srvbk .tbj rt{font-size:.5em;color:var(--mute)}.srvbk .tbj b rt{color:var(--pur)}.srvbk .tbx{margin-top:0}
-/* The card's own sentence in the same box as the Tatoeba one: source, sentence and ▶, then the English. */
-.srvbk .snbox{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:0;align-items:center;justify-items:start;background:var(--card2);border-radius:10px;padding:10px 12px;margin-top:4px}.srvbk .snbox>.snline{display:contents}.ycback :is(.tbx,.snbox){padding-left:0;padding-right:0}
-.srvbk .snbox :is(.snsrc,.sngo){grid-area:1/1/2/3;text-align:left;font-size:12px}.srvbk .snbox>.snline>.snsrc{margin-bottom:4px}.srvbk .snbox .srvs{grid-area:2/1;font-size:18px;max-width:none;margin:0}#srvC .srvbk .srvs:not(:has(ruby)){line-height:1.7}.srvbk .snbox .srvsp{grid-area:2/2;flex:none}
-.srvbk .snbox .sntr{grid-area:3/1/4/3;justify-self:start;padding:0;margin:-6px 0 -8px}.srvbk .snbox .sntro{grid-area:4/1/5/3;max-width:none}.srvbk .snbox :is(.sntr.done,.sntro:empty){display:none}.srvbk .snbox .sntr[aria-disabled]:not(.done){position:absolute;opacity:0}
+/* The card's sentence, its own or a Tatoeba one: one box under the word on both sides. The sentence and ▶, where it's from, then the English. */
+.snbox{position:relative;flex:none;width:min(520px,100%);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(44px,auto);column-gap:10px;align-items:center;justify-items:start;text-align:left;background:var(--card2);border-radius:10px;padding:8px 12px 10px}
+.snbox .srvs{grid-area:1/1;align-self:start;max-width:none;margin:0;min-width:0;overflow-wrap:anywhere}.snbox .srvsp{grid-area:1/2}.snline{grid-area:2/1;min-height:24px;display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;min-width:0;max-width:100%;font-size:13px}.snline .snsrc{min-width:0}
+.snline .lnk{min-height:44px;margin:-10px 0}.snbox .sntro,.tbt{grid-area:3/1/4/3;max-width:none;min-width:0}.tbt{grid-area:3/1}.snbox .sntro:not(:empty):not(:has(.tbe)){margin-top:6px}.sntro.wait{min-height:46px}.snbox .shbtn{grid-area:2/2/4/3;align-self:start;margin-top:8px}.srv:not(.back) #srvC .sntr,.sntr.done{display:none}.sntr[aria-disabled]:not(.done){position:absolute;opacity:0}
+.srv .snbox.tb:not(.no){min-height:140px;align-content:start}.snbox.no{grid-template-rows:auto}.snbox.no .snline{grid-column:1/3}
 .srvr{font-size:22px;display:flex;align-items:center;gap:10px}.srvm{font-size:18px;max-width:640px}.srvnote{font-size:15px;color:var(--mute);white-space:pre-wrap}
 .lnk{border:0;background:none;color:var(--pur);min-height:0;padding:0;font-size:inherit;text-decoration:underline}
 .srvf{padding:12px max(4vw,12px) calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.srvf .srvshow,.srvf #srvEnd{width:100%;min-height:54px;font-size:17px}
@@ -811,8 +812,8 @@ html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun
 .kjm{font-size:17px;margin:12px 0 4px}.kjr{font-size:15px;color:var(--mute)}.kjfx{overflow:hidden}.kjfx>div{display:flex;flex-wrap:wrap;margin-left:-16px}.kjfx span{white-space:nowrap;padding-left:16px;position:relative}.kjfx span::before{content:'·';position:absolute;left:0;width:16px;text-align:center}.kjsec{margin-top:14px}.kjsec h4{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:600}
 .kjw{display:flex;flex-wrap:wrap;gap:2px 14px;padding:6px 0;border-top:1px solid var(--line);font-size:16px}.kjwd{min-height:36px;padding:0}.kjback{border:0;padding:0;width:44px;min-height:44px;margin:-6px 0 -6px -14px;font-size:26px;line-height:1;color:var(--pur)}
 .kjlinks{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:14px}
-.tbx,.srvtb{margin-top:14px}.srvmo{width:100%;margin-top:4px}.srvmo>summary{font-size:15px;color:var(--mute);cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;list-style:none}.srvmo>summary::-webkit-details-marker{display:none}.srvmo>summary::before{content:'▸'}.srvmo[open]>summary::before{content:'▾'}.srvmo .srvtb,.srvmo .srvcmp,.srvmo .srvseen{margin-top:4px;margin-bottom:10px}.tbx{background:var(--card2);border-radius:10px;padding:10px 12px}.tbl{font-size:12px;color:var(--mute);margin-bottom:4px}
-.tbj{font-size:18px;line-height:1.7}.tbj b{color:var(--pur)}.tbe{font-size:15px;color:var(--mute);filter:blur(5px);cursor:pointer;transition:filter .15s;margin-top:4px}
+.srvmo{width:100%;margin-top:4px}.srvmo>summary{font-size:15px;color:var(--mute);cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;list-style:none}.srvmo>summary::-webkit-details-marker{display:none}.srvmo>summary::before{content:'▸'}.srvmo[open]>summary::before{content:'▾'}.srvmo .srvcmp,.srvmo .srvseen{margin-top:4px;margin-bottom:10px}
+.tbe{font-size:15px;color:var(--mute);filter:blur(5px);cursor:pointer;transition:filter .15s;margin-top:4px}
 .tbe:hover,.tbe.on{filter:none}.tbm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--mute)}.tbm button{min-height:36px;padding:0 12px}
 .srsk{color:var(--amb);font-size:12px;margin-left:4px}.srsmore summary{margin-top:14px}
 .srsrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.srsrow button{min-height:42px}.danger{color:var(--red)!important;border-color:var(--red)!important}
@@ -1173,7 +1174,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 .ycundo button{flex:none;min-height:36px}@media(min-width:760px){.ycundo{bottom:24px}}
 .ycpick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.ycpick button{min-height:40px}
 .ycacts{display:flex;flex-direction:column;gap:8px}.ycacts button{min-height:48px;text-align:left;padding:0 14px}
-.ycprev{background:var(--card2);border-radius:10px;padding:14px;margin:4px 0 12px;text-align:center}.ycprev .srvw{font-size:34px;line-height:1.3}.ycprev .srvs{font-size:16px;margin-top:6px}
+.ycprev{background:var(--card2);border-radius:10px;padding:14px;margin:4px 0 12px;text-align:center}.ycprev .srvw{font-size:34px;line-height:1.3}.ycprev .srvs{font-size:16px}.ycprev .srvtop{gap:12px}.ycprev .snbox{width:100%;margin-top:12px;padding-left:0;padding-right:0}
 .ycback{position:relative;margin-top:12px}.ycprev .srvw{width:fit-content;margin:0 auto}.ycback .srvm{font-size:15px}
 .ycfacts{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:0 0 10px}.ycfacts div{display:flex;flex-direction:column;min-width:0}.ycfacts span{font-size:12px;color:var(--mute)}.ycfacts b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .ycinfoacts{margin:14px 0 4px}@media(max-width:560px){.ycinfoacts{gap:6px}.ycinfoacts button{flex:1 1 calc(25% - 6px);min-width:max-content;padding:0 6px;font-size:14px}}.ycfg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;align-items:end;margin-top:12px}.ycfg select{width:100%}.ycbb button:disabled{opacity:.45}.ycdet .ycfacts{margin:8px 0 10px}body.ycbulking .ycundo{bottom:calc(92px + var(--ycb,108px) + env(safe-area-inset-bottom))}@media(min-width:760px){body.ycbulking .ycundo{bottom:calc(24px + var(--ycb,108px))}}.ycwhy{margin:8px 0 0}.ycstick{position:sticky;bottom:0;background:var(--card);padding:10px 0 18px;margin-bottom:-18px;z-index:1}.ycmenu button{padding:10px 14px}.ycmenu b,.ycmenu small{display:block}.ycmenu small{font-weight:400;font-size:13px;color:var(--mute);margin-top:2px}
@@ -1185,8 +1186,8 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 /* Review ahead and Review settings: two quiet buttons side by side, the same as the Kana page's About kana row, so they read as two things. */
 #srsZero .srsz{font-size:18px}div.srsmore[hidden]{display:none}div.srsmore:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>button{flex:1 1 40%;min-height:44px;font-size:15px}
 #srvU:disabled{opacity:.4;cursor:default}
-.srv:not(.back) :is(.srvsp,.sntr),.sntr.done{visibility:hidden}.sntr{font-size:13px;min-height:44px;padding:0 4px;line-height:1.4}.snline.ns{display:flex;justify-content:center}.snline .sntr{justify-self:end}.sntr[aria-disabled]{opacity:.5}.sntro{max-width:640px}.sntro:empty{margin-top:-2px}.sntro p{margin:0}.sntro .small{font-size:12px;margin-top:2px}.srv :is(.srvback,.srvs) .dlsay{min-width:44px;min-height:44px}
-@media(max-width:640px){#srvC>.srvw:not(:has(rt)){padding-top:16px}.srvc{padding-top:24px;gap:10px}.srvkj:has(.srvkjr){display:grid;grid-template-columns:auto auto;justify-content:center;gap:4px 10px}.srvkj:has(.srvkjr)>.mute:first-child{grid-column:1/-1;text-align:center}.srvkjr{margin:2px 0}.srvkjt .mute{white-space:nowrap}.srvbk .srvkj:has(.srvkjr){grid-template-columns:repeat(2,minmax(0,auto));justify-content:start;gap:4px 12px}.srvbk .srvkj:has(.srvkjr)>.mute:first-child{text-align:left}.srvbk .srvkjr{margin:2px 0;min-width:0}.srvbk .srvkjt .mute{white-space:normal}.ycprev .srvkj:has(.srvkjr){grid-template-columns:auto}}
+.srv:not(.back) #srvC .srvsp{visibility:hidden}.sntro p{margin:0}.sntro .small{font-size:12px;margin-top:2px}.srv :is(.srvback,.srvtop,.snbox) .dlsay{min-width:44px;min-height:44px}
+@media(max-width:640px){#srvC .srvw:not(:has(rt)){padding-top:16px}.srvc{padding-top:24px;gap:10px}.srvkj:has(.srvkjr){display:grid;grid-template-columns:auto auto;justify-content:center;gap:4px 10px}.srvkj:has(.srvkjr)>.mute:first-child{grid-column:1/-1;text-align:center}.srvkjr{margin:2px 0}.srvkjt .mute{white-space:nowrap}.srvbk .srvkj:has(.srvkjr){grid-template-columns:repeat(2,minmax(0,auto));justify-content:start;gap:4px 12px}.srvbk .srvkj:has(.srvkjr)>.mute:first-child{text-align:left}.srvbk .srvkjr{margin:2px 0;min-width:0}.srvbk .srvkjt .mute{white-space:normal}.ycprev .srvkj:has(.srvkjr){grid-template-columns:auto}}
 .srvmeta{display:flex;align-items:baseline;justify-content:center;gap:12px;font-size:13px;color:var(--mute)}.srvfq{font-variant-numeric:tabular-nums}
 .srvm.msl{width:fit-content;max-width:min(560px,100%);text-align:left}.srvsn{margin:0;padding-left:26px}.srvsn.one{list-style:none;padding-left:0}.srvback .srvsn.one{text-align:center}.srvsn li{margin:3px 0;line-height:1.45}.srvsn li::marker{color:var(--mute)}.srvsn i{color:var(--mute);font-size:13px;font-style:normal}
 .srvtg{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--card2);color:var(--mute);vertical-align:2px}
@@ -1634,7 +1635,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
       <label class="chkrow"><input type="checkbox" id="srsO-kf"><span>Learn kanji first: a new word waits 3 days after you start its kanji</span></label>
       <p class="mute small">A kanji unlocks its words 3 days after you first study it, as long as it's out of learning by then. If you forget it later, its new words wait until you get it right again. Kanji you already know from your words can be marked known when you bring in cards from Jiten.</p>
       <label class="chkrow"><input type="checkbox" id="srsO-an"><span>Show an anchor word on kanji cards</span></label>
-      <label class="chkrow"><input type="checkbox" id="srsO-tb"><span>Show a Tatoeba example sentence on word cards, on the front too when you know every other word in it (folded away when the card has your own sentence)</span></label>
+      <label class="chkrow"><input type="checkbox" id="srsO-tb"><span>Show a Tatoeba example sentence on word cards without a sentence of your own, on the front too when you know every other word in it</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-kp"><span>Show the kanji in word cards, with meaning, strokes and JLPT level</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-au"><span>Play the word when the answer shows</span></label>
       </details>
@@ -1932,7 +1933,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 584</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 585</p>
     </section>
   </div>
 </div>
@@ -1972,7 +1973,7 @@ function wipeDb(name){const keep=WIPEDB[name];return new Promise(ok=>{let none=f
 function wipeHere(m){try{localStorage.setItem(WIPE,JSON.stringify({m:m||''}))}catch(e){}wipeLs();location.reload()}
 let wipeSay='';
 const wipeP=(async()=>{const w=wipeGet();if(!w)return;if(!w.db){wipeLs();w.db=1;try{localStorage.setItem(WIPE,JSON.stringify(w))}catch(e){}}
-  const run=async()=>{if(!wipeGet())return;const ok=await Promise.all(Object.keys(WIPEDB).map(wipeDb));try{if(self.caches)for(const k of await caches.keys())if(/^ts-tatoeba/.test(k))await caches.delete(k)}catch(e){}
+  const run=async()=>{if(!wipeGet())return;const ok=await Promise.all(Object.keys(WIPEDB).map(wipeDb));try{if(self.caches)for(const k of await caches.keys())if(/^ts-(tatoeba|tr)/.test(k))await caches.delete(k)}catch(e){}
     localStorage.removeItem(WIPE);wipeSay=ok.every(x=>x)?w.m||'':'Some of your data couldn\'t be cleared from this browser. To finish, clear this site\'s data in your browser\'s settings.'};
   await (navigator.locks?navigator.locks.request(WIPE,run):run())})().catch(()=>{});
 let st, map=new Map(), chart='recent', log={finished:[]};
@@ -5747,8 +5748,9 @@ async function dLoose(p,len,any){let a=p.i,b=p.i+len;try{for(const [at,s] of mnS
 // The sentence the word sits in, for its card.
 function dSentence(p,len,max){const b=p.before,a=p.txt,s=b.search(/[^。！？!?\n」』]*$/),head=b.slice(s<0?0:s).replace(/^[\s「『（(]+/,'');
   const m=a.slice(len).match(/^[^。！？!?\n]*[。！？!?]?[」』]?/),tail=m?m[0]:'';return(head+a.slice(0,len)+tail).replace(/\s+/g,' ').trim().slice(0,max||200)}
-// Translate, in the Dictionary box, in the word popup over manga, books and subtitles, and by the sentence on a card's answer side (sTrGo in srs.js). Only a tap sends text, to the speech-check service's /tr
-// (Cloudflare Workers AI), signed in with Google like the shadowing check. Answers are kept for this visit.
+// Translate, in the Dictionary box, in the word popup over manga, books and subtitles, and by the sentence on a card's answer side (sTrGo in srs.js). A tap sends the text, to the speech-check service's /tr
+// (Cloudflare Workers AI), signed in with Google like the shadowing check. Answers are kept for this visit. A card's own sentence is the one
+// thing that's sent without a tap (trAuto below).
 const trMem=new Map();
 // Why it can't be asked right now, or ''.
 const trStop=(n='Translate',to='translate')=>!navigator.onLine?n+' needs an internet connection.':!tokenOk()?(everSigned()?'Reconnect to':'Sign in with')+` Google in Settings, under Account and data, to ${to}.`:'';
@@ -5758,6 +5760,17 @@ async function trAsk(v){const m=trMem.get(v);if(m)return{en:m};const no=trStop()
     if(r.status===200&&j.en){trMem.set(v,j.en);return{en:j.en}}
     const msg=r.status===401?'Reconnect to Google in Settings, under Account and data, to translate.':j.err==='cap'?"You've used today's translations. They come back tomorrow.":j.err==='day'?'Translations are full for today. They come back tomorrow.':j.err==='text'?'Translate takes up to 300 characters of Japanese.':'';if(msg)return{msg}}catch(e){}
   return{msg:"Translate didn't answer this time. Tap to try again."}}
+// A review card's own sentence gets its English by itself, blurred like a Tatoeba one's. It's asked for while the card is on its front (and for the next card), so
+// it's there on the flip, and it's kept on this device, so each sentence is asked for once. At most 100 a day go out this way, which leaves half of the service's 200
+// for taps. After a miss (the day is full, no answer) it waits 10 minutes. When it can't ask, the card has its Translate link.
+const TRC='ts-tr-1',TRA=100,trRun=new Map();let trHold=0;
+const trUrl=v=>'https://tr.local/'+fpHash(v),trDay=()=>{const [d,n]=String(localStorage.getItem(STORE+'-trday')||'').split('|');return d===new Date().toISOString().slice(0,10)?+n||0:0};
+async function trKept(v){try{const r=self.caches&&await (await caches.open(TRC)).match(trUrl(v)),o=r&&await r.json();if(o&&o.v===v&&o.en){trMem.set(v,o.en);return o.en}}catch(e){}return ''}
+async function trKeep(v,en){try{if(self.caches)await (await caches.open(TRC)).put(trUrl(v),new Response(JSON.stringify({v,en}),{headers:{'Content-Type':'application/json'}}))}catch(e){}}
+const trCan=()=>!trStop()&&Date.now()>=trHold&&trDay()<TRA;
+function trAuto(v){if(trMem.has(v))return Promise.resolve(trMem.get(v));if(trRun.has(v))return trRun.get(v);
+  const p=(async()=>{const k=await trKept(v);if(k||!trCan())return k;try{localStorage.setItem(STORE+'-trday',new Date().toISOString().slice(0,10)+'|'+(trDay()+1))}catch(e){}
+    const r=await trAsk(v);if(r.en){trKeep(v,r.en);return r.en}trHold=Date.now()+6e5;return ''})();trRun.set(v,p);p.finally(()=>trRun.delete(v));return p}
 // The popup's part of it: a Translate link beside Fix text, and the English above the bottom line. ctx.tr is the text: the whole
 // bubble, the sentence in a book, or the subtitle line. The popup is placed again as it grows, so it doesn't run over that text.
 const trLink=(el,ctx)=>ctx&&ctx.tr&&!(el._tr&&el._tr.on)?`<button type="button" class="lnk" data-tr title="${esc(ctx.trT||'Translate the sentence')}">Translate</button>`:'';
@@ -6202,18 +6215,22 @@ function tbSay(host,s){const n=host.querySelector('.tbnote'),say=m=>{if(n){n.tex
   if(!s.audio){if(v()){dSay(s.text);say("There's no recording of this sentence, so your device read it.")}else say("There's no recording of this sentence, and this device has no Japanese voice to read it.");return}
   if(!tbA)tbA=new Audio();
   tbStop=tbAuPlay(tbA,tbAuUrls(s.audio,s.id),{fail:()=>{if(v()){dDevSay(s.text);say("Tatoeba's recording didn't play, so your device read it.")}else say("Tatoeba's recording didn't play. Try again later.")}})}
-function tbBox(host,c){const w=c.w;host.innerHTML='<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Loading…</div></div>';let i=-1,list=[];
-  const one=()=>{const s=list[i%list.length],[p,n]=s.at,fr=sv&&sv.sx&&sv.sx.tb===s&&sv.sx.h,jp=fr||esc(s.text.slice(0,p))+'<b>'+esc(s.text.substr(p,n))+'</b>'+esc(s.text.slice(p+n));
-    host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example${list.length>1?' <button type="button" class="lnk" data-tb="next">Another</button>':''}</div>
-      <div class="tbr"><div class="tbj tslook" lang="ja">${jp}</div><button type="button" class="dlsay" data-tb="play" aria-label="${s.audio?'Play recording':"Play with your device's voice"}" title="${s.audio?'Play recording':"Play with your device's voice"}">▶</button>${s.audio?`<button type="button" class="dlsay shbtn" data-tb="sh" aria-pressed="${shHasS(s.id)}" aria-label="${shHasS(s.id)?'In shadowing. Tap to remove':'Add to shadowing'}" title="${shHasS(s.id)?'In shadowing (tap to remove)':'Add to shadowing'}">${SH_MIC}</button>`:''}</div>
-      <div class="tbnote mute small" role="status" hidden></div>
-      <div class="tbe" tabindex="0" title="Point at it or tap to show the English">${esc(s.en)}</div>
-      <div class="tbm mute"><a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(s.id)}" target="_blank" rel="noopener">Tatoeba #${esc(String(s.id))}</a> · CC BY 2.0 FR${s.audio&&s.by?` · recording by ${esc(s.by)}${s.lic?' ('+esc(s.lic)+')':''}`:''}</div></div>`};
+// The Tatoeba box on the answer side. It has the same place and form as a card's own sentence (sSentBox in srs.js): the sentence with ▶ at its right, then where it's from.
+// inReview: the one shown is the card's sentence (sv.sx), so it gets its furigana the same way and stays when the card is drawn again.
+function tbBox(host,c,inReview){const w=c.w,msg=t=>{host.classList.add('no');host.innerHTML=`<div class="snline"><div class="mute small">${t}</div></div>`};let i=0,list=[];
+  const one=()=>{const s=list[i%list.length],o=inReview&&sv.sx&&sv.sx.tb===s?sv.sx:null,x=o||sTbX(s),was=o&&host.querySelector('.srvst0'),sh=shHasS(s.id),pl=s.audio?'Play recording':"Play with your device's voice";if(inReview)sv.sx=x;host.classList.remove('no');
+    host.innerHTML=`<div class="srvs tbj tslook" lang="ja" data-src="${esc(x.src)}"><span class="srvst0">${was?was.innerHTML:sHl(x.s,x.f,w)}</span></div><button type="button" class="dlsay srvsp" data-tb="play" aria-label="${pl}" title="${pl}">▶</button>
+      <div class="snline"><div class="snsrc mute small">Tatoeba example</div>${list.length>1?'<button type="button" class="lnk" data-tb="next">Another</button>':''}</div>${s.audio?`<button type="button" class="dlsay shbtn" data-tb="sh" aria-pressed="${sh}" aria-label="${sh?'In shadowing. Tap to remove':'Add to shadowing'}" title="${sh?'In shadowing (tap to remove)':'Add to shadowing'}">${SH_MIC}</button>`:''}
+      <div class="tbt"><div class="tbnote mute small" role="status" hidden></div><div class="tbe" tabindex="0" title="Point at it or tap to show the English">${esc(s.en)}</div>
+      <div class="tbm mute"><a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(s.id)}" target="_blank" rel="noopener">Tatoeba #${esc(String(s.id))}</a> · CC BY 2.0 FR${s.audio&&s.by?` · recording by ${esc(s.by)}${s.lic?' ('+esc(s.lic)+')':''}`:''}</div></div>`;
+    if(inReview)sSent(c,x,true)};
   host.onclick=e=>{const b=e.target.closest('[data-tb]');if(b){e.stopPropagation();if(b.dataset.tb==='next'){i++;one()}else if(b.dataset.tb==='sh'){const s=list[i%list.length];shToggleS({id:s.id,j:s.text,en:s.en,au:s.audio,by:s.by,f:s.text.substr(...s.at)});one()}else{const s=list[i%list.length];tbSay(host,s)}return}
     const en=e.target.closest('.tbe');if(en)en.classList.toggle('on')};
-  const go=()=>tbReady(c,1500).then(l=>{if(!host.isConnected)return;list=l;if(!list.length){host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Tatoeba has no sentence with ${esc(w)} and an English translation.</div></div>`;return}i=0;one()})
-    .catch(()=>{if(host.isConnected)host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Tatoeba didn't answer in time. <button type="button" class="lnk" data-tbr>Try again</button> · <a href="https://tatoeba.org/en/sentences/search?from=jpn&to=eng&query=${encodeURIComponent(w)}" target="_blank" rel="noopener">Search Tatoeba</a></div></div>`;
-      const b=host.querySelector('[data-tbr]');if(b)b.onclick=e=>{e.stopPropagation();host.querySelector('.tbx .mute').textContent='Loading…';go()}});
+  const got=l=>{if(!host.isConnected)return;list=l;if(!l.length){msg(`Tatoeba has no sentence with <span lang="ja">${esc(w)}</span> and an English translation.`);return}i=Math.max(0,inReview&&sv.sx&&sv.sx.tb?l.indexOf(sv.sx.tb):0);one()},l=tbRk.get(w+'|'+(c.r||''));
+  // Nearly always here already (tbAhead), and then it's drawn with the rest of the answer. While it isn't, the box keeps its room, so the meanings don't jump.
+  if(l)return got(l);
+  const go=()=>{msg('Loading…');host.classList.remove('no');tbReady(c,1500).then(got).catch(()=>{if(!host.isConnected)return;msg(`Tatoeba didn't answer in time. <button type="button" class="lnk" data-tbr>Try again</button> · <a href="https://tatoeba.org/en/sentences/search?from=jpn&to=eng&query=${encodeURIComponent(w)}" target="_blank" rel="noopener">Search Tatoeba</a>`);
+    host.querySelector('[data-tbr]').onclick=e=>{e.stopPropagation();go()}})};
   go()}
 // ---------- Starter decks ----------
 // A new account starts with five decks: the name deck, Vocab mining, First kanji, Genki I and Genki II (off until the student turns it on).
@@ -6587,7 +6604,7 @@ function srsReview(pq,lim){if(sv)return;const el=document.createElement('div');e
     if(sv.show&&/^[1-4]$/.test(e.key)){e.preventDefault();sGrade(+e.key);return}if(sv.show&&(e.key===' '||e.key==='Enter')){e.preventDefault();sGrade(sv.sg||3);return}
     if(e.key==='z'||e.key==='u')sUndo();
     // R plays the word again once the answer shows (on the front it would give the reading away).
-    if((e.key==='r'||e.key==='R')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&sv.show){const b=$('srvB')&&$('srvB').querySelector('[data-say]');if(b){e.preventDefault();dSay(b.dataset.say)}}};document.addEventListener('keydown',sv.kd,true);
+    if((e.key==='r'||e.key==='R')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&sv.show){const b=$('srvC').querySelector('[data-say]');if(b){e.preventDefault();dSay(b.dataset.say)}}};document.addEventListener('keydown',sv.kd,true);
   el.querySelector('.srvx').onclick=srsClose;$('srvU').onclick=sUndo;$('srvPz').onclick=()=>{if(sv.pz||!(Date.now()-sv.wk<1e3))srsPause(!sv.pz)};sSwipe($('srvC'));lpSnap();sNext()}
 // The time in the bar is the same pill as every timer in the app (recPill). After 90 seconds with no tap or key it says so, and any tap goes on:
 // one on the pill then only wakes it (sv.wk).
@@ -6631,24 +6648,33 @@ function sTmGo(c){sTmOff();sv.sg=0;if(!sPref().tm||c.q.st===0)return;$('srvF').f
   sv.tm={t:0,at:performance.now(),on:true,rm:matchMedia('(prefers-reduced-motion:reduce)').matches,i:setInterval(()=>{if(!sv||!sv.tm)return;sTmAdd();if(sv.tm.t<STMX){sTmDraw();return}
     // A tap or key meant for Show answer can land just after the card flips by itself, so grades wait a moment.
     sv.hold=Date.now()+700;sShow()},100)};sTmDraw()}
-// The card's sentence. On the answer side it's in a box with its play button at the right (sBack). On the front, where it's under the word, the button's room is kept but it isn't shown (playing it
-// would give the reading away), so it's laid out the same while a card is on its front. Also used by the card's info in Your cards.
-// x: which of the card's sentences (snNext in sents.js). Its source goes right under it, on both sides, with the play button beside it.
+// A card shows one sentence: its own, or a Tatoeba one when it has none. It's in one box (.snbox) right under the word, the same on both sides and for both kinds,
+// so neither the word nor the sentence moves when the card turns over. The box only grows downward on the answer side. ▶ would give the reading away, so on the
+// front its room is kept but it isn't shown. Also used by the card's info in Your cards.
+// x: which of the card's sentences (snNext in sents.js), or a Tatoeba one (sTbX).
 const sSay=(c,x)=>c.t==='k'?'':`<button type="button" class="dlsay srvsp" data-say="${esc(x.s)}"${x.au?` data-au="${esc(x.au)}"`:''} aria-label="Play the sentence" title="${x.au?'Play the line from the video':'Play the sentence'}">▶</button>`;
-// Translate sits on the other side of the source, or right beside the play button when there's no source. Like the play button it keeps its room on the
-// front without being shown. The English goes under the sentence and is gone on the next card. What's sent is the sentence as it's shown here.
+// The English goes under the sentence by itself, blurred (sTrPut), and this link is only for when that can't be asked for. What's sent is the sentence as it's shown here.
 const sTr=x=>`<button type="button" class="lnk sntr" lang="en" data-tx="${esc(x.s)}" title="Translate the sentence">Translate</button>`;
-// The Tatoeba one (x.tb) is only ever here on the front: the back has it in the Tatoeba box.
-const sSentBox=(c,x)=>x&&x.tb?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src)}"><span class="srvst0">${sHl(x.s,x.f,c.w)}</span></div><div class="snline ns"><div class="snsrc mute small">Tatoeba example</div></div></div>`:x?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src||'')}"${x.p?` data-p="${esc(x.p)}"`:''}><span class="srvst0">${sHl(x.s,x.f,c.w)}</span></div><div class="snline${x.src?'':' ns'}">${sTr(x)}${snSrc(x)}${sSay(c,x)}</div><div class="sntro" role="status"></div></div>`:'';
+// The Tatoeba one gets its buttons, English and license on the answer side (tbBox).
+const sSentBox=(c,x)=>x?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src||'')}"${x.p?` data-p="${esc(x.p)}"`:''}><span class="srvst0">${sHl(x.s,x.f,c.w)}</span></div>${sSay(c,x)}${x.tb?'<div class="snline"><div class="snsrc mute small">Tatoeba example</div></div>':`<div class="snline${x.src?'':' ns'}">${snSrc(x)}${sTr(x)}</div><div class="sntro" role="status"></div>`}</div>`:'';
+// The top of a card: the word with its own ▶ and mic, which also keep their room on the front (sBeside), and under it the sentence.
+const sTop=(c,x,show)=>{const rd=c.t!=='k'&&c.r&&c.r!==c.w&&!sRuns(c)?c.r:'';
+  return `<div class="srvtop"><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${sWd(c,show)}</div>${c.t==='k'?'':`<div class="srvr" lang="ja">${rd?`<span class="srvrd">${esc(rd)}</span>`:''}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div>`}</div>${sSentBox(c,x)}`};
+function sTrPut(el){const b=el.querySelector('.sntr');if(!b)return;const o=el.querySelector('.sntro'),v=b.dataset.tx,off=()=>{b.classList.remove('done');o.classList.remove('wait');o.innerHTML=''},
+    show=en=>{b.classList.add('done');o.classList.remove('wait');o.innerHTML=`<div class="tbe" tabindex="0" title="Point at it or tap to show the English" lang="en">${esc(en)}</div><div class="tbm mute">Machine translation. It can be wrong.</div>`;o.firstChild.onclick=e=>{e.stopPropagation();e.currentTarget.classList.toggle('on')}};
+  if(trMem.has(v))return show(trMem.get(v));if(!trCan()){trKept(v).then(en=>{if(en&&o.isConnected&&!o.innerHTML)show(en)});return}
+  // Not here yet: its lines keep their room, so the meanings stay where they are when it comes.
+  b.classList.add('done');o.classList.add('wait');o.innerHTML='<p class="mute small">Translating…</p>';Promise.race([trAuto(v),new Promise(r=>setTimeout(r,8000))]).then(en=>{if(o.isConnected)en?show(en):off()})}
 async function sTrGo(b,key){if(b.getAttribute('aria-disabled'))return;const o=b.closest('.snbox').querySelector('.sntro'),v=b.dataset.tx,put=r=>{o.innerHTML=trHtml(r);if(o.scrollIntoView)o.scrollIntoView({block:'nearest'})};
   // A click leaves the keyboard with the card, so Space still grades it. From the keyboard, a key held on the link doesn't grade the card once the link is gone.
   if(!key)b.blur();if(!trMem.has(v)&&!trStop()){b.setAttribute('aria-disabled','true');put({msg:'Translating…'})}
-  const r=await trAsk(v);if(!o.isConnected)return;b.removeAttribute('aria-disabled');b.classList.toggle('done',!!r.en);if(r.en&&key&&sv)sv.hold=Date.now()+700;put(r)}
+  const r=await trAsk(v);if(r.en)trKeep(v,r.en);if(!o.isConnected)return;b.removeAttribute('aria-disabled');b.classList.toggle('done',!!r.en);if(r.en&&key&&sv)sv.hold=Date.now()+700;put(r)}
 // A card's sentences are nearly always here already (sUpcoming's are fetched ahead). When they aren't, the card waits for them a moment.
 // A word card with no sentence of its own gets the Tatoeba one it shows on the back, when that's i+1 (every other word in it is one you know) and it's here
 // already. One that comes later stays on the back, so nothing shows up on the front while you're thinking. Only the first card of a session, which nothing was
 // fetched ahead for, waits for it, a second at most.
-const sTbTop=c=>{const s=c.t!=='k'&&sPref().tb&&(tbRk.get(c.w+'|'+(c.r||''))||[])[0];return s&&s.u===0?{s:s.text,f:s.text.substr(...s.at),src:'Tatoeba #'+s.id,tb:s,ids:[]}:null};
+const sTbX=s=>({s:s.text,f:s.text.substr(...s.at),src:'Tatoeba #'+s.id,tb:s,ids:[]});
+const sTbTop=c=>{const s=c.t!=='k'&&sPref().tb&&(tbRk.get(c.w+'|'+(c.r||''))||[])[0];return s&&s.u===0?sTbX(s):null};
 function sFront(c){const go=(l,late)=>{const x=snNext(c,l);if(!x&&!late&&!sv.tw&&!(sv.n+sv.kn)&&c.t!=='k'&&sPref().tb&&!tbRk.has(c.w+'|'+(c.r||''))&&navigator.onLine!==false){sv.tw=1;sv.wait=sv.wait||1;$('srvF').inert=true;const me=sv;if(sPref().au)vvAhead([c.r||c.w]);
       Promise.race([tbReady(c,4000).catch(()=>{}),new Promise(r=>setTimeout(r,1000))]).then(()=>{if(sv===me&&sv.card===c&&sv.wait)go(l,1)});return}
     const w=sv.wait;sv.wait=0;sv.tw=1;sv.sx=x||sTbTop(c);sFront1(c);if(w===2)sShow()},l=snGot(c);if(l)return go(l);sv.wait=1;$('srvF').inert=true;const me=sv,ok=l=>{if(sv===me&&sv.card===c&&sv.wait)go(l)};snOf(c).then(ok,()=>ok(c.s?[{s:c.s,f:c.f,src:sMined(c)?c.src:'',t:0,ids:[]}]:[]))}
@@ -6658,18 +6684,16 @@ function sFront(c){const go=(l,late)=>{const x=snNext(c,l);if(!x&&!late&&!sv.tw&
 const sRuns=c=>{const w=c.w||'',r=(c.r||'').trim();if(!sKj.test(w)||!/^[ぁ-ゖァ-ヺー]+$/.test(r))return null;const j=a=>a&&a.map(x=>x.r).join('|'),a=sAlign(w,r);return a&&j(a)===j(sAlign(w,r,1))?a:[...w].length<=7?[{t:w,r}]:null};
 const sWd=(c,show)=>{const a=c.t==='k'?null:sRuns(c);return a?a.map(x=>x.r?`<ruby>${esc(x.t)}<rt>${show?esc(x.r):'&nbsp;'}</rt></ruby>`:esc(x.t)).join(''):esc(c.w)};
 function sFront1(c){const x=sv.sx;$('srvF').inert=!!sv.pz;sv.el.classList.remove('back');const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
-  $('srvC').innerHTML=`<div class="srvtags">${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${sWd(c)}</div>${sSentBox(c,x)}<div class="srvback" id="srvB" hidden></div>`;
+  $('srvC').innerHTML=`<div class="srvtags">${tag}</div>${sTop(c,x)}<div class="srvback" id="srvB" hidden></div>`;sBeside($('srvC'));
   $('srvF').innerHTML=`<div class="srvfw"><button type="button" class="prim srvshow" id="srvS">Show answer</button>${sKnBtns(c)}</div>`;$('srvS').onclick=()=>sShow();$('srvK').onclick=()=>sKnown();if($('srvBl'))$('srvBl').onclick=sBlack;
   // The voices of this card and the next ones come first. Looking up example sentences downloads hundreds of dictionary pieces, and a voice asked for after
   // those waited behind them, 5 seconds or more on a slow phone connection.
   const vo=l=>sPref().au?vvAhead(l.filter(x=>x.t!=='k').map(x=>x.r||x.w)):0,v0=vo([c]);
-  setTimeout(async()=>{try{if(!sv||sv.card!==c)return;const up=(sv.pq?sv.pq.slice(0,5):sUpcoming(5)).filter(x=>x!==c),v1=vo(up);await Promise.all(up.map(snOf));await Promise.race([Promise.all([v0,v1]),new Promise(r=>setTimeout(r,4e3))]);if(sPref().tb&&sv&&sv.card===c)tbAhead([c,...up])}catch(e){}},50);
-  if(x&&c.t!=='k')sSent(c,x,false);sTmGo(c)}
+  setTimeout(async()=>{try{if(!sv||sv.card!==c)return;const up=(sv.pq?sv.pq.slice(0,5):sUpcoming(5)).filter(x=>x!==c),v1=vo(up),ls=await Promise.all(up.map(snOf)),nx=up[0]&&snNext(up[0],ls[0]);if(nx&&sv&&sv.card===c)trAuto(nx.s).catch(()=>{});await Promise.race([Promise.all([v0,v1]),new Promise(r=>setTimeout(r,4e3))]);if(sPref().tb&&sv&&sv.card===c)tbAhead([c,...up])}catch(e){}},50);
+  if(x&&!x.tb)trAuto(x.s).catch(()=>{});if(x&&c.t!=='k')sSent(c,x,false);sTmGo(c)}
 // The card's sentence, redrawn once its words have been looked up: furigana over the kanji, and the i+1 tag.
 // On the front the card's own word has no furigana, so it doesn't give the answer away; it gets it when the answer shows.
 async function sSent(c,x,show){let html=null,y=false;const v=Object.assign({},c,{s:x.s,f:x.f});try{[html,y]=await Promise.all([sFuri(v,show).catch(()=>null),sI1(v).catch(()=>false)])}catch(e){}
-  // The Tatoeba box takes its text with furigana from here (tbBox), so it's the same as on the front.
-  if(x.tb&&!show)sFuri(v,true).then(h=>{x.h=h}).catch(()=>{});
   const el=sv&&sv.card===c&&sv.sx===x&&$('srvC').querySelector('.srvst0');if(!el)return;if(html)el.innerHTML=html;
   if(y&&!el.querySelector('.srvi1'))el.insertAdjacentHTML('beforeend',' <span class="srvi1" lang="en" title="Every other word in this sentence is one you know">i+1</span>')}
 // Furigana: the sentence is split into words the same way as in mining, and each word's kanji get the reading of the
@@ -6725,7 +6749,7 @@ function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>
   const r=k.rev?sRevOrder(cs.filter(c=>c.q.st===2&&c.q.due<=now),now,k).slice(0,k.rev):[];
   return [...l,...r,...k.nwOpen.slice(0,k.nw)].filter(c=>c.t!=='k').slice(0,n)}
 function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;return}if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}coOff();if(!quiet)jHush();sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
-  b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);const o=$('srvC').querySelector(':scope>.snbox'),h=b.querySelector('.snbox');if(o){if(h)h.replaceWith(o);else o.remove()}$('srvC').querySelector('.srvw').innerHTML=sWd(c,true);sBackWire(b,c,true);if(sv.sx&&!sv.sx.tb&&c.t!=='k')sSent(c,sv.sx,true);
+  b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);$('srvC').querySelector('.srvw').innerHTML=sWd(c,true);sBackWire(b,c,true);if(sv.sx&&!sv.sx.tb&&c.t!=='k')sSent(c,sv.sx,true);
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
   $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}${sv.sg===i+1?' sug':''}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${sv.sg===i+1?'<span class="sr-only">suggested</span>':''}${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
   $('srvF').onclick=e=>{if(e.target.closest('#srvK')){sKnown();return}if(e.target.closest('#srvBl')){sBlack();return}const x=e.target.closest('[data-g]');if(x)sGrade(+x.dataset.g)};
@@ -6752,7 +6776,7 @@ async function sKnown(bl){if(!sv||!sv.card)return;const c=sv.card,before=JSON.pa
 const sBlack=()=>sKnown(true);
 // Swipe the answer side: left for Again, right for Good. Tap the card (not a word to look up) to show the answer.
 function sSwipe(el){let x0=0,y0=0,dx=0,on=false,drag=false,pid=null;const W=()=>Math.max(60,Math.min(110,el.clientWidth*.28));
-  const skip=t=>t.closest('button,a,input,textarea,select,label,summary,.srvs,.tslook,.srvtb,.srvkj,.srvan,.srvcw,.kjchip');
+  const skip=t=>t.closest('button,a,input,textarea,select,label,summary,.srvs,.tslook,.srvkj,.srvan,.srvcw,.kjchip');
   el.addEventListener('pointerdown',e=>{if(!sv||!sv.card||e.button>0)return;x0=e.clientX;y0=e.clientY;dx=0;on=true;drag=false;pid=e.pointerId});
   el.addEventListener('pointermove',e=>{if(!on||e.pointerId!==pid)return;const ddx=e.clientX-x0,ddy=e.clientY-y0;
     if(!drag){if(!sv.show||Math.abs(ddx)<12||Math.abs(ddx)<Math.abs(ddy)*1.4){if(Math.abs(ddy)>12)on=false;return}drag=true;try{el.setPointerCapture(pid)}catch(_){}el.classList.add('drag')}
@@ -6816,26 +6840,24 @@ function sKjRd(r){const ps=String(r||'').trim().split(/\s*、\s*/).map(x=>x.spli
   const [a,b]=ps,rows=ps.length===2&&on(a)&&kun(b)?[['On',a],['Kun',b]]:ps.length===1&&on(a)?[['On',a]]:ps.length===1&&kun(a)?[['Kun',a]]:null;
   return rows?`<div class="kjrd kjrl">${rows.map(([t,l])=>`<div><span class="kjrt">${t}</span> ${l.map(x=>`<span class="kjr1" lang="ja">${esc(x)}</span>`).join(' ')}</div>`).join('')}</div>`:`<div class="srvr kjrd" lang="ja">${esc(r)}</div>`}
 // The answer side, shared by reviews and a card's info in Your cards. Everything under the line starts on one left edge (.srvbk). The card's own sentence
-// has the place of the Tatoeba one, which is then under More.
+// or its Tatoeba one is above that line, under the word (sTop).
 function sBack(c,x){const pr=sPref();if(x&&x.tb)x=null;
   if(c.t==='k'){const an=(c.an||'').split('|'),parts=[...(c.p||'')];
-    return `<div class="srvbk"><div class="srvm">${esc(c.m)}</div>${sKjRd(c.r)}${sSentBox(c,x)}
+    return `<div class="srvbk"><div class="srvm">${esc(c.m)}</div>${sKjRd(c.r)}
       ${pr.an&&an[0]?`<div class="srvan"><span class="mute small">Anchor word</span> <span class="tslook" lang="ja"><b>${esc(an[0])}</b></span>${an[1]&&an[1]!==an[0]?` <span lang="ja">${esc(an[1])}</span>`:''} <button type="button" class="dlsay" data-say="${esc(an[1]||an[0])}" aria-label="Say it" title="Play (R)">▶</button><span class="mute"> ${esc(an[2]||'')}</span>${sAnBtn(an)}</div>`:''}
       ${parts.length?`<div class="srvkj"><span class="mute small">Parts</span> ${kjChips(parts)}</div>`:''}
       ${kjCwBack(c.w,pr.an?an[0]:"")}
       ${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
       <div class="srvsrc mute small"><button type="button" class="lnk" data-kj="${esc(c.w)}">Stroke order and more</button> · <button type="button" class="lnk" data-ed>Edit card</button></div></div>`}
   const ks=[...new Set([...c.w])].filter(ch=>/[\u3400-\u4dbf\u4e00-\u9fff]/.test(ch));
-  const rd=c.r&&c.r!==c.w&&!sRuns(c)?c.r:'';
-  return `<div class="srvr" lang="ja">${rd?`<span class="srvrd">${esc(rd)}</span>`:''}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvbk"><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
-    ${x?sSentBox(c,x):pr.tb?'<div class="srvtb"></div>':''}
+  return `<div class="srvbk"><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
     ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div><div class="srvmn" data-mn="${esc(ks.join(''))}">${sMnHtml(ks)}</div>`:''}
-    <details class="srvmo"${pr.mo?' open':''}${pr.tb&&x?'':' hidden'}><summary>More</summary><div class="srvcmp" hidden></div><div class="srvcmp srvuse" hidden></div>${pr.tb&&x?'<div class="srvtb"></div>':''}<div class="srvseen" hidden></div></details>
+    <details class="srvmo"${pr.mo?' open':''} hidden><summary>More</summary><div class="srvcmp" hidden></div><div class="srvcmp srvuse" hidden></div><div class="srvseen" hidden></div></details>
     <div class="srvsrc mute small">${sMined(c)&&!x?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div></div>`}
 // ▶ and the mic go beside the word when it leaves room for them inside the column, else under it. The word itself stays in the middle, so it doesn't move when
-// the card turns over. On a phone they're always under it (head.html), so they're in the same spot on every card.
-function sBeside(b){const w=b.parentElement&&b.parentElement.querySelector('.srvw'),r=b.querySelector('.srvr');if(!w||!r||r.querySelector('.srvrd'))return;const l=r.lastElementChild.getBoundingClientRect().right-r.firstElementChild.getBoundingClientRect().left,n=w.getBoundingClientRect().width;
-  if(b.clientWidth/2-n/2<l+16)return;r.style.setProperty('--ww',n/parseFloat(getComputedStyle(w).fontSize)+'em');r.classList.add('sd')}
+// the card turns over. On a phone the mic is at the left edge and ▶ at the right (head.html). Their place is set on the front already, so they never push the sentence.
+function sBeside(el){const w=el.querySelector('.srvw'),r=el.querySelector('.srvr'),k=r&&r.querySelectorAll('.dlsay');if(!w||!r||r.querySelector('.srvrd'))return;const n=w.getBoundingClientRect().width,W=Math.min(520,r.parentElement.clientWidth),a=k[0].getBoundingClientRect();
+  if(W/2-n/2<(innerWidth<=640?a.width+12:k[k.length-1].getBoundingClientRect().right-a.left+16))return;r.style.setProperty('--ww',n/parseFloat(getComputedStyle(w).fontSize)+'em');r.classList.add('sd')}
 // The kanji in a word card, each with its meaning, JLPT level and strokes (KANJIDIC2; levels from Kanjium, unofficial).
 // Plain buttons until the kanji data has loaded; a tap opens the kanji's page either way.
 function sKjRows(ks){if(!KJD)return kjChips(ks);return ks.map(k=>{const x=KJD[k];if(!x)return kjChips([k]);const m=String(x[7]||'').split('; ').slice(0,2).join('; ');
@@ -6847,14 +6869,18 @@ function sMnHtml(ks,open){const l=ks.map(k=>[k,((sFindK(k)||{}).n||'').trim()]).
 function sMnTog(b){const l=b.nextElementSibling,o=l.hidden;l.hidden=!o;b.setAttribute('aria-expanded',o);if(o)l.scrollIntoView({block:'nearest'})}
 // A kanji card edited from the review screen: the word card behind it shows the note as it is now.
 function sMnRe(){const m=sv&&sv.el.querySelector('.srvmn'),b=m&&m.querySelector('[data-mnb]');if(m)m.innerHTML=sMnHtml([...m.dataset.mn],b&&b.getAttribute('aria-expanded')==='true')}
-function sBackWire(b,c,inReview){sBeside(b);const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp){const au=sp.dataset.au;if(au)clipGet(au);sp.onclick=e=>{e.stopPropagation();au?clPlay(au,sp.dataset.say):dSay(sp.dataset.say)}}
-  const tr=b.parentElement&&b.parentElement.querySelector('.sntr');if(tr)tr.onclick=e=>{e.stopPropagation();sTrGo(tr,!e.detail)};
-  b.onclick=e=>{const mb=e.target.closest('[data-mnb]');if(mb){sMnTog(mb);return}const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
-    if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k'){sFill(b,c);const kj=b.querySelector('.srvkj');if(kj&&!KJD)kjLoad().then(()=>{if(!kj.isConnected)return;const ks=[...kj.querySelectorAll('[data-kj]')].map(x=>x.dataset.kj);kj.innerHTML='<span class="mute small">Kanji</span> '+sKjRows(ks)}).catch(()=>{})}
-  const mo=b.querySelector('.srvmo'),tb=b.querySelector('.srvtb'),inMo=mo&&tb&&mo.contains(tb),tbGo=()=>{if(tb&&!tb.firstChild)tbBox(tb,c)};if(tb&&!inMo)tbGo();if(!mo)return;
-  // More holds what you can do without while grading: Composed of, a Tatoeba sentence (when the card has your own; looked up only
-  // once it's open) and Seen in. Left open or closed, it stays that way on the next cards, and that syncs with the card settings.
-  if(inMo&&mo.open)tbGo();mo.querySelector('summary').onclick=()=>{const o=mo.open?0:1;if(o&&inMo)tbGo();st.srs=Object.assign({},st.srs,{mo:o});save()}}
+// The answer side of a word card with no sentence of its own: the Tatoeba box under the word, the one from the front or a new one. Switched off in Settings
+// while the card is up, it goes.
+function sTbPut(el,c,inReview){const own=!!el.querySelector('.srvs')&&!el.querySelector('.snbox.tb')&&!(inReview&&sv.sx&&sv.sx.tb);let h=el.querySelector('.snbox');if(c.t==='k'||own)return;
+  if(!sPref().tb){if(h)h.remove();if(inReview)sv.sx=null;return}
+  if(!h){h=document.createElement('div');h.className='snbox';el.querySelector('.srvtop').after(h)}h.classList.add('tb');tbBox(h,c,inReview)}
+function sBackWire(b,c,inReview){const el=b.parentElement,rr=el.querySelector('.srvr');if(!inReview)sBeside(el);sTbPut(el,c,inReview);const sp=el.querySelector('.srvsp');if(sp&&!sp.dataset.tb){const au=sp.dataset.au;if(au)clipGet(au);sp.onclick=e=>{e.stopPropagation();au?clPlay(au,sp.dataset.say):dSay(sp.dataset.say)}}
+  const tr=el.querySelector('.sntr');sTrPut(el);if(tr)tr.onclick=e=>{e.stopPropagation();sTrGo(tr,!e.detail)};
+  const ck=e=>{const mb=e.target.closest('[data-mnb]');if(mb){sMnTog(mb);return}const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
+    if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};b.onclick=ck;if(rr)rr.onclick=ck;if(c.t!=='k'){sFill(b,c);const kj=b.querySelector('.srvkj');if(kj&&!KJD)kjLoad().then(()=>{if(!kj.isConnected)return;const ks=[...kj.querySelectorAll('[data-kj]')].map(x=>x.dataset.kj);kj.innerHTML='<span class="mute small">Kanji</span> '+sKjRows(ks)}).catch(()=>{})}
+  const mo=b.querySelector('.srvmo');if(!mo)return;
+  // More holds what you can do without while grading: Composed of, Common phrases and Seen in. Left open or closed, it stays that way on the next cards, and that syncs with the card settings.
+  mo.querySelector('summary').onclick=()=>{const o=mo.open?0:1;st.srs=Object.assign({},st.srs,{mo:o});save()}}
 // More shows only once there's something in it.
 const sMoShow=x=>{const m=x.closest('.srvmo');if(m)m.hidden=false};
 // A word card's dictionary entry: by its JMdict id, or else by the word and its reading. Kept for the session, not on the card.
@@ -7576,7 +7602,7 @@ async function ycInfo(id){const c=SR.cards.get(id);if(!c)return;const sx=snNext(
     ['Difficulty',q.D?r1(q.D)+' of 10':''],['Recall now',rt],['Reviews',String(q.reps||0)],['Times forgotten',String(q.lap||0)],['Added',dt(c.a)],['First studied',dt(q.first)],['Last review',dt(q.last)],
     ['Tags',ycTags(c).join(', ')]].filter(x=>x[1]);
   const sh=ycSheet(`<h3>${c.t==='k'?'Kanji card':'Card'}<button class="x" data-close aria-label="Close">×</button></h3>
-    <div class="ycprev"><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${sWd(c,true)}</div><div class="ycback" id="ycBack">${sBack(c,sx)}</div></div>
+    <div class="ycprev">${sTop(c,sx,true)}<div class="ycback" id="ycBack">${sBack(c,sx)}</div></div>
     ${fx([['Deck',sDeckName(sDeckOfC(c))],['Next review',ycNext(c,dt,now)]])}
     ${sLeech(c)?'<p class="mute small">This card is a leech: you have forgotten it many times.</p>':''}
     <div class="srsrow ycinfoacts"><button type="button" class="prim" data-yi="edit">Edit</button><button type="button" data-yi="sus">${c.sus===1?'Unsuspend':'Suspend'}</button><button type="button" data-yi="acq">${c.sus===2?'Unacquire':'Acquire'}</button><button type="button" data-yi="more" aria-label="More actions">More</button></div>

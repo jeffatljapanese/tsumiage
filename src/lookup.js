@@ -220,8 +220,9 @@ async function dLoose(p,len,any){let a=p.i,b=p.i+len;try{for(const [at,s] of mnS
 // The sentence the word sits in, for its card.
 function dSentence(p,len,max){const b=p.before,a=p.txt,s=b.search(/[^。！？!?\n」』]*$/),head=b.slice(s<0?0:s).replace(/^[\s「『（(]+/,'');
   const m=a.slice(len).match(/^[^。！？!?\n]*[。！？!?]?[」』]?/),tail=m?m[0]:'';return(head+a.slice(0,len)+tail).replace(/\s+/g,' ').trim().slice(0,max||200)}
-// Translate, in the Dictionary box, in the word popup over manga, books and subtitles, and by the sentence on a card's answer side (sTrGo in srs.js). Only a tap sends text, to the speech-check service's /tr
-// (Cloudflare Workers AI), signed in with Google like the shadowing check. Answers are kept for this visit.
+// Translate, in the Dictionary box, in the word popup over manga, books and subtitles, and by the sentence on a card's answer side (sTrGo in srs.js). A tap sends the text, to the speech-check service's /tr
+// (Cloudflare Workers AI), signed in with Google like the shadowing check. Answers are kept for this visit. A card's own sentence is the one
+// thing that's sent without a tap (trAuto below).
 const trMem=new Map();
 // Why it can't be asked right now, or ''.
 const trStop=(n='Translate',to='translate')=>!navigator.onLine?n+' needs an internet connection.':!tokenOk()?(everSigned()?'Reconnect to':'Sign in with')+` Google in Settings, under Account and data, to ${to}.`:'';
@@ -231,6 +232,17 @@ async function trAsk(v){const m=trMem.get(v);if(m)return{en:m};const no=trStop()
     if(r.status===200&&j.en){trMem.set(v,j.en);return{en:j.en}}
     const msg=r.status===401?'Reconnect to Google in Settings, under Account and data, to translate.':j.err==='cap'?"You've used today's translations. They come back tomorrow.":j.err==='day'?'Translations are full for today. They come back tomorrow.':j.err==='text'?'Translate takes up to 300 characters of Japanese.':'';if(msg)return{msg}}catch(e){}
   return{msg:"Translate didn't answer this time. Tap to try again."}}
+// A review card's own sentence gets its English by itself, blurred like a Tatoeba one's. It's asked for while the card is on its front (and for the next card), so
+// it's there on the flip, and it's kept on this device, so each sentence is asked for once. At most 100 a day go out this way, which leaves half of the service's 200
+// for taps. After a miss (the day is full, no answer) it waits 10 minutes. When it can't ask, the card has its Translate link.
+const TRC='ts-tr-1',TRA=100,trRun=new Map();let trHold=0;
+const trUrl=v=>'https://tr.local/'+fpHash(v),trDay=()=>{const [d,n]=String(localStorage.getItem(STORE+'-trday')||'').split('|');return d===new Date().toISOString().slice(0,10)?+n||0:0};
+async function trKept(v){try{const r=self.caches&&await (await caches.open(TRC)).match(trUrl(v)),o=r&&await r.json();if(o&&o.v===v&&o.en){trMem.set(v,o.en);return o.en}}catch(e){}return ''}
+async function trKeep(v,en){try{if(self.caches)await (await caches.open(TRC)).put(trUrl(v),new Response(JSON.stringify({v,en}),{headers:{'Content-Type':'application/json'}}))}catch(e){}}
+const trCan=()=>!trStop()&&Date.now()>=trHold&&trDay()<TRA;
+function trAuto(v){if(trMem.has(v))return Promise.resolve(trMem.get(v));if(trRun.has(v))return trRun.get(v);
+  const p=(async()=>{const k=await trKept(v);if(k||!trCan())return k;try{localStorage.setItem(STORE+'-trday',new Date().toISOString().slice(0,10)+'|'+(trDay()+1))}catch(e){}
+    const r=await trAsk(v);if(r.en){trKeep(v,r.en);return r.en}trHold=Date.now()+6e5;return ''})();trRun.set(v,p);p.finally(()=>trRun.delete(v));return p}
 // The popup's part of it: a Translate link beside Fix text, and the English above the bottom line. ctx.tr is the text: the whole
 // bubble, the sentence in a book, or the subtitle line. The popup is placed again as it grows, so it doesn't run over that text.
 const trLink=(el,ctx)=>ctx&&ctx.tr&&!(el._tr&&el._tr.on)?`<button type="button" class="lnk" data-tr title="${esc(ctx.trT||'Translate the sentence')}">Translate</button>`:'';
