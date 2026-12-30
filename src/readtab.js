@@ -265,8 +265,8 @@ async function rdOpen(id,btn,wait){id=rdVolId(id);const row=btn&&btn.closest('.l
 async function drvPick(o={}){if(!tokenOk()){if(!everSigned())return drvSignAsk(()=>drvPick(o));try{await requestToken(false)}catch(e){signErr(e);return}}
   try{await loadPicker();const P=window.google.picker,lb=(v,l)=>{try{v.setLabel(l)}catch(e){}return v};
     const b=new P.PickerBuilder().enableFeature(P.Feature.MULTISELECT_ENABLED).setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP);
-    // o.find: a search for one file by name, from a Read button in Grammar.
-    if(o.find)b.addView(new P.DocsView(P.ViewId.DOCS).setQuery(o.find).setMode(P.DocsViewMode.LIST)).setTitle('Select '+o.find);
+    // o.find: a search for one ZIP by name, from a Read button in Grammar. Only ZIPs show, since the readers' own PDFs came up above it.
+    if(o.find)b.addView(new P.DocsView(P.ViewId.DOCS).setQuery(o.find).setMimeTypes('application/zip,application/x-zip-compressed,application/x-zip,application/octet-stream').setMode(P.DocsViewMode.LIST)).setTitle('Select '+o.find);
     else if(o.parent)b.addView(new P.DocsView(P.ViewId.DOCS).setParent(o.parent).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST)).setTitle('Open a folder and select volumes, plus their .mokuro files for manga text');
     else b.addView(lb(new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST),'My Drive'))
       .addView(lb(new P.DocsView(P.ViewId.DOCS).setOwnedByMe(false).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST),'Shared with me'))

@@ -686,11 +686,13 @@ function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'
   const run=async()=>{const q=sh.el.querySelector('#lq').value.trim(),my=++seq,lf=sh.el.querySelector('#lfiles'),lfin=sh.el.querySelector('#lfin');if(lf)lf.hidden=q.length>=2;if(lfin)lfin.hidden=q.length>=2;if(q.length<2){rs.innerHTML='';hits=[];return}rs.innerHTML='<p class="mute small">Searching…</p>';
     const im=imIs(q);if(im){let r;try{r=await imdbFind(q)}catch(e){r={msg:'Couldn\'t look up that link. Check your connection and try again.'}}if(my!==seq)return;hits=r.hit?[r.hit]:[];return show(`<p class="mute small">${esc(r.msg||'')}</p>`)}
     const yt=/(?:youtube\.com\/|youtu\.be\/)/i.test(q);const f=atyPick,on=(...ks)=>f==='all'||ks.includes(f),z=()=>[];
+    // AniList didn't answer: the note under an empty search says so, not that the title doesn't exist.
+    let alBad=false;const az=()=>{alBad=true;return[]};
     const gmP=!yt&&on('game')?gmSearch(q).catch(z):[];
     // With Games picked, the page search is only needed when no game has the name typed.
     const nearP=yt||!on('book','movie','show','game')?[]:f==='game'?gmP.then(g=>g.some(h=>h.n>2)?[]:nearSearch(q,f)).catch(z):nearSearch(q,f).catch(z);
     const parts=yt?[await ytLookup(q).catch(z)]:await Promise.all([
-      on('manga','book')?alSearch(q,f==='all'?null:'MANGA').catch(z):on('anime','movie')?alSearch(q,'ANIME').catch(z):[],
+      on('manga','book')?alSearch(q,f==='all'?null:'MANGA').catch(az):on('anime','movie')?alSearch(q,'ANIME').catch(az):[],
       on('manga','book')?gbSearch(q).catch(z):[],on('web')?podSearch(q).catch(z):[],on('book','movie','show')?wdSearch(q).catch(z):[],
       on('movie')?itSearch(q,'movie').catch(z):[],on('show')?itSearch(q,'tvSeason').catch(z):[],on('game')?vnSearch(q).catch(z):[]]);
     let near=await nearP;const gm=await gmP;if(my!==seq)return;
@@ -704,8 +706,8 @@ function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'
     // Japanese titles first, then titles that contain the words searched for, then the rest, keeping each source's own order.
     const qw=q.toLowerCase().split(/\s+/).filter(w=>w.length>2);const sc=h=>(JPS.test(h.t||'')?2:0)+(qw.some(w=>(h.t||'').toLowerCase().includes(w))?1:0);
     all=all.map((h,i)=>[h,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(x=>x[0]);if(!yt)all=f==='game'?gmMerge(q,gm,near,all):nmMerge(q,all,near);if(!yt&&f==='all')all=nmClose(q,all,near);
-    hits=all.filter(h=>f==='all'||(ATYOK[f]||[]).includes(h.y));
-    show(`<p class="mute small">Nothing found${f==='all'?'':' under '+ATY.find(x=>x[0]===f)[1]}. ${!JPS.test(q)?'Try the Japanese title':f==='all'?'Check the spelling':'Try All'}, or add it yourself.</p>`)};
+    hits=all.filter(h=>yt||f==='all'||(ATYOK[f]||[]).includes(h.y));
+    show(yt?`<p class="mute small">YouTube didn't give a title for that link. Try another video from the same channel, or add it yourself.</p>`:alBad?`<p class="mute small">The search isn't answering right now. Try again in a minute, or add it yourself.</p>`:`<p class="mute small">Nothing found${f==='all'?'':' under '+ATY.find(x=>x[0]===f)[1]}. ${!JPS.test(q)?'Try the Japanese title':f==='all'?'Check the spelling':'Try All'}, or add it yourself.</p>`)};
   sh.el.querySelector('#lq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)}};
 function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga=h.y==='Manga'&&!h.one&&!h.manual;
   const sh=lsheet(`<h3>${h.manual?'Add it yourself':esc(h.t)}<button class="x" data-close aria-label="Close">×</button></h3>

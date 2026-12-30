@@ -1021,7 +1021,7 @@ details.how{margin:4px 0 0}details.how>summary{display:inline;margin:0;color:var
 .imwp2{align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.imwp2 .btnl{flex:none}
 .glink{display:inline-block;min-height:32px;padding:0;margin-top:8px;color:var(--acc,var(--pur));font-size:14px;background:none!important;border:0!important}
 
-.pempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 6px}
+.lempty{grid-column:1/-1}.pempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 6px}
 .pempty b{font-size:18px}.pempty span{color:var(--mute);font-size:14px}.pempty button{margin-top:8px;padding:0 22px}
 @media(min-width:620px){#avFigs{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}@media(max-width:619px){#kYr[hidden]+.fig1{grid-column:1/-1}}#kYr[hidden],#avFigs[hidden],#avEmpty[hidden],#srsHelp[hidden]{display:none}
 /* No headings that repeat the tab name. */
@@ -1909,7 +1909,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 562</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 563</p>
     </section>
   </div>
 </div>
@@ -2819,11 +2819,13 @@ function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'
   const run=async()=>{const q=sh.el.querySelector('#lq').value.trim(),my=++seq,lf=sh.el.querySelector('#lfiles'),lfin=sh.el.querySelector('#lfin');if(lf)lf.hidden=q.length>=2;if(lfin)lfin.hidden=q.length>=2;if(q.length<2){rs.innerHTML='';hits=[];return}rs.innerHTML='<p class="mute small">Searching…</p>';
     const im=imIs(q);if(im){let r;try{r=await imdbFind(q)}catch(e){r={msg:'Couldn\'t look up that link. Check your connection and try again.'}}if(my!==seq)return;hits=r.hit?[r.hit]:[];return show(`<p class="mute small">${esc(r.msg||'')}</p>`)}
     const yt=/(?:youtube\.com\/|youtu\.be\/)/i.test(q);const f=atyPick,on=(...ks)=>f==='all'||ks.includes(f),z=()=>[];
+    // AniList didn't answer: the note under an empty search says so, not that the title doesn't exist.
+    let alBad=false;const az=()=>{alBad=true;return[]};
     const gmP=!yt&&on('game')?gmSearch(q).catch(z):[];
     // With Games picked, the page search is only needed when no game has the name typed.
     const nearP=yt||!on('book','movie','show','game')?[]:f==='game'?gmP.then(g=>g.some(h=>h.n>2)?[]:nearSearch(q,f)).catch(z):nearSearch(q,f).catch(z);
     const parts=yt?[await ytLookup(q).catch(z)]:await Promise.all([
-      on('manga','book')?alSearch(q,f==='all'?null:'MANGA').catch(z):on('anime','movie')?alSearch(q,'ANIME').catch(z):[],
+      on('manga','book')?alSearch(q,f==='all'?null:'MANGA').catch(az):on('anime','movie')?alSearch(q,'ANIME').catch(az):[],
       on('manga','book')?gbSearch(q).catch(z):[],on('web')?podSearch(q).catch(z):[],on('book','movie','show')?wdSearch(q).catch(z):[],
       on('movie')?itSearch(q,'movie').catch(z):[],on('show')?itSearch(q,'tvSeason').catch(z):[],on('game')?vnSearch(q).catch(z):[]]);
     let near=await nearP;const gm=await gmP;if(my!==seq)return;
@@ -2837,8 +2839,8 @@ function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'
     // Japanese titles first, then titles that contain the words searched for, then the rest, keeping each source's own order.
     const qw=q.toLowerCase().split(/\s+/).filter(w=>w.length>2);const sc=h=>(JPS.test(h.t||'')?2:0)+(qw.some(w=>(h.t||'').toLowerCase().includes(w))?1:0);
     all=all.map((h,i)=>[h,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(x=>x[0]);if(!yt)all=f==='game'?gmMerge(q,gm,near,all):nmMerge(q,all,near);if(!yt&&f==='all')all=nmClose(q,all,near);
-    hits=all.filter(h=>f==='all'||(ATYOK[f]||[]).includes(h.y));
-    show(`<p class="mute small">Nothing found${f==='all'?'':' under '+ATY.find(x=>x[0]===f)[1]}. ${!JPS.test(q)?'Try the Japanese title':f==='all'?'Check the spelling':'Try All'}, or add it yourself.</p>`)};
+    hits=all.filter(h=>yt||f==='all'||(ATYOK[f]||[]).includes(h.y));
+    show(yt?`<p class="mute small">YouTube didn't give a title for that link. Try another video from the same channel, or add it yourself.</p>`:alBad?`<p class="mute small">The search isn't answering right now. Try again in a minute, or add it yourself.</p>`:`<p class="mute small">Nothing found${f==='all'?'':' under '+ATY.find(x=>x[0]===f)[1]}. ${!JPS.test(q)?'Try the Japanese title':f==='all'?'Check the spelling':'Try All'}, or add it yourself.</p>`)};
   sh.el.querySelector('#lq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)}};
 function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga=h.y==='Manga'&&!h.one&&!h.manual;
   const sh=lsheet(`<h3>${h.manual?'Add it yourself':esc(h.t)}<button class="x" data-close aria-label="Close">×</button></h3>
@@ -4281,8 +4283,8 @@ async function rdOpen(id,btn,wait){id=rdVolId(id);const row=btn&&btn.closest('.l
 async function drvPick(o={}){if(!tokenOk()){if(!everSigned())return drvSignAsk(()=>drvPick(o));try{await requestToken(false)}catch(e){signErr(e);return}}
   try{await loadPicker();const P=window.google.picker,lb=(v,l)=>{try{v.setLabel(l)}catch(e){}return v};
     const b=new P.PickerBuilder().enableFeature(P.Feature.MULTISELECT_ENABLED).setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP);
-    // o.find: a search for one file by name, from a Read button in Grammar.
-    if(o.find)b.addView(new P.DocsView(P.ViewId.DOCS).setQuery(o.find).setMode(P.DocsViewMode.LIST)).setTitle('Select '+o.find);
+    // o.find: a search for one ZIP by name, from a Read button in Grammar. Only ZIPs show, since the readers' own PDFs came up above it.
+    if(o.find)b.addView(new P.DocsView(P.ViewId.DOCS).setQuery(o.find).setMimeTypes('application/zip,application/x-zip-compressed,application/x-zip,application/octet-stream').setMode(P.DocsViewMode.LIST)).setTitle('Select '+o.find);
     else if(o.parent)b.addView(new P.DocsView(P.ViewId.DOCS).setParent(o.parent).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST)).setTitle('Open a folder and select volumes, plus their .mokuro files for manga text');
     else b.addView(lb(new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST),'My Drive'))
       .addView(lb(new P.DocsView(P.ViewId.DOCS).setOwnedByMe(false).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST),'Shared with me'))
@@ -5051,7 +5053,7 @@ async function podEps(id,force,more){const x=imFind(id),box=$('pe-'+id);if(!x||!
     let last=-1;v.eps.forEach((e,i)=>{const p=P[e.g];if(p&&(p.t||p.done))last=i});
     const n=v.st?v.eps.length:Math.min(v.eps.length,more?(podShown[id]||20)+20:Math.max(podShown[id]||0,20,last+11));podShown[id]=n;
     box.innerHTML=(v.all?`<p class="mute small">The episode titles don't name a level, so this shows them all.</p>`:'')+`<p class="mute small">${esc(v.by)}${v.ap?` · <a href="${esc(v.ap)}" target="_blank" rel="noopener" data-out="1" data-on="${esc(x.t)}">Apple Podcasts</a>`:''}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener" data-out="1" data-on="${esc(x.t)}">${v.st?'Recording page':'Show page'}</a>`:''}${x.az?` · <button type="button" class="linkb" data-azo="${esc(x.az)}">Read the text</button>`:''}</p>`+(v.tot>v.eps.length||v.eps.length>=200?`<p class="mute small">Apple's podcast directory lists only the latest ${v.eps.length} episodes, so this starts with the oldest of those. Earlier ones are in podcast apps.</p>`:'')+v.eps.slice(0,n).map((e,i)=>{const p=P[e.g]||{},done=p.done,pct=!done&&e.s&&p.t?Math.min(99,Math.round(p.t/e.s*100)):0;
-      return `<div class="rdrow imrow"><div class="rdb"><b>${esc(e.t)}</b><div class="mute small">${e.d?new Date(e.d).toLocaleDateString():''}${e.s?' · '+Math.round(e.s/60)+' min':''}${done?' · Played':pct?` · ${pct}% played`:''}</div></div><span class="rdbtn"><button type="button" class="out" data-ep="${esc(id)}|${i}">Play</button></span></div>`}).join('')+(n<v.eps.length?`<button type="button" class="linkb" data-pemore="${esc(id)}">Show ${Math.min(20,v.eps.length-n)} more</button>`:'')}
+      return `<div class="rdrow imrow"><div class="rdb"><b>${esc(e.t)}</b><div class="mute small">${[e.d?new Date(e.d).toLocaleDateString():'',e.s?Math.round(e.s/60)+' min':''].filter(Boolean).join(' · ')}${done?' · Played':pct?` · ${pct}% played`:''}</div></div><span class="rdbtn"><button type="button" class="out" data-ep="${esc(id)}|${i}">Play</button></span></div>`}).join('')+(n<v.eps.length?`<button type="button" class="linkb" data-pemore="${esc(id)}">Show ${Math.min(20,v.eps.length-n)} more</button>`:'')}
   catch(e){box.innerHTML=`<p class="mute small">The episode list didn't load${e&&e.message==='notfound'?" because Apple's podcast directory didn't find this show":''}.${x.u?` You can listen on the <a href="${esc(x.u)}" target="_blank" rel="noopener" data-out="1" data-on="${esc(x.t)}">show's page</a>, and the timer starts when you open it.`:''} <button type="button" class="linkb" data-podr="${esc(id)}">Try again</button></p>`}}
 let pod=null;
 // One audio element plays the whole session. A locked phone won't let a page start a new one, but it lets the one already playing go on to
