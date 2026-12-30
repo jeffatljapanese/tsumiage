@@ -22,25 +22,28 @@ function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();if(o
   const k=o.key||'f:'+o.file.name+'|'+o.file.size,saved=scAll()[k]||{},lg=lgNew(o.name,o.link||(st.bc.find(b=>!b.st&&o.add&&ttNames(b).includes(o.add))||scNowHit(o)||{}).t);lg.vid=true;lg.src='Video player';
   const w=document.createElement('div');w.id='scw';w.setAttribute('role','dialog');w.setAttribute('aria-label','Video player');
   w.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="scRec"></button><button type="button" class="prim" id="scX" aria-label="${o.sp?vsLab():'Save your watching time and close the player'}">${o.sp?vsLabH():'Save'}</button><select id="scLink" aria-label="Count watching time toward">${lgOpts(lg,o.add,'YouTube')}</select></span><b class="rttl">${esc(o.name)}</b></div>
-    <div class="ytbox scbox"><div class="ytfr" id="scFr"><video id="scV" playsinline controls preload="auto"></video></div>
-    <div id="scSub" class="ytsub tslook" lang="ja" hidden></div><div id="scC"></div></div>`;
+    <div class="ytbox scbox"><div class="ytfr" id="scFr"><video id="scV" playsinline controls controlslist="nofullscreen" preload="auto"></video><button type="button" class="ytfsx" id="scFsX" aria-label="Leave full screen">×</button></div>
+    <div id="scSub" class="ytsub tslook" lang="ja" hidden></div><div class="scrow scfs"><button type="button" id="scFs" title="Full screen with the subtitle line (F)">Full screen</button></div><div id="scC"></div></div>`;
   document.body.append(w);
   const sub=subAll()[k];
   sc={o,k,w,lg,step:0,len:saved.len||120,off:saved.off||0,cues:sub?sub.cues:null,subName:sub?sub.name:'',done:saved.done||[],
     s:null,e:null,mode:null,stopAt:null,li:0,shown:-1,ready:false,title:o.name};sc.step=-1;
   // Pick up an unfinished scene, or start where the last finished one ended, or where the video was.
   const cur=saved.cur;if(cur&&cur.s!=null){sc.s=cur.s;sc.e=cur.e;sc.resume=cur.step||0}if(o.t>1)sc.at=o.t;else if(!sc.resume&&sc.done.length)sc.at=sc.done[sc.done.length-1][1];
-  $('scX').onclick=scClose;$('scLink').onchange=e=>lgPick(lg,e.target,o.add,'YouTube');
+  $('scX').onclick=scClose;$('scFs').onclick=$('scFsX').onclick=scFull;$('scLink').onchange=e=>lgPick(lg,e.target,o.add,'YouTube');
   sc.tick=setInterval(scPoll,100);sc.sec=setInterval(()=>{let pos=null,rate=1;try{if(scPlaying()){pos=scT();rate=sc.p.playbackRate||1}}catch(e){}lgTick(lg,pos,rate);scRecSay()},1000);$('scRec').onclick=()=>{if(!sc||!sc.ready)return;if(scPlaying())scPause();else scPlay();scBtn();scRecSay()};
   sc.kd=e=>{if(!sc||document.querySelector('.lscrim')||/^(INPUT|SELECT|TEXTAREA)$/.test((e.target||{}).tagName||''))return;
-    if(e.key==='Escape'){e.preventDefault();scClose()}else if(e.key===' '&&e.target.tagName!=='BUTTON'){const b=w.querySelector('#scC .scmain');if(b){e.preventDefault();b.click()}else if(sc.step<0&&e.target.tagName!=='VIDEO'&&sc.ready){e.preventDefault();scPlaying()?scPause():scPlay()}}
+    if(e.key==='Escape'){const big=w.classList.contains('ytbig');if(big&&dPop)return;e.preventDefault();big?scFull():scClose()}else if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();scFull()}else if(e.key===' '&&e.target.tagName!=='BUTTON'){const b=w.querySelector('#scC .scmain');if(b){e.preventDefault();b.click()}else if(sc.step<0&&e.target.tagName!=='VIDEO'&&sc.ready){e.preventDefault();scPlaying()?scPause():scPlay()}}
     else if(sc.step===3&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();scLine(e.key==='ArrowRight'?1:-1)}};
   document.addEventListener('keydown',sc.kd);
   scVideo();
   scDraw()}
+// Full screen with the subtitle line over the video. The browser's own button shows the video alone, so it's hidden where the browser allows that.
+// A phone turns sideways for a wide video, as that button did.
+function scFull(){vFull(sc,()=>{try{if(sc&&Math.min(screen.width,screen.height)<600&&sc.p.videoWidth>sc.p.videoHeight)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}})}
 // The timer pill at the top: the same one every reader and player has.
 function scRecSay(){if(sc)recPill($('scRec'),{sec:sc.lg.sec,on:sc.lg.on,verb:'watching',to:'Listening'})}
-function scClose(){if(!sc)return;dictAway();clearInterval(sc.tick);clearInterval(sc.sec);document.removeEventListener('keydown',sc.kd);lgCommit(sc.lg,true);const met=mtLine(sc),lg=sc.lg,sm=Math.round(lg.done/60),sd=key(today());
+function scClose(){if(!sc)return;if(sc.fsOn&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});dictAway();clearInterval(sc.tick);clearInterval(sc.sec);document.removeEventListener('keydown',sc.kd);lgCommit(sc.lg,true);const met=mtLine(sc),lg=sc.lg,sm=Math.round(lg.done/60),sd=key(today());
   try{sc.p.pause();sc.p.removeAttribute('src');sc.p.load()}catch(e){}if(sc.url)URL.revokeObjectURL(sc.url);
   if(typeof dClose==='function')dClose();sc.w.remove();sc=null;const v=vs;vsOff();opSave();if(!v||sm)savedNote({m:sm,cat:lg.cat||1,to:lg.link||'',from:lg.link?'':lg.name||'',met,got:lg.got,undo:()=>ssBack(sd,lg.cat||1,sm,lg.link)})}
 

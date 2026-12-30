@@ -325,9 +325,11 @@ function subDelay(d){if(!yt)return;yt.sd=Math.round(((yt.sd||0)+d)*10)/10;const 
   banner(yt.sd?`Subtitles ${Math.abs(yt.sd).toFixed(1)} s ${yt.sd>0?'later':'earlier'}.`:'Subtitles back on their own timing.')}
 // Full screen: the video and the subtitle line fill the player, and the whole page goes full screen, so notes, the popup and sheets show over it.
 // Phones that can't do that get the player filling the screen, with an × to leave.
-function ytFull(){if(!yt)return;const w=yt.w,R=document.documentElement;if(w.classList.contains('ytbig')){w.classList.remove('ytbig');yt.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
-  w.classList.add('ytbig');if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(yt)yt.fsOn=true}).catch(()=>{})}
-document.addEventListener('fullscreenchange',()=>{if(yt&&yt.fsOn&&!document.fullscreenElement){yt.fsOn=false;yt.w.classList.remove('ytbig')}});
+// The same for YouTube (o is yt) and for video files (o is sc, scene.js).
+function vFull(o,then){if(!o)return;const w=o.w,R=document.documentElement;if(w.classList.contains('ytbig')){w.classList.remove('ytbig');o.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
+  w.classList.add('ytbig');if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{o.fsOn=true;then&&then()}).catch(()=>{})}
+function ytFull(){vFull(yt)}
+document.addEventListener('fullscreenchange',()=>{for(const o of [yt,sc])if(o&&o.fsOn&&!document.fullscreenElement){o.fsOn=false;o.w.classList.remove('ytbig')}});
 
 // ---- Podcasts: episodes from Apple's public podcast directory, played from the podcast's own audio link ----
 const PCACHE=STORE+'-pods',pc={};

@@ -17,6 +17,7 @@ const BACK=[
   [()=>kD&&!$('knDrill').hidden,()=>kD.fin?kClose():kEnd(false)],
   [()=>gFsOn(),()=>gFsEnd()],
   [()=>gm,()=>gmClose()],
+  [()=>sc&&sc.w.classList.contains('ytbig'),()=>scFull()],
   [()=>sc,()=>scClose()],
   [()=>yt&&yt.w.classList.contains('ytbig'),()=>ytFull()],
   [()=>yt,()=>ytClose()],

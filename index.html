@@ -300,9 +300,13 @@ details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{mi
 .ytbarr{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;touch-action:none}.ytbarr::after{content:"";position:absolute;right:5px;bottom:5px;width:9px;height:9px;border-right:2px solid rgba(255,255,255,.4);border-bottom:2px solid rgba(255,255,255,.4)}
 #ytw #ytSub::highlight(tw-nc),#ytw #ytSub *::highlight(tw-nc){color:#c8a2ff;-webkit-text-fill-color:#c8a2ff}#ytw #ytSub::highlight(tw-new),#ytw #ytSub *::highlight(tw-new){color:#7fb6ff;-webkit-text-fill-color:#7fb6ff}
 #ytw #ytSub::highlight(tw-lrn),#ytw #ytSub *::highlight(tw-lrn){color:#f6b24f;-webkit-text-fill-color:#f6b24f}#ytw #ytSub::highlight(tw-due),#ytw #ytSub *::highlight(tw-due){color:#ff8a80;-webkit-text-fill-color:#ff8a80}
+#scw.ytbig #scSub::highlight(tw-nc),#scw.ytbig #scSub *::highlight(tw-nc){color:#c8a2ff;-webkit-text-fill-color:#c8a2ff}#scw.ytbig #scSub::highlight(tw-new),#scw.ytbig #scSub *::highlight(tw-new){color:#7fb6ff;-webkit-text-fill-color:#7fb6ff}
+#scw.ytbig #scSub::highlight(tw-lrn),#scw.ytbig #scSub *::highlight(tw-lrn){color:#f6b24f;-webkit-text-fill-color:#f6b24f}#scw.ytbig #scSub::highlight(tw-due),#scw.ytbig #scSub *::highlight(tw-due){color:#ff8a80;-webkit-text-fill-color:#ff8a80}
 #ytw.ytbig .ytfr .ytsub{font-size:clamp(22px,3.4vw,48px)}
-#ytw.ytbig .ytfr{position:fixed;inset:0;z-index:5;aspect-ratio:auto;width:auto;height:auto;min-height:0}
-.ytfsx{display:none}#ytw.ytbig .ytfsx{display:block;position:absolute;top:8px;right:8px;z-index:3;min-height:40px;min-width:40px;padding:0;border-radius:20px;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:22px}:root:fullscreen #ytw.ytbig .ytfsx{display:none}
+#ytw.ytbig .ytfr,#scw.ytbig .ytfr{position:fixed;inset:0;z-index:5;aspect-ratio:auto;width:auto;height:auto;min-height:0}
+.ytfsx{display:none}#ytw.ytbig .ytfsx,#scw.ytbig .ytfsx{display:block;position:absolute;top:8px;right:8px;z-index:3;min-height:40px;min-width:40px;padding:0;border-radius:20px;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:22px}:root:fullscreen :is(#ytw,#scw).ytbig .ytfsx{display:none}
+/* Video files: the line sits over the video, clear of the video's own controls. */
+#scw.ytbig #scSub{position:fixed;left:50%;bottom:max(84px,11%);transform:translateX(-50%);z-index:6;margin:0;width:max-content;max-width:92%;min-height:0;box-sizing:border-box;font-size:clamp(22px,3.4vw,48px);line-height:1.45;padding:3px 14px;border:0;border-radius:8px;background:rgba(0,0,0,.66);color:#fff;text-shadow:0 1px 2px #000;cursor:text}#scw.ytbig #scSub.old,#scw.ytbig #scSub:empty{visibility:hidden}.scfs{margin-top:10px}#scV::-webkit-media-controls-fullscreen-button{display:none}
 .ytctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-top:10px}.ytgrp[hidden]{display:none}.ytgrp{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ytseg{display:inline-flex}.ytseg button{border-radius:0;margin:0}.ytseg button+button{margin-left:-1px}.ytseg button:first-child{border-radius:3px 0 0 3px}.ytseg button:last-child{border-radius:0 3px 3px 0}
 .ytmenu{position:relative;display:flex}.ytmenu summary{margin:0;color:inherit;display:inline-flex;align-items:center;list-style:none;cursor:pointer;min-height:38px;padding:0 12px;font-size:16px;border-radius:3px;box-sizing:border-box}.ytmenu summary::-webkit-details-marker{display:none}.ytmenu summary::after{content:'▾';margin-left:6px;opacity:.7}
@@ -1897,7 +1901,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 557</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 558</p>
     </section>
   </div>
 </div>
@@ -5003,9 +5007,11 @@ function subDelay(d){if(!yt)return;yt.sd=Math.round(((yt.sd||0)+d)*10)/10;const 
   banner(yt.sd?`Subtitles ${Math.abs(yt.sd).toFixed(1)} s ${yt.sd>0?'later':'earlier'}.`:'Subtitles back on their own timing.')}
 // Full screen: the video and the subtitle line fill the player, and the whole page goes full screen, so notes, the popup and sheets show over it.
 // Phones that can't do that get the player filling the screen, with an × to leave.
-function ytFull(){if(!yt)return;const w=yt.w,R=document.documentElement;if(w.classList.contains('ytbig')){w.classList.remove('ytbig');yt.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
-  w.classList.add('ytbig');if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(yt)yt.fsOn=true}).catch(()=>{})}
-document.addEventListener('fullscreenchange',()=>{if(yt&&yt.fsOn&&!document.fullscreenElement){yt.fsOn=false;yt.w.classList.remove('ytbig')}});
+// The same for YouTube (o is yt) and for video files (o is sc, scene.js).
+function vFull(o,then){if(!o)return;const w=o.w,R=document.documentElement;if(w.classList.contains('ytbig')){w.classList.remove('ytbig');o.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
+  w.classList.add('ytbig');if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{o.fsOn=true;then&&then()}).catch(()=>{})}
+function ytFull(){vFull(yt)}
+document.addEventListener('fullscreenchange',()=>{for(const o of [yt,sc])if(o&&o.fsOn&&!document.fullscreenElement){o.fsOn=false;o.w.classList.remove('ytbig')}});
 
 // ---- Podcasts: episodes from Apple's public podcast directory, played from the podcast's own audio link ----
 const PCACHE=STORE+'-pods',pc={};
@@ -12226,25 +12232,28 @@ function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();if(o
   const k=o.key||'f:'+o.file.name+'|'+o.file.size,saved=scAll()[k]||{},lg=lgNew(o.name,o.link||(st.bc.find(b=>!b.st&&o.add&&ttNames(b).includes(o.add))||scNowHit(o)||{}).t);lg.vid=true;lg.src='Video player';
   const w=document.createElement('div');w.id='scw';w.setAttribute('role','dialog');w.setAttribute('aria-label','Video player');
   w.innerHTML=`<div class="rbar"><span class="rsess"><button type="button" class="rrec" id="scRec"></button><button type="button" class="prim" id="scX" aria-label="${o.sp?vsLab():'Save your watching time and close the player'}">${o.sp?vsLabH():'Save'}</button><select id="scLink" aria-label="Count watching time toward">${lgOpts(lg,o.add,'YouTube')}</select></span><b class="rttl">${esc(o.name)}</b></div>
-    <div class="ytbox scbox"><div class="ytfr" id="scFr"><video id="scV" playsinline controls preload="auto"></video></div>
-    <div id="scSub" class="ytsub tslook" lang="ja" hidden></div><div id="scC"></div></div>`;
+    <div class="ytbox scbox"><div class="ytfr" id="scFr"><video id="scV" playsinline controls controlslist="nofullscreen" preload="auto"></video><button type="button" class="ytfsx" id="scFsX" aria-label="Leave full screen">×</button></div>
+    <div id="scSub" class="ytsub tslook" lang="ja" hidden></div><div class="scrow scfs"><button type="button" id="scFs" title="Full screen with the subtitle line (F)">Full screen</button></div><div id="scC"></div></div>`;
   document.body.append(w);
   const sub=subAll()[k];
   sc={o,k,w,lg,step:0,len:saved.len||120,off:saved.off||0,cues:sub?sub.cues:null,subName:sub?sub.name:'',done:saved.done||[],
     s:null,e:null,mode:null,stopAt:null,li:0,shown:-1,ready:false,title:o.name};sc.step=-1;
   // Pick up an unfinished scene, or start where the last finished one ended, or where the video was.
   const cur=saved.cur;if(cur&&cur.s!=null){sc.s=cur.s;sc.e=cur.e;sc.resume=cur.step||0}if(o.t>1)sc.at=o.t;else if(!sc.resume&&sc.done.length)sc.at=sc.done[sc.done.length-1][1];
-  $('scX').onclick=scClose;$('scLink').onchange=e=>lgPick(lg,e.target,o.add,'YouTube');
+  $('scX').onclick=scClose;$('scFs').onclick=$('scFsX').onclick=scFull;$('scLink').onchange=e=>lgPick(lg,e.target,o.add,'YouTube');
   sc.tick=setInterval(scPoll,100);sc.sec=setInterval(()=>{let pos=null,rate=1;try{if(scPlaying()){pos=scT();rate=sc.p.playbackRate||1}}catch(e){}lgTick(lg,pos,rate);scRecSay()},1000);$('scRec').onclick=()=>{if(!sc||!sc.ready)return;if(scPlaying())scPause();else scPlay();scBtn();scRecSay()};
   sc.kd=e=>{if(!sc||document.querySelector('.lscrim')||/^(INPUT|SELECT|TEXTAREA)$/.test((e.target||{}).tagName||''))return;
-    if(e.key==='Escape'){e.preventDefault();scClose()}else if(e.key===' '&&e.target.tagName!=='BUTTON'){const b=w.querySelector('#scC .scmain');if(b){e.preventDefault();b.click()}else if(sc.step<0&&e.target.tagName!=='VIDEO'&&sc.ready){e.preventDefault();scPlaying()?scPause():scPlay()}}
+    if(e.key==='Escape'){const big=w.classList.contains('ytbig');if(big&&dPop)return;e.preventDefault();big?scFull():scClose()}else if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();scFull()}else if(e.key===' '&&e.target.tagName!=='BUTTON'){const b=w.querySelector('#scC .scmain');if(b){e.preventDefault();b.click()}else if(sc.step<0&&e.target.tagName!=='VIDEO'&&sc.ready){e.preventDefault();scPlaying()?scPause():scPlay()}}
     else if(sc.step===3&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();scLine(e.key==='ArrowRight'?1:-1)}};
   document.addEventListener('keydown',sc.kd);
   scVideo();
   scDraw()}
+// Full screen with the subtitle line over the video. The browser's own button shows the video alone, so it's hidden where the browser allows that.
+// A phone turns sideways for a wide video, as that button did.
+function scFull(){vFull(sc,()=>{try{if(sc&&Math.min(screen.width,screen.height)<600&&sc.p.videoWidth>sc.p.videoHeight)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}})}
 // The timer pill at the top: the same one every reader and player has.
 function scRecSay(){if(sc)recPill($('scRec'),{sec:sc.lg.sec,on:sc.lg.on,verb:'watching',to:'Listening'})}
-function scClose(){if(!sc)return;dictAway();clearInterval(sc.tick);clearInterval(sc.sec);document.removeEventListener('keydown',sc.kd);lgCommit(sc.lg,true);const met=mtLine(sc),lg=sc.lg,sm=Math.round(lg.done/60),sd=key(today());
+function scClose(){if(!sc)return;if(sc.fsOn&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});dictAway();clearInterval(sc.tick);clearInterval(sc.sec);document.removeEventListener('keydown',sc.kd);lgCommit(sc.lg,true);const met=mtLine(sc),lg=sc.lg,sm=Math.round(lg.done/60),sd=key(today());
   try{sc.p.pause();sc.p.removeAttribute('src');sc.p.load()}catch(e){}if(sc.url)URL.revokeObjectURL(sc.url);
   if(typeof dClose==='function')dClose();sc.w.remove();sc=null;const v=vs;vsOff();opSave();if(!v||sm)savedNote({m:sm,cat:lg.cat||1,to:lg.link||'',from:lg.link?'':lg.name||'',met,got:lg.got,undo:()=>ssBack(sd,lg.cat||1,sm,lg.link)})}
 
@@ -13470,6 +13479,7 @@ const BACK=[
   [()=>kD&&!$('knDrill').hidden,()=>kD.fin?kClose():kEnd(false)],
   [()=>gFsOn(),()=>gFsEnd()],
   [()=>gm,()=>gmClose()],
+  [()=>sc&&sc.w.classList.contains('ytbig'),()=>scFull()],
   [()=>sc,()=>scClose()],
   [()=>yt&&yt.w.classList.contains('ytbig'),()=>ytFull()],
   [()=>yt,()=>ytClose()],
