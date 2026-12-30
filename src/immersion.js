@@ -33,7 +33,7 @@ function imRow(x,saved){const by=x.a?` <span class="mute small">${esc(x.a)}</spa
     return `<div class="rdrow imrow${imCls(x)}">${imCk(x)}<div class="rdb"><b>${esc(x.t)}${by}</b><div class="mute small">Aozora Bunko · ${esc(x.n||'')}${pct?` · ${pct}% read`:''}</div>${pct?`<div class="lbar"><i style="width:${pct}%"></i></div>`:''}</div>
     <span class="rdbtn"><button type="button" class="out" data-azo="${esc(x.id)}">Read</button>${lbxFor(x.id)?`<button type="button" data-azl="${esc(lbxFor(x.id).id)}">Listen</button>`:''}</span></div>`}
   if(x.k==='tdk'){const p=tdkPos()[x.id]||{};if(p.done)imDoneAuto(x.id);const dn=imIsDone(x);
-    return `<div class="rdrow imrow${imCls(x)}">${imCk(x)}<img class="tdkcv" src="${TDK+x.cv}" alt="" loading="lazy" referrerpolicy="no-referrer"><div class="rdb"><b>${esc(x.t)}</b><div class="mute small">Tadoku · ${esc(x.n)}${x.web?" · On Tadoku's site":x.pic?' · No lookups':''}${dn?' · Finished':p.o?' · Opened':''}</div></div>
+    return `<div class="rdrow imrow${imCls(x)}">${imCk(x)}<img class="tdkcv" src="${TDK+x.cv}" alt="" loading="lazy" referrerpolicy="no-referrer"><div class="rdb"><b>${esc(x.t)}</b><div class="mute small">Tadoku · ${esc(x.n)}${x.web?" · On Tadoku's site":''}${dn?' · Finished':p.o?' · Opened':''}</div></div>
     <span class="rdbtn"><button type="button" class="out" data-tdkm="${esc(x.id)}">Read</button></span></div>`}
   if(x.k==='tdka'){const b=x.b0,g='tdk:'+b.id,P=epPos()[g]||{},q=tdkPos()[b.id]||{};if(P.done||b.yv&&imDoneAll()['ytv:'+b.yv])imDoneAuto(x.id);const dn=imIsDone(x);
     return `<div class="rdrow imrow${imCls(x)}">${imCk(x)}<img class="tdkcv" src="${TDK+b.cv}" alt="" loading="lazy" referrerpolicy="no-referrer"><div class="rdb"><b>${esc(b.t)}</b><div class="mute small">Tadoku · ${esc(b.n)}${dn?' · Finished':P.t||q.l?' · Started':''}</div></div>
@@ -563,16 +563,19 @@ const tdkUrl=x=>`https://tadoku.org/japanese/book/${x.pid}/`;
 const tdkRow=id=>{const b=document.querySelector(`[data-tdkm="${CSS.escape(id)}"]`);return b&&b.closest('.imrow')},tdkSay=(id,t)=>{const r=tdkRow(id);if(!r)return;if(t)rdNote(r,t);else r.querySelectorAll('.rdnote').forEach(n=>n.remove())};
 let tdkOn='';
 async function tdkRead(id,sp){const x=imFind(id);if(!x)return;
-  // A few books carry other terms (x.web), so they open on Tadoku's own site with the timer: the book page on a computer, the PDF on a phone. x.pic: the pages are only pictures.
+  // A few books carry other terms (x.web), so they open on Tadoku's own site with the timer: the book page on a computer, the PDF on a phone.
   if(x.web){tdkPosSet(x.id,{o:Date.now()});outOpen(x.pdf&&!outCan()&&!extHere?TDK+x.pdf:tdkUrl(x),2,x.t);imDraw();return}
   if(tdkOn||opTwo())return;const key='tdk:'+x.pid,from=curPanel();tdkOn=id;
-  try{let m=(await mMetaAll().catch(()=>[])).find(m=>m.id===key);if(m&&(m.pic&&!x.pic||!await mFileGet(key).catch(()=>null)))m=null; // pictures only, and the text has come since: download it again (the place is kept in st.pos)
-    if(!m){tdkSay(id,'Downloading…');const c=await fetch('audio/voices.json').then(r=>r.json()),r=await fetch(c.base+'tadoku/'+x.pid+'.zip');if(!r.ok)throw new Error('get');
+  let old=null;
+  try{let m=(await mMetaAll().catch(()=>[])).find(m=>m.id===key);if(m&&!await mFileGet(key).catch(()=>null))m=null;
+    if(m&&(m.r||1)<(x.r||1)){old=m;m=null} // x.r: the book's text was made again since this device saved it, so download it again (the place is kept in st.pos)
+    if(!m){tdkSay(id,'Downloading…');const c=await fetch('audio/voices.json').then(r=>r.json()),r=await fetch(c.base+'tadoku/'+x.pid+'.zip',{cache:'no-cache'});if(!r.ok)throw new Error('get');
       const all=+r.headers.get('Content-Length')||0,rd_=r.body.getReader(),got=[];let n=0;for(;;){const {done,value}=await rd_.read();if(done)break;got.push(value);n+=value.length;if(all)tdkSay(id,`Downloading ${Math.min(99,Math.floor(n/all*100))}% of ${mb(all)}`)}
       const buf=await new Blob(got).arrayBuffer(),z=await rUnzip(buf),names=mNames(z),mk=await mkInZip(z);if(!names.length||!mk)throw new Error('get');
-      m={id:key,name:x.t,title:x.t,page:0,pages:names.length,sec:0,ch:0,ocr:{},mk,tdk:x.id,pic:x.pic||0,nolink:true,opened:Date.now(),cov:''};await mFilePut({id:key,buf});await mMetaPut(m)}
+      m={id:key,name:x.t,title:x.t,page:0,pages:names.length,sec:0,ch:0,ocr:{},mk,tdk:x.id,r:x.r||1,nolink:true,opened:Date.now(),cov:''};await mFilePut({id:key,buf});await mMetaPut(m)}
     tdkSay(id,'');if(!sp&&(curPanel()!==from||rd||mg||document.querySelector('.lscrim'))){dlReady(x.t+' is downloaded.',()=>tdkOpen(x,m));return}await tdkOpen(x,m,sp)}
-  catch(e){const t=e&&e.name==='QuotaExceededError'?'This device is out of room. Remove a file you finished and try again.':"The book didn't download. Check your connection and tap Read again.";if(tdkRow(id)&&curPanel()===from)tdkSay(id,t);else banner(t,true)}
+  catch(e){if(old&&!mg){tdkSay(id,'');return await tdkOpen(x,old,sp)} // no connection: the copy that's here still opens
+    const t=e&&e.name==='QuotaExceededError'?'This device is out of room. Remove a file you finished and try again.':"The book didn't download. Check your connection and tap Read again.";if(tdkRow(id)&&curPanel()===from)tdkSay(id,t);else banner(t,true)}
   finally{tdkOn=''}}
 async function tdkOpen(x,m,sp){tdkPosSet(x.id,{o:Date.now()});imDraw();m.opened=Date.now();await mMetaPut(m).catch(()=>{});return mOpen(m.id,sp)}
 

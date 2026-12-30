@@ -1949,6 +1949,7 @@
   },
   {
    "id": "tdk5509",
+   "r": 2,
    "k": "tdk",
    "t": "すみません",
    "lv": 6,
@@ -1962,8 +1963,7 @@
    "src": "tadoku.org",
    "au": "f0036a-sumimasen.mp3",
    "yv": "GAIdyKKbk28",
-   "pdf": "f0036e-sumimasen-v4.pdf",
-   "pic": 1
+   "pdf": "f0036e-sumimasen-v4.pdf"
   },
   {
    "id": "tdk6812",
@@ -2015,6 +2015,7 @@
   },
   {
    "id": "tdk4157",
+   "r": 2,
    "k": "tdk",
    "t": "よむ？？？",
    "lv": 6,
@@ -2028,8 +2029,7 @@
    "src": "tadoku.org",
    "au": "f0009a-yomu.mp3",
    "yv": "TGUnmvTcyB0",
-   "pdf": "f0009e-yomu-v2.pdf",
-   "pic": 1
+   "pdf": "f0009e-yomu-v2.pdf"
   },
   {
    "id": "tdk4982",
@@ -2050,6 +2050,7 @@
   },
   {
    "id": "tdk4155",
+   "r": 2,
    "k": "tdk",
    "t": "青い",
    "lv": 6,
@@ -2063,11 +2064,11 @@
    "src": "tadoku.org",
    "au": "f0007a-aoi.mp3",
    "yv": "E8rubqLE7C0",
-   "pdf": "f0007e-aoi-v5.pdf",
-   "pic": 1
+   "pdf": "f0007e-aoi-v5.pdf"
   },
   {
    "id": "tdk39479",
+   "r": 2,
    "k": "tdk",
    "t": "あっ、まるい",
    "lv": 5,
@@ -2102,8 +2103,7 @@
    "src": "tadoku.org",
    "nl": 1,
    "yv": "iE2rHe0NFDo",
-   "pdf": "f0094e-marui-v4.pdf",
-   "pic": 1
+   "pdf": "f0094e-marui-v4.pdf"
   },
   {
    "id": "tdk5277",
@@ -2293,6 +2293,7 @@
   },
   {
    "id": "tdk6459",
+   "r": 2,
    "k": "tdk",
    "t": "TKG",
    "lv": 5,
@@ -2306,8 +2307,7 @@
    "src": "tadoku.org",
    "au": "f0052a-tkg-v4.mp3",
    "yv": "ofE4p7YujvA",
-   "pdf": "f0052e-tkg-v5.pdf",
-   "pic": 1
+   "pdf": "f0052e-tkg-v5.pdf"
   },
   {
    "id": "tdk6645",
@@ -2345,6 +2345,7 @@
   },
   {
    "id": "tdk4156",
+   "r": 2,
    "k": "tdk",
    "t": "たいへん！！",
    "lv": 5,
@@ -2358,8 +2359,7 @@
    "src": "tadoku.org",
    "au": "f0008a-taihen.mp3",
    "yv": "5r938HW8G5Y",
-   "pdf": "f0008e-taihen-v5-.pdf",
-   "pic": 1
+   "pdf": "f0008e-taihen-v5-.pdf"
   },
   {
    "id": "tdk5281",
@@ -2380,6 +2380,7 @@
   },
   {
    "id": "tdk8757",
+   "r": 2,
    "k": "tdk",
    "t": "まだ？",
    "lv": 5,
@@ -2393,11 +2394,11 @@
    "src": "tadoku.org",
    "au": "f0082a-mada.mp3",
    "yv": "pDh7EBif7hI",
-   "pdf": "f0082e-mada-v2.pdf",
-   "pic": 1
+   "pdf": "f0082e-mada-v2.pdf"
   },
   {
    "id": "tdk8481",
+   "r": 2,
    "k": "tdk",
    "t": "ゆきだるま",
    "lv": 5,
@@ -2411,8 +2412,7 @@
    "src": "tadoku.org",
    "au": "f0076a-yukidaruma.mp3",
    "yv": "fNhOK2g8KYQ",
-   "pdf": "f0076e-yukidaruma-v4.pdf",
-   "pic": 1
+   "pdf": "f0076e-yukidaruma-v4.pdf"
   },
   {
    "id": "tdk40469",
@@ -2450,6 +2450,7 @@
   },
   {
    "id": "tdk41012",
+   "r": 2,
    "k": "tdk",
    "t": "かんたん！日本のカレーライス",
    "lv": 5,
@@ -2463,8 +2464,7 @@
    "src": "tadoku.org",
    "au": "f0105a-curryrice.mp3",
    "yv": "C8xLwxnI9tY",
-   "pdf": "f0105e-curryrice.pdf",
-   "pic": 1
+   "pdf": "f0105e-curryrice.pdf"
   },
   {
    "id": "tdk5998",
@@ -2604,6 +2604,7 @@
   },
   {
    "id": "tdk42390",
+   "r": 2,
    "k": "tdk",
    "t": "ぼくのかぞく",
    "lv": 5,
@@ -2639,8 +2640,7 @@
    ],
    "au": "f0103a-bokunokazoku.mp3",
    "yv": "xrr0evaxPiU",
-   "pdf": "f0103e-bokunokazoku.pdf",
-   "pic": 1
+   "pdf": "f0103e-bokunokazoku.pdf"
   },
   {
    "id": "tdk45891",
@@ -2711,6 +2711,7 @@
   },
   {
    "id": "tdk8777",
+   "r": 2,
    "k": "tdk",
    "t": "彼氏がほしい！",
    "lv": 5,
@@ -2746,11 +2747,11 @@
    ],
    "au": "f0087a-kareshi.mp3",
    "yv": "QCGurJVHtEM",
-   "pdf": "f0087e-kareshi.pdf",
-   "pic": 1
+   "pdf": "f0087e-kareshi.pdf"
   },
   {
    "id": "tdk40182",
+   "r": 2,
    "k": "tdk",
    "t": "犬と肉〜イソップ物語より",
    "lv": 5,
@@ -2764,8 +2765,7 @@
    "src": "tadoku.org",
    "au": "w0012a-inutoniku.mp3",
    "yv": "ReJug5QyW_I",
-   "pdf": "w0012e-inutoniku-v3.pdf",
-   "pic": 1
+   "pdf": "w0012e-inutoniku-v3.pdf"
   },
   {
    "id": "tdk8519",
@@ -3016,6 +3016,7 @@
   },
   {
    "id": "tdk41295",
+   "r": 2,
    "k": "tdk",
    "t": "母の日",
    "lv": 5,
@@ -3028,8 +3029,7 @@
    "n": "Natively L7 · Tadoku level 1",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0100e-hahanohi.pdf",
-   "pic": 1
+   "pdf": "f0100e-hahanohi.pdf"
   },
   {
    "id": "tdk6988",
@@ -3065,6 +3065,7 @@
   },
   {
    "id": "tdk5159",
+   "r": 2,
    "k": "tdk",
    "t": "あいちゃん１",
    "lv": 5,
@@ -3077,11 +3078,11 @@
    "n": "Natively L8 · Tadoku level Start",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0024e-aichan1-1-v2-1.pdf",
-   "pic": 1
+   "pdf": "f0024e-aichan1-1-v2-1.pdf"
   },
   {
    "id": "tdk5175",
+   "r": 2,
    "k": "tdk",
    "t": "あいちゃん２",
    "lv": 5,
@@ -3110,8 +3111,7 @@
     "f0027s14-aichan2-2.jpg"
    ],
    "na": 1,
-   "pdf": "f0027e-aichan2-2-v2.pdf",
-   "pic": 1
+   "pdf": "f0027e-aichan2-2-v2.pdf"
   },
   {
    "id": "tdk8688",
@@ -3149,6 +3149,7 @@
   },
   {
    "id": "tdk4159",
+   "r": 2,
    "k": "tdk",
    "t": "かぼちゃん日本の秋へ",
    "lv": 5,
@@ -3162,8 +3163,7 @@
    "src": "tadoku.org",
    "au": "f0011a-kabochan.mp3",
    "yv": "cFuGfYv3fnY",
-   "pdf": "f0011e-kabochan-v3.pdf",
-   "pic": 1
+   "pdf": "f0011e-kabochan-v3.pdf"
   },
   {
    "id": "tdk5883",
@@ -3184,6 +3184,7 @@
   },
   {
    "id": "tdk41614",
+   "r": 2,
    "k": "tdk",
    "t": "しあわせ",
    "lv": 5,
@@ -3197,8 +3198,7 @@
    "src": "tadoku.org",
    "au": "f0101a-shiawase.mp3",
    "yv": "V0-25XOIfMM",
-   "pdf": "f0101e-shiawase-v2.pdf",
-   "pic": 1
+   "pdf": "f0101e-shiawase-v2.pdf"
   },
   {
    "id": "tdk5371",
@@ -3252,6 +3252,7 @@
   },
   {
    "id": "tdk7787",
+   "r": 2,
    "k": "tdk",
    "t": "デカりんご",
    "lv": 5,
@@ -3377,6 +3378,7 @@
   },
   {
    "id": "tdk4158",
+   "r": 2,
    "k": "tdk",
    "t": "柴犬ディナちゃん、秋の京都へ行く！",
    "lv": 5,
@@ -3390,8 +3392,7 @@
    "src": "tadoku.org",
    "au": "f0010a-shibainudinachan.mp3",
    "yv": "4s0-tuGEAz4",
-   "pdf": "f0010e-shibainudinachan-v3.pdf",
-   "pic": 1
+   "pdf": "f0010e-shibainudinachan-v3.pdf"
   },
   {
    "id": "tdk64329",
@@ -3552,6 +3553,7 @@
   },
   {
    "id": "tdk4644",
+   "r": 2,
    "k": "tdk",
    "t": "シュモーハウス",
    "lv": 5,
@@ -3565,8 +3567,7 @@
    "src": "tadoku.org",
    "au": "f0018a-schmoehouse.mp3",
    "yv": "WnofO8S0R6E",
-   "pdf": "f0018e-schmoehouse-v3.pdf",
-   "pic": 1
+   "pdf": "f0018e-schmoehouse-v3.pdf"
   },
   {
    "id": "tdk8576",
@@ -3587,6 +3588,7 @@
   },
   {
    "id": "tdk47818",
+   "r": 2,
    "k": "tdk",
    "t": "三まいのおふだ",
    "lv": 5,
@@ -3599,8 +3601,7 @@
    "n": "Natively L11 · Tadoku level 1",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0115e-sanmainoohuda.pdf",
-   "pic": 1
+   "pdf": "f0115e-sanmainoohuda.pdf"
   },
   {
    "id": "tdk5456",
@@ -3652,6 +3653,7 @@
   },
   {
    "id": "tdk48618",
+   "r": 2,
    "k": "tdk",
    "t": "王様の耳はロバの耳",
    "lv": 5,
@@ -3733,6 +3735,7 @@
   },
   {
    "id": "tdk52749",
+   "r": 2,
    "k": "tdk",
    "t": "くるみもち",
    "lv": 4,
@@ -3750,6 +3753,7 @@
   },
   {
    "id": "tdk4160",
+   "r": 2,
    "k": "tdk",
    "t": "ふしぎだな―ぼくが感じた不思議なこと",
    "lv": 4,
@@ -3774,8 +3778,7 @@
    ],
    "au": "f0012a-fushigidana1.mp3",
    "yv": "X6zT7dDqfUY",
-   "pdf": "f0012e-fushigidana1-v3.pdf",
-   "pic": 1
+   "pdf": "f0012e-fushigidana1-v3.pdf"
   },
   {
    "id": "tdk3152",
@@ -3914,6 +3917,7 @@
   },
   {
    "id": "tdk4161",
+   "r": 2,
    "k": "tdk",
    "t": "ふしぎだな―ぼくが感じた不思議なこと２",
    "lv": 4,
@@ -3927,8 +3931,7 @@
    "src": "tadoku.org",
    "au": "f0013a-fushigidana2.mp3",
    "yv": "DOqncl3OqM8",
-   "pdf": "f0013e-fushigidana2-v2.pdf",
-   "pic": 1
+   "pdf": "f0013e-fushigidana2-v2.pdf"
   },
   {
    "id": "tdk3149",
@@ -3995,6 +3998,7 @@
   },
   {
    "id": "tdk4162",
+   "r": 2,
    "k": "tdk",
    "t": "天皇の誕生日",
    "lv": 4,
@@ -4008,8 +4012,7 @@
    "src": "tadoku.org",
    "au": "f0014a-tennotanjyoubi.mp3",
    "yv": "kIW9gg1s7Zg",
-   "pdf": "f0014e-tennotanjyoubi-v3.pdf",
-   "pic": 1
+   "pdf": "f0014e-tennotanjyoubi-v3.pdf"
   },
   {
    "id": "tdk5871",
@@ -4126,6 +4129,7 @@
   },
   {
    "id": "tdk43312",
+   "r": 2,
    "k": "tdk",
    "t": "蛙",
    "lv": 4,
@@ -4139,11 +4143,11 @@
    "src": "tadoku.org",
    "au": "f0108a-kaeru-v2.mp3",
    "yv": "iGnVd_XBoIY",
-   "pdf": "f0108e-kaeru.pdf",
-   "pic": 1
+   "pdf": "f0108e-kaeru.pdf"
   },
   {
    "id": "tdk64058",
+   "r": 2,
    "k": "tdk",
    "t": "赤い魚と子ども",
    "lv": 4,
@@ -4156,8 +4160,7 @@
    "n": "Natively L14 · Tadoku level 2",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "w0019e-akaisakanatokodomo-v2.pdf",
-   "pic": 1
+   "pdf": "w0019e-akaisakanatokodomo-v2.pdf"
   },
   {
    "id": "tdk7029",
@@ -4177,6 +4180,7 @@
   },
   {
    "id": "tdk4164",
+   "r": 2,
    "k": "tdk",
    "t": "カラスとハリネズミ",
    "lv": 4,
@@ -4190,8 +4194,7 @@
    "src": "tadoku.org",
    "au": "f0016a-karasutoharinezumi.mp3",
    "yv": "x_2zqjLNleo",
-   "pdf": "f0016e-karasutoharinezumi-v2.pdf",
-   "pic": 1
+   "pdf": "f0016e-karasutoharinezumi-v2.pdf"
   },
   {
    "id": "tdk8053",
@@ -4213,6 +4216,7 @@
   },
   {
    "id": "tdk38919",
+   "r": 2,
    "k": "tdk",
    "t": "山田さんの大問題",
    "lv": 4,
@@ -4243,8 +4247,7 @@
    "src": "tadoku.org",
    "nl": 15,
    "yv": "RPB0biQlwlU",
-   "pdf": "f0092e-yamadasan-v3.pdf",
-   "pic": 1
+   "pdf": "f0092e-yamadasan-v3.pdf"
   },
   {
    "id": "tdk8325",
@@ -4316,6 +4319,7 @@
   },
   {
    "id": "tdk47324",
+   "r": 2,
    "k": "tdk",
    "t": "色の世界",
    "lv": 4,
@@ -4328,8 +4332,7 @@
    "n": "Natively L15 · Tadoku level 5",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0113e-ironosekai.pdf",
-   "pic": 1
+   "pdf": "f0113e-ironosekai.pdf"
   },
   {
    "id": "tdk3146",
@@ -4384,6 +4387,7 @@
   },
   {
    "id": "tdk65631",
+   "r": 2,
    "k": "tdk",
    "t": "岳の幟",
    "lv": 4,
@@ -4454,6 +4458,7 @@
   },
   {
    "id": "tdk41209",
+   "r": 2,
    "k": "tdk",
    "t": "秋田の虫",
    "lv": 4,
@@ -4466,11 +4471,11 @@
    "n": "Natively L16 · Tadoku level 3",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0095e-akitanomushi-v2.pdf",
-   "pic": 1
+   "pdf": "f0095e-akitanomushi-v2.pdf"
   },
   {
    "id": "tdk9191",
+   "r": 2,
    "k": "tdk",
    "t": "野ばら",
    "lv": 4,
@@ -4508,11 +4513,11 @@
    ],
    "au": "f0085a-nobara.mp3",
    "yv": "4VsFDA1COHY",
-   "pdf": "f0085e-nobara-v4.pdf",
-   "pic": 1
+   "pdf": "f0085e-nobara-v4.pdf"
   },
   {
    "id": "tdk4163",
+   "r": 2,
    "k": "tdk",
    "t": "飯田くん",
    "lv": 4,
@@ -4566,6 +4571,7 @@
   },
   {
    "id": "tdk44994",
+   "r": 2,
    "k": "tdk",
    "t": "ロバの皮の女",
    "lv": 4,
@@ -4600,6 +4606,7 @@
   },
   {
    "id": "tdk39177",
+   "r": 2,
    "k": "tdk",
    "t": "徒然草",
    "lv": 4,
@@ -4633,8 +4640,7 @@
    ],
    "au": "w0009a-tureduregusa.mp3",
    "yv": "AVcSf1EH53E",
-   "pdf": "w0009e-tureduregusa_v6.pdf",
-   "pic": 1
+   "pdf": "w0009e-tureduregusa_v6.pdf"
   },
   {
    "id": "tdk6072",
@@ -4688,6 +4694,7 @@
   },
   {
    "id": "tdk40468",
+   "r": 2,
    "k": "tdk",
    "t": "アリババと40人の泥棒～アラビアン・ナイトより～",
    "lv": 4,
@@ -4701,8 +4708,7 @@
    "src": "tadoku.org",
    "au": "w0013a-alibaba.mp3",
    "yv": "UxY_dMPbFQQ",
-   "pdf": "w0013e-alibaba-v3.pdf",
-   "pic": 1
+   "pdf": "w0013e-alibaba-v3.pdf"
   },
   {
    "id": "tdk42360",
@@ -4769,6 +4775,7 @@
   },
   {
    "id": "tdk6238",
+   "r": 2,
    "k": "tdk",
    "t": "美知子の星空",
    "lv": 4,
@@ -4785,6 +4792,7 @@
   },
   {
    "id": "tdk39958",
+   "r": 2,
    "k": "tdk",
    "t": "葉桜と口笛",
    "lv": 4,
@@ -4814,11 +4822,11 @@
    ],
    "au": "w0011a-hazakura.mp3",
    "yv": "9Q88vPYJzPs",
-   "pdf": "w0011e-hazakura-v2.pdf",
-   "pic": 1
+   "pdf": "w0011e-hazakura-v2.pdf"
   },
   {
    "id": "tdk41615",
+   "r": 2,
    "k": "tdk",
    "t": "まだらの紐",
    "lv": 3,
@@ -4867,11 +4875,11 @@
     "w0014s35-madara-scaled-v2.jpg"
    ],
    "na": 1,
-   "pdf": "w0014e-madara-scaled-v2.pdf",
-   "pic": 1
+   "pdf": "w0014e-madara-scaled-v2.pdf"
   },
   {
    "id": "tdk42724",
+   "r": 2,
    "k": "tdk",
    "t": "夢十夜",
    "lv": 3,
@@ -4904,8 +4912,7 @@
    ],
    "au": "w0015a-yumejuuya.mp3",
    "yv": "bQphrRfql8c",
-   "pdf": "w0015e-yumejuuya.pdf",
-   "pic": 1
+   "pdf": "w0015e-yumejuuya.pdf"
   }
  ],
  "watch": [
