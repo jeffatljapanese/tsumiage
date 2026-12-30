@@ -130,7 +130,7 @@ const KFAST=2000;
 const kLr=()=>st&&st.kanaL&&typeof st.kanaL==='object'?st.kanaL:{};
 function KL(){if(!st.kanaL||typeof st.kanaL!=='object')st.kanaL={};const l=st.kanaL;['c','k','best'].forEach(x=>{if(!l[x]||typeof l[x]!=='object')l[x]={}});return l}
 const kCol=id=>(kLr().c||{})[id]||{};
-const kDone=id=>!!kCol(id).w;
+const kDone=id=>!!kCol(id).w||!!kCol(id).d&&kLast(KNC[id])==='done';
 const kIsH=s=>/[ぁ-ゟ]/.test(s);
 const kAns=id=>({'を':'o (also written wo)','ヲ':'o (also written wo)','ぢ':'ji (rare, sounds like じ)','ヂ':'ji (rare, sounds like ジ)','づ':'zu (rare, sounds like ず)','ヅ':'zu (rare, sounds like ズ)'})[id]||kRoma(id);
 const kSnd=id=>{const i=KCOLOF[id];if(i===undefined)return'';const c=KCOLS[i];return c.R.snd[c.ks.indexOf(id)]||''};
@@ -337,8 +337,9 @@ function knIntro(p,fromHome){const n=KINTRO.length;p=Math.max(0,Math.min(n-1,p|0
 // Intro, the 20 basic columns, the spelling-rule columns in Genki order, particles, sentences, the final test, then graduation.
 let kV={v:'home'},kKeep='';
 const KSTEPS=[['listen','Listen'],['write','Write'],['drill','Drill'],['words','Read']];
-const kStepsOf=c=>KSTEPS.filter(([s])=>s!=='write'||c.wk);
-function kStep(id){const c=kCol(id),C=KNC[id];if(c.w)return'done';if(c.d)return'words';if(c.a)return C.pair?'drill':'words';if(c.wr)return'drill';if(c.l)return C.wk?'write':'drill';return'listen'}
+// A column with no words to read (みゃ, ぴゃ) ends with its drill.
+const kStepsOf=c=>KSTEPS.filter(([s])=>s==='write'?c.wk:s!=='words'||(c.words||[]).length),kLast=c=>(c.words||[]).length?'words':'done';
+function kStep(id){const c=kCol(id),C=KNC[id];if(c.w)return'done';if(c.d)return kLast(C);if(c.a)return C.pair?'drill':kLast(C);if(c.wr)return'drill';if(c.l)return C.wk?'write':'drill';return'listen'}
 const kCurCol=()=>KALL.find(c=>kStep(c.id)!=='done');
 function kNext(){const L=kLr();if(!L.intro)return{t:'intro'};const c=kCurCol();if(c)return{t:'col',c};
   if(!L.part)return{t:'part'};if(!L.sent)return{t:'sent'};if(!L.grad)return{t:'test'};return{t:'grad'}}
@@ -417,7 +418,7 @@ function knColView(id,step,review){const c=KNC[id],R=c.R,b=c.sec==='b',h=c.s==='
     body=(cc.a&&!review&&P?`<p class="knok">✓ You drilled these ${c.ks.length}.</p>`:`<p>Each card shows one ${what}. Say it out loud, then flip the card. ${KCARDS} cards.</p>
      <button type="button" class="prim knwide" data-drill="col">Drill these ${c.ks.length}</button>`)+
      (P&&(cc.a||review)?`<p${review?' class="knh"':''}>Now mix them with the hiragana: <span lang="ja">${P.ks.join('')} ${c.ks.join('')}</span>.</p><button type="button" class="${cc.a&&!review?'prim ':''}knwide" data-drill="pair">Drill all ${mix.length}</button>`:'')+
-     (review?'':`<button type="button" class="knlink" data-skipd>${cc.d?'Next: read words':'Skip the drill'}</button>`)}
+     (review?'':`<button type="button" class="knlink" data-skipd>${cc.d?(kLast(c)==='words'?'Next: read words':'Done'):'Skip the drill'}</button>`)}
   else{const look=b?kLookAt(KCOLS.indexOf(c)):[],nc=KALL[c.i+1];
     body=`<p>Every word here uses only kana you've learned. Read each one out loud, then tap it to check.</p>${knWords(c.words||[])}
      ${look.length?`<div class="knwatch"><b>Watch out for</b><ul class="knlook">${look.map(([g,t])=>`<li><b lang="ja">${esc(g)}</b>: ${esc(t)}</li>`).join('')}</ul></div>`:''}
@@ -567,7 +568,8 @@ function kClose(){$('knDrill').hidden=true;$('knDrill').innerHTML='';document.bo
 (()=>{const p=$('p-kana');if(!p)return;
   const go=v=>{kTr=[];kV=v;knDraw();scrollTo(0,0)};
   const mark=(ids,fs)=>{const L=KL(),d=key(today());ids.forEach(id=>{const c=L.c[id]||(L.c[id]={});fs.forEach(f=>{if(!c[f])c[f]=d})})};
-  const after=s=>{kTrGo('s','drill',s);kV.step=s};
+  // A column with no words to read is done after its drill, and the next one comes up. One already done stays on its drill.
+  const after=(s,id)=>{if(s==='words'&&kLast(KNC[id])==='done'){if(kCol(id).w){kV.step='drill';return}mark([id],['w']);save();kV.step=null;go({v:'home'});return}kTrGo('s','drill',s);kV.step=s};
   // The step a column's page is showing.
   const stp=id=>{const s=kV.step||kStep(id);return s==='done'?'listen':s};
   $('knBody').addEventListener('click',e=>{const t=e.target;
@@ -591,10 +593,10 @@ function kClose(){$('knDrill').hidden=true;$('knDrill').innerHTML='';document.bo
     const col=t.closest('[data-col]');if(col){go({v:'col',id:col.dataset.col,step:'listen'});return}
     const n=kNext(),id=kV.v==='col'?kV.id:n.t==='col'?n.c.id:null;
     const sp=t.closest('[data-step]');if(sp&&id){kTrGo('s',stp(id),sp.dataset.step);if(sp.dataset.mark){mark([id],[sp.dataset.mark]);save()}kV.step=sp.dataset.step;knDraw();scrollTo(0,0);return}
-    if(t.closest('[data-skipd]')&&id){kTrGo('s','drill','words');mark([id],['l','wr','a','d']);save();kV.step='words';knDraw();scrollTo(0,0);return}
+    if(t.closest('[data-skipd]')&&id){mark([id],['l','wr','a','d']);save();after('words',id);knDraw();scrollTo(0,0);return}
     const dr=t.closest('[data-drill]');if(dr&&id){const c=KNC[id],P=c.pair&&KNC[c.pair],lab=c.sec==='b'||c.sec==='dk'||c.sec==='hk'?`${c.ks[0]} column`:c.t||kName(c);
-      if(dr.dataset.drill==='col')kDrill(c.ks,lab,()=>{mark([id],P?['l','wr','a']:['l','wr','a','d']);after(P?'drill':'words')});
-      else kDrill([...P.ks,...c.ks],`${P.ks[0]} and ${c.ks[0]} mixed`,()=>{mark([P.id],['l','wr','a','d']);mark([id],['l','wr','a','d']);after('words')});return}
+      if(dr.dataset.drill==='col')kDrill(c.ks,lab,()=>{mark([id],P?['l','wr','a']:['l','wr','a','d']);after(P?'drill':'words',id)});
+      else kDrill([...P.ks,...c.ks],`${P.ks[0]} and ${c.ks[0]} mixed`,()=>{mark([P.id],['l','wr','a','d']);mark([id],['l','wr','a','d']);after('words',id)});return}
     if(t.closest('[data-fin]')&&id){mark([id],['l','wr','a','d','w']);kV.step=null;save();go({v:'home'});return}
     if(t.closest('[data-know]')&&id){mark([id],['l','wr','a','d','w']);KL().c[id].kn=1;kV.step=null;save();banner(`Marked ${KNC[id].ks[0]} as known.`);go(kV.v==='col'?{v:kGrad()?'chart':'home'}:{v:'home'});return}
     if(t.closest('[data-tnext]')&&kT){kT.wrong=false;kT.i++;kTestFin();knDraw();const i=$('kntIn');if(i)i.focus();return}

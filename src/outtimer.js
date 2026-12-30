@@ -16,7 +16,7 @@ const outMin=m=>m<60?m+' min':hm(m);
 function outClock(){const ms=st.timer?tFull():0,s=Math.floor(ms/1000),h=Math.floor(s/3600);
   return (h?h+':'+pad(Math.floor(s%3600/60)):Math.floor(s/60))+':'+pad(s%60)}
 function outStart(u,cat,name){
-  if(outOn()){banner(`Opened ${name}. Your timer was already running, so it keeps going.`);return}
+  if(outOn()){const t=st.timer;banner(t.start?`Opened ${name}. Your timer was already running, so it keeps going.`:t.pod?`Opened ${name}. This time isn't counted, because your podcast's time is still waiting to be saved.`:`Opened ${name}. Your timer is paused. Press Resume to count this time.`);return}
   st.timer={acc:0,start:Date.now(),cat:String(cat),n:name,src:outHost(u)};save();tLoop();outDraw();
   banner(outWin?`Opened ${name}. The timer is running for ${OUT_CAT[cat]||'Listening'}.`:`Opened ${name} in a new tab. The timer is running for ${OUT_CAT[cat]||'Listening'}. Pause or save it at the top of Tsumiage when you're back.`)}
 function outOpen(u,cat,name){cat=+cat||1;
@@ -31,15 +31,16 @@ const OUT_SITE={'tadoku.org':'Tadoku','youtube.com':'YouTube','youtu.be':'YouTub
 const outPdf=u=>/\.pdf$/i.test(u)||/^https:\/\/drive\.google\.com\/file\//.test(u);
 function outSheet(u,cat,name){const was=outOn(),h=outHost(u),site=OUT_SITE[h]||h;let opened=false;
   if(!was){st.timer={acc:0,start:Date.now(),cat:String(cat),n:name,src:h};save();tLoop()}
-  const t=st.timer,c=+t.cat,sh=lsheet(`<h3>${was?'Your timer is running':'Timer started'}<button class="x" data-close aria-label="Close">×</button></h3>
+  const t=st.timer,c=+t.cat,sh=lsheet(`<h3><span id="osH">${was?'Your timer is running':'Timer started'}</span><button class="x" data-close aria-label="Close">×</button></h3>
     <div class="ossess"><button type="button" class="rrec" id="osRec"></button></div>
     <p class="mute small" style="margin:10px 0 0">${esc(OUT_CAT[c]||'Listening')}${t.n||t.t?' · '+esc(t.n||t.t):''}</p>
-    <p class="mute small" style="margin:4px 0 0">It keeps running while you're on ${esc(site)}. Pause or save it at the top of Tsumiage when you're back.</p>
+    <p class="mute small" style="margin:4px 0 0" id="osTx"></p>
     <div class="afbtns"><button type="button" class="prim" id="osGo">${outPdf(u)?'Open the PDF':'Open '+esc(site)}</button></div>`,
     (e,close)=>{const b=e.target.closest('button');if(!b)return;
       if(b.id==='osGo'){opened=true;window.open(u,'_blank','noopener');close()}else if(b.id==='osRec')outPause()},
     ()=>{clearInterval(tk);if(!opened&&!was&&st.timer===t){st.timer=null;save();tLoop()}});
-  const draw=()=>{const x=st.timer;if(!x)return;recPill(sh.el.querySelector('#osRec'),{sec:Math.floor((x.acc+(x.start?Date.now()-x.start:0))/1000),on:!!x.start,verb:OUT_VERB[+x.cat]||'listening',to:OUT_CAT[+x.cat]||'Listening'})},tk=setInterval(draw,500);draw()}
+  const draw=()=>{const x=st.timer;if(!x)return;recPill(sh.el.querySelector('#osRec'),{sec:Math.floor((x.acc+(x.start?Date.now()-x.start:0))/1000),on:!!x.start,verb:OUT_VERB[+x.cat]||'listening',to:OUT_CAT[+x.cat]||'Listening'});
+    const on=!!x.start,h1=!on?'Your timer is paused':was?'Your timer is running':'Timer started',t1=on?`It keeps running while you're on ${site}. Pause or save it at the top of Tsumiage when you're back.`:x.pod?`Your time on ${site} isn't counted until you save your podcast's time.`:`Press Resume to count your time on ${site}.`,a=sh.el.querySelector('#osH'),b=sh.el.querySelector('#osTx');if(a.textContent!==h1)a.textContent=h1;if(b.textContent!==t1)b.textContent=t1},tk=setInterval(draw,500);draw()}
 function outPause(){const t=st.timer;if(!t||t.pod)return;if(t.start){t.acc+=Date.now()-t.start;t.start=0}else t.start=Date.now();save();tLoop();outDraw()}
 function outSave(){if(!st.timer)return;const m=Math.round(tFull()/60000),c=+st.timer.cat,nm=st.timer.n||st.timer.t||'';
   if(outWin)outMsg={m:m<1?'Nothing added':'Saved '+outMin(m),l:(OUT_CAT[c]||'Listening')+(nm?' · '+nm:''),until:Date.now()+2500};

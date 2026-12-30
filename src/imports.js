@@ -4,6 +4,7 @@ const ymd=(y,m,d)=>{if(!(m>=1&&m<=12&&d>=1&&d<=31&&y>=1980&&y<=2100))return null
 const fmtD=d=>parse(d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 const nf=n=>Math.round(n).toLocaleString();
 const sayH=(id,h)=>{const e=$(id);if(e){e.innerHTML=h;e.classList.remove('err')}};
+const dayN=n=>n.toLocaleString()+(n===1?' day':' days');
 const say=(id,t,bad)=>{const e=$(id);if(!e)return;e.textContent=t;e.classList.toggle('err',!!bad)};
 // rows: [[date,[srs,lis,read]]] in minutes; null means that column wasn't in the source
 function mergeDays(rows,rep){const m=new Map(st.days.map(r=>[r[0],r]));let added=0,changed=0;
@@ -97,7 +98,7 @@ function csvSum(){const r=csvRows();if(!r)return;const{rows,bad,badT,cols}=r;
   if(cols.every(i=>i<0)){say('csvSum','Choose at least one time column under "Change which columns are used".',true);$('csvMap').open=true;$('csvGo').disabled=true;return}
   const live=rows.filter(([,v])=>v.some(x=>x>0));if(!live.length){say('csvSum','No time found in those columns. Check the column choices and whether numbers are minutes or hours.',true);$('csvGo').disabled=true;return}
   const t=k=>rows.reduce((p,[,v])=>p+(v[k]||0),0)/60;const parts=[['SRS and Grammar',0],['Listening',1],['Reading',2]].filter(([,k])=>cols[k]>=0).map(([n,k])=>`${n} ${t(k).toFixed(1)} h`);
-  say('csvSum',`${live.length} days from ${fmtD(live[0][0])} to ${fmtD(live[live.length-1][0])}. ${parts.join(', ')}.`+(bad?` ${bad} rows had a date it couldn't read and will be skipped.`:'')+(badT?` ${badT} time cells couldn't be read and count as 0.`:'')+' '+netMsg(rows,$('csvRep').checked));$('csvGo').disabled=false}
+  say('csvSum',`${dayN(live.length)} from ${fmtD(live[0][0])} to ${fmtD(live[live.length-1][0])}. ${parts.join(', ')}.`+(bad?` ${bad} rows had a date it couldn't read and will be skipped.`:'')+(badT?` ${badT} time cells couldn't be read and count as 0.`:'')+' '+netMsg(rows,$('csvRep').checked));$('csvGo').disabled=false}
 ['csvD','csvS','csvL','csvR','csvU','csvO','csvRep'].forEach(id=>$(id).onchange=csvSum);
 $('csvGo').onclick=()=>{const r=csvRows();if(!r)return;const res=mergeDays(r.rows,$('csvRep').checked);refresh();csDone('csv');say('csvStatus','Done: '+doneMsg(res)+'.');confetti($('csvGo').getBoundingClientRect(),40,1)};
 
@@ -229,7 +230,7 @@ $('jpFile').onchange=async()=>{const f=$('jpFile').files[0],box=$('jpBox');jp=jp
     jp={per,n,words:known.length,wh:cumHist(known.map(w=>w.first),known.length),kanji:kf.size,kh:cumHist([...kf.values()],kf.size)};
     jpJ=j;const cs=sJpRead(j),cw=cs.filter(x=>!x.k).length,ck=cs.length-cw,cn=[cw&&`${nf(cw)} word${cw===1?'':'s'}`,ck&&`${nf(ck)} kanji`].filter(Boolean).join(' and ');
     const days=Object.keys(per).sort();
-    box.innerHTML=`<p class="mute small" style="margin-top:12px">Found ${nf(n)} reviews on ${nf(days.length)} days, from ${fmtD(days[0])} to ${fmtD(days[days.length-1])}. Known words: ${nf(jp.words)}. Kanji in those words: ${nf(jp.kanji)}.</p>
+    box.innerHTML=`<p class="mute small" style="margin-top:12px">Found ${nf(n)} reviews on ${dayN(days.length)}, from ${fmtD(days[0])} to ${fmtD(days[days.length-1])}. Known words: ${nf(jp.words)}. Kanji in those words: ${nf(jp.kanji)}.</p>
       ${cn?`<label class="chk"><input type="checkbox" id="jpC" checked><span>Add my JPDB cards to Study &gt; SRS with their reviews: ${cn}</span></label>
       <label class="chk"><input type="checkbox" id="jpCk" checked><span>Count the kanji in words I already know as known, so they don't get kanji cards to learn first</span></label>`:''}
       <div class="maps"><label>Seconds per review<input id="jpSec" type="number" min="2" max="60" step="1" value="10" inputmode="numeric"></label></div>
@@ -240,11 +241,12 @@ $('jpFile').onchange=async()=>{const f=$('jpFile').files[0],box=$('jpBox');jp=jp
       <div class="row"><button type="button" id="jpGo">Import into my log</button><span id="jpSt" class="mute small"></span></div>`;
     const lbl=()=>{const s=Math.min(60,Math.max(2,+$('jpSec').value||10));$('jpTl').textContent=`Add review time to SRS and Grammar: about ${(n*s/3600).toFixed(1)} hours at ${s} seconds per review. Most people take 6 to 15 seconds. `+netMsg(Object.entries(jp.per).map(([d,c])=>[d,[c*s/60,null,null]]).filter(([,v])=>v[0]>=.5),$('jpRep').checked)};$('jpSec').oninput=lbl;$('jpRep').onchange=lbl;lbl();
     $('jpGo').onclick=async()=>{const s=Math.min(60,Math.max(2,+$('jpSec').value||10)),t=$('jpT').checked,w=$('jpW').checked,k=$('jpK').checked,c=$('jpC')&&$('jpC').checked,ck=c&&$('jpCk').checked;if(!t&&!w&&!k&&!c){say('jpSt','Nothing checked.');return}
-      const told=x=>{if($('jpSt'))$('jpSt').textContent=x};let cr=null,kk=0;$('jpGo').disabled=true;
+      let fin=false;const told=(x,end)=>{if(fin||!$('jpSt'))return;fin=!!end;$('jpSt').textContent=x};let cr=null,kk=0;// Meanings are still being added after Done, and Done stays.
+      $('jpGo').disabled=true;
       if(c){told('Adding your cards…');try{cr=await srsJpdb(jpJ,told);if(ck){told('Marking the kanji in words you know…');kk=await srsKanjiKnown().catch(()=>0)}}catch(e){console.warn('jpdb',e);told("The cards couldn't be added. Try again.");$('jpGo').disabled=false;return}}
       let res=null;if(t)res=mergeDays(Object.entries(jp.per).map(([d,c])=>[d,[c*s/60,null,null]]).filter(([,v])=>v[0]>=.5),$('jpRep').checked);
       setCounts(w?jp.words:null,k?jp.kanji:null,w?jp.wh:null,k?jp.kh:null);refresh();csDone('jpdb');$('jpGo').disabled=false;
-      told('Done: '+[cr&&`${nf(cr.add+cr.upd+cr.kan)} cards added or updated in Study > SRS`+(cr.same?` (${nf(cr.same)} already up to date)`:''),kk&&`${nf(kk)} kanji from words you know marked as known`,w&&'known words updated',k&&'kanji updated',res&&doneMsg(res)].filter(Boolean).join(', ')+'.');confetti($('jpGo').getBoundingClientRect(),40,1)}}
+      told('Done: '+[cr&&`${nf(cr.add+cr.upd+cr.kan)} cards added or updated in Study > SRS`+(cr.same?` (${nf(cr.same)} already up to date)`:''),kk&&`${nf(kk)} kanji from words you know marked as known`,w&&'known words updated',k&&'kanji updated',res&&doneMsg(res)].filter(Boolean).join(', ')+'.',true);confetti($('jpGo').getBoundingClientRect(),40,1)}}
   catch(e){box.innerHTML='<p class="err">That doesn\'t look like a JPDB review export. On jpdb.io, export your reviews as JSON from Settings and choose that file.</p>'}};
 
 // ----- Anki via AnkiConnect -----
@@ -260,7 +262,7 @@ $('akGo').onclick=async()=>{const box=$('akBox');box.innerHTML='<p class="mute">
       res.innerHTML='<p class="mute small">Reading reviews…</p>';$('akRead').disabled=true;
       try{const ms={},cnt={};let n=0;for(const d of pick){const rv=await ak('cardReviews',{deck:d,startID:0});(rv||[]).forEach(r=>{const dur=+r[7]||0;if(dur<=0)return;const k=key(new Date(+r[0]));ms[k]=(ms[k]||0)+Math.min(dur,120000);cnt[k]=(cnt[k]||0)+1;n++})}
         const days=Object.keys(ms).sort();if(!days.length){res.innerHTML='<p class="mute small">No timed reviews found in those decks.</p>';return}const tot=days.reduce((p,d)=>p+ms[d],0);
-        res.innerHTML=`<p class="mute small">Found ${nf(n)} reviews on ${nf(days.length)} days, from ${fmtD(days[0])} to ${fmtD(days[days.length-1])}: ${(tot/3.6e6).toFixed(1)} hours of review time.</p>
+        res.innerHTML=`<p class="mute small">Found ${nf(n)} reviews on ${dayN(days.length)}, from ${fmtD(days[0])} to ${fmtD(days[days.length-1])}: ${(tot/3.6e6).toFixed(1)} hours of review time.</p>
           <label class="chk"><input type="checkbox" id="akRep"><span>Replace SRS time I already logged on those days. Leave this off if your logged time also includes grammar study.</span></label>
           <div class="row"><button type="button" id="akImp">Import into my log</button><span id="akSt" class="mute small"></span></div><p id="akNet" class="mute small"></p>`;
         const akRows=()=>days.map(d=>[d,[ms[d]/60000,null,null]]).filter(([,v])=>v[0]>=.5);$('akRep').onchange=()=>say('akNet',netMsg(akRows(),$('akRep').checked));$('akRep').onchange();
@@ -377,7 +379,7 @@ const nDate=s=>/^\d{4}-\d{2}-\d{2}/.test(s||'')?s.slice(0,10):null;
 $('natFile').onchange=async()=>{const fs=[...$('natFile').files];nat=null;['natTime','natLib'].forEach(id=>$(id).hidden=true);say('natSt','');if(!fs.length){say('natPrev','');return}
   const got={},skipped=[];for(const f of fs){try{const o=csvObjs(await f.text()),k=natKind(o.h);if(k)got[k]=o.rows;else skipped.push(f.name)}catch(e){skipped.push(f.name)}}
   const ks=Object.keys(got);if(!ks.length){say('natPrev',"These don't look like Natively data files. Use the files from Settings → Data Download (not the Key Files).",true);return}
-  nat=got;say('natPrev','Read '+ks.map(k=>`${got[k].length} ${NAMES[k]}`).join(', ')+'.'+(skipped.length?` Skipped ${skipped.length} ${skipped.length===1?'file':'files'} that aren't data files, like the Key Files.`:''));['natL','natR'].forEach(id=>$(id).checked=!imTimed());natTime();natTitles()};
+  nat=got;say('natPrev','Read '+ks.map(k=>`${got[k].length} ${got[k].length===1?NAMES[k].replace(/s$/,''):NAMES[k]}`).join(', ')+'.'+(skipped.length?` Skipped ${skipped.length} ${skipped.length===1?'file':'files'} that aren't data files, like the Key Files.`:''));['natL','natR'].forEach(id=>$(id).checked=!imTimed());natTime();natTitles()};
 function natTimeRows(){if(!nat)return null;const L={},R={};let lN=0,rM=0,rP=0,auto=0;const add=(o,d,m)=>{if(d&&m>0)o[d]=(o[d]||0)+m};
   const mp=Math.max(.05,+$('natMp').value||.4),bp=Math.max(.1,+$('natBp').value||2);
   if(nat.eps)nat.eps.forEach(x=>add(L,nDate(x['Session Date']),+x['Minutes Watched']||0));
@@ -391,8 +393,8 @@ function natTimeRows(){if(!nat)return null;const L={},R={};let lN=0,rM=0,rP=0,au
 function natTime(){const r=natTimeRows();if(!r)return;const h=o=>Object.values(o).reduce((a,b)=>a+b,0)/60,dn=o=>Object.keys(o).length;
   const hasL=dn(r.L)>0,hasR=dn(r.R)>0;$('natTime').hidden=!hasL&&!hasR;
   $('natL').parentElement.hidden=!hasL;$('natR').parentElement.hidden=!hasR;$('natRates').hidden=!hasR||!r.rP;
-  $('natLl').textContent=`Listening from movies and TV: ${h(r.L).toFixed(1)} hours over ${dn(r.L)} days`;
-  $('natRl').textContent=`Reading: ${h(r.R).toFixed(1)} hours over ${dn(r.R)} days`+(r.rP?`, estimated from pages for ${r.rP} of ${r.rP+r.rM} sessions since Natively has no minutes for them`:'');
+  $('natLl').textContent=`Listening from movies and TV: ${h(r.L).toFixed(1)} hours over ${dayN(dn(r.L))}`;
+  $('natRl').textContent=`Reading: ${h(r.R).toFixed(1)} hours over ${dayN(dn(r.R))}`+(r.rP?`, estimated from pages for ${r.rP} of ${r.rP+r.rM} sessions since Natively has no minutes for them`:'');
   const l=$('natL').checked&&hasL,rd=$('natR').checked&&hasR;say('natNet',l||rd?netMsg(r.rows.map(([d,v])=>[d,[null,l?v[1]:null,rd?v[2]:null]]).filter(([,v])=>(v[1]||0)>=.5||(v[2]||0)>=.5),$('natRep').checked):'')}
 ['natMp','natBp'].forEach(id=>$(id).oninput=natTime);['natL','natR','natRep'].forEach(id=>$(id).onchange=natTime);
 $('natGo').onclick=()=>{const r=natTimeRows();if(!r)return;const l=$('natL').checked&&!$('natL').parentElement.hidden,rd=$('natR').checked&&!$('natR').parentElement.hidden;if(!l&&!rd){say('natSt','Nothing checked.');return}

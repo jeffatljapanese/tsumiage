@@ -491,7 +491,7 @@ async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();co
   mg.tick=setInterval(()=>{if(!mg)return;const live=document.visibilityState==='visible'&&!mg.held;if(live&&Date.now()-mg.last>RIDLE*1000){if(!mg.idle){mg.idle=true;mg.sec=Math.max(mg.done,mg.sec-RHOLD);mStatus()}return}
     if(live){mg.sec++;if(mg.sec-mg.done>=60+RHOLD)mCommit(false);rRecPill(mg,$('mRec'))}},1000);
   $('mX').onclick=mClose;rMenuBind(wrap);rTheme(wrap,'mTh');rSegBind('mTh',x=>rTheme(wrap,'mTh',x));$('mRec').onclick=()=>{if(mg.idle){mg.idle=false;mg.last=Date.now()}else mg.held=!mg.held;mStatus()};
-  $('mAuto').onclick=()=>{mg.pref.auto=!mg.pref.auto;mPrefSet(mg.pref);$('mAuto').setAttribute('aria-checked',!!mg.pref.auto);if(mg.pref.auto){mg.ocrMsg=mDetP||gvUse()?'':'Getting ready to read pages. The first time this downloads about 130 MB, then it is saved in this browser.';mShow()}else{mg.q=[];mg.ocrMsg='';mStatus()}gvDraw()};
+  $('mAuto').onclick=()=>{mg.pref.auto=!mg.pref.auto;mPrefSet(mg.pref);$('mAuto').setAttribute('aria-checked',!!mg.pref.auto);if(mg.pref.auto){mg.ocrMsg=mDetP||gvUse()?'':MGET;mShow()}else{mg.q=[];mg.ocrMsg='';mStatus()}gvDraw()};
   $('mGv').onclick=()=>gvSet(!mg.pref.gv);gvDraw();
   rSegBind('mScr',x=>{mg.pref.scroll=x==='s';mPrefSet(mg.pref);$('mTwo').hidden=mg.pref.scroll;mShow()});
   $('mFull').onclick=()=>mFocus();
@@ -540,7 +540,7 @@ function mDetMerge(found,W,H){
   return nms(keep.map(k=>({...k,ar:k.w*k.h})),'ar').map(b=>{const px=b.w*.08,py=b.h*.08;return{x:Math.max(0,b.x-px),y:Math.max(0,b.y-py),w:Math.min(W,b.x+b.w+px)-Math.max(0,b.x-px),h:Math.min(H,b.y+b.h+py)-Math.max(0,b.y-py)}})
     .sort((p,q)=>(q.x+q.w)-(p.x+p.w)||p.y-q.y)}
 // Pages read before the December 2026 box fix are read again when they come up, so their text lines up; the old text shows until the new is ready.
-const MAUTO=2;
+const MAUTO=2,MGET='Getting ready to read pages. The first time this downloads about 130 MB, then it is saved in this browser.';
 // The pages on screen go to the front of the line. Once they are read, the rest of the volume is read ahead from the current page while the
 // reader is open (on a phone only the next 5 pages, to save battery), so later pages already have text when they come up.
 // With Google reading on, the next GV_AHEAD pages are, since each page counts toward the month's.
@@ -548,11 +548,11 @@ function mQueue(list){mg.qa=Date.now();const add=list.filter(i=>!mHasMk(i)&&!(mg
 function mAhead(){const from=mg.meta.page||0,end=gvUse()?Math.min(mg.names.length,gvEnd()+1):matchMedia('(pointer:coarse)').matches?Math.min(mg.names.length,from+6):mg.names.length;
   for(let j=from;j<end;j++){if(mHasMk(j))continue;if(!(mg.meta.auto&&mg.meta.auto[mg.names[j]]>=MAUTO))return j}return -1}
 async function mRunQ(){if(!mg)return;mg.qRun=true;const me=mg;
-  // This device hasn't heard yet whether Jeff turned Google reading on for you: wait a moment for that, rather than start the big download.
-  if(gvWant()&&ls.get(GV_K)===null&&gvP)await gvP;
+  // Jeff may have turned Google reading on for you since this device last heard: wait a moment for the answer, rather than start the big download.
+  if(gvWant()&&!gvHas()&&gvP)await gvP;
   try{while(me===mg&&mg.pref.auto){if(!mg.q.length){const j=mAhead();if(j<0)break;mg.q.push(j)}const i=mg.q.shift(),nm=mg.names[i];if(mg.meta.auto&&mg.meta.auto[nm]>=MAUTO)continue;
       if(gvUse()){mg.q.unshift(i);await gvMany(me);if(me!==mg)return;continue}
-      const t0=performance.now(),img=new Image();img.src=await mUrl(i);await img.decode();mg.ocrMsg=`Finding text on page ${i+1}…`;mStatus();const boxes=await mDetect(img);if(me!==mg)return;
+      const t0=performance.now(),img=new Image();img.src=await mUrl(i);await img.decode();const got=await mOcrHas();if(me!==mg)return;mg.ocrMsg=got?`Finding text on page ${i+1}…`:MGET;mStatus();const boxes=await mDetect(img);if(me!==mg)return;
       mg.step='loading manga-ocr';const pipe=await mOcrLoad(),res=[];let k=0;mg.step='reading bubbles';const outs=new Array(boxes.length);let nx=0;
       const one=async()=>{while(nx<boxes.length){const j=nx++,b=boxes[j];if(me!==mg||!mg.pref.auto)return;mg.ocrMsg=`Reading page ${i+1}: ${++k} of ${boxes.length} bubbles`;mStatus();
         const c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.w));c.height=Math.max(1,Math.round(b.h));c.getContext('2d').drawImage(img,b.x,b.y,b.w,b.h,0,0,c.width,c.height);

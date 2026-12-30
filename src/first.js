@@ -140,7 +140,7 @@ async function fwTap(e){const b=e.target.closest('[data-fw]'),u=fwUi;if(!b||!u||
     else if(d==='ms'){const t=Date.now(),was=u.l.slice();await mnMaster(x);u.l=u.l.filter(y=>y!==x);const add=(await fwLeft(u.v,u.j.key)).find(y=>!u.l.includes(y)&&!u.done.has(y.id));if(add)u.l.push(add);
       u.last={t:`${x.w} is acquired.`,l:[],was,cs:[...SR.cards.values()].filter(c=>c.w===x.w&&c.a>=t&&c.sus===2)}}
     else{const l=d==='all'?u.l.slice(0,u.n).filter(y=>!u.done.has(y.id)):[x],cs=await fwAdd(l,u.j.t);l.forEach(y=>u.done.set(y.id,1));u.last={t:`Added ${l.length===1?l[0].w:l.length+' words'}.`,l,cs}}}
-  finally{u.busy=false}fwShow(u)}
+  finally{u.busy=false}cvAgain(u.j.key);fwShow(u)}
 // ----- where it shows -----
 // On a title's card until it's started (the first 2% or first pages), then only behind the score.
 const fwNew=m=>m.total?(m.pos||0)<m.total*.02:m.pages?(m.page||0)<3:!(m.pos||m.sec);

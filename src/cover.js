@@ -72,9 +72,12 @@ function cvTag(j){cvJob.set(j.key,j);if(!cvHas())return '';const v=cvMem.get(j.k
 function cvOf(k,m){if(!m)return null;const t=m.title||m.name||'';if(k==='b')return{key:'b:'+m.id,sig:'b',t,k,id:m.id,get:async()=>((await fwBook(m.id))||{t:''}).t};
   const x=cvManga(m);return x.pg<5||x.t.length<300?null:{key:'m:'+m.id,sig:'m'+x.pg+':'+x.t.length,t,k,pg:x.pg,get:async()=>x.t}}
 const cvFor=(k,m)=>{const j=cvOf(k,m);if(!j)return '';j.fw=fwNew(m);j.full=j.fw||!!(cvMem.get(j.key)||{}).full;const t=cvTag(j);return t.includes('data-cvk')?t:t+fwLink(j,m)};
+const cvLvl=p=>p>=95?'You should be able to read this with very few lookups.':p>=90?"A good level for you. You'll look up a word every so often.":p>=80?'Readable with lookups. Expect a new word every line or two.':'Hard for now, with lots of lookups. It gets easier as your cards grow.';
+// The sheet's score again, after a word in it was marked known.
+function cvAgain(k){cvKs=null;const g=document.querySelector('.cvbig'),v=cvMem.get(k),s=g&&v&&cvScore(v);if(!s)return;const p=Math.floor(s.p);g.className='cvbig '+cvBand(s.p);g.querySelector('b').textContent=p+'%';$('cvSay').textContent=cvLvl(p)}
 // The sheet behind the score: the score, then the words to know first (first.js). A text with no score yet shows just the words.
 function cvSheet(k){const v=cvMem.get(k),j=cvJob.get(k),s=v&&cvHas()&&cvScore(v);if(!s&&!j)return;const p=s?Math.floor(s.p):0,b=s?cvBand(s.p):'';
-  const say=p>=95?'You should be able to read this with very few lookups.':p>=90?"A good level for you. You'll look up a word every so often.":p>=80?'Readable with lookups. Expect a new word every line or two.':'Hard for now, with lots of lookups. It gets easier as your cards grow.';
+  const say=cvLvl(p);
   const from=!s?'':v.full?'the whole '+(v.k==='m'?'manga':'book'):v.k==='b'?`${s.n.toLocaleString()} words spread through the book`:v.k==='m'?`the text on ${v.pg} pages`:v.k==='y'?'the subtitle file':`${s.n.toLocaleString()} words in the file`;
   const sh=lsheet(`<h3><span lang="ja">${esc((j||v).t||'Your score')}</span><button class="x" data-close aria-label="Close">×</button></h3>
     ${s?`<div class="cvbig ${b}"><b>${p}%</b><span>of the words are ones you know</span></div><p style="margin:10px 0" id="cvSay">${esc(say)}</p><div id="fwGoal" hidden></div>`:''}

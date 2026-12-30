@@ -229,7 +229,7 @@ details.focus{margin:6px 0 0;font-size:14px}.focus ul{margin:6px 0 0;padding-lef
 .lopt#suG,.lopt#suK,.lopt#suS{flex-direction:row;flex-wrap:wrap}.lopt#suG button,.lopt#suK button,.lopt#suS button{flex:1;min-width:64px;min-height:44px;text-align:center}
 /* header art is for the themed looks only */.sky{display:none}
 #impDet>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}#impDet>summary h3{margin:0}#impDet>summary::before{align-self:center}#impDet>summary::-webkit-details-marker{display:none}#impDet>summary::before{content:"▸ ";color:var(--pur)}#impDet[open]>summary::before{content:"▾ "}
-.undobar{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;background:#262b45;border:1px solid var(--pur);border-radius:10px;padding:10px 12px 10px 16px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.5)}.undobar[hidden]{display:none}
+.undobar{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:max-content;display:flex;align-items:center;gap:14px;background:#262b45;border:1px solid var(--pur);border-radius:10px;padding:10px 12px 10px 16px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.5)}.undobar[hidden]{display:none}
 /* A note with buttons gives its text a full line (at least 220px); on a phone the buttons go on a row under it */
 .undobar,.svnote{flex-wrap:wrap;row-gap:10px}.undobar>span,.svnote>span{flex:1 1 220px;min-width:0}@media(min-width:760px){.undobar{bottom:20px}}.undobar button{flex:none;font-weight:700;color:var(--pur);background:transparent;border:1px solid var(--pur);padding:6px 14px}
 #stageCard.nopath .stagehead,#stageCard.nopath .ladder,#stageCard.nopath #stBars,#stageCard.nopath .focus,#stageCard.nopath #share{display:none!important}
@@ -266,7 +266,7 @@ details.imlvl[open]>:last-child{margin-bottom:12px}
    ::details-content is the box around a fold's contents; a browser without it shows these menus as before. */
 :is(details.fold.sub,details.wlcols,details.setfold,details.shpv,details.srsmore,details.knset,details.kdhelp,details.pshwhat,details.how,details#csvMap,details.lpaused,details.scsync)[open]::details-content{margin:2px 0 4px 4px;padding-left:12px;border-left:2px solid var(--line)}
 details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{min-height:40px;font-size:15px}details.imgrp>p{margin:0 0 6px}
-.ytth{width:112px;height:63px;object-fit:cover;border-radius:6px;flex:none}.ytvrow .rdb b{font-size:14px;font-weight:500}
+.ytth{width:112px;height:63px;object-fit:cover;border-radius:6px;flex:none}.ytvrow .rdb b{font-size:14px;font-weight:500}.ytvrow .rdb{flex:1 1 130px}.ytvrow .rdbtn{margin-left:auto}
 .podar{color:var(--mute);transition:transform .15s}.podh[aria-expanded=true] .podar{transform:rotate(90deg)}.podeps{padding:0 0 8px 10px;border-left:2px solid var(--line2);margin-bottom:10px}
 .linkb{border:0;padding:0;min-height:0;color:var(--pur);text-decoration:underline}
 #ytw{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column}#ytw .rbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--card)}
@@ -313,8 +313,10 @@ details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{mi
 @media(hover:none){.ytkeys{display:none}}
 .ytctl button,.ytctl .btnl{min-height:38px;padding:0 12px;cursor:pointer;font-size:16px;border-radius:3px;box-sizing:border-box}
 body.haspod #podbar{z-index:95}
-#podbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:40;background:var(--card2);border-top:1px solid var(--line2);padding:8px 12px}
-body.haspod{padding-bottom:calc(270px + env(safe-area-inset-bottom))}
+#podbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card2);border-top:1px solid var(--line2);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+body.haspod{padding-bottom:calc(206px + env(safe-area-inset-bottom))}
+/* Classic on a phone has its menu at the bottom, so the player sits on it. */
+@media(max-width:759px){html:is([data-theme=cday],[data-theme=classic]) #podbar{bottom:calc(64px + env(safe-area-inset-bottom));padding-bottom:8px}html:is([data-theme=cday],[data-theme=classic]) body.haspod{padding-bottom:calc(270px + env(safe-area-inset-bottom))}}
 .pbrow,.pbrow2{display:flex;gap:6px 10px;align-items:center;max-width:960px;margin:0 auto}.pbrow{flex-wrap:wrap}.pbrow2{margin-top:6px}.pbrow2 button{min-height:40px;padding:0 10px;flex:none}
 .pbt{flex:1;min-width:0;display:flex;flex-direction:column}.pbt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.pbrow2 input{flex:1;min-height:30px;padding:0}
 .pblv{flex:1 1 280px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0 8px;align-items:center}.pblv #pbSt{grid-row:2;grid-column:1}.pblv button{grid-row:1/3;min-height:40px;padding:0 10px}.pblv button:disabled{opacity:.45;cursor:default}
@@ -393,7 +395,7 @@ input.bad{border-color:var(--red)}
 .swbar em{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font-style:normal;font-size:10px;color:var(--mute)}
 .swleg{margin-top:6px}.swleg i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--pur);vertical-align:-1px}.swleg i.s{background:var(--srs);margin-left:6px}
 .swnow{list-style:none;padding:0;margin:4px 0 0}.swnow li{padding:6px 0;border-bottom:1px solid var(--line)}.swnow .lbar{margin:6px 0 0;max-width:320px}
-@media(max-width:620px){.swtbl .sw-a30,.swtbl .sw-stg{display:none}.swtbl td,.swtbl th button{padding-left:6px;padding-right:6px}}
+@media(max-width:620px){.swtbl .sw-a30,.swtbl .sw-stg{display:none}.swtbl td,.swtbl th button{padding-left:4px;padding-right:4px}.swtbl th button,.swtbl td.sw-wk,.swtbl td.sw-last{white-space:normal;text-align:left;line-height:1.3}.swtbl{font-size:13px}.swtbl td.sw-n{min-width:0;overflow-wrap:break-word}}
 .textbtn{border:0;padding:0;min-height:40px;margin-top:10px;color:var(--red);background:none;font-weight:500}
 .prim{background:var(--ver)!important;border-color:var(--ver)!important;color:#0b1033!important}
 .acctbtns{display:flex;gap:10px;flex-wrap:wrap}.acctbtns button,.btnlink{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:8px;border:1px solid var(--line2);color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
@@ -474,6 +476,8 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 .svnote .svlv button{min-width:0;min-height:48px;padding:4px 2px;white-space:normal;border:0;border-radius:7px;font-size:14px;line-height:1.25;color:var(--mute)}.svnote .svlv button[aria-pressed=true]{color:var(--ink)}.svlv small{display:block;font-size:13px;font-weight:400}
 .svnote .nw,.rsay .nw{white-space:nowrap}.mnnote{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;border-color:#fbbf24;padding:8px 8px 8px 16px}.mnnote button{margin:0;padding:6px 12px;font-size:14px}.mnnote button.x{background:none;border:0;color:var(--ink);padding:4px 8px}
 .mnnote{bottom:calc(144px + env(safe-area-inset-bottom))}@media(min-width:760px){.mnnote{bottom:84px}}@media(min-width:760px){.svnote{bottom:24px}}
+/* Over a sheet or a review the note goes to the top, off their buttons. */
+body:has(.lscrim:not([hidden]),.srv:not([hidden])) .svnote{top:calc(12px + env(safe-area-inset-top));bottom:auto!important}body:has(.lscrim:not([hidden]),.srv:not([hidden])):has(.svnote:not(.mnnote)) .mnnote{top:calc(96px + env(safe-area-inset-top))}
 /* Results for a finished volume or book (finvol.js): a sheet that fills the screen, the app icon's sun behind the cover. The sun, the heading and the numbers (se-) are the same as at the end of reviews. */
 .fnres{--sun:#c98d22;display:flex;flex-direction:column;width:100%;max-height:none;height:100%;padding:0;border:0;background:var(--bg);text-align:center}html .lscrim .lsheet.fnres{border-radius:0!important;box-shadow:none!important}
 html[data-theme=day] .fnres{--sun:linear-gradient(#ffd45c,#ff9a4d 50%,#ff5f92)}html[data-theme=night] .fnres{--sun:linear-gradient(#ffe066,#ff9a4d 50%,#ff4f8b)}html[data-theme=paper] .fnres{--sun:#d97b62}html[data-theme=pnight] .fnres{--sun:#b04a35}html[data-theme=cday] .fnres{--sun:#fbbf24}
@@ -1893,7 +1897,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 555</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 556</p>
     </section>
   </div>
 </div>
@@ -2022,9 +2026,9 @@ $('knSet').onclick=()=>setGo('sfLevel');
 function last7(){const e0=today(),s0=new Date(e0);s0.setDate(s0.getDate()-6);const a=key(s0),b=key(e0),wk=series().filter(x=>{const k=key(x.d);return k>=a&&k<=b});
   return{mins:wk.reduce((p,x)=>p+tot(x),0),days:wk.filter(x=>tot(x)>0).length,lis:wk.reduce((p,x)=>p+x.lis,0),read:wk.reduce((p,x)=>p+x.read,0),srs:wk.reduce((p,x)=>p+x.srs,0),start:a,s0,e0}}
 function shareText(){const w=last7(),s0=w.s0,e0=w.e0;const f=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
-  const cut=t=>{t=String(t).trim();return t.length>24?t.slice(0,23).trim()+'…':t},fa=st.finished.filter(r=>r[0]>=w.start),fin=fa.slice(0,2).map(r=>cut(r[2])),nb=Object.entries(st.bd||{}).filter(([id,d])=>d>=w.start&&bdOk(id)).map(([id])=>bdName(id).replace(/^First/,'first'));
+  const cut=t=>{t=String(t).trim();return t.length>24?t.slice(0,23).trim()+'…':t},fa=st.finished.filter(r=>r[0]>=w.start),fin=fa.slice(0,2).map(r=>cut(r[2])),nb=bdTop(Object.entries(st.bd||{}).filter(([id,d])=>d>=w.start&&bdOk(id)).map(([id])=>id)).map(id=>bdName(id).replace(/^First/,'first'));// the highest of each kind
   const i=curStage();return [`My last 7 days in Japanese (${f(s0)} to ${f(e0)})`,`⏱ ${hm(w.mins)} total · ${w.days} of 7 days`,`🎧 Listening ${hm(w.lis)} · 📖 Reading ${hm(w.read)} · 🧠 SRS and Grammar ${hm(w.srs)}`,
-    fa.length?`✅ Finished ${fa.length}: `+fin.join(', ')+(fa.length>2?`, and ${fa.length-2} more`:''):'',nb.length?'🏅 New badges: '+nb.join(', '):'',
+    fa.length?`✅ Finished ${fa.length}: `+fin.join(', ')+(fa.length>2?`, and ${fa.length-2} more`:''):'',nb.length?'🏅 New badges: '+nb.slice(0,3).join(', ')+(nb.length>3?`, and ${nb.length-3} more`:''):'',
     i>=1?`📈 ${STAGES[i].n} · ${(st.words||0).toLocaleString()} words · ${(st.kanji||0).toLocaleString()} kanji`:''].filter(Boolean).join('\n')}
 function share(){$('sharePrev').textContent=shareText()}
 $('shareBtn').onclick=async()=>{const t=shareText();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
@@ -2730,12 +2734,30 @@ async function filmLen(h){if(h.len>0)return{m:flMin(h.len),src:h.src};const id=h
   let err=null;for(const l of ['ja','en']){const t=((it.sitelinks||{})[l+'wiki']||{}).title,p=t&&((await nmApi(l,{titles:t,prop:'revisions',rvprop:'content',rvslots:'main'}).catch(e=>{err=e;return{}})).pages||[])[0],
       m=p?flPick(flBoxes((((p.revisions||[])[0]||{}).slots||{main:{}}).main.content),ys,film):0;if(m)return{m,src:'Wikipedia'};if(l==='ja'&&wd)return{m:wd,src:'Wikidata'}}
   if(err)throw err;return{m:0}}
+// A dorama's episodes and one episode's length: [[episodes, minutes, [years it aired]]], from the boxes on its Wikipedia page. One box can hold
+// several seasons, numbered (放送回数1, 放送回数2).
+function tvBoxes(tx){tx=String(tx||'').normalize('NFKC').replace(/<!--[\s\S]*?-->/g,'').replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g,'');const out=[];
+  for(const b of tx.split(/\{\{\s*(?=Infobox|基礎情報)/i).slice(1)){if(!/^(?:基礎情報[ _]*テレビ番組|Infobox television)\s*(?:\||\n)/i.test(b))continue;
+    const F=(k,n)=>((b.match(new RegExp('\\|\\s*(?:'+k+')'+n+'\\s*=([\\s\\S]*?)(?=\\n\\s*\\||\\n\\s*\\}\\})','i'))||[])[1]||''),num=v=>[...new Set((v.replace(/\([^)]*\)/g,'').match(/\d+/g)||[]).map(Number))].filter(x=>x);
+    for(const n of ['','1','2','3','4','5','6','7','8','9']){const e=num(F('放送回数|回数|話数|num_episodes',n).split(/[+＋]/)[0]),d=num(F('放送分|runtime',n))[0]||0;
+      if(e.length===1&&e[0]<2000)out.push([e[0],d>=3&&d<=240?d:0,[...new Set(F('放送期間|放送開始|first_aired',n).match(/(?:19|20)\d\d/g)||[])]])}}
+  return out}
+// Of those, the one for the year the title says, or the only one.
+function tvPick(bs,ys){const near=bs.filter(b=>b[2].some(y=>ys.includes(y)));return near.length===1?near[0]:bs.length===1&&(!ys.length||!bs[0][2].length)?bs[0]:null}
+async function tvLen(h){const t=String(h.t||'').normalize('NFKC').trim();let id=h.wid||h.id,sub=h.sub;
+  if(!/^Q\d+$/.test(id||'')){const l=(await wdSearch(t)).filter(x=>x.y==='Drama'&&nmKey(x.t)===nmKey(t));if(l.length!==1)return null;id=l[0].id;sub=l[0].sub}
+  const it=((await(await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims|sitelinks&sitefilter=jawiki|enwiki&ids='+id)).json()).entities||{})[id]||{},V=p=>((it.claims||{})[p]||[]).filter(c=>c.rank!=='deprecated'&&(c.mainsnak||{}).datavalue).map(c=>c.mainsnak.datavalue.value);
+  const ys=String(sub||'').match(/(?:19|20)\d\d/g)||[],E=V('P1113').map(v=>+v.amount).filter(x=>x>0),D=V('P2047').map(v=>Math.round(+v.amount*(FL_UNIT[String(v.unit).split('/').pop()]||0))).filter(x=>x>=3&&x<=240);
+  for(const l of ['ja','en']){const s=((it.sitelinks||{})[l+'wiki']||{}).title;if(!s)continue;const p=((await nmApi(l,{titles:s,prop:'revisions',rvprop:'content',rvslots:'main'}).catch(()=>({}))).pages||[])[0],
+      b=p&&tvPick(tvBoxes((((p.revisions||[])[0]||{}).slots||{main:{}}).main.content),ys);if(b)return{e:b[0],d:b[1]||D[0]||0,src:'Wikipedia'}}
+  return E.length===1?{e:E[0],d:D[0]||0,src:'Wikidata'}:null}
+const tvSay=x=>({m:x.e*(x.d||45),how:`${x.e} episode${x.e===1?'':'s'} × ${x.d?x.d:'about 45'} min, from ${x.src}`});
 // How long a whole show is: its episodes times one episode's length, counted like Add finished titles as a list does (finlist.js): AniList for an
-// anime, Apple TV's episode count and about 45 minutes each for a drama. A looked-up show only counts when its name is the same, or the same with a season after it. 0 when it isn't found.
+// anime, Wikipedia for a drama, then Apple TV's episode count and about 45 minutes each. A looked-up show only counts when its name is the same, or the same with a season after it. 0 when it isn't found.
 async function showLen(h,y){const t=String(h.t||'').normalize('NFKC').trim(),own=nmKey(t);if(!own)return{m:0};let e=0,d=0;
   if(y==='Anime'){if(h.dur){e=h.eps;d=h.dur}else{const m=(await alSearch(h.t,'ANIME')).find(x=>x.y==='Anime'&&x.names.some(n=>nmKey(n)===own));if(m){e=m.eps;d=m.dur||24}}
     return e?{m:e*d,how:`${e} episode${e===1?'':'s'} × ${d} min, from AniList`}:{m:0}}
-  e=h.tn||0;if(!e){const x=(await itSearch(t,'tvSeason')).find(x=>{const n=x.t.normalize('NFKC');return x.tn&&(nmKey(n)===own||n.startsWith(t)&&/^[^\p{L}\p{N}]/u.test(n.slice(t.length)))});if(x)e=x.tn}
+  e=h.tn||0;if(!e){const w=await tvLen(h).catch(()=>null);if(w)return tvSay(w);const x=(await itSearch(t,'tvSeason')).find(x=>{const n=x.t.normalize('NFKC');return x.tn&&(nmKey(n)===own||n.startsWith(t)&&/^[^\p{L}\p{N}]/u.test(n.slice(t.length)))});if(x)e=x.tn}
   return e?{m:e*45,how:`${e} episode${e===1?'':'s'} × about 45 min, from Apple TV`}:{m:0}}
 // ---------- how many volumes a series has ----------
 // AniList has no count for a series that's still running, so the number out so far comes from the box of facts on its Japanese Wikipedia page
@@ -2952,7 +2974,7 @@ const rFsH=(id,tip)=>`<button type="button" class="rfs" id="${id}" title="${tip}
 const rFsSay=(b,on)=>{const t=on?'Leave full screen':'Full screen',s=b.querySelector('span');b.setAttribute('aria-label',t);if(s)s.textContent=t};
 function rMenuBind(wrap){const b=wrap.querySelector('.rmore'),m=wrap.querySelector('.rmenu');if(!b||!m)return;const set=on=>{m.hidden=!on;b.setAttribute('aria-expanded',on)};
   b.onclick=()=>set(m.hidden);
-  wrap.addEventListener('click',e=>{if(m.hidden||e.target.closest('.rmore'))return;if(!m.contains(e.target)){set(false);const pg=wrap.querySelector('#mView,#rScr');if(pg)pg.focus({preventScroll:true});if(!e.target.closest('.rbar')){e.stopPropagation();e.preventDefault()}}else if(e.target.closest('button')&&!e.target.closest('.rsg,.rsw'))setTimeout(()=>set(false),0)},true);
+  wrap.addEventListener('click',e=>{if(m.hidden||e.target.closest('.rmore'))return;if(!m.contains(e.target)){set(false);const pg=wrap.querySelector('#mView,#rScr');if(pg)pg.focus({preventScroll:true});if(!e.target.closest('.rbar,.mgvn')){e.stopPropagation();e.preventDefault()}}else if(e.target.closest('button')&&!e.target.closest('.rsg,.rsw'))setTimeout(()=>set(false),0)},true);
   wrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden){e.stopPropagation();set(false);b.focus()}},true)}
 // Phones, or any touch: a tap in the middle of the page shows or hides the reader's bars.
 const rTapBars=e=>e.pointerType==='touch'||matchMedia('(max-width:760px)').matches;
@@ -2984,7 +3006,7 @@ function savedNote(o){document.querySelectorAll('.svnote').forEach(e=>e.remove()
   if(m>0&&o.met)o.met.then(h=>{if(!h||!el.isConnected||el._undone||el.classList.contains('out'))return;sp.insertAdjacentHTML('beforeend',' '+h);fade(9000);noteStack()});
   const fade=ms=>{clearTimeout(el._a);clearTimeout(el._b);el._a=setTimeout(()=>el.classList.add('out'),ms);el._b=setTimeout(()=>el.remove(),ms+700)};
   if(m>0&&o.undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';
-    b.onclick=()=>{b.remove();if(row){level(1);row.remove()}el._undone=1;o.undo();sp.textContent=`Took the ${T(took)} back off.`;fade(2000)};el.append(b)}
+    b.onclick=()=>{b.remove();if(row){level(1);row.remove()}el._undone=1;o.undo();lvSaid();sp.textContent=`Took the ${T(took)} back off.`;fade(2000)};el.append(b)}
   const L={got:o.got,now:{},gone:{}},level=f=>{took=now;now=ssLevel(L,f);if(o.lv)o.lv(f)};let took=m;
   if(o.cat===1&&m>2&&o.undo&&ssSum(o.got)===m){row=document.createElement('div');row.className='svlv';
     row.innerHTML=`<p>How closely did you listen?</p><div class="seg" role="group" aria-label="How closely did you listen?">${LVS.map(([n,f])=>`<button type="button" data-lv="${f}" aria-pressed="${f===1}">${n}<small>${T(Math.max(1,Math.round(m*f)))}</small></button>`).join('')}</div>`;
@@ -3699,7 +3721,7 @@ async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();co
   mg.tick=setInterval(()=>{if(!mg)return;const live=document.visibilityState==='visible'&&!mg.held;if(live&&Date.now()-mg.last>RIDLE*1000){if(!mg.idle){mg.idle=true;mg.sec=Math.max(mg.done,mg.sec-RHOLD);mStatus()}return}
     if(live){mg.sec++;if(mg.sec-mg.done>=60+RHOLD)mCommit(false);rRecPill(mg,$('mRec'))}},1000);
   $('mX').onclick=mClose;rMenuBind(wrap);rTheme(wrap,'mTh');rSegBind('mTh',x=>rTheme(wrap,'mTh',x));$('mRec').onclick=()=>{if(mg.idle){mg.idle=false;mg.last=Date.now()}else mg.held=!mg.held;mStatus()};
-  $('mAuto').onclick=()=>{mg.pref.auto=!mg.pref.auto;mPrefSet(mg.pref);$('mAuto').setAttribute('aria-checked',!!mg.pref.auto);if(mg.pref.auto){mg.ocrMsg=mDetP||gvUse()?'':'Getting ready to read pages. The first time this downloads about 130 MB, then it is saved in this browser.';mShow()}else{mg.q=[];mg.ocrMsg='';mStatus()}gvDraw()};
+  $('mAuto').onclick=()=>{mg.pref.auto=!mg.pref.auto;mPrefSet(mg.pref);$('mAuto').setAttribute('aria-checked',!!mg.pref.auto);if(mg.pref.auto){mg.ocrMsg=mDetP||gvUse()?'':MGET;mShow()}else{mg.q=[];mg.ocrMsg='';mStatus()}gvDraw()};
   $('mGv').onclick=()=>gvSet(!mg.pref.gv);gvDraw();
   rSegBind('mScr',x=>{mg.pref.scroll=x==='s';mPrefSet(mg.pref);$('mTwo').hidden=mg.pref.scroll;mShow()});
   $('mFull').onclick=()=>mFocus();
@@ -3748,7 +3770,7 @@ function mDetMerge(found,W,H){
   return nms(keep.map(k=>({...k,ar:k.w*k.h})),'ar').map(b=>{const px=b.w*.08,py=b.h*.08;return{x:Math.max(0,b.x-px),y:Math.max(0,b.y-py),w:Math.min(W,b.x+b.w+px)-Math.max(0,b.x-px),h:Math.min(H,b.y+b.h+py)-Math.max(0,b.y-py)}})
     .sort((p,q)=>(q.x+q.w)-(p.x+p.w)||p.y-q.y)}
 // Pages read before the December 2026 box fix are read again when they come up, so their text lines up; the old text shows until the new is ready.
-const MAUTO=2;
+const MAUTO=2,MGET='Getting ready to read pages. The first time this downloads about 130 MB, then it is saved in this browser.';
 // The pages on screen go to the front of the line. Once they are read, the rest of the volume is read ahead from the current page while the
 // reader is open (on a phone only the next 5 pages, to save battery), so later pages already have text when they come up.
 // With Google reading on, the next GV_AHEAD pages are, since each page counts toward the month's.
@@ -3756,11 +3778,11 @@ function mQueue(list){mg.qa=Date.now();const add=list.filter(i=>!mHasMk(i)&&!(mg
 function mAhead(){const from=mg.meta.page||0,end=gvUse()?Math.min(mg.names.length,gvEnd()+1):matchMedia('(pointer:coarse)').matches?Math.min(mg.names.length,from+6):mg.names.length;
   for(let j=from;j<end;j++){if(mHasMk(j))continue;if(!(mg.meta.auto&&mg.meta.auto[mg.names[j]]>=MAUTO))return j}return -1}
 async function mRunQ(){if(!mg)return;mg.qRun=true;const me=mg;
-  // This device hasn't heard yet whether Jeff turned Google reading on for you: wait a moment for that, rather than start the big download.
-  if(gvWant()&&ls.get(GV_K)===null&&gvP)await gvP;
+  // Jeff may have turned Google reading on for you since this device last heard: wait a moment for the answer, rather than start the big download.
+  if(gvWant()&&!gvHas()&&gvP)await gvP;
   try{while(me===mg&&mg.pref.auto){if(!mg.q.length){const j=mAhead();if(j<0)break;mg.q.push(j)}const i=mg.q.shift(),nm=mg.names[i];if(mg.meta.auto&&mg.meta.auto[nm]>=MAUTO)continue;
       if(gvUse()){mg.q.unshift(i);await gvMany(me);if(me!==mg)return;continue}
-      const t0=performance.now(),img=new Image();img.src=await mUrl(i);await img.decode();mg.ocrMsg=`Finding text on page ${i+1}…`;mStatus();const boxes=await mDetect(img);if(me!==mg)return;
+      const t0=performance.now(),img=new Image();img.src=await mUrl(i);await img.decode();const got=await mOcrHas();if(me!==mg)return;mg.ocrMsg=got?`Finding text on page ${i+1}…`:MGET;mStatus();const boxes=await mDetect(img);if(me!==mg)return;
       mg.step='loading manga-ocr';const pipe=await mOcrLoad(),res=[];let k=0;mg.step='reading bubbles';const outs=new Array(boxes.length);let nx=0;
       const one=async()=>{while(nx<boxes.length){const j=nx++,b=boxes[j];if(me!==mg||!mg.pref.auto)return;mg.ocrMsg=`Reading page ${i+1}: ${++k} of ${boxes.length} bubbles`;mStatus();
         const c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.w));c.height=Math.max(1,Math.round(b.h));c.getContext('2d').drawImage(img,b.x,b.y,b.w,b.h,0,0,c.width,c.height);
@@ -4194,7 +4216,7 @@ function mVols(z,names){const dir=n=>n.includes('/')?n.slice(0,n.lastIndexOf('/'
   return vs.filter(v=>v.mk).length>=2?vs:null}
 // A series ZIP's volumes, from its title card: pick one to read.
 function rdVolSheet(e,l){l=l.slice().sort((a,b)=>a.vol-b.vol);const last=l.slice().sort((a,b)=>(b.opened||0)-(a.opened||0))[0];
-  lsheet(`<h3>${esc(tagless(e.n.replace(RD_EXT,'')))}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${l.length} volumes</p>
+  lsheet(`<h3>${esc(tagless(e.n.replace(RD_EXT,'')))}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${l.length} ${l.length===1?'volume':'volumes'}</p>
     <div class="lopt">${l.map(m=>`<button type="button" data-vo="${esc(m.id)}"${m===last&&(m.page||m.sec)?' class="prim"':''}>${esc(tagless(m.title||''))}<small>${m.page||m.sec?`Page ${(m.page||0)+1} of ${m.pages}`:`${m.pages} pages`}</small></button>`).join('')}</div>${Array.isArray(e.vt)&&e.vt.length>1?'<button type="button" class="textbtn" id="vsCh" style="color:var(--pur)">Change volumes</button>':''}`,
     async(ev,close)=>{if(ev.target.id==='vsCh'){close();rdKeepSheet(tagless(e.n.replace(RD_EXT,'')),e.vt,e.keep||l.map(m=>m.vol),async keep=>{if(!keep)return;e.keep=keep;save();
         for(const m of l)if(!keep.includes(m.vol))await mDel(m.id).catch(()=>{});refresh();rdOpen('d:'+e.i,null)});return}
@@ -5354,6 +5376,7 @@ function ybBind(){const el=$('ytBar');el.onpointerdown=e=>{if(!yt||!yt.bar||e.bu
 if($('p-read')){
   $('imSeg').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;imPrefSet({sec:b.dataset.s});imDraw()};
   $('ytGo').onclick=()=>{const o=ytParse($('ytQ').value);if(!o){banner('Paste a YouTube video or playlist link, like https://www.youtube.com/watch?v=…',true);return}$('ytQ').value='';ytOpen(o,'YouTube video')};
+  $('ytQ').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('ytGo').click()}};
   $('p-read').addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;
     if(d.done!==undefined)imDoneTap(t);else if(d.azo)azOpen(d.azo,t);else if(d.wp)wpOpen(d.wp);
     else if(d.imgo){const x=imFind(d.imgo);if(x)outOpen(x.u,x.c,x.t)}
@@ -6775,7 +6798,9 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
     mEl.innerHTML=`<ol class="srvsn${v.senses.length===1?' one':''}">${v.senses.slice(0,5).map(s=>{const pt=s[0]!==last?dPosTxt(s[0]):'';last=s[0];
       const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}${sa(s)}</li>`}).join('')}</ol>`;mEl.classList.add('msl')}
   // A meaning you wrote keeps its text, with the entry's links on one line under it.
-  else if(mEl&&X&&X.length)mEl.insertAdjacentHTML('afterend',`<div class="srvsa2">See also ${[...new Set(X.map(x=>x[1]))].slice(0,6).map(sXrHtml).join(' ')}</div>`);
+  // Only the links of the senses it says, or of the first one, so 犬 (dog) doesn't get the links of its "informer" sense.
+  else if(mEl&&X){const w=x=>String(x||'').toLowerCase().replace(/\([^)]*\)/g,'').split(/[;,/]/).map(y=>y.trim().replace(/^(?:to|an?|the) /,'')).filter(Boolean),m=new Set(w(c.m)),k=e[3].map((s,i)=>i).filter(i=>w(e[3][i][2]).some(y=>m.has(y))),l=X.filter(x=>(k.length?k:[0]).includes(x[0]));
+    if(l.length)mEl.insertAdjacentHTML('afterend',`<div class="srvsa2">See also ${[...new Set(l.map(x=>x[1]))].slice(0,6).map(sXrHtml).join(' ')}</div>`)}
   // Where you've met the word in Tsumiage's readers and subtitles, most first, like Jiten's list (counted by title since v323).
   const sn=b.querySelector('.srvseen');if(sn)mnLoad().then(()=>{const ts=mnTitles(MN.w.get(e[0]));if(!ts.length||!sn.isConnected)return;
     const row=x=>`<span class="srvst"><span class="mute">×${x[1]}</span> ${esc(x[0])}</span>`;
@@ -7522,9 +7547,10 @@ function wlItems(rows,c,hdr){const out=[];let skip=0;for(const r of hdr?rows.sli
     const b=wlBare(g('k')||g('w'));out.push({w,r:wlClean(rd)===w?'':wlClean(rd),b:b!==w?b:'',m:g('m'),s:g('s'),o:raw,x:g('n'),l:wlLesson(g('l'))})}
   return{items:out,skip}}
 // Cards already there: same word with the same reading, or either has no reading.
-function wlHave(){const m=new Map();for(const c of sLive())if(c.t!=='k'&&!(c.seq>=JNQ)){if(!m.has(c.w))m.set(c.w,[]);m.get(c.w).push(c)}return m}
+function wlHave(){const m=new Map();m.as=new Set();for(const c of sLive())if(c.t!=='k'&&!(c.seq>=JNQ)){if(!m.has(c.w))m.set(c.w,[]);m.get(c.w).push(c);if(c.n)m.as.add(String(c.n).split(' · ')[0]);if(c.seq)m.as.add(c.seq+'|'+c.w)}return m}
 const wlFind=(have,it)=>(have.get(it.w)||[]).find(c=>!c.r||!it.r||dHira(c.r)===dHira(it.r)||c.r===it.w);
-function wlCount(items,have=wlHave()){const seen=new Set();let had=0,add=0;for(const it of items){const k=it.w+'|'+dHira(it.r);if(seen.has(k))continue;seen.add(k);if(wlFind(have,it))had++;else add++}return{had,add}}
+// A word is also there when its card has another form (知っています → 知る): the card's note keeps the form the list wrote.
+function wlCount(items,have=wlHave()){const seen=new Set();let had=0,add=0;for(const it of items){const k=it.w+'|'+dHira(it.r);if(seen.has(k))continue;seen.add(k);if(wlFind(have,it)||have.as.has(it.o)||(it.q||it.seq)&&(have.as.has((it.q||it.seq)+'|'+it.w)||it.b&&have.as.has((it.q||it.seq)+'|'+it.b)))had++;else add++}return{had,add}}
 // Each word is matched to its JMdict entry, which gives the card its meaning. When the word as written isn't in JMdict, the card becomes the entry it matched
 // (知っています → 知る, 三十分 → 分, 体に気をつける → 気を付ける), and the word as the list wrote it goes in the card's notes.
 const WLSV='がかぎきぐくげけごこざさじしずすぜせぞそだたぢちづつでてどとばはびひぶふべへぼほぱはぴひぷふぺへぽほ',wlSei=t=>dHira(String(t||'')).replace(/[がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ]/g,c=>WLSV[WLSV.indexOf(c)+1]).replace(/っ/g,''),
@@ -8772,9 +8798,12 @@ function cvTag(j){cvJob.set(j.key,j);if(!cvHas())return '';const v=cvMem.get(j.k
 function cvOf(k,m){if(!m)return null;const t=m.title||m.name||'';if(k==='b')return{key:'b:'+m.id,sig:'b',t,k,id:m.id,get:async()=>((await fwBook(m.id))||{t:''}).t};
   const x=cvManga(m);return x.pg<5||x.t.length<300?null:{key:'m:'+m.id,sig:'m'+x.pg+':'+x.t.length,t,k,pg:x.pg,get:async()=>x.t}}
 const cvFor=(k,m)=>{const j=cvOf(k,m);if(!j)return '';j.fw=fwNew(m);j.full=j.fw||!!(cvMem.get(j.key)||{}).full;const t=cvTag(j);return t.includes('data-cvk')?t:t+fwLink(j,m)};
+const cvLvl=p=>p>=95?'You should be able to read this with very few lookups.':p>=90?"A good level for you. You'll look up a word every so often.":p>=80?'Readable with lookups. Expect a new word every line or two.':'Hard for now, with lots of lookups. It gets easier as your cards grow.';
+// The sheet's score again, after a word in it was marked known.
+function cvAgain(k){cvKs=null;const g=document.querySelector('.cvbig'),v=cvMem.get(k),s=g&&v&&cvScore(v);if(!s)return;const p=Math.floor(s.p);g.className='cvbig '+cvBand(s.p);g.querySelector('b').textContent=p+'%';$('cvSay').textContent=cvLvl(p)}
 // The sheet behind the score: the score, then the words to know first (first.js). A text with no score yet shows just the words.
 function cvSheet(k){const v=cvMem.get(k),j=cvJob.get(k),s=v&&cvHas()&&cvScore(v);if(!s&&!j)return;const p=s?Math.floor(s.p):0,b=s?cvBand(s.p):'';
-  const say=p>=95?'You should be able to read this with very few lookups.':p>=90?"A good level for you. You'll look up a word every so often.":p>=80?'Readable with lookups. Expect a new word every line or two.':'Hard for now, with lots of lookups. It gets easier as your cards grow.';
+  const say=cvLvl(p);
   const from=!s?'':v.full?'the whole '+(v.k==='m'?'manga':'book'):v.k==='b'?`${s.n.toLocaleString()} words spread through the book`:v.k==='m'?`the text on ${v.pg} pages`:v.k==='y'?'the subtitle file':`${s.n.toLocaleString()} words in the file`;
   const sh=lsheet(`<h3><span lang="ja">${esc((j||v).t||'Your score')}</span><button class="x" data-close aria-label="Close">×</button></h3>
     ${s?`<div class="cvbig ${b}"><b>${p}%</b><span>of the words are ones you know</span></div><p style="margin:10px 0" id="cvSay">${esc(say)}</p><div id="fwGoal" hidden></div>`:''}
@@ -8924,7 +8953,7 @@ async function fwTap(e){const b=e.target.closest('[data-fw]'),u=fwUi;if(!b||!u||
     else if(d==='ms'){const t=Date.now(),was=u.l.slice();await mnMaster(x);u.l=u.l.filter(y=>y!==x);const add=(await fwLeft(u.v,u.j.key)).find(y=>!u.l.includes(y)&&!u.done.has(y.id));if(add)u.l.push(add);
       u.last={t:`${x.w} is acquired.`,l:[],was,cs:[...SR.cards.values()].filter(c=>c.w===x.w&&c.a>=t&&c.sus===2)}}
     else{const l=d==='all'?u.l.slice(0,u.n).filter(y=>!u.done.has(y.id)):[x],cs=await fwAdd(l,u.j.t);l.forEach(y=>u.done.set(y.id,1));u.last={t:`Added ${l.length===1?l[0].w:l.length+' words'}.`,l,cs}}}
-  finally{u.busy=false}fwShow(u)}
+  finally{u.busy=false}cvAgain(u.j.key);fwShow(u)}
 // ----- where it shows -----
 // On a title's card until it's started (the first 2% or first pages), then only behind the score.
 const fwNew=m=>m.total?(m.pos||0)<m.total*.02:m.pages?(m.page||0)<3:!(m.pos||m.sec);
@@ -9092,7 +9121,7 @@ const KFAST=2000;
 const kLr=()=>st&&st.kanaL&&typeof st.kanaL==='object'?st.kanaL:{};
 function KL(){if(!st.kanaL||typeof st.kanaL!=='object')st.kanaL={};const l=st.kanaL;['c','k','best'].forEach(x=>{if(!l[x]||typeof l[x]!=='object')l[x]={}});return l}
 const kCol=id=>(kLr().c||{})[id]||{};
-const kDone=id=>!!kCol(id).w;
+const kDone=id=>!!kCol(id).w||!!kCol(id).d&&kLast(KNC[id])==='done';
 const kIsH=s=>/[ぁ-ゟ]/.test(s);
 const kAns=id=>({'を':'o (also written wo)','ヲ':'o (also written wo)','ぢ':'ji (rare, sounds like じ)','ヂ':'ji (rare, sounds like ジ)','づ':'zu (rare, sounds like ず)','ヅ':'zu (rare, sounds like ズ)'})[id]||kRoma(id);
 const kSnd=id=>{const i=KCOLOF[id];if(i===undefined)return'';const c=KCOLS[i];return c.R.snd[c.ks.indexOf(id)]||''};
@@ -9299,8 +9328,9 @@ function knIntro(p,fromHome){const n=KINTRO.length;p=Math.max(0,Math.min(n-1,p|0
 // Intro, the 20 basic columns, the spelling-rule columns in Genki order, particles, sentences, the final test, then graduation.
 let kV={v:'home'},kKeep='';
 const KSTEPS=[['listen','Listen'],['write','Write'],['drill','Drill'],['words','Read']];
-const kStepsOf=c=>KSTEPS.filter(([s])=>s!=='write'||c.wk);
-function kStep(id){const c=kCol(id),C=KNC[id];if(c.w)return'done';if(c.d)return'words';if(c.a)return C.pair?'drill':'words';if(c.wr)return'drill';if(c.l)return C.wk?'write':'drill';return'listen'}
+// A column with no words to read (みゃ, ぴゃ) ends with its drill.
+const kStepsOf=c=>KSTEPS.filter(([s])=>s==='write'?c.wk:s!=='words'||(c.words||[]).length),kLast=c=>(c.words||[]).length?'words':'done';
+function kStep(id){const c=kCol(id),C=KNC[id];if(c.w)return'done';if(c.d)return kLast(C);if(c.a)return C.pair?'drill':kLast(C);if(c.wr)return'drill';if(c.l)return C.wk?'write':'drill';return'listen'}
 const kCurCol=()=>KALL.find(c=>kStep(c.id)!=='done');
 function kNext(){const L=kLr();if(!L.intro)return{t:'intro'};const c=kCurCol();if(c)return{t:'col',c};
   if(!L.part)return{t:'part'};if(!L.sent)return{t:'sent'};if(!L.grad)return{t:'test'};return{t:'grad'}}
@@ -9379,7 +9409,7 @@ function knColView(id,step,review){const c=KNC[id],R=c.R,b=c.sec==='b',h=c.s==='
     body=(cc.a&&!review&&P?`<p class="knok">✓ You drilled these ${c.ks.length}.</p>`:`<p>Each card shows one ${what}. Say it out loud, then flip the card. ${KCARDS} cards.</p>
      <button type="button" class="prim knwide" data-drill="col">Drill these ${c.ks.length}</button>`)+
      (P&&(cc.a||review)?`<p${review?' class="knh"':''}>Now mix them with the hiragana: <span lang="ja">${P.ks.join('')} ${c.ks.join('')}</span>.</p><button type="button" class="${cc.a&&!review?'prim ':''}knwide" data-drill="pair">Drill all ${mix.length}</button>`:'')+
-     (review?'':`<button type="button" class="knlink" data-skipd>${cc.d?'Next: read words':'Skip the drill'}</button>`)}
+     (review?'':`<button type="button" class="knlink" data-skipd>${cc.d?(kLast(c)==='words'?'Next: read words':'Done'):'Skip the drill'}</button>`)}
   else{const look=b?kLookAt(KCOLS.indexOf(c)):[],nc=KALL[c.i+1];
     body=`<p>Every word here uses only kana you've learned. Read each one out loud, then tap it to check.</p>${knWords(c.words||[])}
      ${look.length?`<div class="knwatch"><b>Watch out for</b><ul class="knlook">${look.map(([g,t])=>`<li><b lang="ja">${esc(g)}</b>: ${esc(t)}</li>`).join('')}</ul></div>`:''}
@@ -9529,7 +9559,8 @@ function kClose(){$('knDrill').hidden=true;$('knDrill').innerHTML='';document.bo
 (()=>{const p=$('p-kana');if(!p)return;
   const go=v=>{kTr=[];kV=v;knDraw();scrollTo(0,0)};
   const mark=(ids,fs)=>{const L=KL(),d=key(today());ids.forEach(id=>{const c=L.c[id]||(L.c[id]={});fs.forEach(f=>{if(!c[f])c[f]=d})})};
-  const after=s=>{kTrGo('s','drill',s);kV.step=s};
+  // A column with no words to read is done after its drill, and the next one comes up. One already done stays on its drill.
+  const after=(s,id)=>{if(s==='words'&&kLast(KNC[id])==='done'){if(kCol(id).w){kV.step='drill';return}mark([id],['w']);save();kV.step=null;go({v:'home'});return}kTrGo('s','drill',s);kV.step=s};
   // The step a column's page is showing.
   const stp=id=>{const s=kV.step||kStep(id);return s==='done'?'listen':s};
   $('knBody').addEventListener('click',e=>{const t=e.target;
@@ -9553,10 +9584,10 @@ function kClose(){$('knDrill').hidden=true;$('knDrill').innerHTML='';document.bo
     const col=t.closest('[data-col]');if(col){go({v:'col',id:col.dataset.col,step:'listen'});return}
     const n=kNext(),id=kV.v==='col'?kV.id:n.t==='col'?n.c.id:null;
     const sp=t.closest('[data-step]');if(sp&&id){kTrGo('s',stp(id),sp.dataset.step);if(sp.dataset.mark){mark([id],[sp.dataset.mark]);save()}kV.step=sp.dataset.step;knDraw();scrollTo(0,0);return}
-    if(t.closest('[data-skipd]')&&id){kTrGo('s','drill','words');mark([id],['l','wr','a','d']);save();kV.step='words';knDraw();scrollTo(0,0);return}
+    if(t.closest('[data-skipd]')&&id){mark([id],['l','wr','a','d']);save();after('words',id);knDraw();scrollTo(0,0);return}
     const dr=t.closest('[data-drill]');if(dr&&id){const c=KNC[id],P=c.pair&&KNC[c.pair],lab=c.sec==='b'||c.sec==='dk'||c.sec==='hk'?`${c.ks[0]} column`:c.t||kName(c);
-      if(dr.dataset.drill==='col')kDrill(c.ks,lab,()=>{mark([id],P?['l','wr','a']:['l','wr','a','d']);after(P?'drill':'words')});
-      else kDrill([...P.ks,...c.ks],`${P.ks[0]} and ${c.ks[0]} mixed`,()=>{mark([P.id],['l','wr','a','d']);mark([id],['l','wr','a','d']);after('words')});return}
+      if(dr.dataset.drill==='col')kDrill(c.ks,lab,()=>{mark([id],P?['l','wr','a']:['l','wr','a','d']);after(P?'drill':'words',id)});
+      else kDrill([...P.ks,...c.ks],`${P.ks[0]} and ${c.ks[0]} mixed`,()=>{mark([P.id],['l','wr','a','d']);mark([id],['l','wr','a','d']);after('words',id)});return}
     if(t.closest('[data-fin]')&&id){mark([id],['l','wr','a','d','w']);kV.step=null;save();go({v:'home'});return}
     if(t.closest('[data-know]')&&id){mark([id],['l','wr','a','d','w']);KL().c[id].kn=1;kV.step=null;save();banner(`Marked ${KNC[id].ks[0]} as known.`);go(kV.v==='col'?{v:kGrad()?'chart':'home'}:{v:'home'});return}
     if(t.closest('[data-tnext]')&&kT){kT.wrong=false;kT.i++;kTestFin();knDraw();const i=$('kntIn');if(i)i.focus();return}
@@ -11934,7 +11965,7 @@ function bdAdd(ids,past){if(!gWinOn('bal')){if(st.bd)for(const m of ['_h',...ids
 // What's open right now. A saved note that asks how closely someone listened counts too, since the answer can change the hours. bdBusy also counts a month's or year's invite (wrapped.js), so the two never come together.
 const bdBusy=()=>bdOpenNow()||wrHolds();
 function bdOpenNow(){try{return document.visibilityState!=='visible'||Date.now()-bdUp<2500||!!(sv||rd||mg||sc||sh||yt||gm||opN||opWait||tourOn||syncing||document.fullscreenElement||st.timer&&st.timer.start||pod&&(!pod.a.paused||(podT()||{}).dn)||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||
-  !$('settings').hidden||!$('welcome').hidden||document.querySelector('.lscrim:not([hidden]),.dlk,.kncheer,.svlv')||!$('dictOv').hidden)}catch(e){return true}}
+  !$('settings').hidden||!$('welcome').hidden||document.querySelector('.lscrim:not([hidden]),.dlk,.kncheer,.svlv,#undoBar:not([hidden])')||!$('dictOv').hidden)}catch(e){return true}}
 // After something closes it waits until nothing has been open for a second, since a reader can still be on its way to its results.
 function bdWait(){if(!bdT&&BDQ.length)bdT=setInterval(()=>{if(!BDQ.length){clearInterval(bdT);bdT=0;return}bdIdle=bdBusy()?0:bdIdle+1;if(bdIdle>=4)bdShow()},300)}
 // The ones to picture: the highest of each kind, the rarest kinds first. The rest are counted.
@@ -13011,6 +13042,9 @@ async function flAL(q,type){const r=await fetch('https://graphql.anilist.co',{me
     body:JSON.stringify({query:'query($q:String,$t:MediaType){Page(perPage:5){media(search:$q,type:$t,sort:SEARCH_MATCH){format episodes volumes duration countryOfOrigin coverImage{large}}}}',variables:{q,t:type}})});
   if(!r.ok)throw new Error('anilist '+r.status);const j=await r.json();const ms=((j.data&&j.data.Page&&j.data.Page.media)||[]);return ms.find(m=>m.countryOfOrigin==='JP')||ms[0]||null}
 async function flIT(q,ent){const j=await(await fetch('https://itunes.apple.com/search?media='+(ent==='tvSeason'?'tvShow':'movie')+'&entity='+ent+'&limit=3&country=jp&lang=ja_jp&term='+encodeURIComponent(q))).json();return(j.results||[])[0]||null}
+// A film neither of them has: Wikidata and Wikipedia, when just one film has the name.
+async function flFilm(t){let l=(await wdSearch(t).catch(()=>[])).filter(h=>h.y==='Movie'&&nmKey(h.t)===nmKey(t));if(!l.length)l=(await nearSearch(t,'movie').catch(()=>[])).filter(h=>h.y==='Movie'&&h.n>2);
+  if(l.length!==1)return null;const g=await filmLen(l[0]).catch(()=>({m:0}));return{m:g.m,src:g.src,c:l[0].c||''}}
 // Fills r.n (minutes) and r.how (where the number came from), or r.pg (pages) for something read. Hours not found are left for the student to type.
 async function flLook(r){r.n=r.pg=0;r.how='';r.c='';r.one=false;const y=r.y;
   try{if(y==='Manga'){const v=volOf(r.t);if(v!=null&&v<300){const b=(await gbSearch(r.t).catch(()=>[]))[0];if(b&&b.pages){r.pg=b.pages;r.c=b.c||''}r.one=true}
@@ -13018,8 +13052,10 @@ async function flLook(r){r.n=r.pg=0;r.how='';r.c='';r.one=false;const y=r.y;
     else if(y==='Novel'||y==='Graded reader'){const b=(await gbSearch(r.t).catch(()=>[]))[0];if(b){r.c=b.c||'';r.pg=b.pages||0}}
     else if(y==='Anime'){const m=await flAL(r.t,'ANIME');if(m){if(m.format==='MOVIE')r.y='Movie';r.c=(m.coverImage||{}).large||'';const e=m.episodes||(m.format==='MOVIE'?1:0),du=m.duration||(m.format==='MOVIE'?0:24);if(e&&du){r.n=e*du;r.how=e>1?`${e} episodes × ${du} min, from AniList`:`${du} min, from AniList`}}}
     else if(y==='Movie'){const x=await flIT(r.t,'movie').catch(()=>null);if(x&&x.trackTimeMillis){r.n=Math.round(x.trackTimeMillis/6e4);r.how=`${r.n} min, from Apple TV`;r.c=(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.')}
-      else{const m=await flAL(r.t,'ANIME').catch(()=>null);if(m&&m.format==='MOVIE'&&m.duration){r.n=m.duration;r.how=`${m.duration} min, from AniList`;r.c=(m.coverImage||{}).large||''}}}
-    else if(y==='Drama'){const x=await flIT(r.t,'tvSeason').catch(()=>null);if(x){r.c=(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.');if(x.trackCount){r.n=x.trackCount*45;r.how=`${x.trackCount} episodes × about 45 min, from Apple TV`}}}}
+      else{const m=await flAL(r.t,'ANIME').catch(()=>null);if(m&&m.format==='MOVIE'&&m.duration){r.n=m.duration;r.how=`${m.duration} min, from AniList`;r.c=(m.coverImage||{}).large||''}
+        else{const f=await flFilm(r.t);if(f){r.c=f.c;r.n=f.m;if(f.m)r.how=`${f.m} min, from ${f.src}`}}}}
+    else if(y==='Drama'){const w=await tvLen({t:r.t}).catch(()=>null),x=await flIT(r.t,'tvSeason').catch(()=>null);if(w){const s=tvSay(w);r.n=s.m;r.how=s.how}
+      if(x){r.c=(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.');if(!w&&x.trackCount){r.n=x.trackCount*45;r.how=`${x.trackCount} episodes × about 45 min, from Apple TV`}}}}
   catch(e){}r.st=r.n?'ok':'none';r.on=false}
 // Draws the list into box. done(n) runs after the titles are saved.
 function flBox(box,done){const L=[];let ty='Manga',q=[],busy=0;
@@ -13311,7 +13347,7 @@ const outMin=m=>m<60?m+' min':hm(m);
 function outClock(){const ms=st.timer?tFull():0,s=Math.floor(ms/1000),h=Math.floor(s/3600);
   return (h?h+':'+pad(Math.floor(s%3600/60)):Math.floor(s/60))+':'+pad(s%60)}
 function outStart(u,cat,name){
-  if(outOn()){banner(`Opened ${name}. Your timer was already running, so it keeps going.`);return}
+  if(outOn()){const t=st.timer;banner(t.start?`Opened ${name}. Your timer was already running, so it keeps going.`:t.pod?`Opened ${name}. This time isn't counted, because your podcast's time is still waiting to be saved.`:`Opened ${name}. Your timer is paused. Press Resume to count this time.`);return}
   st.timer={acc:0,start:Date.now(),cat:String(cat),n:name,src:outHost(u)};save();tLoop();outDraw();
   banner(outWin?`Opened ${name}. The timer is running for ${OUT_CAT[cat]||'Listening'}.`:`Opened ${name} in a new tab. The timer is running for ${OUT_CAT[cat]||'Listening'}. Pause or save it at the top of Tsumiage when you're back.`)}
 function outOpen(u,cat,name){cat=+cat||1;
@@ -13326,15 +13362,16 @@ const OUT_SITE={'tadoku.org':'Tadoku','youtube.com':'YouTube','youtu.be':'YouTub
 const outPdf=u=>/\.pdf$/i.test(u)||/^https:\/\/drive\.google\.com\/file\//.test(u);
 function outSheet(u,cat,name){const was=outOn(),h=outHost(u),site=OUT_SITE[h]||h;let opened=false;
   if(!was){st.timer={acc:0,start:Date.now(),cat:String(cat),n:name,src:h};save();tLoop()}
-  const t=st.timer,c=+t.cat,sh=lsheet(`<h3>${was?'Your timer is running':'Timer started'}<button class="x" data-close aria-label="Close">×</button></h3>
+  const t=st.timer,c=+t.cat,sh=lsheet(`<h3><span id="osH">${was?'Your timer is running':'Timer started'}</span><button class="x" data-close aria-label="Close">×</button></h3>
     <div class="ossess"><button type="button" class="rrec" id="osRec"></button></div>
     <p class="mute small" style="margin:10px 0 0">${esc(OUT_CAT[c]||'Listening')}${t.n||t.t?' · '+esc(t.n||t.t):''}</p>
-    <p class="mute small" style="margin:4px 0 0">It keeps running while you're on ${esc(site)}. Pause or save it at the top of Tsumiage when you're back.</p>
+    <p class="mute small" style="margin:4px 0 0" id="osTx"></p>
     <div class="afbtns"><button type="button" class="prim" id="osGo">${outPdf(u)?'Open the PDF':'Open '+esc(site)}</button></div>`,
     (e,close)=>{const b=e.target.closest('button');if(!b)return;
       if(b.id==='osGo'){opened=true;window.open(u,'_blank','noopener');close()}else if(b.id==='osRec')outPause()},
     ()=>{clearInterval(tk);if(!opened&&!was&&st.timer===t){st.timer=null;save();tLoop()}});
-  const draw=()=>{const x=st.timer;if(!x)return;recPill(sh.el.querySelector('#osRec'),{sec:Math.floor((x.acc+(x.start?Date.now()-x.start:0))/1000),on:!!x.start,verb:OUT_VERB[+x.cat]||'listening',to:OUT_CAT[+x.cat]||'Listening'})},tk=setInterval(draw,500);draw()}
+  const draw=()=>{const x=st.timer;if(!x)return;recPill(sh.el.querySelector('#osRec'),{sec:Math.floor((x.acc+(x.start?Date.now()-x.start:0))/1000),on:!!x.start,verb:OUT_VERB[+x.cat]||'listening',to:OUT_CAT[+x.cat]||'Listening'});
+    const on=!!x.start,h1=!on?'Your timer is paused':was?'Your timer is running':'Timer started',t1=on?`It keeps running while you're on ${site}. Pause or save it at the top of Tsumiage when you're back.`:x.pod?`Your time on ${site} isn't counted until you save your podcast's time.`:`Press Resume to count your time on ${site}.`,a=sh.el.querySelector('#osH'),b=sh.el.querySelector('#osTx');if(a.textContent!==h1)a.textContent=h1;if(b.textContent!==t1)b.textContent=t1},tk=setInterval(draw,500);draw()}
 function outPause(){const t=st.timer;if(!t||t.pod)return;if(t.start){t.acc+=Date.now()-t.start;t.start=0}else t.start=Date.now();save();tLoop();outDraw()}
 function outSave(){if(!st.timer)return;const m=Math.round(tFull()/60000),c=+st.timer.cat,nm=st.timer.n||st.timer.t||'';
   if(outWin)outMsg={m:m<1?'Nothing added':'Saved '+outMin(m),l:(OUT_CAT[c]||'Listening')+(nm?' · '+nm:''),until:Date.now()+2500};
@@ -13540,8 +13577,8 @@ let dayNow=key(today());
 function dayTurn(){const k=key(today());if(k===dayNow||document.hidden)return;const was=$('date').value===dayNow;if(was&&$('fA').value.trim())return;dayNow=k;if(was)setDate(today());const q=quiet;quiet=true;try{refresh()}finally{quiet=q}}
 document.addEventListener('visibilitychange',dayTurn);addEventListener('focus',dayTurn);setInterval(dayTurn,60000);
 $('gMin').onchange=()=>{const raw=$('gMin').value.trim(),v=parseInt(raw,10);if(!raw||v===0){st.goal=0;refresh()}else if(v>0&&v<=600){st.goal=v;refresh()}else $('gMin').value=dGoal()||''};
-$('nWords').onchange=()=>{st.words=Math.max(0,parseInt($('nWords').value.replace(/,/g,''),10)||0);st.wH=snap(st.wH,st.words);refresh()};
-$('nKanji').onchange=()=>{st.kanji=Math.max(0,parseInt($('nKanji').value.replace(/,/g,''),10)||0);st.kH=snap(st.kH,st.kanji);refresh()};
+$('nWords').onchange=()=>{const v=$('nWords').value.replace(/[,\s]/g,'');if(v&&!/^\d+$/.test(v)){$('nWords').value=st.words||'';return}st.words=+v||0;st.wH=snap(st.wH,st.words);refresh()};
+$('nKanji').onchange=()=>{const v=$('nKanji').value.replace(/[,\s]/g,'');if(v&&!/^\d+$/.test(v)){$('nKanji').value=st.kanji||'';return}st.kanji=+v||0;st.kH=snap(st.kH,st.kanji);refresh()};
 
 // Theme: a style (City pop, Paper, Classic) and a time (Automatic, Day, Night). Stored as one theme name, as before. Classic night keeps the old name 'classic'.
 {const TS=v=>/classic|cday/.test(v)?'classic':/paper|pnight/.test(v)?'paper':'pop',TT=v=>/^auto/.test(v)?'auto':/^(night|pnight|classic)$/.test(v)?'night':'day',
@@ -13736,6 +13773,7 @@ const ymd=(y,m,d)=>{if(!(m>=1&&m<=12&&d>=1&&d<=31&&y>=1980&&y<=2100))return null
 const fmtD=d=>parse(d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 const nf=n=>Math.round(n).toLocaleString();
 const sayH=(id,h)=>{const e=$(id);if(e){e.innerHTML=h;e.classList.remove('err')}};
+const dayN=n=>n.toLocaleString()+(n===1?' day':' days');
 const say=(id,t,bad)=>{const e=$(id);if(!e)return;e.textContent=t;e.classList.toggle('err',!!bad)};
 // rows: [[date,[srs,lis,read]]] in minutes; null means that column wasn't in the source
 function mergeDays(rows,rep){const m=new Map(st.days.map(r=>[r[0],r]));let added=0,changed=0;
@@ -13829,7 +13867,7 @@ function csvSum(){const r=csvRows();if(!r)return;const{rows,bad,badT,cols}=r;
   if(cols.every(i=>i<0)){say('csvSum','Choose at least one time column under "Change which columns are used".',true);$('csvMap').open=true;$('csvGo').disabled=true;return}
   const live=rows.filter(([,v])=>v.some(x=>x>0));if(!live.length){say('csvSum','No time found in those columns. Check the column choices and whether numbers are minutes or hours.',true);$('csvGo').disabled=true;return}
   const t=k=>rows.reduce((p,[,v])=>p+(v[k]||0),0)/60;const parts=[['SRS and Grammar',0],['Listening',1],['Reading',2]].filter(([,k])=>cols[k]>=0).map(([n,k])=>`${n} ${t(k).toFixed(1)} h`);
-  say('csvSum',`${live.length} days from ${fmtD(live[0][0])} to ${fmtD(live[live.length-1][0])}. ${parts.join(', ')}.`+(bad?` ${bad} rows had a date it couldn't read and will be skipped.`:'')+(badT?` ${badT} time cells couldn't be read and count as 0.`:'')+' '+netMsg(rows,$('csvRep').checked));$('csvGo').disabled=false}
+  say('csvSum',`${dayN(live.length)} from ${fmtD(live[0][0])} to ${fmtD(live[live.length-1][0])}. ${parts.join(', ')}.`+(bad?` ${bad} rows had a date it couldn't read and will be skipped.`:'')+(badT?` ${badT} time cells couldn't be read and count as 0.`:'')+' '+netMsg(rows,$('csvRep').checked));$('csvGo').disabled=false}
 ['csvD','csvS','csvL','csvR','csvU','csvO','csvRep'].forEach(id=>$(id).onchange=csvSum);
 $('csvGo').onclick=()=>{const r=csvRows();if(!r)return;const res=mergeDays(r.rows,$('csvRep').checked);refresh();csDone('csv');say('csvStatus','Done: '+doneMsg(res)+'.');confetti($('csvGo').getBoundingClientRect(),40,1)};
 
@@ -13961,7 +13999,7 @@ $('jpFile').onchange=async()=>{const f=$('jpFile').files[0],box=$('jpBox');jp=jp
     jp={per,n,words:known.length,wh:cumHist(known.map(w=>w.first),known.length),kanji:kf.size,kh:cumHist([...kf.values()],kf.size)};
     jpJ=j;const cs=sJpRead(j),cw=cs.filter(x=>!x.k).length,ck=cs.length-cw,cn=[cw&&`${nf(cw)} word${cw===1?'':'s'}`,ck&&`${nf(ck)} kanji`].filter(Boolean).join(' and ');
     const days=Object.keys(per).sort();
-    box.innerHTML=`<p class="mute small" style="margin-top:12px">Found ${nf(n)} reviews on ${nf(days.length)} days, from ${fmtD(days[0])} to ${fmtD(days[days.length-1])}. Known words: ${nf(jp.words)}. Kanji in those words: ${nf(jp.kanji)}.</p>
+    box.innerHTML=`<p class="mute small" style="margin-top:12px">Found ${nf(n)} reviews on ${dayN(days.length)}, from ${fmtD(days[0])} to ${fmtD(days[days.length-1])}. Known words: ${nf(jp.words)}. Kanji in those words: ${nf(jp.kanji)}.</p>
       ${cn?`<label class="chk"><input type="checkbox" id="jpC" checked><span>Add my JPDB cards to Study &gt; SRS with their reviews: ${cn}</span></label>
       <label class="chk"><input type="checkbox" id="jpCk" checked><span>Count the kanji in words I already know as known, so they don't get kanji cards to learn first</span></label>`:''}
       <div class="maps"><label>Seconds per review<input id="jpSec" type="number" min="2" max="60" step="1" value="10" inputmode="numeric"></label></div>
@@ -13972,11 +14010,12 @@ $('jpFile').onchange=async()=>{const f=$('jpFile').files[0],box=$('jpBox');jp=jp
       <div class="row"><button type="button" id="jpGo">Import into my log</button><span id="jpSt" class="mute small"></span></div>`;
     const lbl=()=>{const s=Math.min(60,Math.max(2,+$('jpSec').value||10));$('jpTl').textContent=`Add review time to SRS and Grammar: about ${(n*s/3600).toFixed(1)} hours at ${s} seconds per review. Most people take 6 to 15 seconds. `+netMsg(Object.entries(jp.per).map(([d,c])=>[d,[c*s/60,null,null]]).filter(([,v])=>v[0]>=.5),$('jpRep').checked)};$('jpSec').oninput=lbl;$('jpRep').onchange=lbl;lbl();
     $('jpGo').onclick=async()=>{const s=Math.min(60,Math.max(2,+$('jpSec').value||10)),t=$('jpT').checked,w=$('jpW').checked,k=$('jpK').checked,c=$('jpC')&&$('jpC').checked,ck=c&&$('jpCk').checked;if(!t&&!w&&!k&&!c){say('jpSt','Nothing checked.');return}
-      const told=x=>{if($('jpSt'))$('jpSt').textContent=x};let cr=null,kk=0;$('jpGo').disabled=true;
+      let fin=false;const told=(x,end)=>{if(fin||!$('jpSt'))return;fin=!!end;$('jpSt').textContent=x};let cr=null,kk=0;// Meanings are still being added after Done, and Done stays.
+      $('jpGo').disabled=true;
       if(c){told('Adding your cards…');try{cr=await srsJpdb(jpJ,told);if(ck){told('Marking the kanji in words you know…');kk=await srsKanjiKnown().catch(()=>0)}}catch(e){console.warn('jpdb',e);told("The cards couldn't be added. Try again.");$('jpGo').disabled=false;return}}
       let res=null;if(t)res=mergeDays(Object.entries(jp.per).map(([d,c])=>[d,[c*s/60,null,null]]).filter(([,v])=>v[0]>=.5),$('jpRep').checked);
       setCounts(w?jp.words:null,k?jp.kanji:null,w?jp.wh:null,k?jp.kh:null);refresh();csDone('jpdb');$('jpGo').disabled=false;
-      told('Done: '+[cr&&`${nf(cr.add+cr.upd+cr.kan)} cards added or updated in Study > SRS`+(cr.same?` (${nf(cr.same)} already up to date)`:''),kk&&`${nf(kk)} kanji from words you know marked as known`,w&&'known words updated',k&&'kanji updated',res&&doneMsg(res)].filter(Boolean).join(', ')+'.');confetti($('jpGo').getBoundingClientRect(),40,1)}}
+      told('Done: '+[cr&&`${nf(cr.add+cr.upd+cr.kan)} cards added or updated in Study > SRS`+(cr.same?` (${nf(cr.same)} already up to date)`:''),kk&&`${nf(kk)} kanji from words you know marked as known`,w&&'known words updated',k&&'kanji updated',res&&doneMsg(res)].filter(Boolean).join(', ')+'.',true);confetti($('jpGo').getBoundingClientRect(),40,1)}}
   catch(e){box.innerHTML='<p class="err">That doesn\'t look like a JPDB review export. On jpdb.io, export your reviews as JSON from Settings and choose that file.</p>'}};
 
 // ----- Anki via AnkiConnect -----
@@ -13992,7 +14031,7 @@ $('akGo').onclick=async()=>{const box=$('akBox');box.innerHTML='<p class="mute">
       res.innerHTML='<p class="mute small">Reading reviews…</p>';$('akRead').disabled=true;
       try{const ms={},cnt={};let n=0;for(const d of pick){const rv=await ak('cardReviews',{deck:d,startID:0});(rv||[]).forEach(r=>{const dur=+r[7]||0;if(dur<=0)return;const k=key(new Date(+r[0]));ms[k]=(ms[k]||0)+Math.min(dur,120000);cnt[k]=(cnt[k]||0)+1;n++})}
         const days=Object.keys(ms).sort();if(!days.length){res.innerHTML='<p class="mute small">No timed reviews found in those decks.</p>';return}const tot=days.reduce((p,d)=>p+ms[d],0);
-        res.innerHTML=`<p class="mute small">Found ${nf(n)} reviews on ${nf(days.length)} days, from ${fmtD(days[0])} to ${fmtD(days[days.length-1])}: ${(tot/3.6e6).toFixed(1)} hours of review time.</p>
+        res.innerHTML=`<p class="mute small">Found ${nf(n)} reviews on ${dayN(days.length)}, from ${fmtD(days[0])} to ${fmtD(days[days.length-1])}: ${(tot/3.6e6).toFixed(1)} hours of review time.</p>
           <label class="chk"><input type="checkbox" id="akRep"><span>Replace SRS time I already logged on those days. Leave this off if your logged time also includes grammar study.</span></label>
           <div class="row"><button type="button" id="akImp">Import into my log</button><span id="akSt" class="mute small"></span></div><p id="akNet" class="mute small"></p>`;
         const akRows=()=>days.map(d=>[d,[ms[d]/60000,null,null]]).filter(([,v])=>v[0]>=.5);$('akRep').onchange=()=>say('akNet',netMsg(akRows(),$('akRep').checked));$('akRep').onchange();
@@ -14109,7 +14148,7 @@ const nDate=s=>/^\d{4}-\d{2}-\d{2}/.test(s||'')?s.slice(0,10):null;
 $('natFile').onchange=async()=>{const fs=[...$('natFile').files];nat=null;['natTime','natLib'].forEach(id=>$(id).hidden=true);say('natSt','');if(!fs.length){say('natPrev','');return}
   const got={},skipped=[];for(const f of fs){try{const o=csvObjs(await f.text()),k=natKind(o.h);if(k)got[k]=o.rows;else skipped.push(f.name)}catch(e){skipped.push(f.name)}}
   const ks=Object.keys(got);if(!ks.length){say('natPrev',"These don't look like Natively data files. Use the files from Settings → Data Download (not the Key Files).",true);return}
-  nat=got;say('natPrev','Read '+ks.map(k=>`${got[k].length} ${NAMES[k]}`).join(', ')+'.'+(skipped.length?` Skipped ${skipped.length} ${skipped.length===1?'file':'files'} that aren't data files, like the Key Files.`:''));['natL','natR'].forEach(id=>$(id).checked=!imTimed());natTime();natTitles()};
+  nat=got;say('natPrev','Read '+ks.map(k=>`${got[k].length} ${got[k].length===1?NAMES[k].replace(/s$/,''):NAMES[k]}`).join(', ')+'.'+(skipped.length?` Skipped ${skipped.length} ${skipped.length===1?'file':'files'} that aren't data files, like the Key Files.`:''));['natL','natR'].forEach(id=>$(id).checked=!imTimed());natTime();natTitles()};
 function natTimeRows(){if(!nat)return null;const L={},R={};let lN=0,rM=0,rP=0,auto=0;const add=(o,d,m)=>{if(d&&m>0)o[d]=(o[d]||0)+m};
   const mp=Math.max(.05,+$('natMp').value||.4),bp=Math.max(.1,+$('natBp').value||2);
   if(nat.eps)nat.eps.forEach(x=>add(L,nDate(x['Session Date']),+x['Minutes Watched']||0));
@@ -14123,8 +14162,8 @@ function natTimeRows(){if(!nat)return null;const L={},R={};let lN=0,rM=0,rP=0,au
 function natTime(){const r=natTimeRows();if(!r)return;const h=o=>Object.values(o).reduce((a,b)=>a+b,0)/60,dn=o=>Object.keys(o).length;
   const hasL=dn(r.L)>0,hasR=dn(r.R)>0;$('natTime').hidden=!hasL&&!hasR;
   $('natL').parentElement.hidden=!hasL;$('natR').parentElement.hidden=!hasR;$('natRates').hidden=!hasR||!r.rP;
-  $('natLl').textContent=`Listening from movies and TV: ${h(r.L).toFixed(1)} hours over ${dn(r.L)} days`;
-  $('natRl').textContent=`Reading: ${h(r.R).toFixed(1)} hours over ${dn(r.R)} days`+(r.rP?`, estimated from pages for ${r.rP} of ${r.rP+r.rM} sessions since Natively has no minutes for them`:'');
+  $('natLl').textContent=`Listening from movies and TV: ${h(r.L).toFixed(1)} hours over ${dayN(dn(r.L))}`;
+  $('natRl').textContent=`Reading: ${h(r.R).toFixed(1)} hours over ${dayN(dn(r.R))}`+(r.rP?`, estimated from pages for ${r.rP} of ${r.rP+r.rM} sessions since Natively has no minutes for them`:'');
   const l=$('natL').checked&&hasL,rd=$('natR').checked&&hasR;say('natNet',l||rd?netMsg(r.rows.map(([d,v])=>[d,[null,l?v[1]:null,rd?v[2]:null]]).filter(([,v])=>(v[1]||0)>=.5||(v[2]||0)>=.5),$('natRep').checked):'')}
 ['natMp','natBp'].forEach(id=>$(id).oninput=natTime);['natL','natR','natRep'].forEach(id=>$(id).onchange=natTime);
 $('natGo').onclick=()=>{const r=natTimeRows();if(!r)return;const l=$('natL').checked&&!$('natL').parentElement.hidden,rd=$('natR').checked&&!$('natR').parentElement.hidden;if(!l&&!rd){say('natSt','Nothing checked.');return}
@@ -15165,14 +15204,14 @@ function swDraw(noLoad){const card=$('swCard');if(!card)return;const signed=ever
   const dir=swSort==='n'?1:-1;rows.sort((a,b)=>{const x=swVal(a.c,swSort),y=swVal(b.c,swSort);return swWait(b)-swWait(a)||(x<y?-1:x>y?1:0)*dir});
   const html=`<thead><tr>${SW_COLS.map(([k,l])=>`<th class="sw-${k}"><button type="button" data-sws="${k}" aria-pressed="${swSort===k}">${l}</button></th>`).join('')}</tr></thead><tbody>`+rows.map(x=>{const c=x.c,id=x.e;
     const nm=esc(c.n||'Someone'),quiet=!c.last||(today()-parse(c.last))/864e5>=4;
-    return`<tr class="swr${swOpen===id?' open':''}" data-swi="${esc(id)}" tabindex="0" aria-expanded="${swOpen===id}"><td class="sw-n"><b>${nm}</b>${swWait(x)?` <button type="button" class="swadd" data-swadd="${esc(id)}" aria-label="Add ${nm} to the class">Add to class</button>`:swNew(x)?' <span class="swnew">New</span>':''}</td><td class="sw-stg">${esc(stgTxt(c))}</td><td class="sw-w">${c.w.toLocaleString()}</td><td class="sw-wk">${minTxt(c.wl+c.wr)}</td><td class="sw-a30">${minTxt(c.a30)}</td><td class="sw-sk">${c.sk?'🔥 '+c.sk:'0'}</td><td class="sw-last${quiet?' quiet':''}">${dayTxt(c.last)}</td></tr>`
+    return`<tr class="swr${swOpen===id?' open':''}" data-swi="${esc(id)}" tabindex="0" aria-expanded="${swOpen===id}"><td class="sw-n"><b>${nm}</b>${swWait(x)?` <button type="button" class="swadd" data-swadd="${esc(id)}" aria-label="Add ${nm} to the class">Add to class</button>`:swNew(x)?' <span class="swnew">New</span>':''}</td><td class="sw-stg">${esc(stgTxt(c))}</td><td class="sw-w">${c.w.toLocaleString()}</td><td class="sw-wk">${minTxt(c.wl+c.wr).replace(/ (h|min)/g,"&nbsp;$1")}</td><td class="sw-a30">${minTxt(c.a30)}</td><td class="sw-sk">${c.sk?'🔥 '+c.sk:'0'}</td><td class="sw-last${quiet?' quiet':''}">${dayTxt(c.last)}</td></tr>`
       +(swOpen===id?`<tr class="swd"><td colspan="7">${swDetail(c)}${swG?`<label class="chkrow"><input type="checkbox" data-swg="${esc(id)}"${x.g?' checked':''}><span>Read manga pages with Google${x.gn?`<br><small class="mute">${x.gn} ${x.gn===1?'page':'pages'} this month</small>`:''}</span></label>`:''}<div class="acctbtns" style="margin-top:12px">${/^[\w-]+$/.test(c.sid)?`<a class="btnlink" href="https://docs.google.com/spreadsheets/d/${c.sid}/edit" target="_blank" rel="noopener">Open their log</a>`:''}<button type="button" data-swrm="${esc(id)}">Remove</button></div></td></tr>`:'')}).join('')+'</tbody>';
   // Only redrawn when something changed, so a row that has focus keeps it.
   if(html!==swHtml){$('swTbl').innerHTML=html;swHtml=html}}
 // The detail for one person. Also used in Settings to show students exactly what they share.
 function swDetail(c,self){const mx=Math.max(c.g||0,...(c.rec||[]).map(r=>r[1]+r[2]+r[3]),1);
   const bars=(c.rec||[]).map(r=>{const im=r[1]+r[2],t=im+r[3],d=parse(r[0]);return`<div class="swbar" title="${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: ${minTxt(r[1])} listening, ${minTxt(r[2])} reading, ${minTxt(r[3])} SRS and grammar"><i style="height:${(t/mx*100).toFixed(1)}%"><s style="height:${t?(r[3]/t*100).toFixed(1):0}%"></s></i><em>${'日月火水木金土'[d.getDay()]}</em></div>`}).join('');
-  const now=(c.now||[]).map(([t,y,r,v,u])=>{const unit=W[u]||'';return`<li><b>${esc(t)}</b> <span class="mute">${esc(y)}${u==='none'||!unit?'':v?` · ${r} of ${v} ${unit}`:` · ${r} ${unit} so far`}</span>${v&&u!=='none'?`<div class="lbar"><i style="width:${Math.min(100,r/v*100)}%"></i></div>`:''}</li>`}).join('');
+  const now=(c.now||[]).map(([t,y,r,v,u0])=>{const u=u0||(y?defU(y):''),unit=(!v&&r===1?W1:W)[u]||'';return`<li><b>${esc(t)}</b> <span class="mute">${esc(y)}${u==='none'||!unit?'':v?` · ${r} of ${v} ${unit}`:r?` · ${r} ${unit} so far`:''}</span>${v&&u!=='none'?`<div class="lbar"><i style="width:${Math.min(100,r/v*100)}%"></i></div>`:''}</li>`}).join('');
   return`<div class="swdet">
     <div class="swfacts"><span><b>${c.path==='off'?'Off':esc(STAGES[c.stg]?STAGES[c.stg].n:'')}</b>${c.path==='off'?'learning path':esc(STAGES[c.stg]?STAGES[c.stg].name:'')}</span><span><b>${c.w.toLocaleString()}</b>words</span><span><b>${c.k.toLocaleString()}</b>kanji</span><span><b>${c.sk}</b>day streak${c.best>c.sk?` (best ${c.best})`:''}</span><span><b>${minTxt(c.a30)}</b>a day, last 30 days</span><span><b>${(c.h||0).toLocaleString()}</b>hours all time</span></div>
     <div class="swwk small"><b>This week:</b> ${minTxt(c.wl)} listening, ${minTxt(c.wr)} reading, ${minTxt(c.ws)} SRS and grammar${c.g?` · goal ${minTxt(c.g)} a day`:''}</div>

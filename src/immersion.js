@@ -707,6 +707,7 @@ function ybBind(){const el=$('ytBar');el.onpointerdown=e=>{if(!yt||!yt.bar||e.bu
 if($('p-read')){
   $('imSeg').onclick=e=>{const b=e.target.closest('button[data-s]');if(!b)return;imPrefSet({sec:b.dataset.s});imDraw()};
   $('ytGo').onclick=()=>{const o=ytParse($('ytQ').value);if(!o){banner('Paste a YouTube video or playlist link, like https://www.youtube.com/watch?v=…',true);return}$('ytQ').value='';ytOpen(o,'YouTube video')};
+  $('ytQ').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('ytGo').click()}};
   $('p-read').addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;
     if(d.done!==undefined)imDoneTap(t);else if(d.azo)azOpen(d.azo,t);else if(d.wp)wpOpen(d.wp);
     else if(d.imgo){const x=imFind(d.imgo);if(x)outOpen(x.u,x.c,x.t)}

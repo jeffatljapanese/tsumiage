@@ -33,9 +33,10 @@ function wlItems(rows,c,hdr){const out=[];let skip=0;for(const r of hdr?rows.sli
     const b=wlBare(g('k')||g('w'));out.push({w,r:wlClean(rd)===w?'':wlClean(rd),b:b!==w?b:'',m:g('m'),s:g('s'),o:raw,x:g('n'),l:wlLesson(g('l'))})}
   return{items:out,skip}}
 // Cards already there: same word with the same reading, or either has no reading.
-function wlHave(){const m=new Map();for(const c of sLive())if(c.t!=='k'&&!(c.seq>=JNQ)){if(!m.has(c.w))m.set(c.w,[]);m.get(c.w).push(c)}return m}
+function wlHave(){const m=new Map();m.as=new Set();for(const c of sLive())if(c.t!=='k'&&!(c.seq>=JNQ)){if(!m.has(c.w))m.set(c.w,[]);m.get(c.w).push(c);if(c.n)m.as.add(String(c.n).split(' · ')[0]);if(c.seq)m.as.add(c.seq+'|'+c.w)}return m}
 const wlFind=(have,it)=>(have.get(it.w)||[]).find(c=>!c.r||!it.r||dHira(c.r)===dHira(it.r)||c.r===it.w);
-function wlCount(items,have=wlHave()){const seen=new Set();let had=0,add=0;for(const it of items){const k=it.w+'|'+dHira(it.r);if(seen.has(k))continue;seen.add(k);if(wlFind(have,it))had++;else add++}return{had,add}}
+// A word is also there when its card has another form (知っています → 知る): the card's note keeps the form the list wrote.
+function wlCount(items,have=wlHave()){const seen=new Set();let had=0,add=0;for(const it of items){const k=it.w+'|'+dHira(it.r);if(seen.has(k))continue;seen.add(k);if(wlFind(have,it)||have.as.has(it.o)||(it.q||it.seq)&&(have.as.has((it.q||it.seq)+'|'+it.w)||it.b&&have.as.has((it.q||it.seq)+'|'+it.b)))had++;else add++}return{had,add}}
 // Each word is matched to its JMdict entry, which gives the card its meaning. When the word as written isn't in JMdict, the card becomes the entry it matched
 // (知っています → 知る, 三十分 → 分, 体に気をつける → 気を付ける), and the word as the list wrote it goes in the card's notes.
 const WLSV='がかぎきぐくげけごこざさじしずすぜせぞそだたぢちづつでてどとばはびひぶふべへぼほぱはぴひぷふぺへぽほ',wlSei=t=>dHira(String(t||'')).replace(/[がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ]/g,c=>WLSV[WLSV.indexOf(c)+1]).replace(/っ/g,''),

@@ -642,7 +642,9 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
     mEl.innerHTML=`<ol class="srvsn${v.senses.length===1?' one':''}">${v.senses.slice(0,5).map(s=>{const pt=s[0]!==last?dPosTxt(s[0]):'';last=s[0];
       const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}${sa(s)}</li>`}).join('')}</ol>`;mEl.classList.add('msl')}
   // A meaning you wrote keeps its text, with the entry's links on one line under it.
-  else if(mEl&&X&&X.length)mEl.insertAdjacentHTML('afterend',`<div class="srvsa2">See also ${[...new Set(X.map(x=>x[1]))].slice(0,6).map(sXrHtml).join(' ')}</div>`);
+  // Only the links of the senses it says, or of the first one, so 犬 (dog) doesn't get the links of its "informer" sense.
+  else if(mEl&&X){const w=x=>String(x||'').toLowerCase().replace(/\([^)]*\)/g,'').split(/[;,/]/).map(y=>y.trim().replace(/^(?:to|an?|the) /,'')).filter(Boolean),m=new Set(w(c.m)),k=e[3].map((s,i)=>i).filter(i=>w(e[3][i][2]).some(y=>m.has(y))),l=X.filter(x=>(k.length?k:[0]).includes(x[0]));
+    if(l.length)mEl.insertAdjacentHTML('afterend',`<div class="srvsa2">See also ${[...new Set(l.map(x=>x[1]))].slice(0,6).map(sXrHtml).join(' ')}</div>`)}
   // Where you've met the word in Tsumiage's readers and subtitles, most first, like Jiten's list (counted by title since v323).
   const sn=b.querySelector('.srvseen');if(sn)mnLoad().then(()=>{const ts=mnTitles(MN.w.get(e[0]));if(!ts.length||!sn.isConnected)return;
     const row=x=>`<span class="srvst"><span class="mute">×${x[1]}</span> ${esc(x[0])}</span>`;

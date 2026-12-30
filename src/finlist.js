@@ -15,6 +15,9 @@ async function flAL(q,type){const r=await fetch('https://graphql.anilist.co',{me
     body:JSON.stringify({query:'query($q:String,$t:MediaType){Page(perPage:5){media(search:$q,type:$t,sort:SEARCH_MATCH){format episodes volumes duration countryOfOrigin coverImage{large}}}}',variables:{q,t:type}})});
   if(!r.ok)throw new Error('anilist '+r.status);const j=await r.json();const ms=((j.data&&j.data.Page&&j.data.Page.media)||[]);return ms.find(m=>m.countryOfOrigin==='JP')||ms[0]||null}
 async function flIT(q,ent){const j=await(await fetch('https://itunes.apple.com/search?media='+(ent==='tvSeason'?'tvShow':'movie')+'&entity='+ent+'&limit=3&country=jp&lang=ja_jp&term='+encodeURIComponent(q))).json();return(j.results||[])[0]||null}
+// A film neither of them has: Wikidata and Wikipedia, when just one film has the name.
+async function flFilm(t){let l=(await wdSearch(t).catch(()=>[])).filter(h=>h.y==='Movie'&&nmKey(h.t)===nmKey(t));if(!l.length)l=(await nearSearch(t,'movie').catch(()=>[])).filter(h=>h.y==='Movie'&&h.n>2);
+  if(l.length!==1)return null;const g=await filmLen(l[0]).catch(()=>({m:0}));return{m:g.m,src:g.src,c:l[0].c||''}}
 // Fills r.n (minutes) and r.how (where the number came from), or r.pg (pages) for something read. Hours not found are left for the student to type.
 async function flLook(r){r.n=r.pg=0;r.how='';r.c='';r.one=false;const y=r.y;
   try{if(y==='Manga'){const v=volOf(r.t);if(v!=null&&v<300){const b=(await gbSearch(r.t).catch(()=>[]))[0];if(b&&b.pages){r.pg=b.pages;r.c=b.c||''}r.one=true}
@@ -22,8 +25,10 @@ async function flLook(r){r.n=r.pg=0;r.how='';r.c='';r.one=false;const y=r.y;
     else if(y==='Novel'||y==='Graded reader'){const b=(await gbSearch(r.t).catch(()=>[]))[0];if(b){r.c=b.c||'';r.pg=b.pages||0}}
     else if(y==='Anime'){const m=await flAL(r.t,'ANIME');if(m){if(m.format==='MOVIE')r.y='Movie';r.c=(m.coverImage||{}).large||'';const e=m.episodes||(m.format==='MOVIE'?1:0),du=m.duration||(m.format==='MOVIE'?0:24);if(e&&du){r.n=e*du;r.how=e>1?`${e} episodes × ${du} min, from AniList`:`${du} min, from AniList`}}}
     else if(y==='Movie'){const x=await flIT(r.t,'movie').catch(()=>null);if(x&&x.trackTimeMillis){r.n=Math.round(x.trackTimeMillis/6e4);r.how=`${r.n} min, from Apple TV`;r.c=(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.')}
-      else{const m=await flAL(r.t,'ANIME').catch(()=>null);if(m&&m.format==='MOVIE'&&m.duration){r.n=m.duration;r.how=`${m.duration} min, from AniList`;r.c=(m.coverImage||{}).large||''}}}
-    else if(y==='Drama'){const x=await flIT(r.t,'tvSeason').catch(()=>null);if(x){r.c=(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.');if(x.trackCount){r.n=x.trackCount*45;r.how=`${x.trackCount} episodes × about 45 min, from Apple TV`}}}}
+      else{const m=await flAL(r.t,'ANIME').catch(()=>null);if(m&&m.format==='MOVIE'&&m.duration){r.n=m.duration;r.how=`${m.duration} min, from AniList`;r.c=(m.coverImage||{}).large||''}
+        else{const f=await flFilm(r.t);if(f){r.c=f.c;r.n=f.m;if(f.m)r.how=`${f.m} min, from ${f.src}`}}}}
+    else if(y==='Drama'){const w=await tvLen({t:r.t}).catch(()=>null),x=await flIT(r.t,'tvSeason').catch(()=>null);if(w){const s=tvSay(w);r.n=s.m;r.how=s.how}
+      if(x){r.c=(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.');if(!w&&x.trackCount){r.n=x.trackCount*45;r.how=`${x.trackCount} episodes × about 45 min, from Apple TV`}}}}
   catch(e){}r.st=r.n?'ok':'none';r.on=false}
 // Draws the list into box. done(n) runs after the titles are saved.
 function flBox(box,done){const L=[];let ty='Manga',q=[],busy=0;

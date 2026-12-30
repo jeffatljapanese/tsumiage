@@ -229,7 +229,7 @@ details.focus{margin:6px 0 0;font-size:14px}.focus ul{margin:6px 0 0;padding-lef
 .lopt#suG,.lopt#suK,.lopt#suS{flex-direction:row;flex-wrap:wrap}.lopt#suG button,.lopt#suK button,.lopt#suS button{flex:1;min-width:64px;min-height:44px;text-align:center}
 /* header art is for the themed looks only */.sky{display:none}
 #impDet>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}#impDet>summary h3{margin:0}#impDet>summary::before{align-self:center}#impDet>summary::-webkit-details-marker{display:none}#impDet>summary::before{content:"▸ ";color:var(--pur)}#impDet[open]>summary::before{content:"▾ "}
-.undobar{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;background:#262b45;border:1px solid var(--pur);border-radius:10px;padding:10px 12px 10px 16px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.5)}.undobar[hidden]{display:none}
+.undobar{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:max-content;display:flex;align-items:center;gap:14px;background:#262b45;border:1px solid var(--pur);border-radius:10px;padding:10px 12px 10px 16px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.5)}.undobar[hidden]{display:none}
 /* A note with buttons gives its text a full line (at least 220px); on a phone the buttons go on a row under it */
 .undobar,.svnote{flex-wrap:wrap;row-gap:10px}.undobar>span,.svnote>span{flex:1 1 220px;min-width:0}@media(min-width:760px){.undobar{bottom:20px}}.undobar button{flex:none;font-weight:700;color:var(--pur);background:transparent;border:1px solid var(--pur);padding:6px 14px}
 #stageCard.nopath .stagehead,#stageCard.nopath .ladder,#stageCard.nopath #stBars,#stageCard.nopath .focus,#stageCard.nopath #share{display:none!important}
@@ -266,7 +266,7 @@ details.imlvl[open]>:last-child{margin-bottom:12px}
    ::details-content is the box around a fold's contents; a browser without it shows these menus as before. */
 :is(details.fold.sub,details.wlcols,details.setfold,details.shpv,details.srsmore,details.knset,details.kdhelp,details.pshwhat,details.how,details#csvMap,details.lpaused,details.scsync)[open]::details-content{margin:2px 0 4px 4px;padding-left:12px;border-left:2px solid var(--line)}
 details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{min-height:40px;font-size:15px}details.imgrp>p{margin:0 0 6px}
-.ytth{width:112px;height:63px;object-fit:cover;border-radius:6px;flex:none}.ytvrow .rdb b{font-size:14px;font-weight:500}
+.ytth{width:112px;height:63px;object-fit:cover;border-radius:6px;flex:none}.ytvrow .rdb b{font-size:14px;font-weight:500}.ytvrow .rdb{flex:1 1 130px}.ytvrow .rdbtn{margin-left:auto}
 .podar{color:var(--mute);transition:transform .15s}.podh[aria-expanded=true] .podar{transform:rotate(90deg)}.podeps{padding:0 0 8px 10px;border-left:2px solid var(--line2);margin-bottom:10px}
 .linkb{border:0;padding:0;min-height:0;color:var(--pur);text-decoration:underline}
 #ytw{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column}#ytw .rbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--card)}
@@ -313,8 +313,10 @@ details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{mi
 @media(hover:none){.ytkeys{display:none}}
 .ytctl button,.ytctl .btnl{min-height:38px;padding:0 12px;cursor:pointer;font-size:16px;border-radius:3px;box-sizing:border-box}
 body.haspod #podbar{z-index:95}
-#podbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:40;background:var(--card2);border-top:1px solid var(--line2);padding:8px 12px}
-body.haspod{padding-bottom:calc(270px + env(safe-area-inset-bottom))}
+#podbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card2);border-top:1px solid var(--line2);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+body.haspod{padding-bottom:calc(206px + env(safe-area-inset-bottom))}
+/* Classic on a phone has its menu at the bottom, so the player sits on it. */
+@media(max-width:759px){html:is([data-theme=cday],[data-theme=classic]) #podbar{bottom:calc(64px + env(safe-area-inset-bottom));padding-bottom:8px}html:is([data-theme=cday],[data-theme=classic]) body.haspod{padding-bottom:calc(270px + env(safe-area-inset-bottom))}}
 .pbrow,.pbrow2{display:flex;gap:6px 10px;align-items:center;max-width:960px;margin:0 auto}.pbrow{flex-wrap:wrap}.pbrow2{margin-top:6px}.pbrow2 button{min-height:40px;padding:0 10px;flex:none}
 .pbt{flex:1;min-width:0;display:flex;flex-direction:column}.pbt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.pbrow2 input{flex:1;min-height:30px;padding:0}
 .pblv{flex:1 1 280px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0 8px;align-items:center}.pblv #pbSt{grid-row:2;grid-column:1}.pblv button{grid-row:1/3;min-height:40px;padding:0 10px}.pblv button:disabled{opacity:.45;cursor:default}
@@ -393,7 +395,7 @@ input.bad{border-color:var(--red)}
 .swbar em{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font-style:normal;font-size:10px;color:var(--mute)}
 .swleg{margin-top:6px}.swleg i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--pur);vertical-align:-1px}.swleg i.s{background:var(--srs);margin-left:6px}
 .swnow{list-style:none;padding:0;margin:4px 0 0}.swnow li{padding:6px 0;border-bottom:1px solid var(--line)}.swnow .lbar{margin:6px 0 0;max-width:320px}
-@media(max-width:620px){.swtbl .sw-a30,.swtbl .sw-stg{display:none}.swtbl td,.swtbl th button{padding-left:6px;padding-right:6px}}
+@media(max-width:620px){.swtbl .sw-a30,.swtbl .sw-stg{display:none}.swtbl td,.swtbl th button{padding-left:4px;padding-right:4px}.swtbl th button,.swtbl td.sw-wk,.swtbl td.sw-last{white-space:normal;text-align:left;line-height:1.3}.swtbl{font-size:13px}.swtbl td.sw-n{min-width:0;overflow-wrap:break-word}}
 .textbtn{border:0;padding:0;min-height:40px;margin-top:10px;color:var(--red);background:none;font-weight:500}
 .prim{background:var(--ver)!important;border-color:var(--ver)!important;color:#0b1033!important}
 .acctbtns{display:flex;gap:10px;flex-wrap:wrap}.acctbtns button,.btnlink{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:8px;border:1px solid var(--line2);color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
@@ -474,6 +476,8 @@ html[data-theme=night] .brand .wm{text-shadow:2px 2px 0 #c0397a}
 .svnote .svlv button{min-width:0;min-height:48px;padding:4px 2px;white-space:normal;border:0;border-radius:7px;font-size:14px;line-height:1.25;color:var(--mute)}.svnote .svlv button[aria-pressed=true]{color:var(--ink)}.svlv small{display:block;font-size:13px;font-weight:400}
 .svnote .nw,.rsay .nw{white-space:nowrap}.mnnote{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;border-color:#fbbf24;padding:8px 8px 8px 16px}.mnnote button{margin:0;padding:6px 12px;font-size:14px}.mnnote button.x{background:none;border:0;color:var(--ink);padding:4px 8px}
 .mnnote{bottom:calc(144px + env(safe-area-inset-bottom))}@media(min-width:760px){.mnnote{bottom:84px}}@media(min-width:760px){.svnote{bottom:24px}}
+/* Over a sheet or a review the note goes to the top, off their buttons. */
+body:has(.lscrim:not([hidden]),.srv:not([hidden])) .svnote{top:calc(12px + env(safe-area-inset-top));bottom:auto!important}body:has(.lscrim:not([hidden]),.srv:not([hidden])):has(.svnote:not(.mnnote)) .mnnote{top:calc(96px + env(safe-area-inset-top))}
 /* Results for a finished volume or book (finvol.js): a sheet that fills the screen, the app icon's sun behind the cover. The sun, the heading and the numbers (se-) are the same as at the end of reviews. */
 .fnres{--sun:#c98d22;display:flex;flex-direction:column;width:100%;max-height:none;height:100%;padding:0;border:0;background:var(--bg);text-align:center}html .lscrim .lsheet.fnres{border-radius:0!important;box-shadow:none!important}
 html[data-theme=day] .fnres{--sun:linear-gradient(#ffd45c,#ff9a4d 50%,#ff5f92)}html[data-theme=night] .fnres{--sun:linear-gradient(#ffe066,#ff9a4d 50%,#ff4f8b)}html[data-theme=paper] .fnres{--sun:#d97b62}html[data-theme=pnight] .fnres{--sun:#b04a35}html[data-theme=cday] .fnres{--sun:#fbbf24}

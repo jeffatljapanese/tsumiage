@@ -70,7 +70,7 @@ const rFsH=(id,tip)=>`<button type="button" class="rfs" id="${id}" title="${tip}
 const rFsSay=(b,on)=>{const t=on?'Leave full screen':'Full screen',s=b.querySelector('span');b.setAttribute('aria-label',t);if(s)s.textContent=t};
 function rMenuBind(wrap){const b=wrap.querySelector('.rmore'),m=wrap.querySelector('.rmenu');if(!b||!m)return;const set=on=>{m.hidden=!on;b.setAttribute('aria-expanded',on)};
   b.onclick=()=>set(m.hidden);
-  wrap.addEventListener('click',e=>{if(m.hidden||e.target.closest('.rmore'))return;if(!m.contains(e.target)){set(false);const pg=wrap.querySelector('#mView,#rScr');if(pg)pg.focus({preventScroll:true});if(!e.target.closest('.rbar')){e.stopPropagation();e.preventDefault()}}else if(e.target.closest('button')&&!e.target.closest('.rsg,.rsw'))setTimeout(()=>set(false),0)},true);
+  wrap.addEventListener('click',e=>{if(m.hidden||e.target.closest('.rmore'))return;if(!m.contains(e.target)){set(false);const pg=wrap.querySelector('#mView,#rScr');if(pg)pg.focus({preventScroll:true});if(!e.target.closest('.rbar,.mgvn')){e.stopPropagation();e.preventDefault()}}else if(e.target.closest('button')&&!e.target.closest('.rsg,.rsw'))setTimeout(()=>set(false),0)},true);
   wrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden){e.stopPropagation();set(false);b.focus()}},true)}
 // Phones, or any touch: a tap in the middle of the page shows or hides the reader's bars.
 const rTapBars=e=>e.pointerType==='touch'||matchMedia('(max-width:760px)').matches;
@@ -102,7 +102,7 @@ function savedNote(o){document.querySelectorAll('.svnote').forEach(e=>e.remove()
   if(m>0&&o.met)o.met.then(h=>{if(!h||!el.isConnected||el._undone||el.classList.contains('out'))return;sp.insertAdjacentHTML('beforeend',' '+h);fade(9000);noteStack()});
   const fade=ms=>{clearTimeout(el._a);clearTimeout(el._b);el._a=setTimeout(()=>el.classList.add('out'),ms);el._b=setTimeout(()=>el.remove(),ms+700)};
   if(m>0&&o.undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';
-    b.onclick=()=>{b.remove();if(row){level(1);row.remove()}el._undone=1;o.undo();sp.textContent=`Took the ${T(took)} back off.`;fade(2000)};el.append(b)}
+    b.onclick=()=>{b.remove();if(row){level(1);row.remove()}el._undone=1;o.undo();lvSaid();sp.textContent=`Took the ${T(took)} back off.`;fade(2000)};el.append(b)}
   const L={got:o.got,now:{},gone:{}},level=f=>{took=now;now=ssLevel(L,f);if(o.lv)o.lv(f)};let took=m;
   if(o.cat===1&&m>2&&o.undo&&ssSum(o.got)===m){row=document.createElement('div');row.className='svlv';
     row.innerHTML=`<p>How closely did you listen?</p><div class="seg" role="group" aria-label="How closely did you listen?">${LVS.map(([n,f])=>`<button type="button" data-lv="${f}" aria-pressed="${f===1}">${n}<small>${T(Math.max(1,Math.round(m*f)))}</small></button>`).join('')}</div>`;

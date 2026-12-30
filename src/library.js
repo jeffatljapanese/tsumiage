@@ -613,12 +613,30 @@ async function filmLen(h){if(h.len>0)return{m:flMin(h.len),src:h.src};const id=h
   let err=null;for(const l of ['ja','en']){const t=((it.sitelinks||{})[l+'wiki']||{}).title,p=t&&((await nmApi(l,{titles:t,prop:'revisions',rvprop:'content',rvslots:'main'}).catch(e=>{err=e;return{}})).pages||[])[0],
       m=p?flPick(flBoxes((((p.revisions||[])[0]||{}).slots||{main:{}}).main.content),ys,film):0;if(m)return{m,src:'Wikipedia'};if(l==='ja'&&wd)return{m:wd,src:'Wikidata'}}
   if(err)throw err;return{m:0}}
+// A dorama's episodes and one episode's length: [[episodes, minutes, [years it aired]]], from the boxes on its Wikipedia page. One box can hold
+// several seasons, numbered (放送回数1, 放送回数2).
+function tvBoxes(tx){tx=String(tx||'').normalize('NFKC').replace(/<!--[\s\S]*?-->/g,'').replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g,'');const out=[];
+  for(const b of tx.split(/\{\{\s*(?=Infobox|基礎情報)/i).slice(1)){if(!/^(?:基礎情報[ _]*テレビ番組|Infobox television)\s*(?:\||\n)/i.test(b))continue;
+    const F=(k,n)=>((b.match(new RegExp('\\|\\s*(?:'+k+')'+n+'\\s*=([\\s\\S]*?)(?=\\n\\s*\\||\\n\\s*\\}\\})','i'))||[])[1]||''),num=v=>[...new Set((v.replace(/\([^)]*\)/g,'').match(/\d+/g)||[]).map(Number))].filter(x=>x);
+    for(const n of ['','1','2','3','4','5','6','7','8','9']){const e=num(F('放送回数|回数|話数|num_episodes',n).split(/[+＋]/)[0]),d=num(F('放送分|runtime',n))[0]||0;
+      if(e.length===1&&e[0]<2000)out.push([e[0],d>=3&&d<=240?d:0,[...new Set(F('放送期間|放送開始|first_aired',n).match(/(?:19|20)\d\d/g)||[])]])}}
+  return out}
+// Of those, the one for the year the title says, or the only one.
+function tvPick(bs,ys){const near=bs.filter(b=>b[2].some(y=>ys.includes(y)));return near.length===1?near[0]:bs.length===1&&(!ys.length||!bs[0][2].length)?bs[0]:null}
+async function tvLen(h){const t=String(h.t||'').normalize('NFKC').trim();let id=h.wid||h.id,sub=h.sub;
+  if(!/^Q\d+$/.test(id||'')){const l=(await wdSearch(t)).filter(x=>x.y==='Drama'&&nmKey(x.t)===nmKey(t));if(l.length!==1)return null;id=l[0].id;sub=l[0].sub}
+  const it=((await(await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims|sitelinks&sitefilter=jawiki|enwiki&ids='+id)).json()).entities||{})[id]||{},V=p=>((it.claims||{})[p]||[]).filter(c=>c.rank!=='deprecated'&&(c.mainsnak||{}).datavalue).map(c=>c.mainsnak.datavalue.value);
+  const ys=String(sub||'').match(/(?:19|20)\d\d/g)||[],E=V('P1113').map(v=>+v.amount).filter(x=>x>0),D=V('P2047').map(v=>Math.round(+v.amount*(FL_UNIT[String(v.unit).split('/').pop()]||0))).filter(x=>x>=3&&x<=240);
+  for(const l of ['ja','en']){const s=((it.sitelinks||{})[l+'wiki']||{}).title;if(!s)continue;const p=((await nmApi(l,{titles:s,prop:'revisions',rvprop:'content',rvslots:'main'}).catch(()=>({}))).pages||[])[0],
+      b=p&&tvPick(tvBoxes((((p.revisions||[])[0]||{}).slots||{main:{}}).main.content),ys);if(b)return{e:b[0],d:b[1]||D[0]||0,src:'Wikipedia'}}
+  return E.length===1?{e:E[0],d:D[0]||0,src:'Wikidata'}:null}
+const tvSay=x=>({m:x.e*(x.d||45),how:`${x.e} episode${x.e===1?'':'s'} × ${x.d?x.d:'about 45'} min, from ${x.src}`});
 // How long a whole show is: its episodes times one episode's length, counted like Add finished titles as a list does (finlist.js): AniList for an
-// anime, Apple TV's episode count and about 45 minutes each for a drama. A looked-up show only counts when its name is the same, or the same with a season after it. 0 when it isn't found.
+// anime, Wikipedia for a drama, then Apple TV's episode count and about 45 minutes each. A looked-up show only counts when its name is the same, or the same with a season after it. 0 when it isn't found.
 async function showLen(h,y){const t=String(h.t||'').normalize('NFKC').trim(),own=nmKey(t);if(!own)return{m:0};let e=0,d=0;
   if(y==='Anime'){if(h.dur){e=h.eps;d=h.dur}else{const m=(await alSearch(h.t,'ANIME')).find(x=>x.y==='Anime'&&x.names.some(n=>nmKey(n)===own));if(m){e=m.eps;d=m.dur||24}}
     return e?{m:e*d,how:`${e} episode${e===1?'':'s'} × ${d} min, from AniList`}:{m:0}}
-  e=h.tn||0;if(!e){const x=(await itSearch(t,'tvSeason')).find(x=>{const n=x.t.normalize('NFKC');return x.tn&&(nmKey(n)===own||n.startsWith(t)&&/^[^\p{L}\p{N}]/u.test(n.slice(t.length)))});if(x)e=x.tn}
+  e=h.tn||0;if(!e){const w=await tvLen(h).catch(()=>null);if(w)return tvSay(w);const x=(await itSearch(t,'tvSeason')).find(x=>{const n=x.t.normalize('NFKC');return x.tn&&(nmKey(n)===own||n.startsWith(t)&&/^[^\p{L}\p{N}]/u.test(n.slice(t.length)))});if(x)e=x.tn}
   return e?{m:e*45,how:`${e} episode${e===1?'':'s'} × about 45 min, from Apple TV`}:{m:0}}
 // ---------- how many volumes a series has ----------
 // AniList has no count for a series that's still running, so the number out so far comes from the box of facts on its Japanese Wikipedia page
