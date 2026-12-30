@@ -344,7 +344,7 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub')){sc.lp=sc.lp||scPlaying();scPause()}
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(p),p:snAt(p),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)},p.blk.ownerDocument!==document?p.blk.ownerDocument.body:undefined);{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(p),p:snAt(p),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)},p.blk.ownerDocument!==document?p.blk.ownerDocument.body:undefined);{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}mtLook(res,p.blk);if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // A popup opened by holding Shift and pointing is only a peek: it closes by itself once the mouse has left both the word and the popup.
 // The wait starts over while the mouse is on its way to the popup. A click inside the popup keeps it open like a clicked one.
 // (The YouTube line has its own version of this, ytPopWatch, which also starts the video again.)

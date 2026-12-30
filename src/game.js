@@ -73,7 +73,7 @@ function gmConnect(again){if(!gm)return;clearTimeout(gm.retry);if(gm.ws){gm.ws.o
   ws.onclose=()=>{if(!gm||gm.ws!==ws)return;gm.ws=null;const was=gm.up;gm.up=false;gmStatus();gm.retry=setTimeout(gmConnect,was?1000:3000)};
   gmStatus()}
 function gmLine(raw){if(!gm)return;const t=gmClean(raw);if(!t||t===gm.lines[gm.lines.length-1])return;gm.lines.push(t);if(gm.lines.length>GMAX)gm.lines.splice(0,gm.lines.length-GMAX);
-  gmSave({lines:gm.lines});gm.last=Date.now();gm.idle=false;if(!gm.any){gm.any=true;gm.held=false}gmDraw();gmSay()}
+  gmSave({lines:gm.lines});gm.last=Date.now();gm.idle=false;if(!gm.any){gm.any=true;gm.held=false}if(!gm.held)mtRead(gm,t);gmDraw();gmSay()}
 
 // Lines, oldest at the top and the newest one larger at the bottom, in view unless you've scrolled back to read.
 function gmDraw(){if(!gm)return;const L=gm.L,s=gm.S;L.innerHTML=gm.lines.map((t,i)=>`<p class="gml tslook${i===gm.lines.length-1?' new':''}" lang="ja">${esc(t)}</p>`).join('');

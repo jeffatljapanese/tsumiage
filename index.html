@@ -1932,7 +1932,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 581</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 582</p>
     </section>
   </div>
 </div>
@@ -1962,7 +1962,7 @@ try{if(!localStorage.getItem(STORE)){const ks=[];for(let i=0;i<localStorage.leng
 // It takes two steps, with a note (WIPE) that says how far it got, so closing the page halfway can't leave half behind: the settings go at once and
 // the page reloads, then the databases are emptied before anything opens them (wipeP). Other open tabs reload too.
 const WIPE='tsumiage-wipe',wipeGet=()=>{try{return JSON.parse(localStorage.getItem(WIPE))}catch(e){return null}};
-const WIPEDB={'tsumiage-srs':[],'tsumiage-mine':['meta'],'tsumiage-sent':[],'tsumiage-vid':[],'tsumiage-books':[],'tsumiage-cover':[],'tsumiage-first':[],'tsumiage-saves':[],'tsumiage-signin':[]}; // and what each keeps
+const WIPEDB={'tsumiage-srs':[],'tsumiage-mine':['meta'],'tsumiage-sent':[],'tsumiage-vid':[],'tsumiage-books':[],'tsumiage-cover':[],'tsumiage-first':[],'tsumiage-saves':[],'tsumiage-signin':[],'tsumiage-met':[]}; // and what each keeps
 function wipeLs(keep){try{const ks=[];for(let i=0;i<localStorage.length;i++)ks.push(localStorage.key(i));
   ks.filter(k=>(k===STORE||k.startsWith(STORE+'-'))&&k!==STORE+'-ext'&&!(keep&&keep(k))).forEach(k=>localStorage.removeItem(k));sessionStorage.clear()}catch(e){}}
 // Empties a database, and leaves one that isn't there alone.
@@ -5871,7 +5871,7 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
   if(sc&&p.blk.closest('#scSub')){sc.lp=sc.lp||scPlaying();scPause()}
-  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(p),p:snAt(p),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)},p.blk.ownerDocument!==document?p.blk.ownerDocument.body:undefined);{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
+  dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(p),p:snAt(p),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)},p.blk.ownerDocument!==document?p.blk.ownerDocument.body:undefined);{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}mtLook(res,p.blk);if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // A popup opened by holding Shift and pointing is only a peek: it closes by itself once the mouse has left both the word and the popup.
 // The wait starts over while the mouse is on its way to the popup. A click inside the popup keeps it open like a clicked one.
 // (The YouTube line has its own version of this, ytPopWatch, which also starts the video again.)
@@ -8967,22 +8967,67 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
   return el}
 // ---------- Words you met ----------
 // When you stop reading or watching, the line that says your time was saved also says how many words from your cards came up, and names three.
-// It covers books, manga whose text the app has, and subtitle lines. Nothing shows while you read, and nothing is kept: it's about this sitting only.
+// It covers books, manga whose text the app has, and subtitle lines. Nothing shows while you read, and the line is about this sitting only.
 // A word counts once a sitting, when it's on a page that counts as read: a paragraph you scrolled past (the ones the characters count is made of), a manga
 // page that was up for 4 seconds, or a subtitle line that played, each with the timer going.
 // Your cards here are the ones in your reviews: studied at least once, not acquired, suspended or blacklisted. Kanji cards and grammar words don't count.
 const MT_MIN=3,MT_IN=new Set(['lrn','due','kn']);
 // o: the open reader or player (rd, mg, yt, sc). The words are looked up in the background, so turning pages doesn't wait.
-function mtRead(o,text){if(!o||!text||!/[ぁ-ゖァ-ヺ一-鿿]/.test(text))return;o.met=o.met||new Set();
+function mtRead(o,text){if(!o||!text||!/[ぁ-ゖァ-ヺ一-鿿]/.test(text))return;o.met=o.met||new Set();const at=Date.now(),ids=[],on=mtOn();
   o.mq=(o.mq||Promise.resolve()).then(async()=>{await SR.ready;
     for(const [,s] of mnSentences(text)){const toks=await mnTok(s);for(const [i,[,,it]] of toks.entries()){const w=dView(it).w,c=wcCard(it.e[0],w);
-      if(c&&!o.met.has(c.id)&&MT_IN.has(wcStat(c))&&mnClass(it.e,w)!=='g'&&!mnPiece(s,toks,i))o.met.add(c.id)}}}).catch(()=>{})}
+      if(c&&(!o.met.has(c.id)||on&&mtNew(c.id,at))&&MT_IN.has(wcStat(c))&&mnClass(it.e,w)!=='g'&&!mnPiece(s,toks,i)){o.met.add(c.id);ids.push(c.id)}}}mtKeep(ids,at).catch(()=>{})}).catch(()=>{})}
 // Book reader: the paragraphs from one place to another. The last screen counts when you've read your way to it (rd.mh), and not after a jump to the end.
 function mtBook(a,b){if(rd&&b>a)mtRead(rd,rd.leaves.filter(el=>+el.dataset.c>=a&&+el.dataset.c<b).map(el=>mnText(el).t).join('\n'))}
 // The line, as a promise of HTML, or '' when fewer than MT_MIN words came up. It names the ones with the shortest wait between reviews, so the newest to you.
 function mtLine(o){return !o||!o.met?null:(o.mq||Promise.resolve()).then(()=>{const c=[...o.met].map(id=>SR.cards.get(id)).filter(c=>c&&!c.x&&c.w),n=c.length;if(n<MT_MIN)return'';
   const t=c.sort((a,b)=>(a.q.ivl||0)-(b.q.ivl||0)||b.a-a.a).slice(0,3).map(x=>`<span lang="ja" class="nw">${esc(x.w)}</span>`);
   return `You met ${n.toLocaleString()} words from your cards${n===3?':':', like'} ${t[0]}, ${t[1]} and ${t[2]}.`}).catch(()=>'')}
+
+// ---------- Words met and looked up, kept by day ----------
+// To find out whether a word you meet while reading or watching is easier to remember at its next review (how: tsumiage/patches/met-words/README.md in
+// the project files). For each day, a card from your reviews gets the time it was first met (m, counted as above) and the time it was first looked up
+// there (l), in whole minutes since 1970. It only watches: no card, review or due date is read from it or changed by it.
+// MT_ALL: false keeps them only on Jeff's account (TEACHER in sync.js), true on everyone's.
+const MT_ALL=true,MTDB='tsumiage-met',MTK={tab:STORE+'-mettab',rows:STORE+'-metrows-'},MTH=['Day','Word cards met while reading and watching (card:first met:first looked up)'];
+const mtOn=()=>MT_ALL||everSigned()&&(whoGet()||{}).e===TEACHER,mtKey=(id,at)=>key(new Date(at))+'|'+id;
+// Already kept this day, so a page read again costs nothing.
+const mtHad=new Set(),mtNew=(id,at)=>!mtHad.has(mtKey(id,at));
+let mtDbP=null;
+function mtDb(){return mtDbP||(mtDbP=wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(MTDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('d',{keyPath:'k'}).createIndex('z','z');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})))}
+async function mtTx(mode,fn){const db=await mtDb();return new Promise((ok,no)=>{const t=db.transaction('d',mode),q=fn(t.objectStore('d'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})}
+// Puts records in. One that's here already keeps the earlier time of each, so any order, and the same one twice, comes to the same. z: not on the sheet yet.
+const mtMin=(a,b)=>a&&b?Math.min(a,b):a||b||0;
+function mtPut(rs,sent){return mtTx('readwrite',o=>{for(const r of rs)o.get(r.k).onsuccess=e=>{const l=e.target.result,n={k:r.k,m:mtMin(l&&l.m,r.m),l:mtMin(l&&l.l,r.l)};if(l&&l.m===n.m&&l.l===n.l)return;if(!sent||l&&l.z)n.z=1;o.put(n)}})}
+async function mtKeep(ids,at,look){if(!ids.length||!mtOn())return;const t=Math.floor(at/6e4),ks=[...new Set(ids)].map(id=>mtKey(id,at));await mtPut(ks.map(k=>({k,m:look?0:t,l:look?t:0})));if(!look)ks.forEach(k=>mtHad.add(k))}
+// A lookup in the book reader, manga, a subtitle line or Game text (dGo in lookup.js): the word the popup opens on, when it has a card in your reviews.
+function mtLook(res,blk){try{const it=res.items[0];if(!mtOn()||!it||it.nm||!blk.closest('#rTxt,#mView .mblk,#ytSub,#scSub,.gml'))return;const v=(it.sn?dPartV:dView)(it);let c=wcCard(v.seq,v.w);
+  if(!c){c=srsFind(v.w,v.r);if(c&&c.seq&&jnIs(it.e)!==c.seq>=JNQ)c=null}if(c&&MT_IN.has(wcStat(c)))mtKeep([c.id],Date.now(),true).catch(()=>{})}catch(e){}}
+// The sheet's Met tab only grows, like Reviews: each row is a day and what a device added to it since its last sync, as card:met:looked up. Two devices, or a
+// row sent twice when the connection dropped, come together in mtPut. A version of the app from before the tab leaves it alone.
+const mtCell=r=>`${r.k.slice(11)}:${r.m?r.m.toString(36):''}:${r.l?r.l.toString(36):''}`;
+function mtUncell(d,s){const m=/^(.+):([0-9a-z]*):([0-9a-z]*)$/.exec(s),a=m&&parseInt(m[2]||0,36),b=m&&parseInt(m[3]||0,36);return m&&(a||b)?{k:d+'|'+m[1],m:a,l:b}:null}
+let mtAt=0,mtAtId='';
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')mtAt=0});
+async function mtSync(id){if(!mtOn())return;
+  if(ls.get(MTK.tab)!==id){const r=await api(`${SHEETS}/${id}?fields=sheets.properties.title`);
+    if(!((r&&r.sheets)||[]).some(s=>s.properties&&s.properties.title==='Met')){await api(`${SHEETS}/${id}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:[{addSheet:{properties:{title:'Met',gridProperties:{frozenRowCount:1,columnCount:2}}}}]})});ls.del(MTK.rows+id)}
+    // A sheet this browser hasn't been on yet gets everything the browser has.
+    await mtTx('readwrite',o=>{o.openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;if(!c.value.z)c.update(Object.assign(c.value,{z:1}));c.continue()}});
+    await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:[{range:'Met!A1',values:[MTH]}]})});ls.set(MTK.tab,id)}
+  // What other devices added, every 5 minutes at most.
+  if(mtAtId!==id||Date.now()-mtAt>3e5){const from=+ls.get(MTK.rows+id)||0,r=await api(`${SHEETS}/${id}/values:batchGet?ranges=Met!A${from+2}:B&valueRenderOption=UNFORMATTED_VALUE`),v=r.valueRanges[0].values||[],got=[];
+    for(const x of v){const d=String(x[0]||'');if(/^\d{4}-\d\d-\d\d$/.test(d))for(const s of String(x[1]||'').split(' ')){const n=mtUncell(d,s);if(n)got.push(n)}}
+    for(let i=0;i<got.length;i+=5000)await mtPut(got.slice(i,i+5000),true);ls.set(MTK.rows+id,String(from+v.length));mtAt=Date.now();mtAtId=id}
+  // What this one has that isn't there yet. A cell holds 50,000 characters, so a long day goes in several rows.
+  await SR.ready;const out=(await mtTx('readonly',o=>o.index('z').getAll(1))||[]).filter(r=>SR.cards.has(r.k.slice(11))),by=new Map(),rows=[];for(const r of out){const d=r.k.slice(0,10);if(!by.has(d))by.set(d,[]);by.get(d).push(r)}
+  for(const [d,l] of by)for(let i=0;i<l.length;i+=800)rows.push([d,l.slice(i,i+800).map(mtCell).join(' ')]);
+  if(rows.length){await api(`${SHEETS}/${id}/values/Met!A1:B:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:rows})});
+    // Sent, unless it was looked up meanwhile.
+    await mtTx('readwrite',o=>{out.forEach(r=>{o.get(r.k).onsuccess=e=>{const c=e.target.result;if(c&&c.m===r.m&&c.l===r.l){delete c.z;o.put(c)}}})})}}
+// For a backup, and back from one.
+const mtAll=async()=>{try{return(await mtTx('readonly',o=>o.getAll())||[]).map(r=>[r.k,r.m,r.l])}catch(e){return[]}};
+async function mtBack(a){const l=(Array.isArray(a)?a:[]).filter(x=>Array.isArray(x)&&/^\d{4}-\d\d-\d\d\|[\w-]+$/.test(x[0])&&(+x[1]>0||+x[2]>0)).map(x=>({k:x[0],m:+x[1]||0,l:+x[2]||0}));for(let i=0;i<l.length;i+=5000)await mtPut(l.slice(i,i+5000))}
 // ---------- Comprehension score ----------
 // How many of a title's words you already know, like Jiten's coverage and Migaku's comprehension score.
 // Words are found the way Words to know first finds them (fwScan in first.js), and only words that list could offer count: no particles, numbers,
@@ -12745,7 +12790,7 @@ function gmConnect(again){if(!gm)return;clearTimeout(gm.retry);if(gm.ws){gm.ws.o
   ws.onclose=()=>{if(!gm||gm.ws!==ws)return;gm.ws=null;const was=gm.up;gm.up=false;gmStatus();gm.retry=setTimeout(gmConnect,was?1000:3000)};
   gmStatus()}
 function gmLine(raw){if(!gm)return;const t=gmClean(raw);if(!t||t===gm.lines[gm.lines.length-1])return;gm.lines.push(t);if(gm.lines.length>GMAX)gm.lines.splice(0,gm.lines.length-GMAX);
-  gmSave({lines:gm.lines});gm.last=Date.now();gm.idle=false;if(!gm.any){gm.any=true;gm.held=false}gmDraw();gmSay()}
+  gmSave({lines:gm.lines});gm.last=Date.now();gm.idle=false;if(!gm.any){gm.any=true;gm.held=false}if(!gm.held)mtRead(gm,t);gmDraw();gmSay()}
 
 // Lines, oldest at the top and the newest one larger at the bottom, in view unless you've scrolled back to read.
 function gmDraw(){if(!gm)return;const L=gm.L,s=gm.S;L.innerHTML=gm.lines.map((t,i)=>`<p class="gml tslook${i===gm.lines.length-1?' new':''}" lang="ja">${esc(t)}</p>`).join('');
@@ -14453,7 +14498,7 @@ const bkWho=()=>{const w=everSigned()&&whoGet();return w?fpHash(w.e||w.p):''};
 async function bkMake(){await SR.ready;await mnLoad();const o=JSON.parse(JSON.stringify(st));delete o.timer;delete o.shc;delete o.steam;Object.keys(o).filter(k=>k[0]==='_').forEach(k=>delete o[k]);
   const no=(r,...ks)=>{const c=Object.assign({},r);ks.forEach(k=>delete c[k]);return c},rec={};DEVN.forEach(n=>{const v=devGet(n);if(v!=null)rec[n]=v});const sents=await snAll();
   return{app:'Tsumiage',version:2,saved:new Date().toISOString(),who:bkWho(),data:o,cards:[...SR.cards.values()],reviews:[...SR.revs.values()].map(r=>no(r,'sent')),
-    mined:[...MN.w.values()].map(r=>{mnNd(r);return no(r,'ns')}),seen:[...MN.snt],sents,audio:await clAll(sents.a),records:rec,subs:subAll(),fixes:mFxAll()}}
+    mined:[...MN.w.values()].map(r=>{mnNd(r);return no(r,'ns')}),seen:[...MN.snt],sents,audio:await clAll(sents.a),records:rec,subs:subAll(),fixes:mFxAll(),met:await mtAll()}}
 async function bkSave(){const b=await bkMake();dl(`tsumiage-backup-${stamp()}.json`,JSON.stringify(b),'application/json');return b}
 const bkSays=b=>`${cnt(b.data.days.filter(r=>r[1]||r[2]||r[3]).length,'day')} and ${cnt((b.data.finished||[]).length+(b.data.bc||[]).length,'title')}`,
   bkSaysC=b=>[[(b.cards||[]).filter(c=>c&&!c.x).length,'card'],[(b.reviews||[]).filter(r=>r&&!r.undone).length,'review'],[(b.mined||[]).length,'mined word']].filter(x=>x[0]).map(x=>cnt(...x));
@@ -14483,7 +14528,7 @@ $('imJson').onchange=async()=>{const f=$('imJson').files[0];$('imJson').value=''
     +(more.length?`\n\nIts ${listed(more)} will be added to yours. None of your cards or reviews are removed.`:"\n\nThis backup has no cards in it, so your cards stay as they are.")+(everSigned()?'\n\nYour sheet will be updated to match.':'')))return;
   say('exSt','Restoring…');
   try{const end=Date.now()+20e3;while(syncing&&Date.now()<end)await new Promise(r=>setTimeout(r,150));
-    await bkCards(j);await bkMined(j);await snBack(j);await clBack(j.audio);bkRest(j);
+    await bkCards(j);await bkMined(j);await snBack(j);await clBack(j.audio);try{await mtBack(j.met)}catch(e){console.warn('met words',e)}bkRest(j);
     gramBack(d);const n=tidyNum(Object.assign(blank(),d));n.ss=ssNorm(n.ss);n.rs=rsNorm(n.rs);delete n.shc;delete n.tv;if(st.timer)n.timer=st.timer;else delete n.timer;if(st.shc)n.shc=st.shc;
     // Which Steam games count belongs to the connection this account has now, not to the backup. Past Steam hours (stp) are part of the log, so they come from it.
     if(st.steam)n.steam=st.steam;else delete n.steam;
@@ -15261,7 +15306,7 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!same){tv=svNote(R,true);if(R)await pvAdd(id,R.tv||{},pvOf(R),n);await gridRows(id);L=proj(st);n=pvNext();await push(id,tv,R,L,n)}
     // What this device last had is kept too, before the new one takes its place. After a write, it was kept already (push).
     const was=baseProj(),w=was.tv;if(w&&!was.pv&&JSON.stringify(w)!==JSON.stringify(tv))await pvAdd(id,w,was,was.n);
-    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv,n},!same&&n?{pv:1}:{})));stmGot();try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await snSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('sentences sync',e)}try{await clSync()}catch(e){if(e&&e.auth)throw e;console.warn('line audio sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
+    ls.set(K.base,JSON.stringify(Object.assign({},L,{tv,n},!same&&n?{pv:1}:{})));stmGot();try{await srsSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('cards sync',e)}try{await mnSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('mining sync',e)}try{await snSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('sentences sync',e)}try{await clSync()}catch(e){if(e&&e.auth)throw e;console.warn('line audio sync',e)}try{await subFileSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('subtitles sync',e)}try{await mFxSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('text fixes sync',e)}try{await mtSync(id)}catch(e){if(e&&e.auth)throw e;console.warn('met words sync',e)}await cardSync();ls.set(K.last,String(Date.now()));setSync('ok','Saved');acct();try{srsMeName()}catch(e){}}
   catch(e){inSync=false;gridP=null;if(/Reading|Sessions/.test(String(e&&e.message))){ls.del(K.rtab);ls.del(K.stab)}if(e&&e.reset)resetSeen(e.reset);else if(e&&e.auth)setSync('warn','Tap to reconnect');else if(!navigator.onLine)setSync('warn','Offline');else{lastErr=String(e&&e.message||e);setSync('bad','Sync problem')}}
   turnOver();syncing=false;if(again){again=false;sync()}}
 
@@ -15278,7 +15323,7 @@ function setSync(state,txt){syncState=state;const b=$('sync');if(!b)return;
 // so they don't go into its sheet unseen.
 async function oldHere(id){const was=(ls.get(SK2.tab)||'').split('|')[0];if(!was||was===id)return;await SR.ready;await mnLoad();const n=sLive().length,m=MN.w.size;if(!n&&!m)return;
   if(!confirm(`This browser still has ${cnt(n,'card')} and ${cnt(m,'mined word')} from an account that signed out here before.\n\nOK: remove them from this browser. What that account saved stays in its own sheet.\n\nCancel: add them to the account you just signed in to.`))return;
-  await wipeDb('tsumiage-srs');await wipeDb('tsumiage-mine');await wipeDb('tsumiage-sent');await wipeDb('tsumiage-vid');const keep=new Set([STORE,WHO,...Object.values(K),...['-setup','-touroffer','-cls','-devid',...Object.values(UIK)].map(k=>STORE+k)]);
+  await wipeDb('tsumiage-srs');await wipeDb('tsumiage-mine');await wipeDb('tsumiage-sent');await wipeDb('tsumiage-vid');await wipeDb('tsumiage-met');const keep=new Set([STORE,WHO,...Object.values(K),...['-setup','-touroffer','-cls','-devid',...Object.values(UIK)].map(k=>STORE+k)]);
   wipeLs(k=>keep.has(k));location.reload();return new Promise(()=>{})}
 const cnt=(n,w)=>n.toLocaleString()+' '+w+(n===1?'':'s');
 // ---------- Reset ----------
