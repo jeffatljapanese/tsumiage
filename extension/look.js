@@ -34,7 +34,10 @@
   const ink = document.createElement('style');
   ink.textContent = Object.entries(KIND).map(([k, c]) => ['', '-l'].map((x, i) => `::highlight(tsumiage-${k}${x}){color:${c[i]};-webkit-text-fill-color:${c[i]}}`).join('')).join('')
     + '::highlight(tsumiage-look){background-color:rgba(157,178,255,.35)}';
-  const inked = () => { if (HL && !ink.isConnected) (document.head || document.documentElement).append(ink); };
+  // As a sheet of its own where the browser takes one, which the page can't block or drop. Otherwise as a style element.
+  let sheet = false;
+  if (HL) try { const s = new CSSStyleSheet(); s.replaceSync(ink.textContent); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; sheet = document.adoptedStyleSheets.includes(s); } catch (e) {}
+  const inked = () => { if (HL && !sheet && !ink.isConnected) (document.head || document.documentElement).append(ink); };
   inked();
 
   // ---------- the text from the tapped character onward, skipping furigana (the same way as the app's reader) ----------
@@ -170,7 +173,8 @@
     if (!on) { if (seen) seen.disconnect(); for (const blk of [...blocks.keys()]) forget(blk); return; }
     if (!seen) {
       seen = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); show(e.target); } }), { rootMargin: '400px' });
-      new MutationObserver(l => { if (on && l.some(m => m.target !== ink && !(m.addedNodes.length === 1 && [host, ink].includes(m.addedNodes[0])))) { clearTimeout(scanT); scanT = setTimeout(scan, 400); } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+      // Not put off by the next change: some pages change something all the time.
+      new MutationObserver(l => { if (on && l.some(m => m.target !== ink && !(m.addedNodes.length === 1 && [host, ink].includes(m.addedNodes[0])))) scanT = scanT || setTimeout(() => { scanT = 0; scan(); }, 400); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     }
     scan();
   }

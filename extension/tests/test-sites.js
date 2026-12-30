@@ -65,6 +65,9 @@ const NHK='https://news.web.nhk/news/easy/a/a.html',OTH='https://www.asahi.com/a
   ok(await tap('学生')==='','a link that goes somewhere is left alone');ok(await tap('漢字')===''&&await tap('ニュース')==='','NHK\'s own buttons are left alone');
   d.addEventListener('click',e=>e.stopImmediatePropagation(),true);ok(await tap('法律')==='法律','another script stops the click: still looked up');
   host.remove();P.frame.cut();ok(await (async()=>{setTimeout(()=>P.reload(),20);return tap('日本')})()==='日本'&&host.isConnected,'the page dropped the popup: it comes back');
+  // Text that comes in after the page has loaded, on a page that changes something all the time (and cards that are already here).
+  const tick=setInterval(()=>d.body.setAttribute('data-t',d.body.appendChild(d.createElement('i')).remove()||Date.now()),50),A=await Z.app();const late=d.createElement('p');late.textContent='明日の天気は雨になりそうです。';d.body.append(late);
+  await until(()=>P.kinds()['天気'],8000);clearInterval(tick);ok(P.kinds()['天気']==='nc-l','text that comes in later is colored, also when the page never stands still');A.close();
   await Z.worker.chrome.storage.local.set({lookOff:['news.web.nhk']});await nap(20);ok(await tap('法律')==='','turned off: the open page stops too');
   process.exit()
 })().catch(e=>{console.log('FAIL',e);process.exit(1)});
