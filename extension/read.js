@@ -1,4 +1,4 @@
-// Tsumiage extension: counts reading time, on the reading websites in the app's Immersion tab (listed in manifest.json) and on
+// Tsumiage extension: counts reading time, on the reading websites in the app's Immersion tab (listed in scripts.js) and on
 // sites the student turned lookups on for. It goes to Tsumiage as Reading, under the site's name.
 // Time counts while the page is in front and has Japanese text on it, up to 2 minutes after the last scroll, tap, key or mouse
 // move. It doesn't count while a video plays on the page, or while Tsumiage's own timer is in use, so nothing counts twice.
@@ -10,7 +10,7 @@
   const H = location.hostname, bare = H.replace(/^www\./, '');
   const NAME = [[/(^|\.)(web\.nhk|nhk\.or\.jp)$/, /^\/news\/easy(\/|$)/.test(location.pathname) ? 'NHK News Web Easy' : 'NHK'], [/(^|\.)syosetu\.com$/, '小説家になろう'], [/(^|\.)kakuyomu\.jp$/, 'カクヨム'], [/(^|\.)jgrpg-sakura\.com$/, 'さくら多読ラボ'], [/(^|\.)note\.com$/, 'note']];
   const name = (NAME.find(n => n[0].test(H)) || [0, bare])[1];
-  const LISTED = chrome.runtime.getManifest().content_scripts.find(c => c.js.includes('read.js')).matches.map(m => m.replace(/^https:\/\/(\*\.)?/, '').replace(/\/.*$/, ''));
+  const LISTED = tsScripts.reads;
   const mine = LISTED.some(d => H === d || H.endsWith('.' + d));
 
   // ---------- the switch, and Tsumiage's own timer ----------

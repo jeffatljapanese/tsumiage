@@ -4,25 +4,26 @@ const X=require('./world.js'),{JSDOM}=require('jsdom'),fs=require('fs'),path=req
 const E=path.join(__dirname,'..'),R=f=>fs.readFileSync(path.join(E,f),'utf8'),nap=ms=>new Promise(r=>setTimeout(r,ms));
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
 const J=x=>x===undefined?x:JSON.parse(JSON.stringify(x));
-function world(url,store={}){
-  const L=[],W={store,reg:{},perms:new Set(),inj:[],ask:null,scriptOk:true,L};let onMsg,onAdd;const onInst=[];
+// agreed: the student has said yes on welcome.html (test-yes.js is about what happens before that).
+function world(url,store={}){if(!('agreed' in store))store.agreed=1;
+  const L=[],W={store,reg:{},perms:new Set(),inj:[],ask:null,scriptOk:true,L,opened:[]};let onMsg,onAdd;const onInst=[],onUp=[];
   const local={get:async k=>{const o={};for(const x of [].concat(k))if(x in store)o[x]=J(store[x]);return o},
     set:async o=>{const c={};for(const[k,v]of Object.entries(o)){store[k]=J(v);c[k]={newValue:J(v)}}L.forEach(f=>f(c,'local'))},remove:async k=>{delete store[k]}};
   const send=m=>new Promise(r=>{if(!onMsg(J(m),{id:'x'},v=>r(J(v))))r(null)});
-  W.chrome={runtime:{id:'x',getManifest:()=>JSON.parse(R('manifest.json')),sendMessage:send,onMessage:{addListener:f=>onMsg=f},onInstalled:{addListener:f=>onInst.push(f)}},storage:{local,onChanged:{addListener:f=>L.push(f)}},
-    tabs:{query:async o=>o.url?(W.app?[{id:9}]:[]):[{id:7,url}],create(){},onRemoved:{addListener(){}}},
+  W.chrome={runtime:{id:'x',getURL:f=>'chrome-extension://x/'+f,sendMessage:send,onMessage:{addListener:f=>onMsg=f},onInstalled:{addListener:f=>onInst.push(f)},onStartup:{addListener:f=>onUp.push(f)}},storage:{local,onChanged:{addListener:f=>L.push(f)}},
+    tabs:{query:async o=>o.url?(W.app?[{id:9}]:[]):[{id:7,url}],create(o){W.opened.push(o.url)},onRemoved:{addListener(){}}},
     permissions:{contains:async o=>W.perms.has(o.origins[0]),remove:async o=>W.perms.delete(o.origins[0]),onAdded:{addListener:f=>onAdd=f},
       request:o=>W.ask(o.origins[0],()=>{W.perms.add(o.origins[0]);onAdd({origins:o.origins})})},
-    scripting:{unregisterContentScripts:async o=>{if(!W.reg[o.ids[0]])throw Error('none');delete W.reg[o.ids[0]]},registerContentScripts:async a=>{if(W.reg[a[0].id])throw Error('Duplicate script ID');W.reg[a[0].id]=J(a[0])},
+    offscreen:{},scripting:{getRegisteredContentScripts:async()=>Object.values(W.reg),unregisterContentScripts:async o=>{for(const i of o.ids)if(!W.reg[i])throw Error('none');for(const i of o.ids)delete W.reg[i]},registerContentScripts:async a=>{if(W.regBad)throw Error('no');for(const x of a)if(W.reg[x.id])throw Error('Duplicate script ID');for(const x of a)W.reg[x.id]=J(x)},
       executeScript:async o=>{if(!W.scriptOk)throw Error('no');if(o.func)return[{result:W.inj.length>0}];W.inj.push(o.files);W.into=o.target.tabId;return[{}]}}};
   W.fetch=async u=>{const f=path.join(E,'..',new URL(u).pathname);return{ok:W.net!==false&&fs.existsSync(f),status:404,json:async()=>JSON.parse(fs.readFileSync(f,'utf8'))}};
-  const c={chrome:W.chrome,fetch:W.fetch,indexedDB:new X.FDB.IDBFactory(),IDBRequest:X.FDB.IDBRequest,setTimeout,console,URL,importScripts:f=>vm.runInContext(R(f),c)};vm.createContext(c);vm.runInContext(R('background.js'),c);
-  W.update=()=>onInst.forEach(f=>f({reason:'update'}));W.send=send;return W}
-async function popup(W){const d=new JSDOM(R('popup.html').replace(/<script.*<\/script>/,''),{runScripts:'outside-only',url:'https://x.test/'});d.window.chrome=W.chrome;d.window.eval(R('popup.js'));await nap(30);
+  const c={chrome:W.chrome,fetch:W.fetch,indexedDB:new X.FDB.IDBFactory(),IDBRequest:X.FDB.IDBRequest,setTimeout,console,URL,importScripts:(...l)=>l.forEach(f=>vm.runInContext(R(f),c))};c.self=c;vm.createContext(c);vm.runInContext(R('background.js'),c);
+  W.update=()=>onInst.forEach(f=>f({reason:'update'}));W.startup=()=>onUp.forEach(f=>f());W.send=send;return W}
+async function popup(W){const d=new JSDOM(R('popup.html').replace(/<script.*<\/script>/g,''),{runScripts:'outside-only',url:'https://x.test/'});d.window.chrome=W.chrome;d.window.eval(R('scripts.js')+'\n'+R('popup.js'));await nap(30);
   const $=id=>d.window.document.getElementById(id);
   return{$,d,flip:async(id,v)=>{$(id).checked=v;$(id).dispatchEvent(new d.window.Event('change'));await nap(40)},rows:()=>[...d.window.document.querySelectorAll('main>.row,#nf>.row')].filter(r=>!r.closest('[hidden]')).map(r=>r.textContent.trim())}}
 const NHK='https://news.web.nhk/news/easy/a/a.html',OTH='https://www.asahi.com/a.html',O='https://www.asahi.com/*';
-(async()=>{
+if(require.main!==module)module.exports={world,popup,ok,nap,R,E};else (async()=>{
   // ---- the menu, by page ----
   let W=world(NHK,{copyAt:1}),p=await popup(W);
   ok(p.rows().join('|')==='Tap words to look them up|Count video as Listening|Count reading time'&&p.$('read').checked&&p.$('here').textContent==='news.web.nhk','NHK: its three switches');

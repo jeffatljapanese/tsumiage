@@ -1,4 +1,4 @@
-// Tsumiage extension: tap lookups on the websites in the app's Immersion tab (listed in manifest.json, on from the
+// Tsumiage extension: tap lookups on the websites in the app's Immersion tab (listed in scripts.js, on from the
 // start) and on any site the student turns on from the toolbar button.
 // A tap on Japanese text opens the app's reader popup (pop-host.js, pop.html), and words are colored by where they stand in the student's cards.
 // Furigana (ruby text) is skipped, so a tap on 漢字 finds the word and not its reading. Links, buttons and fields
@@ -12,7 +12,7 @@
   // Turned off from the toolbar while this page is open: stop here too.
   // lookOff holds the listed sites that were turned off, looks the other sites that were turned on.
   let on = false, ready = false;
-  const LISTED = chrome.runtime.getManifest().content_scripts.find(c => c.js.includes('look.js')).matches.map(m => m.replace(/^https:\/\/(\*\.)?/, '').replace(/\/.*$/, ''));
+  const LISTED = tsScripts.looks;
   const mine = LISTED.find(d => location.hostname === d || location.hostname.endsWith('.' + d));
   const read = () => chrome.storage.local.get(['looks', 'lookOff']).then(g => { on = mine ? !(g.lookOff || []).includes(mine) : (g.looks || []).some(x => x.host === location.hostname); if (ready) { if (!on) closePop(); colors(); } }).catch(() => {});
   read();

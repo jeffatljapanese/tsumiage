@@ -18,7 +18,7 @@ function world(store={}){
     if(!fs.existsSync(f)||!fs.statSync(f).isFile())return{ok:false,status:404,json:async()=>null,text:async()=>''};return{ok:true,status:200,json:async()=>JSON.parse(fs.readFileSync(f,'utf8')),text:async()=>fs.readFileSync(f,'utf8')}};
   W.nflx=async u=>/nflxvideo\.net/.test(u)?{ok:true,text:async()=>fs.readFileSync(path.join(__dirname,'sample.ttml'),'utf8')}:W.fetch(u);
   const env={indexedDB:W.idb,IDBRequest:FDB.IDBRequest,BroadcastChannel:W.BC};
-  const c={chrome:{runtime:{id:'x',onMessage:{addListener:f=>onMsg=f}},storage,tabs:{onRemoved:ev(),sendMessage:async()=>{}}},fetch:u=>W.nflx(u),setTimeout,clearTimeout,console,URL,...env,importScripts:f=>vm.runInContext(R(f),c)};
+  const c={chrome:{runtime:{id:'x',onMessage:{addListener:f=>onMsg=f}},storage,tabs:{onRemoved:ev(),sendMessage:async()=>{}}},fetch:u=>W.nflx(u),setTimeout,clearTimeout,console,URL,...env,importScripts:(...l)=>l.forEach(f=>vm.runInContext(R(f),c))};c.self=c;
   vm.createContext(c);vm.runInContext(R('background.js'),c);W.worker=c;
   // The popup's frame, as the browser would open it when a page's script sets its address.
   function frame(page,hash){
@@ -45,7 +45,7 @@ function world(store={}){
     const H=P.colors=new Map();w.Highlight=class extends Set{constructor(...a){super(a)}};w.CSS={highlights:H};
     P.kinds=()=>{const o={};for(const[k,s]of H)if(k!=='tsumiage-look')for(const r of s)o[r.toString()]=k.replace('tsumiage-','');return o};P.looked=()=>[...(H.get('tsumiage-look')||[])].map(r=>r.toString()).join();
     w.IntersectionObserver=class{constructor(f){this.f=f}observe(t){setTimeout(()=>this.f([{isIntersecting:true,target:t}]),0)}unobserve(){}disconnect(){}};
-    w.Range.prototype.getBoundingClientRect=()=>({width:0});if(before)before(w,P);w.eval(files.map(R).join('\n'));W.pages.push(P);return P};
+    w.Range.prototype.getBoundingClientRect=()=>({width:0});if(before)before(w,P);w.eval(['scripts.js',...files].map(R).join('\n'));W.pages.push(P);return P};
   // The app on the Tsumiage site, with the extension's bridge in it. db: the app's own database, kept between visits.
   W.app=async(o={})=>{const db=o.db||(W.appDb=W.appDb||new FDB.IDBFactory()),ls=o.ls||(W.appLs=W.appLs||{});
     // A way in to the app's own names, which are inside one block.

@@ -11,8 +11,13 @@ core.css(os.path.join(here, 'pop.css'))
 print('extension/core.js, place.js and pop.css made from src/')
 
 # The download students install from: tsumiage.atljapanese.com/extension/tsumiage-for-netflix.zip
-import zipfile
-files = ['manifest.json', 'background.js', 'page.js', 'cards.js', 'pop.html', 'pop.css', 'pop.js', 'core.js', 'place.js', 'pop-host.js', 'netflix.js', 'youtube.js', 'watch.js', 'ytpage.js', 'bridge.js', 'tadoku.js', 'look.js', 'read.js', 'ocr.html', 'ocr.js', 'ort/ort.wasm.min.js', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.wasm', 'ort/LICENSE.txt', 'popup.html', 'popup.js',
+import json, re, zipfile
+# Every site in scripts.js needs its address in manifest.json, or Chrome refuses the script there.
+hosts = json.load(open(os.path.join(here, 'manifest.json')))['host_permissions']
+for u in set(re.findall(r"'(https://[^']+?)/[^']*'", open(os.path.join(here, 'scripts.js')).read())):
+    if u + '/*' not in hosts:
+        sys.exit('manifest.json: host_permissions is missing ' + u + '/*')
+files = ['manifest.json', 'scripts.js', 'welcome.html', 'welcome.js', 'background.js', 'page.js', 'cards.js', 'pop.html', 'pop.css', 'pop.js', 'core.js', 'place.js', 'pop-host.js', 'netflix.js', 'youtube.js', 'watch.js', 'ytpage.js', 'bridge.js', 'tadoku.js', 'look.js', 'read.js', 'ocr.html', 'ocr.js', 'ort/ort.wasm.min.js', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.wasm', 'ort/LICENSE.txt', 'popup.html', 'popup.js',
          'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png', 'LICENSE.txt']
 with zipfile.ZipFile(os.path.join(here, 'tsumiage-for-netflix.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
     for f in files:
@@ -24,12 +29,11 @@ print('extension/tsumiage-for-netflix.zip built')
 
 # Firefox (computer and Android): the same extension without the Tadoku text reader, since Firefox has no offscreen
 # pages for it. Mozilla's add-on site wants manifest.json at the top of the zip. Made from manifest.json so the two match.
-import json
 m = json.load(open(os.path.join(here, 'manifest.json')))
 m['description'] = 'Counts Japanese video as Listening. Shows YouTube captions as tappable lines in Tsumiage. Word colors and the reader popup on Netflix, NHK Easy and sites you turn on.'
-m['background'] = {'scripts': ['cards.js', 'background.js']}
+m['background'] = {'scripts': ['cards.js', 'scripts.js', 'background.js']}
 m['permissions'] = [p for p in m['permissions'] if p != 'offscreen']
-m['content_scripts'] = [c for c in m['content_scripts'] if 'tadoku.js' not in c['js']]
+m['host_permissions'] = [h for h in m['host_permissions'] if 'tadoku.org' not in h]
 for k in ('content_security_policy', 'minimum_chrome_version'):
     m.pop(k, None)
 m['browser_specific_settings'] = {
@@ -48,3 +52,12 @@ with zipfile.ZipFile(os.path.join(here, 'tsumiage-firefox.zip'), 'w', zipfile.ZI
     for f in ff:
         put(f, open(os.path.join(here, f), 'rb').read())
 print('extension/tsumiage-firefox.zip built')
+
+# For the Chrome Web Store: the same files, with manifest.json at the top of the zip. Not kept in the repo.
+# python3 extension/build.py --store some/folder/
+if '--store' in sys.argv:
+    out = os.path.join(sys.argv[sys.argv.index('--store') + 1], 'tsumiage-store-' + json.load(open(os.path.join(here, 'manifest.json')))['version'] + '.zip')
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        for f in files:
+            put(f, open(os.path.join(here, f), 'rb').read())
+    print(out)

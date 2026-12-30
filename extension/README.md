@@ -12,7 +12,7 @@ A Chrome extension that works with Tsumiage. (It was called Tsumiage for Netflix
 
 - **The reader popup and word colors:** on websites, Netflix and Tadoku, a tap on a word opens the app's own reader popup, in the student's theme: + Add, Add parts, Acquire, Blacklist, Again to Easy, ▶, the shadowing mic, Composed of, and the kanji pages. Words are colored by where they stand in the student's cards, as in the reader. Only Translate, Edit card and the deck list are left to the app. Both go by a copy of the cards that is brought up to date whenever Tsumiage is open in the same browser. What's done in the popup reaches the cards at the same time.
 - **Words met:** which of the student's review cards came up on Netflix and the reading websites, and which were looked up, goes to the app's own daily record (`src/met.js`). It changes no card or review, and nothing shows.
-- **Look up words on other sites:** lookups are on from the start for the websites in the app's Immersion tab (the list is in `manifest.json`; add a site there when it joins `src/catalog.json`). On any other page with Japanese text, click the toolbar button and turn on **Tap words to look them up**. The browser asks once for the site. Then tap a word. Furigana is skipped, and links and buttons work as usual. NHK Easy's underlined words are links that go nowhere, so those are looked up too.
+- **Look up words on other sites:** lookups are on from the start for the websites in the app's Immersion tab (the list is in `scripts.js`; add a site there, and its address under `host_permissions` in `manifest.json`, when it joins `src/catalog.json`). On any other page with Japanese text, click the toolbar button and turn on **Tap words to look them up**. The browser asks once for the site. Then tap a word. Furigana is skipped, and links and buttons work as usual. NHK Easy's underlined words are links that go nowhere, so those are looked up too.
 
 On Netflix:
 
@@ -33,7 +33,8 @@ It works in Chrome, Edge and Brave on a computer. A Firefox version (tsumiage-fi
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and pick the `tsumiage-for-netflix` folder.
-5. Click the puzzle piece in the toolbar and pin **Tsumiage**.
+5. A page opens that says what the extension reads. Press **Agree and turn on**. Until then it's off everywhere.
+6. Click the puzzle piece in the toolbar and pin **Tsumiage**.
 
 Keep the folder where it is. Chrome runs the extension from it.
 
@@ -54,6 +55,9 @@ Open a video from Tsumiage's Immersion tab and press play. Once the player downl
 Download the zip again, replace the old folder with the new one, then click the reload arrow on the extension's card in `chrome://extensions`. Reload the pages that are open, and open Tsumiage once so the popup has your cards.
 
 ## How it works (for whoever maintains it)
+
+- **The yes comes first.** `manifest.json` has no `content_scripts`. The list of what runs where is `scripts.js`, and `background.js` registers it (`allOn`) only after the button on `welcome.html` (storage key `agreed`), and again after each update. That page opens by itself once (`asked`); after that the toolbar button leads to it. Chrome's store wants this inside the extension, before anything is read. If what the extension reads changes, change the page, `privacy.html` and the store's privacy answers too.
+- **Chrome Web Store:** `python3 extension/build.py --store FOLDER` writes the ZIP for it (`manifest.json` at the top, the description at most 132 characters). Every upload needs a higher `version`.
 
 - `page.js` runs in the Netflix page and reads Netflix's own player (`netflix.appContext.state.playerApp`): the title, the subtitle track you picked, and the subtitle file's address, which it finds by looking for `{type: 'timedtext', urls: [...]}` in the player's state. The idea of reading the player this way comes from asbplayer; no asbplayer code is used.
 - `netflix.js` downloads that subtitle file (TTML / IMSC 1.1, with furigana as ruby), draws its own tappable subtitles over the video and hides Netflix's. If Netflix's player can't be read, it copies the subtitles Netflix draws on screen instead, leaving out small furigana text.

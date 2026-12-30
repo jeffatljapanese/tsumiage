@@ -7,7 +7,7 @@ function page(W,url,html=TXT){const S={now:W.now,focus:true,hidden:false,pills:[
   w.Date=class extends Date{constructor(...a){super(...(a.length?a:[W.now]))}static now(){return W.now}};w.setInterval=f=>{tick=f;return 1};w.clearInterval=()=>{tick=null};
   Object.defineProperty(w.document,'hidden',{get:()=>S.hidden});w.document.hasFocus=()=>S.focus;
   const sh=w.Element.prototype.attachShadow;w.Element.prototype.attachShadow=function(){return S.root=sh.call(this,{mode:'open'})};
-  w.chrome={runtime:{id:'x',getManifest:()=>JSON.parse(R('manifest.json')),sendMessage:m=>W.send(m)},storage:W.worker.chrome.storage};w.eval(R('read.js'));
+  w.chrome={runtime:{id:'x',getManifest:()=>JSON.parse(R('manifest.json')),sendMessage:m=>W.send(m)},storage:W.worker.chrome.storage};w.eval(R('scripts.js')+'\n'+R('read.js'));
   S.w=w;S.act=(t='scroll')=>w.dispatchEvent(new w.Event(t));S.run=async(n,o={})=>{for(let i=0;i<n;i++){if(o.act&&i%o.act===0)S.act();W.now+=1000;if(tick)tick();if(i%30===29)await nap(3)}await nap(25)};
   S.text=()=>{const p=S.root.querySelector('.pill');return p.hidden?'':p.querySelector('span').textContent};S.leave=async()=>{w.dispatchEvent(new w.Event('pagehide'));tick=null;await nap(25)};return nap(25).then(()=>S)}
 const kept=W=>Object.values((W.store.q||{}).s||{}),secs=W=>kept(W).reduce((a,b)=>a+b.sec,0);

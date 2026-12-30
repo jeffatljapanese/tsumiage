@@ -10,9 +10,9 @@ const get = async (k, d) => (await chrome.storage.local.get(k))[k] || d;
 // Sites with a switch of their own for video time. log is Netflix's.
 const VIDEO = [[/(^|\.)netflix\.com$/, 'log', 'Netflix'], [/(^|\.)youtube(-nocookie)?\.com$/, 'yt', 'YouTube'], [/(^|\.)crunchyroll\.com$/, 'cr', 'Crunchyroll'], [/(^|\.)twitch\.tv$/, 'tw', 'Twitch']];
 const APP = /(^|\.)(atljapanese\.com|github\.io)$/;
-// The websites in the app's Immersion tab, with lookups on from the start. The list is in manifest.json.
-const LISTED = chrome.runtime.getManifest().content_scripts.find(c => c.js.includes('look.js')).matches.map(m => m.replace(/^https:\/\/(\*\.)?/, '').replace(/\/.*$/, ''));
-const READS = chrome.runtime.getManifest().content_scripts.find(c => c.js.includes('read.js')).matches.map(m => m.replace(/^https:\/\/(\*\.)?/, '').replace(/\/.*$/, ''));
+// The websites in the app's Immersion tab, with lookups on from the start. The list is in scripts.js.
+const LISTED = tsScripts.looks;
+const READS = tsScripts.reads;
 const listed = h => LISTED.find(d => h === d || h.endsWith('.' + d));
 const NETFLIX = /(^|\.)netflix\.com$/, TADOKU = /(^|\.)tadoku\.org$/;
 
@@ -69,6 +69,13 @@ function here(box, kind) {
 
 async function start() {
   tab = await pageTab();
+  // Nothing runs until the student has read what it reads and pressed Turn on (welcome.html).
+  if (!(await get('agreed', 0))) {
+    $('wait').innerHTML = 'The extension is off.<br><button id="open">Turn on</button>'; $('wait').hidden = false; $('all').hidden = true;
+    $('open').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
+    return;
+  }
+  chansDraw(); wait();
   try { u = new URL(tab.url); } catch (e) {}
   if (!u || !/^https?:$/.test(u.protocol) || APP.test(u.hostname)) { u = null; tip('Open a page with Japanese text or video, then click here again.'); return draw(); }
   own = VIDEO.find(v => v[0].test(u.hostname)) || null;
@@ -113,4 +120,4 @@ async function wait() {
   const b = $('open');
   if (b) b.onclick = () => chrome.tabs.create({ url: 'https://tsumiage.atljapanese.com/' });
 }
-start(); chansDraw(); wait();
+start();

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turn on Tsumiage</title>
+<link rel="icon" href="icons/48.png">
+<style>
+  body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d2238;background:#fbf7f1}
+  [hidden]{display:none!important}
+  main{max-width:600px;margin:0 auto;padding:48px 20px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  header img{width:44px;height:44px;border-radius:11px}
+  h1{font-size:24px;line-height:1.25;margin:0}
+  p{margin:0 0 14px}
+  ul{list-style:none;margin:20px 0;padding:0;border-top:1px solid #ddd3c4}
+  li{padding:12px 0;border-bottom:1px solid #ddd3c4}
+  li b{display:block}
+  .mute{color:#5f5c68;font-size:14px}
+  a{color:#a53f2d}
+  .btn{display:inline-block;font:600 16px system-ui,sans-serif;border-radius:10px;border:0;background:#b9452f;color:#fff;padding:12px 22px;cursor:pointer;text-decoration:none}
+  .btn:disabled{opacity:.6;cursor:default}
+  :focus-visible{outline:2px solid #1d2238;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icons/128.png" alt=""><h1 id="h" tabindex="-1">Turn on Tsumiage</h1></header>
+  <div id="ask">
+    <p>The extension is off. Here's what it reads once you turn it on.</p>
+    <ul>
+      <li><b>Japanese text and subtitles</b>On Netflix, NHK Easy, Tadoku, the other websites in Immersion and sites you add, to look up words and color them.</li>
+      <li><b>What you watch and for how long</b>The channel, title and language of videos on Netflix, YouTube, Crunchyroll, Twitch and sites you add, to count your listening time.</li>
+      <li><b>How long you read</b>On the reading websites. It notices when you scroll, type or move the mouse, so the clock stops when you do.</li>
+      <li><b>Your cards</b>A copy from Tsumiage, and which of those words come up or get looked up.</li>
+    </ul>
+    <p>What it saves stays on your computer until you open Tsumiage in this browser. Then it goes into your study log, which your teacher can see only if you share it. It isn't sold or used for ads.</p>
+    <p>You can turn it off for each site from the toolbar button.</p>
+    <p style="margin:22px 0 10px"><button class="btn" id="go" type="button">Agree and turn on</button></p>
+    <p class="mute" id="err" role="alert" hidden>That didn't work. Press it again.</p>
+    <p class="mute"><a href="https://tsumiage.atljapanese.com/privacy.html" target="_blank" rel="noopener">Tsumiage privacy</a></p>
+  </div>
+  <div id="done" hidden>
+    <p>Reload any pages you already have open.</p>
+    <p><a class="btn" href="https://tsumiage.atljapanese.com/">Open Tsumiage</a></p>
+    <p class="mute">That brings your cards into the extension, so words get their colors.</p>
+  </div>
+</main>
+<script src="welcome.js"></script>
+</body>
+</html>

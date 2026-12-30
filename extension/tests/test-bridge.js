@@ -5,7 +5,7 @@ const path0=require('path'),EXT=path0.resolve(__dirname,'..'),REPO=path0.resolve
 const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
 const store={};const listeners=[];
 const storage={local:{get:async k=>({[k]:store[k]&&JSON.parse(JSON.stringify(store[k]))}),set:async o=>{for(const[k,v]of Object.entries(o)){store[k]=JSON.parse(JSON.stringify(v));listeners.forEach(f=>f({[k]:{newValue:v}},'local'))}}},onChanged:{addListener:f=>listeners.push(f)}};
-let bgHandler=null;const bgCtx={chrome:{runtime:{id:'ext',onMessage:{addListener:f=>bgHandler=f}},storage},indexedDB,fetch:async()=>({ok:false}),URL,JSON,Promise,console,setTimeout,Date,Math,Object,Array,String,Number,Error,Map,Set,WeakSet,IDBRequest,importScripts:f=>require('vm').runInContext(fs.readFileSync(EXT+'/'+f,'utf8'),bgCtx)};
+let bgHandler=null;const bgCtx={chrome:{runtime:{id:'ext',onMessage:{addListener:f=>bgHandler=f}},storage},indexedDB,fetch:async()=>({ok:false}),URL,JSON,Promise,console,setTimeout,Date,Math,Object,Array,String,Number,Error,Map,Set,WeakSet,IDBRequest,importScripts:(...l)=>l.forEach(f=>require('vm').runInContext(fs.readFileSync(EXT+'/'+f,'utf8'),bgCtx))};bgCtx.self=bgCtx;
 require('vm').createContext(bgCtx);require('vm').runInContext(fs.readFileSync(EXT+'/background.js','utf8'),bgCtx);
 const send=m=>new Promise(res=>{const r=bgHandler(m,{id:'ext'},res);if(r!==true)res(undefined)});
 (async()=>{

@@ -7,7 +7,7 @@ const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
 const store={};const listeners=[];
 const storage={local:{get:async k=>{const o={};for(const x of[].concat(k))o[x]=store[x]&&JSON.parse(JSON.stringify(store[x]));return o},set:async o=>{for(const[k,v]of Object.entries(o)){store[k]=JSON.parse(JSON.stringify(v));listeners.forEach(f=>f({[k]:{newValue:v}},'local'))}}},onChanged:{addListener:f=>listeners.push(f)}};
 let pageMsg=[];let bgHandler=null;
-const bgCtx={chrome:{runtime:{id:'ext',onMessage:{addListener:f=>bgHandler=f}},storage,tabs:{sendMessage:async(id,m)=>{pageMsg.forEach(f=>f(m))},onRemoved:{addListener(){}}}},indexedDB,fetch:async()=>({ok:false}),URL,JSON,Promise,console,setTimeout,Date,Math,Object,Array,String,Number,Error,Map,Set,WeakSet,IDBRequest,importScripts:f=>require('vm').runInContext(fs.readFileSync(EXT+'/'+f,'utf8'),bgCtx)};
+const bgCtx={chrome:{runtime:{id:'ext',onMessage:{addListener:f=>bgHandler=f}},storage,tabs:{sendMessage:async(id,m)=>{pageMsg.forEach(f=>f(m))},onRemoved:{addListener(){}}}},indexedDB,fetch:async()=>({ok:false}),URL,JSON,Promise,console,setTimeout,Date,Math,Object,Array,String,Number,Error,Map,Set,WeakSet,IDBRequest,importScripts:(...l)=>l.forEach(f=>require('vm').runInContext(fs.readFileSync(EXT+'/'+f,'utf8'),bgCtx))};bgCtx.self=bgCtx;
 require('vm').createContext(bgCtx);require('vm').runInContext(fs.readFileSync(EXT+'/background.js','utf8'),bgCtx);
 const send=(m,sender)=>new Promise(res=>{const r=bgHandler(m,Object.assign({id:'ext',tab:{id:1},frameId:0},sender||{}),res);if(r!==true)res(undefined)});
 function page(url,html,setup){

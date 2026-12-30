@@ -3,7 +3,7 @@
 // - Keeps your watch time (Netflix, YouTube, Crunchyroll, Twitch, sites you add) until the
 //   Tsumiage app is open, then hands them over.
 //   It is the only part that changes the saved queue, so two tabs can't overwrite each other.
-if (typeof XC === 'undefined') importScripts('cards.js'); // Firefox loads it from the manifest.
+if (typeof XC === 'undefined') importScripts('cards.js', 'scripts.js'); // Firefox loads them from the manifest.
 
 // ---- queue ----
 // q.w: words saved before 1.5.0, not yet in the app (words are kept in cards.js now). q.t: watch seconds by "date|title" (older versions), not yet in the app.
@@ -77,7 +77,7 @@ function askTab(sender, a) {
 // The popup asks the browser for the site, and the browser can close the popup while it asks. So the popup first
 // leaves a note here of what was asked for (siteAsk), and onAdded finishes the job if the popup is gone.
 const KIND = {
-  look: { list: 'looks', id: 'look-', js: ['place.js', 'pop-host.js', 'look.js', 'read.js'], flag: '__tsumiageLook', all: false },
+  look: { list: 'looks', id: 'look-', js: ['scripts.js', 'place.js', 'pop-host.js', 'look.js', 'read.js'], flag: '__tsumiageLook', all: false },
   site: { list: 'sites', id: 'site-', js: ['watch.js'], flag: '__tsumiageWatch', all: true }
 };
 let siteChain = Promise.resolve();
@@ -91,7 +91,7 @@ async function register(K, x) {
 // live: it also started on the page that's open now. If not, the page needs a reload.
 async function siteOn(m) {
   const K = KIND[m.kind];
-  if (!K || !m.host || !(await allowed(m.origin))) return { ok: false };
+  if (!K || !m.host || !(await agreed()) || !(await allowed(m.origin))) return { ok: false };
   await register(K, m);
   await chrome.storage.local.set({ [K.list]: (await siteList(K.list)).filter(x => x.host !== m.host).concat({ host: m.host, origin: m.origin }) });
   await chrome.storage.local.remove('ask');
@@ -117,26 +117,55 @@ chrome.permissions && chrome.permissions.onAdded && chrome.permissions.onAdded.a
   const a = (await chrome.storage.local.get('ask')).ask;
   if (a && Date.now() - a.at < 10 * 60e3) await siteOn(a);
 }));
-// Tsumiage may be open already when the extension is added or updated. Its page gets the bridge now, so the cards come over without a reload.
-chrome.runtime.onInstalled && chrome.runtime.onInstalled.addListener(async () => {
-  const B = chrome.runtime.getManifest().content_scripts.find(c => c.js.includes('bridge.js'));
+// ---- the student's yes ----
+// Nothing is registered, so nothing runs on any site, until the student has pressed the button on welcome.html (agreed). Chrome's store asks for that.
+const agreed = async () => !!(await chrome.storage.local.get('agreed')).agreed;
+// Without offscreen pages (Firefox) there's no Tadoku text reader.
+const LIST = tsScripts.list.filter(s => s.id !== 'tadoku' || chrome.offscreen);
+const running = async () => (await chrome.scripting.getRegisteredContentScripts()).map(s => s.id);
+async function turnOn() {
+  const had = (await running()).filter(id => LIST.some(s => s.id === id));
+  if (had.length) await chrome.scripting.unregisterContentScripts({ ids: had });
+  await chrome.scripting.registerContentScripts(LIST.map(s => Object.assign({ runAt: 'document_idle', allFrames: false, persistAcrossSessions: true }, s)));
+}
+// Tsumiage may be open already when the extension is turned on or updated. Its page gets the bridge now, so the cards come over without a reload.
+async function bridgeNow() {
+  const B = LIST.find(s => s.id === 'bridge');
   let l = []; try { l = await chrome.tabs.query({ url: B.matches }); } catch (e) {}
   for (const x of l) try { await chrome.scripting.executeScript({ target: { tabId: x.id }, files: B.js }); } catch (e) {}
-});
-// The browser forgets the scripts above each time the extension updates, so they're put back.
-chrome.runtime.onInstalled && chrome.runtime.onInstalled.addListener(() => inTurn(async () => {
-  // A site that has since been listed in the manifest needs no switch of its own.
-  const listed = chrome.runtime.getManifest().content_scripts.find(c => c.js.includes('look.js')).matches.map(m => m.replace(/^https:\/\/(\*\.)?/, '').replace(/\/.*$/, ''));
-  for (const x of await siteList('looks')) if (listed.some(d => x.host === d || x.host.endsWith('.' + d))) await siteOff({ kind: 'look', host: x.host });
+}
+// Everything a yes turns on: the listed sites, an open Tsumiage page, and the sites the student added.
+async function allOn() {
+  await turnOn(); await bridgeNow();
+  // A site that has since been listed in scripts.js needs no switch of its own.
+  for (const x of await siteList('looks')) if (tsScripts.looks.some(d => x.host === d || x.host.endsWith('.' + d))) await siteOff({ kind: 'look', host: x.host });
   for (const K of Object.values(KIND)) for (const x of await siteList(K.list)) try { if (await allowed(x.origin)) await register(K, x); } catch (e) {}
   // Before 1.5.0 one switch (log) stopped the counting everywhere. Now it's Netflix's own.
   const g = await chrome.storage.local.get(['set', 'v15']);
   if (!g.v15) await chrome.storage.local.set(Object.assign({ v15: 1 }, g.set && g.set.log === false ? { set: Object.assign({}, g.set, { yt: false, cr: false, tw: false }) } : {}));
+}
+// The browser forgets the scripts each time the extension updates, so they're put back. Without a yes, nothing is left registered, and the page
+// that asks for it opens by itself once. After that it's behind the toolbar button.
+chrome.runtime.onInstalled && chrome.runtime.onInstalled.addListener(() => inTurn(async () => {
+  if (await agreed()) return allOn();
+  const had = await running();
+  if (had.length) await chrome.scripting.unregisterContentScripts({ ids: had });
+  if ((await chrome.storage.local.get('asked')).asked) return;
+  await chrome.storage.local.set({ asked: Date.now() });
+  await chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
+}));
+// If they went missing some other way, they're back the next time the browser starts.
+chrome.runtime.onStartup && chrome.runtime.onStartup.addListener(() => inTurn(async () => {
+  if (!(await agreed())) return;
+  const had = await running();
+  if (LIST.some(s => !had.includes(s.id))) await allOn();
 }));
 
 let ch = null;
 const tell = (k, a) => { try { (ch || (ch = new BroadcastChannel('tsumiage-cards'))).postMessage({ k, a }); } catch (e) {} };
 const handlers = {
+  // The button on welcome.html.
+  agree() { return inTurn(async () => { await allOn(); await chrome.storage.local.set({ agreed: Date.now() }); return { ok: true }; }); },
   siteAsk(m) { return inTurn(async () => { await chrome.storage.local.set({ ask: { kind: m.kind, host: m.host, origin: m.origin, tab: m.tab, at: Date.now() } }); return { ok: true }; }); },
   siteNo() { return inTurn(async () => { await chrome.storage.local.remove('ask'); return { ok: true }; }); },
   siteOn(m) { return inTurn(() => siteOn(m)); },
