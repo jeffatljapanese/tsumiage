@@ -39,9 +39,12 @@ async function sdStop(ids){const q=sdQ(),off=ids.filter(id=>q[id]);if(!off.lengt
   for(const j of js){if(j.u)fetch(j.u,{method:'DELETE'}).catch(()=>{});if(j.mk)api(DRV+j.mk,{method:'PATCH',body:JSON.stringify({trashed:true})}).catch(()=>{})}}
 
 // ----- progress, on the title's card -----
-const sdRows=id=>[...document.querySelectorAll('#lnow [data-rd]')].filter(b=>b.dataset.rd===id||b._fs&&b._fs[1].some(f=>lnId(f)===id)).map(b=>b.closest('.lni')).filter(Boolean);
-function sdSay(id,t){SD.msg.set(id,t);sdRows(id).forEach(r=>{rdNote(r,t);r.querySelector('.rdnote')._sd=id})}
-function sdDraw(){const q=sdQ();document.querySelectorAll('#lnow .rdnote').forEach(n=>{if(n._sd&&!q[n._sd])n.remove()});for(const id in q)sdSay(id,SD.msg.get(id)||'Waiting to save to your Drive')}
+const sdRows=(id,N)=>[...(N||$('lnow')).querySelectorAll('[data-rd]')].filter(b=>b.dataset.rd===id||b._fs&&b._fs[1].some(f=>lnId(f)===id)).map(b=>b.closest('.lni')).filter(Boolean);
+// On the card it's short enough for one line. The ⋯ menu has all of it.
+const sdShort=t=>t.replace('to your Drive','to Drive').replace(/(\d%) of .*$/,'$1').replace(/ to finish saving.*$/,m=>/^Reconnect/.test(t)?' to save':'');
+// N: cards being drawn aside (lnShow), or the ones on the page.
+function sdSay(id,t,N){SD.msg.set(id,t);sdRows(id,N).forEach(r=>{rdNote(r,sdShort(t));r.querySelector('.rdnote').dataset.sd=id})}
+function sdDraw(N){const q=sdQ();(N||$('lnow')).querySelectorAll('.rdnote[data-sd]').forEach(n=>{if(!q[n.dataset.sd])n.remove()});for(const id in q)sdSay(id,SD.msg.get(id)||'Waiting to save to your Drive',N)}
 
 // ----- sending -----
 function sdKick(){if(SD.run||!everSigned()||!navigator.onLine||!live()||!Object.keys(sdQ()).length)return;clearTimeout(SD.t);sdRun()}

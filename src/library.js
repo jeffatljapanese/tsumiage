@@ -156,13 +156,34 @@ const lnAt=x=>{const u=uOf(x);return u==='none'?'':x.v?`${x.r} of ${x.v} ${W[u]}
 function bookclub(){ttlFill();
   // Manga volumes added from a file used to count volumes, which showed "+1 volume" on a single volume. They count pages now, like a volume added from search.
   {let ch=0;st.bc.forEach(x=>{if(x.y==='Manga'&&!x.u&&!x.v&&!x.r&&isVolT(x.t)){x.u='pages';ch=1}});if(ch)save()}
-  const now=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st),paused=st.bc.map((b,i)=>[b,i]).filter(([b])=>b.st);
-  $('lnow').innerHTML=(now.length?now.map(([x,i])=>{const u=uOf(x),B=gkTb(x),at=B&&gkAt(B);return `<div class="lni" data-li="${i}">${coverHTML(x.t,x.c,x.lv)}<div class="lnb"><div class="lnh"><b>${esc(tagless(x.t))}</b><button class="x" data-m="${i}" aria-label="More options for ${esc(x.t)}">⋯</button></div>
+  lnShow();libDraw();lnowRead();readDraw()}
+// The cards under Now, drawn so nothing on the page moves unless it has to. Each draw makes the whole list aside, with the Read buttons, scores and
+// notes already in it from the files found last time (lnGot), and then only what's different is changed on the cards that are there (lnMorph).
+// So a save, a sync or coming back to the tab leaves every other card, its cover and the scroll where they were.
+// wr: from lnowRead, which has just read the files. Only then may what's in a file change the title (its cover, its page).
+let lnGot=null,lnSeq=0;
+function lnShow(wr){const N=document.createElement('div'),L=$('lnow');N.innerHTML=lnHtml();
+  // The very first draw waits for the files, so the list comes up once, whole. Not longer than a second and a half.
+  if(!lnGot&&!L._w){L._w=1;L.style.visibility='hidden';setTimeout(()=>{L.style.visibility=''},1500)}
+  if(lnGot){if(lnDeco(N,lnGot.all,lnGot.mn,wr))return true;L.style.visibility=''}
+  for(const [id,d] of drvDl)drvDlRows(id,N).forEach(r=>rdNote(r,d.msg));sdDraw(N);
+  const o=L.querySelector('.lpaused'),n=N.querySelector('.lpaused');if(o&&n)n.open=o.open;
+  const key=e=>e.dataset.li?'t:'+(st.bc[+e.dataset.li]||{}).t:e.className,old=new Map();for(const e of L.children){const k=e._k;if(!old.has(k))old.set(k,e)}
+  let at=L.firstElementChild;for(const e of [...N.children]){const k=key(e),h=old.get(k);old.delete(k);if(h){if(h===at)at=at.nextElementSibling;else L.insertBefore(h,at);lnMorph(h,e)}else{e._k=k;L.insertBefore(e,at)}}
+  while(at){const x=at;at=at.nextElementSibling;x.remove()}
+  const ea=L.querySelector('[data-libadd]');if(ea)ea.onclick=()=>$('libAdd').onclick()}
+// Makes o the same as n, touching only what differs. A score still being counted keeps its number.
+function lnMorph(o,n){if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName)return void o.replaceWith(n);
+  if(o.nodeType!==1){if(o.data!==n.data)o.data=n.data;return}
+  if(n.dataset.cvw&&n.dataset.cvw===o.dataset.cvw)return;
+  for(const a of [...o.attributes])if(!n.hasAttribute(a.name))o.removeAttribute(a.name);for(const a of n.attributes)if(o.getAttribute(a.name)!==a.value)o.setAttribute(a.name,a.value);
+  if(o.nodeName==='BUTTON'){o._f=n._f;o._fs=n._fs}
+  const a=[...o.childNodes],b=[...n.childNodes];b.forEach((c,i)=>a[i]?lnMorph(a[i],c):o.append(c));a.slice(b.length).forEach(c=>c.remove())}
+function lnHtml(){const now=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st),paused=st.bc.map((b,i)=>[b,i]).filter(([b])=>b.st);
+  return(now.length?now.map(([x,i])=>{const u=uOf(x),B=gkTb(x),at=B&&gkAt(B);return `<div class="lni" data-li="${i}">${coverHTML(x.t,x.c,x.lv)}<div class="lnb"><div class="lnh"><b>${esc(tagless(x.t))}</b><button class="x" data-m="${i}" aria-label="More options for ${esc(x.t)}">⋯</button></div>
     <div class="mute small">${B?`Textbook${at?` · <span class="lvat">${esc(at)}</span>`:''}${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`:esc(tyl(x.y))}${B?'':u==='none'?(lnMin(x)?` · ${hm(lnMin(x))} logged`:' · log time to it on the Today tab'):`${x.v?` · ${x.r} of ${x.v} ${W[u]}`:x.r?` · ${x.r} ${x.r===1?W1[u]:W[u]} so far`:''}${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`}</div>${u!=='none'&&x.v?`<div class="lbar"><i style="width:${Math.min(100,x.r/x.v*100)}%"></i></div>`:'<div style="height:12px"></div>'}
     <div class="lstep">${u==='pages'&&x.v&&x.r>=x.v?`<button class="lplus" data-d="${i}" aria-label="Mark ${esc(x.t)} finished">Mark finished</button>`:B||u==='none'||u==='pages'?'':`<button class="lplus" data-a="1" data-i="${i}" aria-label="One more ${W1[u]} of ${esc(x.t)}">+1 ${W1[u]}</button>`}</div></div></div>`}).join(''):'<div class="pempty lempty"><b>What are you reading or watching?</b><span>Add a show, book, manga or game to track it here.</span><button type="button" class="prim" data-libadd>+ Add a title</button></div>')
-  +(paused.length?`<details class="lpaused"><summary class="small mute">Stopped for now (${paused.length})</summary>${paused.map(([x,i])=>`<div class="lprow"><span>${esc(tagless(x.t))}${lnAt(x)?` <span class="small mute">· ${lnAt(x)}</span>`:''}</span><button data-res="${i}">Pick back up</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.t)}">×</button></div>`).join('')}</details>`:'');
-  {const ea=$('lnow').querySelector('[data-libadd]');if(ea)ea.onclick=()=>$('libAdd').onclick()}
-  libDraw();lnowRead();readDraw()}
+  +(paused.length?`<details class="lpaused"><summary class="small mute">Stopped for now (${paused.length})</summary>${paused.map(([x,i])=>`<div class="lprow"><span>${esc(tagless(x.t))}${lnAt(x)?` <span class="small mute">· ${lnAt(x)}</span>`:''}</span><button data-res="${i}">Pick back up</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.t)}">×</button></div>`).join('')}</details>`:'')}
 // Titles in Reading now that have a book or manga saved in this browser get a Read button that opens it in the reader.
 // Anything else saved in this browser is listed under them with its own Read button.
 // Titles compared loosely: case, spaces and marks ignored, and Volume 4, Vol. 4 and v04 all read the same.
@@ -196,39 +217,46 @@ function lnVol(x,mn){if(gkTb(x)||KIND(x.y)!=='manga'||uOf(x)!=='vols'||isVolT(x.
   // The same place can be found twice, by name and in its ZIP. The ZIP's volume number wins.
   c.sort((a,b)=>(+b.P.t||0)-(+a.P.t||0)||(b.m.vol?1:0)-(a.m.vol?1:0));const h=c[0];if(!h)return null;
   const n=fnNum(h.m);return n==null||fnHad(x,h.m,'ser')?null:{n,p:(+h.P.p||0)+1}}
-async function lnowRead(){let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{mn=await mMetaAll()}catch(e){}try{await cvReady()}catch(e){}
+async function lnowRead(){const my=++lnSeq;let bk=[],mn=[];try{bk=await rMetaAll()}catch(e){}try{mn=await mMetaAll()}catch(e){}try{await cvReady()}catch(e){}
   const all=bk.map(m=>({m,k:'b'})).concat(mn.map(m=>({m,k:'m'}))).sort((p,q)=>(q.m.opened||0)-(p.m.opened||0));
-  rnFiles(all);{const l=rmSweep(all);if(l.length<all.length)all.splice(0,all.length,...l)}const used=new Set();let redo=false;$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{const x=st.bc[+el.dataset.li];if(!x)return;const had=el.querySelector('[data-rd]');if(had){used.add(had.dataset.rd);return}
+  rnFiles(all);{const l=rmSweep(all);if(l.length<all.length)all.splice(0,all.length,...l)}
+  // Another draw began meanwhile, and it reads the files again itself.
+  if(my!==lnSeq)return;
+  lnGot={all,mn};if(lnShow(true)){refresh();return}
+  // Kept for the next draw: the files that are on a card, and of the rest only what tells where a series is.
+  const on=new Set();$('lnow').querySelectorAll('[data-rd]').forEach(b=>(b._f||[]).forEach(f=>f.m&&on.add(f.m)));lnGot={all:all.filter(f=>on.has(f.m)),mn:mn.map(m=>({id:m.id,name:m.name,title:m.title,link:m.link,fp:m.fp,vol:m.vol,drv:m.drv}))};
+  try{qsDraw()}catch(e){}
+  try{sdKick()}catch(e){}
+  if(!$('p-library').hidden)fwReach().catch(()=>{});
+  if(!nowCovRun)setTimeout(nowCovers,2000)}
+// What the files add to the cards in N. all: the files as {m,k}, mn: the manga. True when a title's page moved on (only with wr), so it's all drawn again.
+function lnDeco(N,all,mn,wr){let redo=false;const cards=N.querySelectorAll('.lni[data-li]');cards.forEach(el=>{const x=st.bc[+el.dataset.li];if(!x)return;
     // One volume only matches its own file (ベルセルク 04 isn't ベルセルク 41).
     const dl0=(typeof drvList==='function'?drvList():[]),hit=lnFile(x,all,dl0);if(!hit||!hit.m)return;
     const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd=hit.k+':'+hit.m.id;b.textContent='Read';b.title='Open '+(hit.m.title||hit.m.name)+' in the reader';{const fs=lnTwins(x,hit,all,dl0);if(fs.length>1)b._fs=[x,fs];b._f=fs}
-    const s=el.querySelector('.lstep');if(s)s.prepend(b);used.add(hit.k+':'+hit.m.id);
+    const s=el.querySelector('.lstep');if(s)s.prepend(b);
     // No cover saved for the title: use the file's own cover (its first page, or the EPUB's cover). A title that names one volume
     // also swaps series art for it, since that shows volume 1. It's saved to the title (a small picture, about 15 KB),
     // so the title shows it on every device, and on the shelf once it's finished. A cover picked by hand from elsewhere stays.
-    {const cv=el.querySelector('.lcv'),fc=hit.m.cov;if(fc&&/^data:image\//.test(fc)&&fc.length<45000&&cv&&(!x.c||isVolT(x.t)&&serArt(x.c))){x.c=fc;save();const im=cv.querySelector('img');if(im)im.src=fc;else cv.insertAdjacentHTML('beforeend',`<img src="${esc(fc)}" alt="">`)}}
+    {const cv=el.querySelector('.lcv'),fc=hit.m.cov;if(fc&&/^data:image\//.test(fc)&&fc.length<45000&&cv&&(!x.c||isVolT(x.t)&&serArt(x.c))){if(wr){x.c=fc;save()}cv.outerHTML=coverHTML(x.t,fc,x.lv)}}
     // How many of its words the student knows, under the title.
     // The counter is still at 0 but the reader knows how far they are: show that instead of "0 pages so far".
     // A manga volume counted in pages takes its page from the reader (its bar moves, and Mark finished shows on the last page).
-    {const m=hit.m,p=(m.page||0)+1;if(hit.k==='m'&&uOf(x)==='pages'&&m.pages&&(m.page||m.sec)&&(p>(x.r||0)||!x.v)){if(!x.v)x.v=m.pages;x.r=Math.min(x.v,Math.max(x.r||0,p));redo=true}}
+    {const m=hit.m,p=(m.page||0)+1;if(wr&&hit.k==='m'&&uOf(x)==='pages'&&m.pages&&(m.page||m.sec)&&(p>(x.r||0)||!x.v)){if(!x.v)x.v=m.pages;x.r=Math.min(x.v,Math.max(x.r||0,p));redo=true}}
     {const mt=el.querySelector('.lnb > .mute.small'),u=uOf(x),m=hit.m;if(mt&&!x.r&&u!=='none'&&!gkTb(x)){const pr=hit.k==='b'?(m.total?Math.min(100,Math.floor((m.pos||0)/m.total*100))+'% read in the reader':''):(m.pages?`Page ${(m.page||0)+1} of ${m.pages} in the reader`:'');
       if(pr&&(m.pos||m.page))mt.textContent=`${tyl(x.y)} · ${pr}${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`}}
     const cv=cvFor(hit.k,hit.m),mt=el.querySelector('.lnb > .mute.small');if(cv&&mt&&!el.querySelector('.cvp'))mt.insertAdjacentHTML('afterend',`<div>${cv}</div>`)});
   // Titles with no file on this device can still match a volume in the Drive list; Read downloads it first.
-  const dl=(typeof drvList==='function'?drvList():[]);$('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd]'))return;const x=st.bc[+el.dataset.li];if(!x)return;
+  const dl=(typeof drvList==='function'?drvList():[]);cards.forEach(el=>{if(el.querySelector('[data-rd]'))return;const x=st.bc[+el.dataset.li];if(!x)return;
     const f=lnFile(x,[],dl),e=f&&f.e;if(!e)return;
     const b=document.createElement('button');b.type='button';b.className='prim lread';b.dataset.rd='d:'+e.i;b.textContent='Read';b.title='Open '+e.n;{const fs=lnTwins(x,f,[],dl);if(fs.length>1)b._fs=[x,fs]}const s=el.querySelector('.lstep');if(s)s.prepend(b)});
   // A manga series says which volume and page they're on, after its count of finished volumes.
-  $('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{const x=st.bc[+el.dataset.li],mt=el.querySelector('.lnb > .mute.small');if(!x||!mt||el.querySelector('.lvat'))return;let v=null;try{v=lnVol(x,mn)}catch(e){}if(!v)return;
+  cards.forEach(el=>{const x=st.bc[+el.dataset.li],mt=el.querySelector('.lnb > .mute.small');if(!x||!mt||el.querySelector('.lvat'))return;let v=null;try{v=lnVol(x,mn)}catch(e){}if(!v)return;
     mt.innerHTML=`${esc(tyl(x.y))}${lnAt(x)?` · ${lnAt(x)}${x.v?'':' so far'}`:''} · <span class="lvat" style="white-space:nowrap">on volume ${+v.n}, page ${+v.p}</span>${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`});
   // Still no Read button, but read in Tsumiage on another device (the same check as its cover on Today): say so quietly, with Add file.
   // A title with no file anywhere, like a paper copy, gets nothing, since a file was never part of it.
-  $('lnow').querySelectorAll('.lni[data-li]').forEach(el=>{if(el.querySelector('[data-rd],[data-af]'))return;const i=+el.dataset.li,x=st.bc[i];if(!x)return;let miss=false;try{miss=qsElsewhere(x)}catch(e){}if(!miss)return;
-    const s=el.querySelector('.lstep');if(!s)return;s.insertAdjacentHTML('afterbegin',`<button type="button" class="laf" data-af="${i}" aria-label="Add the file for ${esc(x.t)}">Add file</button><span class="small mute">Not on this device</span>`)});try{qsDraw()}catch(e){}
-  try{drvDlDraw();sdDraw();sdKick()}catch(e){}
-  if(redo){refresh();return}
-  if(!$('p-library').hidden)fwReach().catch(()=>{});
-  if(!nowCovRun)setTimeout(nowCovers,2000)}
+  cards.forEach(el=>{if(el.querySelector('[data-rd],[data-af]'))return;const i=+el.dataset.li,x=st.bc[i];if(!x)return;let miss=false;try{miss=qsElsewhere(x)}catch(e){}if(!miss)return;
+    const s=el.querySelector('.lstep');if(!s)return;s.insertAdjacentHTML('afterbegin',`<button type="button" class="laf" data-af="${i}" aria-label="Add the file for ${esc(x.t)}">Add file</button><span class="small mute">Not on this device</span>`)});return redo}
 // Titles in Now with no cover and no file on this device: look one up once per session. A title that names one volume only
 // takes that volume's cover (Google Books, shown through Amazon), never series art; if none is found it keeps its colored box
 // until its file is opened on a device.
@@ -372,9 +400,11 @@ function libItems(){const out=[];st.finished.forEach((f,i)=>{const m=meta(f),k=f
   return [...g.values()].map(e=>({...e,lv:e.lvs.length?Math.round(e.lvs.reduce((a,b)=>a+b,0)/e.lvs.length):0}))}
 function drawShelf(){const items=libItems().sort((a,b)=>a.d<b.d?1:-1),by={};items.forEach(x=>{const y=/^\d{4}/.test(x.d)?x.d.slice(0,4):'';(by[y]=by[y]||[]).push(x)});
   const kinds=['all',...Object.keys(KN).filter(k=>st.finished.some(f=>finKind(f)===k))];if(!covRun&&!$('p-library').hidden&&st.finished.some(needsCover))setTimeout(findCovers,800);if(!afRun&&!$('p-library').hidden)setTimeout(animeRefile,3000);if(!$('p-library').hidden)setTimeout(checkCovers,1500);
-  $('lv-shelf').innerHTML=`<div class="lchips">${kinds.map(k=>`<button data-f="${k}" aria-pressed="${libFilt===k}">${k==='all'?'All':KN[k]}</button>`).join('')}${st.finished.some(f=>(KIND(f[1])==='manga'||f[1]==='YouTube')&&(libFilt==='all'||finKind(f)===libFilt))?`<label><input type="checkbox" id="lgrp"${libGroup?' checked':''}>Group by series and channel</label>`:''}</div>`
+  const h=`<div class="lchips">${kinds.map(k=>`<button data-f="${k}" aria-pressed="${libFilt===k}">${k==='all'?'All':KN[k]}</button>`).join('')}${st.finished.some(f=>(KIND(f[1])==='manga'||f[1]==='YouTube')&&(libFilt==='all'||finKind(f)===libFilt))?`<label><input type="checkbox" id="lgrp"${libGroup?' checked':''}>Group by series and channel</label>`:''}</div>`
    +`<p class="small mute lfind" id="lfindMsg">${covRun?'Finding covers…':''}</p>`
-   +(Object.keys(by).sort().reverse().map(y=>`<div class="lyr"><b>${y||'Date unknown'}</b><span class="mute small">${by[y].reduce((p,x)=>p+x.n,0)} finished</span></div><div class="lgrid">${by[y].map(x=>`<button class="ltile" data-ids="${(x.ids||[x.i]).join(',')}" aria-label="${esc(x.t)}">${coverHTML(x.t,x.c,x.lv,x.n>1?`<span class="lstk">${x.n} ${x.k==='web'?'videos':'vols'}</span>`:'')}<span class="lcap">${esc(x.t)}</span></button>`).join('')}</div>`).join('')||'<p class="mute small">Nothing finished yet. When you finish something it shows up here.</p>')}
+   +(Object.keys(by).sort().reverse().map(y=>`<div class="lyr"><b>${y||'Date unknown'}</b><span class="mute small">${by[y].reduce((p,x)=>p+x.n,0)} finished</span></div><div class="lgrid">${by[y].map(x=>`<button class="ltile" data-ids="${(x.ids||[x.i]).join(',')}" aria-label="${esc(x.t)}">${coverHTML(x.t,x.c,x.lv,x.n>1?`<span class="lstk">${x.n} ${x.k==='web'?'videos':'vols'}</span>`:'')}<span class="lcap">${esc(x.t)}</span></button>`).join('')}</div>`).join('')||'<p class="mute small">Nothing finished yet. When you finish something it shows up here.</p>');
+  // The same shelf as before stays as it is, so its covers don't load again.
+  if($('lv-shelf')._h!==h){$('lv-shelf')._h=h;$('lv-shelf').innerHTML=h}}
 $('lv-shelf').onclick=e=>{const f=e.target.closest('[data-f]');if(f){libFilt=f.dataset.f;return drawShelf()}
   const t=e.target.closest('.ltile');if(t)tileSheet(t.dataset.ids.split(',').map(Number))};
 $('lv-shelf').onchange=e=>{if(e.target.id==='lgrp'){libGroup=e.target.checked;libSave();drawShelf()}};

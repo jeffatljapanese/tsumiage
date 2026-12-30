@@ -92,9 +92,8 @@ const drvBlob=async id=>(await drvApi('https://www.googleapis.com/drive/v3/files
 // Downloads in progress, by Drive file id. A download keeps going when you leave Titles; its card shows how far it is whenever
 // it's drawn again, and another tap on Read doesn't start the file over.
 const drvDl=new Map();
-function drvDlRows(id){return[...document.querySelectorAll('[data-rd="d:'+id+'"]')].map(b=>b.closest('.lni,.rdrow')).filter(Boolean)}
+function drvDlRows(id,N){return[...(N||document).querySelectorAll('[data-rd="d:'+id+'"]')].map(b=>b.closest('.lni,.rdrow')).filter(Boolean)}
 function drvDlSay(id,msg){const d=drvDl.get(id);if(d)d.msg=msg;drvDlRows(id).forEach(r=>rdNote(r,msg))}
-function drvDlDraw(){for(const [id,d] of drvDl)drvDlSay(id,d.msg)}
 // A download that finishes after you moved on says so in a note with Read, instead of opening the reader over what you're doing.
 // It waits for a reader, player, review or note that would cover it.
 function dlReady(msg,go){if(rd||mg||sc||yt||sv||document.querySelector('.svnote,.lscrim:not([hidden])'))return void setTimeout(()=>dlReady(msg,go),2000);let el=$('dlBar');if(!el){el=document.createElement('div');el.id='dlBar';el.className='undobar';el.setAttribute('role','status');document.body.append(el)}
@@ -194,7 +193,7 @@ async function rdSerGet(e,ix,vols,from,row){const have=new Set((await mMetaAll()
     const show=async()=>rdVolSheet(e,(await mMetaAll()).filter(m=>m.drv===e.i&&m.vol));
     if(curPanel()===from&&!rd&&!mg&&!document.querySelector('.lscrim'))show();else dlReady(tagless(e.n.replace(RD_EXT,''))+' is downloaded.',show)}
   catch(x){drvDl.delete(e.i);const msg=x&&x.auth?'Your Google sign-in expired. Tap Read again to reconnect.':x&&x.name==='QuotaExceededError'?'This device is out of room. Remove a volume you finished and try again.':(x&&x.message)||'That file could not be downloaded.';
-    const rows=drvDlRows(e.i);rows.forEach(r=>rdNote(r,msg));if(!rows.length||curPanel()!==from)banner(msg,true)}}
+    rdFail(drvDlRows(e.i),msg,curPanel()!==from)}}
 // Read on a series card, or a ZIP not opened yet: read its table of contents; a series asks which volumes, then gets them.
 // Returns false when the file isn't a series (or Google won't send pieces), so the whole file downloads as before.
 async function rdSerOpen(e,row,from,list){const vl=list.filter(m=>m.drv===e.i&&m.vol);
@@ -205,10 +204,10 @@ async function rdSerOpen(e,row,from,list){const vl=list.filter(m=>m.drv===e.i&&m
   if(!tokenOk()){try{await requestToken(false)}catch(x){banner('Sign in with Google to download this from your Drive.',true);return true}}
   if(row)rdNote(row,'Reading the list of volumes…');let ix=null;
   try{ix=await drvZipIndex(e)}catch(x){if(x&&x.norange){if(row)row.querySelectorAll('.rdnote').forEach(n=>n.remove());return false}
-    const msg=x&&x.auth?'Your Google sign-in expired. Tap Read again to reconnect.':(x&&x.message)||'That file could not be read.';if(row)rdNote(row,msg);else banner(msg,true);return true}
+    const msg=x&&x.auth?'Your Google sign-in expired. Tap Read again to reconnect.':(x&&x.message)||'That file could not be read.';rdFail(row?[row]:[],msg);return true}
   if(row)row.querySelectorAll('.rdnote').forEach(n=>n.remove());if(!ix)return false;
   const z0={names:ix.ents.map(x=>x.n)},vols=mVols(z0,mNames(z0));
-  if(!vols){if(ix.size>VOL_MAX){const msg=`${tagless(e.n)} is ${mb(ix.size)}, too big to open in the app. One CBZ per volume works.`;if(row)rdNote(row,msg);else banner(msg,true);return true}return false}
+  if(!vols){if(ix.size>VOL_MAX){const msg=`${tagless(e.n)} is ${mb(ix.size)}, too big to open in the app. One CBZ per volume works.`;rdFail(row?[row]:[],msg);return true}return false}
   const vt=vols.map(v=>v.base.slice(0,120));if(JSON.stringify(e.vt)!==JSON.stringify(vt)){e.vt=vt;save()}
   if(!Array.isArray(e.keep)||!e.keep.length){rdKeepSheet(tagless(e.n.replace(RD_EXT,'')),vt,[],keep=>{if(!keep)return;e.keep=keep;save();rdSerGet(e,ix,vols,curPanel(),row)});return true}
   rdSerGet(e,ix,vols,from,row);return true}
@@ -231,8 +230,10 @@ const rdVolId=id=>{const v=/^m:drv:(.+)#\d+$/.exec(id);return v?'d:'+v[1]:id};
 // A .mokuro file packed inside the CBZ or ZIP, next to the pages.
 async function mkInZip(z){const n=(z.names||[]).find(n=>/\.mokuro$/i.test(n)&&!/(^|\/)(__MACOSX|\.)/.test(n));if(!n)return null;try{return JSON.parse(new TextDecoder().decode(await z.get(n)))}catch(e){return null}}
 
-// A download's progress or problem shows under its title card at full width.
-function rdNote(row,msg){let n=row.querySelector('.rdnote');if(!n){n=document.createElement('div');n.className='rdnote';n.setAttribute('role','status');row.appendChild(n)}n.textContent=msg}
+// How far a download or a save is. On a title's card it takes the place of the line under the title, so the card keeps its size. In a list it goes under the row.
+function rdNote(row,msg){let n=row.querySelector('.rdnote');if(!n){n=document.createElement('span');n.className='rdnote';n.setAttribute('role','status');(row.classList.contains('lni')&&row.querySelector('.lnb > .mute.small')||row).append(n)}if(n.textContent!==msg)n.textContent=msg}
+// What went wrong with one, which can be a few sentences: a note at the edge of the page for a card, else under the row. far: they've gone to another tab since.
+function rdFail(rows,msg,far){const l=rows.filter(r=>!r.classList.contains('lni'));rows.forEach(r=>l.includes(r)?rdNote(r,msg):r.querySelectorAll('.rdnote').forEach(n=>n.remove()));if(far||!l.length)banner(msg,true)}
 // wait: from the results of a finished volume. The download ends with a note, and never opens the volume by itself.
 async function rdOpen(id,btn,wait){id=rdVolId(id);const row=btn&&btn.closest('.lni,.rdrow'),k=id.slice(0,1),key=id.slice(2);
   if(k==='d'){const e=drvList().find(x=>x.i===key);if(!e)return;const list=await(e.k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),loc=list.find(m=>m.drv===e.i)||(e.f&&list.find(m=>!m.drv&&m.fp===e.f));
@@ -251,7 +252,7 @@ async function rdOpen(id,btn,wait){id=rdVolId(id);const row=btn&&btn.closest('.l
       // Still where you tapped Read, with nothing else open: it opens. Moved on: a note says it's ready.
       if(curPanel()===from&&!rd&&!mg&&!document.querySelector('.lscrim'))open(lid);else dlReady(tagless(e.n.replace(RD_EXT,''))+' is downloaded.',()=>open(lid))}
     catch(x){drvDl.delete(e.i);const msg=x&&x.auth?'Your Google sign-in expired. Tap Read again to reconnect.':x&&x.name==='QuotaExceededError'?'This device is out of room. Remove a volume you finished and try again.':(x&&x.message)||'That file could not be downloaded.';
-      const rows=drvDlRows(e.i);rows.forEach(r=>rdNote(r,msg));if(!rows.length||curPanel()!==from)banner(msg,true)}
+      rdFail(drvDlRows(e.i),msg,curPanel()!==from)}
     return}
   // An Aozora story or Wikipedia article goes through its own opener, which fetches it again if the saved copy doesn't open.
   if(k==='b'&&/^az:/.test(key)&&typeof azOpen==='function'&&imFind(key.slice(3))){azOpen(key.slice(3),btn);return}
