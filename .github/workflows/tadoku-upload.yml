@@ -19,13 +19,11 @@ jobs:
       AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
     steps:
       - uses: actions/checkout@v4
-      - name: Copy to the bucket
+      - name: Open every book from the public address
         run: |
-          for v in R2_BUCKET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do [ -n "${!v}" ] || { echo "::error::Missing $v"; exit 1; }; done
-          sha256sum -c books.sha256 --quiet
-          aws s3 cp tadoku "s3://$R2_BUCKET/tadoku/" --recursive --exclude '*' --include '*.zip' --content-type application/zip --only-show-errors --endpoint-url "$R2_ENDPOINT"
-      - name: Read them back
-        run: |
-          mkdir back && aws s3 cp "s3://$R2_BUCKET/tadoku/" back --recursive --only-show-errors --endpoint-url "$R2_ENDPOINT"
-          sed 's# tadoku/# back/#' books.sha256 | sha256sum -c --quiet && ls back | wc -l
-          aws s3 ls "s3://$R2_BUCKET/" --recursive --summarize --endpoint-url "$R2_ENDPOINT" | tail -2
+          B=https://tsumiage-voices.jeffdsalazar-f71.workers.dev
+          mkdir live; ls tadoku | xargs -P 8 -I{} curl -sf -o live/{} "$B/tadoku/{}"
+          sed 's# tadoku/# live/#' books.sha256 | sha256sum -c --quiet && ls live | wc -l
+          curl -sI -H 'Origin: https://tsumiage.atljapanese.com' "$B/tadoku/6346.zip"
+          curl -s -o /dev/null -w 'missing book %{http_code}\n' "$B/tadoku/1.zip"
+          curl -s -o /dev/null -w 'recording %{http_code} %{content_type}\n' "$B/nemo-f1/%E3%81%9F%E3%81%B9%E3%82%8B.mp3"
