@@ -123,6 +123,13 @@ def place(out):
     open(out, 'w', encoding='utf-8').write('// Made by extension/build.py from src/words.js and src/lookup.js. Do not edit by hand.\nconst tsPlace=(()=>{\n'
         + '\n'.join(dict.fromkeys(by[n] for n in ('dBeside', 'dSee', 'dSeeAt', 'dPlace', 'dRoom'))) + '\nreturn{dPlace,dRoom}})();\n')
 
+# How the app reads .srt, .vtt and .ass files, for addfile.js.
+def subs(out):
+    by = {n: c for c in chunks(open(os.path.join(SRC, 'immersion.js'), encoding='utf-8').read()) for n in names(c)}
+    for n in ('subTime', 'subParse'):
+        if n not in by: sys.exit('core.py: %s is not in src/immersion.js any more' % n)
+    open(out, 'w', encoding='utf-8').write('// Made by extension/build.py from src/immersion.js. Do not edit by hand.\nconst tsSubs=(()=>{\n' + by['subTime'] + '\n' + by['subParse'] + '\nreturn subParse})();\n')
+
 # The app's whole style sheet, then what's different in the frame: the popup fills it, and only the last thing opened shows.
 def css(out):
     t = open(os.path.join(SRC, '..', 'index.html'), encoding='utf-8').read()

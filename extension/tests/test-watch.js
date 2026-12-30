@@ -26,7 +26,7 @@ const secs=()=>Object.values(store.q&&store.q.s||{}).reduce((a,b)=>a+b.sec,0);
 (async()=>{
   // 1. YouTube with Japanese automatic captions: counts under the channel's name.
   let P=page('https://www.youtube.com/watch?v=v1','<div id="movie_player" class="html5-video-player"><video></video></div>',w=>ytPlayer(w,{ch:'UC1',name:'ゆる言語学ラジオ',asr:'ja'}));
-  run(P,['ytpage.js','watch.js']);await sleep(4300);P.flush();await sleep(300);
+  run(P,['ytpage.js','ask.js','watch.js']);await sleep(4300);P.flush();await sleep(300);
   let ps=Object.values(store.q.s);console.log('  sessions:',JSON.stringify(ps.map(p=>[p.src,p.t,p.sec])));
   ok(ps.length===1&&ps[0].src==='YouTube'&&ps[0].t==='ゆる言語学ラジオ'&&ps[0].sec>=3&&ps[0].start>0,'a Japanese YouTube video counts under its channel');
   // 2. Muted, then an ad: nothing counts.
@@ -39,10 +39,10 @@ const secs=()=>Object.values(store.q&&store.q.s||{}).reduce((a,b)=>a+b.sec,0);
   ok(ps.length===1&&secs()>=before+2&&!ps.some(p=>'bg' in p),'a tab behind others keeps counting as plain Listening');P.w.close();
   // 5. YouTube with English automatic captions: not counted, and nobody is asked.
   before=secs();P=page('https://www.youtube.com/watch?v=v2','<div id="movie_player" class="html5-video-player"><video></video></div>',w=>ytPlayer(w,{ch:'UC2',name:'English Channel',asr:'en'}));
-  run(P,['ytpage.js','watch.js']);await sleep(3300);P.flush();await sleep(300);
+  run(P,['ytpage.js','ask.js','watch.js']);await sleep(3300);P.flush();await sleep(300);
   ok(secs()===before&&!Object.keys(store.q.p).length,'an English video is not counted');P.w.close();
   // 6. Twitch with no language tag: held, and the page asks once.
-  P=page('https://www.twitch.tv/somestreamer','<h1>SomeStreamer</h1><video></video>');run(P,['watch.js']);await sleep(3300);P.flush();await sleep(400);
+  P=page('https://www.twitch.tv/somestreamer','<h1>SomeStreamer</h1><video></video>');run(P,['ask.js','watch.js']);await sleep(3300);P.flush();await sleep(400);
   const held=store.q.p['Twitch|somestreamer'];console.log('  held:',JSON.stringify(held&&held.map(p=>p.sec)));
   const box=[...P.w.document.body.children].find(e=>e.shadowRoot);const q=box&&box.shadowRoot.querySelector('b');console.log('  asks:',q&&q.textContent);
   ok(held&&held[0].sec>=2&&secs()===before,'time on an unknown channel waits');ok(q&&q.textContent==='Is somestreamer in Japanese?','the page asks whether the channel is in Japanese');
@@ -50,14 +50,14 @@ const secs=()=>Object.values(store.q&&store.q.s||{}).reduce((a,b)=>a+b.sec,0);
   ok(!store.q.p['Twitch|somestreamer']&&secs()>before&&store.ans['Twitch|somestreamer'].ja===1,'Yes moves the held time in and remembers the channel');
   before=secs();await sleep(2300);P.flush();await sleep(300);ok(secs()>before,'after Yes, that channel counts right away');P.w.close();
   // 7. Twitch tagged 日本語: counts with no question.
-  P=page('https://www.twitch.tv/jpstreamer','<a href="/directory/all/tags/日本語">日本語</a><video></video>');run(P,['watch.js']);before=secs();await sleep(2300);P.flush();await sleep(300);
+  P=page('https://www.twitch.tv/jpstreamer','<a href="/directory/all/tags/日本語">日本語</a><video></video>');run(P,['ask.js','watch.js']);before=secs();await sleep(2300);P.flush();await sleep(300);
   ok(secs()>before&&!store.q.p['Twitch|jpstreamer'],'a Twitch stream tagged 日本語 counts');P.w.close();
   // 8. Crunchyroll: the player is in a frame; the page around it names the series.
-  P=page('https://www.crunchyroll.com/watch/E1/ep','<a class="show-title-link" href="/series/G1/frieren"><h4>Frieren</h4></a>');P.w.eval(fs.readFileSync(EXT+'/watch.js','utf8'));await sleep(1300);
+  P=page('https://www.crunchyroll.com/watch/E1/ep','<a class="show-title-link" href="/series/G1/frieren"><h4>Frieren</h4></a>');P.w.eval(fs.readFileSync(EXT+'/ask.js','utf8')+fs.readFileSync(EXT+'/watch.js','utf8'));await sleep(1300);
   const F=page('https://static.crunchyroll.com/vilos-v2/web/vilos/player.html','<video></video>');F.w.chrome.runtime.sendMessage=m=>send(m,{frameId:5});
   // The frame's question goes to the page around it.
   const pageListeners=[];P.w.chrome.runtime.onMessage.addListener=f=>pageListeners.push(f);
-  F.w.eval(fs.readFileSync(EXT+'/watch.js','utf8'));await sleep(2300);F.flush();await sleep(300);
+  F.w.eval(fs.readFileSync(EXT+'/ask.js','utf8')+fs.readFileSync(EXT+'/watch.js','utf8'));await sleep(2300);F.flush();await sleep(300);
   console.log('  held:',JSON.stringify(Object.keys(store.q.p)));ok(!!store.q.p['Crunchyroll|G1'],'Crunchyroll time is held under the series from the page around the player');
   await send({k:'answer',key:'Crunchyroll|G1',ja:true});ok(Object.values(store.q.s).some(p=>p.t==='Frieren'&&p.src==='Crunchyroll'),'after Yes it counts under Frieren');P.w.close();F.w.close();
   // 9. Into the app: sessions land in History with their source and start time.

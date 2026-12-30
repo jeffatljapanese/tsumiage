@@ -78,7 +78,7 @@ function askTab(sender, a) {
 // leaves a note here of what was asked for (siteAsk), and onAdded finishes the job if the popup is gone.
 const KIND = {
   look: { list: 'looks', id: 'look-', js: ['scripts.js', 'place.js', 'pop-host.js', 'look.js', 'read.js'], flag: '__tsumiageLook', all: false },
-  site: { list: 'sites', id: 'site-', js: ['watch.js'], flag: '__tsumiageWatch', all: true }
+  site: { list: 'sites', id: 'site-', js: ['ask.js', 'watch.js'], flag: '__tsumiageWatch', all: true }
 };
 let siteChain = Promise.resolve();
 const inTurn = fn => { const run = siteChain.then(fn); siteChain = run.catch(() => {}); return run; };

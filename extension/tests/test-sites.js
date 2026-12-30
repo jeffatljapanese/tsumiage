@@ -51,6 +51,13 @@ if(require.main!==module)module.exports={world,popup,ok,nap,R,E};else (async()=>
   p=await popup(W);p.d.window.document.querySelector('[data-kind=look]').click();await nap(40);ok(!W.store.looks.length&&!p.$('lkHere').checked,'Remove under All settings turns it off');
   // ---- other pages ----
   p=await popup(world('https://www.netflix.com/watch/1'));ok(p.rows().join('|')==='Tap words to look them up|Furigana|Pause on tap|Count video as Listening','Netflix: its four switches');
+  // Prime Video, Disney+, Hulu and HBO Max: the switch is for the show that's playing.
+  W=world('https://www.hulu.com/watch/1');W.chrome.tabs.sendMessage=async(id,m)=>m.k==='show'?{key:'Hulu|Shōgun',name:'Shōgun'}:null;p=await popup(W);
+  ok(p.rows().join('|')==='Tap words to look them up|Furigana|Pause on tap|Count Shōgun as Listening'&&p.$('here').textContent==='Hulu'&&!p.$('ctHere').checked,'Hulu: the same switches, with the show by name');
+  await p.flip('ctHere',true);ok(W.store.ans['Hulu|Shōgun'].ja===1&&p.$('ctHere').checked,'counted from the menu');await p.flip('ctHere',false);ok(W.store.ans['Hulu|Shōgun'].ja===0,'and not');
+  W=world('https://www.hulu.com/hub/home');W.chrome.tabs.sendMessage=async()=>{throw Error('no receiver')};p=await popup(W);ok(p.rows().length===3,'nothing playing: no switch for a show');
+  W=world('https://www.hulu.com/watch/1',{sites:[{host:'www.hulu.com',origin:'https://www.hulu.com'}]});p=await popup(W);ok(p.$('ctHere').checked&&p.rows()[3]==='Count video as Listening','added by hand before: it keeps that switch');
+  p=await popup(world('https://www.amazon.com/dp/B0'));ok(p.rows().length===2&&!p.$('lkRow').hidden,"Amazon's shop is like any other site");p=await popup(world('https://www.amazon.com/gp/video/detail/B0'));ok(p.$('here').textContent==='Prime Video','its video pages are Prime Video');
   W=world('https://www.youtube.com/watch?v=1');p=await popup(W);await p.flip('ctHere',false);ok(W.store.set.yt===false&&!p.$('yt').checked&&W.store.set.log,'YouTube: its switch, the same one as under All settings');
   p=await popup(world('chrome://extensions/'));ok(!p.rows().length&&!p.$('tip').hidden,'not a web page: one line');
   W=world(OTH);W.store.q={w:[{id:'a',w:'犬',r:'いぬ'}],t:{},s:{},p:{},r:{},out:{},last:0,lastN:''};p=await popup(W);ok(!p.$('wait').hidden&&/1 word will/.test(p.$('wait').textContent),'a waiting word shows');

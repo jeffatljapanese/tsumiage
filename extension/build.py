@@ -1,4 +1,4 @@
-# Makes the extension's popup from the app's own code (core.py: core.js, place.js, pop.css), so it looks and works like the reader popup, then the zips.
+# Makes the extension's popup from the app's own code (core.py: core.js, place.js, subs.js, pop.css), so it looks and works like the reader popup, then the zips.
 # Run from the repo root, after python3 src/build.py: python3 extension/build.py
 import os, sys
 sys.dont_write_bytecode = True
@@ -7,8 +7,9 @@ sys.path.insert(0, here)
 import core
 core.write(os.path.join(here, 'core.js'))
 core.place(os.path.join(here, 'place.js'))
+core.subs(os.path.join(here, 'subs.js'))
 core.css(os.path.join(here, 'pop.css'))
-print('extension/core.js, place.js and pop.css made from src/')
+print('extension/core.js, place.js, subs.js and pop.css made from src/')
 
 # The download students install from: tsumiage.atljapanese.com/extension/tsumiage-extension.zip
 import json, re, zipfile
@@ -17,7 +18,7 @@ hosts = json.load(open(os.path.join(here, 'manifest.json')))['host_permissions']
 for u in set(re.findall(r"'(https://[^']+?)/[^']*'", open(os.path.join(here, 'scripts.js')).read())):
     if u + '/*' not in hosts:
         sys.exit('manifest.json: host_permissions is missing ' + u + '/*')
-files = ['manifest.json', 'scripts.js', 'welcome.html', 'welcome.js', 'background.js', 'page.js', 'cards.js', 'pop.html', 'pop.css', 'pop.js', 'core.js', 'place.js', 'pop-host.js', 'netflix.js', 'youtube.js', 'watch.js', 'ytpage.js', 'bridge.js', 'tadoku.js', 'look.js', 'read.js', 'ocr.html', 'ocr.js', 'ort/ort.wasm.min.js', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.wasm', 'ort/LICENSE.txt', 'popup.html', 'popup.js',
+files = ['manifest.json', 'scripts.js', 'welcome.html', 'welcome.js', 'background.js', 'page.js', 'cards.js', 'pop.html', 'pop.css', 'pop.js', 'core.js', 'place.js', 'pop-host.js', 'netflix.js', 'players.js', 'players-page.js', 'addfile.js', 'subs.js', 'youtube.js', 'ask.js', 'watch.js', 'ytpage.js', 'bridge.js', 'tadoku.js', 'look.js', 'read.js', 'ocr.html', 'ocr.js', 'ort/ort.wasm.min.js', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.wasm', 'ort/LICENSE.txt', 'popup.html', 'popup.js',
          'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png', 'LICENSE.txt']
 with zipfile.ZipFile(os.path.join(here, 'tsumiage-extension.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
     for f in files:

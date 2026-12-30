@@ -1,9 +1,13 @@
 // Tsumiage for Netflix: shows Japanese subtitles you can tap, looks words up in the same dictionary as the
 // Tsumiage app, saves them for your cards, and counts the time you watch with Japanese audio.
 // page.js (in the page) reads Netflix's player; background.js keeps what you save until Tsumiage is open.
+// It also runs on Prime Video, Disney+, Hulu and HBO Max. There P (players.js) knows the site, players-page.js is in the page where one is needed,
+// and the lines are the ones the site draws, or those of a subtitle file the student added (addfile.js).
 (() => {
   if (window.__tsumiageNF) return;
   window.__tsumiageNF = true;
+
+  const P = self.tsPlayer || null, NAME = P ? P.name : 'Netflix';
 
   // ---------- settings ----------
   const S = { look: true, log: true, furi: true, pause: true };
@@ -30,6 +34,13 @@
       setTimeout(() => { if (waits.delete(id)) ok({ error: 'timeout' }); }, ms);
       document.dispatchEvent(new CustomEvent('tsumiage:ask', { detail: JSON.stringify(Object.assign({ id, q }, extra || {})) }));
     });
+  }
+
+  // Pause and play. Netflix and Disney+ want it through their own player.
+  async function go(q) {
+    if (!P) return ask(q);
+    const r = P.page ? await ask(q, null, 500) : null, v = video();
+    if (!(r && r.ok) && v) try { await v[q](); } catch (e) {}
   }
 
   // ---------- subtitle files (TTML / IMSC, the format Netflix sends) ----------
@@ -151,11 +162,11 @@
   // ---------- state ----------
   const V = {
     key: '', mode: 'off', cues: [], offset: 0, title: '', ep: '', audio: '', act: [], shown: null,
-    sec: 0, total: 0, words: 0, wePaused: false, note: '', noteT: 0, moveT: 0, apiMiss: 0
+    ja: false, en: [], drawn: '', cue: null, sec: 0, total: 0, words: 0, wePaused: false, note: '', noteT: 0, moveT: 0, apiMiss: 0
   };
   const dateKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const onWatch = () => /^\/watch\//.test(location.pathname);
-  const video = () => document.querySelector('video');
+  const onWatch = () => P ? P.on() : /^\/watch\//.test(location.pathname);
+  const video = () => P ? P.video() : document.querySelector('video');
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const note = t => { V.note = t; V.noteT = Date.now(); pillDraw(); };
 
@@ -196,7 +207,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   const hide = document.createElement('style');
   hide.textContent = '.player-timedtext{opacity:0!important}';
   function place() {
-    const p = document.fullscreenElement || document.body;
+    const p = P ? P.home() : document.fullscreenElement || document.body;
     if (p && host.parentNode !== p) p.append(host);
   }
   document.addEventListener('fullscreenchange', place);
@@ -209,8 +220,14 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   // Keep taps on the subtitles and the popup from also pausing or playing the video.
   for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend', 'contextmenu'])
     for (const el of [box, pop.el]) el.addEventListener(t, e => e.stopPropagation());
+  // A subtitle file the student adds, on the other players.
+  const F = P && tsFile({ root, can: onWatch, note, changed() { V.shown = null; cols.clear(); tick(); fileDraw(); } });
+  if (F) for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend']) F.el.addEventListener(t, e => e.stopPropagation());
+  // The button shows when the mouse moves, and not while the site's own Japanese is on.
+  function fileDraw() { if (F) F.draw(S.look && onWatch() && (F.open || ((F.cues.length || !V.ja) && Date.now() - V.moveT < 3000))); }
 
   function setHide(on) {
+    if (P) return P.hide(on);
     if (on && !hide.isConnected) (document.head || document.documentElement).append(hide);
     if (!on && hide.isConnected) hide.remove();
   }
@@ -245,7 +262,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   const cols = new Map();
   let cid = 0;
   const segOf = c => { const out = []; c.lines.forEach((l, li) => { if (li) out.push(['\n']); l.forEach(s => out.push(s.r ? [s.b, s.r] : [s.b])); }); return out; };
-  const srcOf = () => V.title ? V.title + (V.ep ? ' ' + V.ep : '') : 'Netflix';
+  const srcOf = () => V.title ? V.title + (V.ep ? ' ' + V.ep : '') : NAME;
   function want(c) {
     let x = cols.get(c.plain);
     if (!x) {
@@ -267,7 +284,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   // ---------- the line in English ----------
   // Netflix's own English subtitles, fetched once for each video.
   const EN = { movie: '', cues: [] };
-  const movieOf = () => V.key.split('|')[0];
+  const movieOf = () => P ? V.key : V.key.split('|')[0];
   // The English lines that share enough time with the Japanese ones. The two are never cut in exactly the same places.
   function enOf(act) {
     const v = video(), t = (v ? v.currentTime : 0) + V.offset, timed = act.filter(c => c.b != null);
@@ -278,10 +295,13 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     return [...new Set(l.flatMap(c => c.plain.split('\n')))];
   }
   function enDraw() {
-    const l = EN.cues.length && EN.movie === movieOf() && V.act.length ? enOf(V.act) : [];
+    const l = !V.act.length ? [] : F && F.cues.length ? V.en : EN.cues.length && EN.movie === movieOf() ? enOf(V.act) : [];
     en.innerHTML = l.length ? `<span>${l.map(esc).join('<br>')}</span>` : '';
     en.hidden = !l.length;
   }
+  // Captions also describe sounds in brackets. Only what's said is kept.
+  const said = l => l.map(x => x.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim()).filter(x => /[^\s\-–:]/.test(x));
+  const enCues = text => (text ? parseTTML(text) : []).map(c => ({ b: c.b, e: c.e, plain: said(c.plain.split('\n')).join('\n') })).filter(c => c.plain);
   async function enLoad() {
     const movie = EN.movie = movieOf();
     EN.cues = [];
@@ -289,8 +309,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     let text = r.text;
     if (!text && r.url) { const b = await bg({ k: 'fetchSub', url: r.url }); text = b && b.text; }
     if (movie !== movieOf()) return;
-    // Captions also describe sounds in brackets. Only what's said is kept.
-    EN.cues = (text ? parseTTML(text) : []).map(c => ({ b: c.b, e: c.e, plain: c.plain.split('\n').map(l => l.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim()).filter(l => /[^\s\-–:]/.test(l)).join('\n') })).filter(c => c.plain);
+    EN.cues = enCues(text);
     if (EN.cues.length) enDraw(); else note(r.error === 'no-url' ? "Netflix didn't give the English subtitles for this one." : "The English subtitles didn't load.");
   }
 
@@ -298,7 +317,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   function pillDraw() {
     const now = Date.now();
     const noteOn = V.note && now - V.noteT < 7000;
-    const counting = S.log && V.total > 0;
+    const counting = P ? V.total > 0 && !!(N.ans[nKey()] || {}).ja : S.log && V.total > 0;
     const show = noteOn || (onWatch() && (now - V.moveT < 3000 || pop.open) && (counting || V.words));
     if (!show) { pill.hidden = true; return; }
     const parts = [];
@@ -324,7 +343,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     at = +span.dataset.c;
     if (paused && S.pause) {
       const v = video();
-      if (v && !v.paused) { V.wePaused = true; ask('pause'); }
+      if (v && !v.paused) { V.wePaused = true; go('pause'); }
     }
     // Clear of all the lines: above them, or wherever there's more room, as over the app's own subtitles.
     const b = box.getBoundingClientRect(), low = Math.max(b.bottom, en.hidden ? 0 : en.getBoundingClientRect().bottom), x = span.getBoundingClientRect().left;
@@ -334,7 +353,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   function marked(i, len) { plainHl(); root.querySelectorAll(`.c[data-c="${at}"]`).forEach(x => { const k = +x.dataset.i; if (k >= i && k < i + len) x.classList.add('hl'); }); }
   function shut(resume) {
     plainHl();
-    if (resume !== false && V.wePaused) { const v = video(); if (v && v.paused) ask('play'); }
+    if (resume !== false && V.wePaused) { const v = video(); if (v && v.paused) go('play'); }
     V.wePaused = false;
   }
   function closePop(resume) { pop.close(); shut(resume); }
@@ -395,8 +414,92 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     else V.mode = 'dom';
   }
 
+  // ---------- the other players ----------
+  // The site's own Japanese is on when the lines it draws have Japanese in them. ja stays on through a line like "OK!" and goes off with a line
+  // in another language, which means the student picked other subtitles.
+  const KANA = /[ぁ-ゖァ-ヺ]/, other = l => /[A-Za-zÀ-ɏ]{2,}[^A-Za-zÀ-ɏ]+[A-Za-zÀ-ɏ]{2,}/.test(l.join(' '));
+  async function pollP() {
+    if (!P.on()) { if (V.key) { flush(); reset(''); F.load(''); pillDraw(); fileDraw(); } return; }
+    place();
+    const info = P.page ? await ask('info', null, 1000) : {}, v = video();
+    // Disney+'s video element has a time of its own, so the lines go by the player's.
+    if (info.ms != null && v) V.offset = info.ms / 1000 - v.currentTime;
+    X.vids = info.vids || X.vids;
+    // Players take their title off the screen with their buttons, so the last one seen stays until there's another one or another video.
+    let s = P.show();
+    if (info.show && info.show.title) s = Object.assign({ sure: true }, info.show);
+    if (P.id === 'pv' && !s.title) { if (V.key) return; if (++X.wait < 6) return; s = Object.assign({ sure: true }, X.vids[0]); }
+    X.wait = 0;
+    const key = P.key(s.title, s.ep || '');
+    if (key !== V.key) { flush(); reset(key); }
+    if (s.title && (s.sure || !V.title)) { V.title = s.title; V.ep = P.epOf(s.ep || ''); }
+    F.load(key);
+  }
+  function reset(key) {
+    Object.assign(V, { key, ja: false, no: 0, cue: null, en: [], drawn: '', words: 0, shown: null, title: '', ep: '' });
+    if (P.id !== 'dp') V.offset = 0;
+    Object.assign(X, { ja: [], en: [], id: '', busy: false, tries: 0 });
+    EN.cues = []; EN.movie = key;
+  }
+  // Prime Video's own files for the video, for the line in English. Which of the loaded videos is the one playing is known by its lines.
+  const X = { wait: 0, vids: [], ja: [], en: [], id: '', busy: false, tries: 0, read: new Map() };
+  const flat = s => s.replace(/[\s\u200b]+/g, '');
+  async function cuesOf(t) {
+    if (!t) return [];
+    if (!X.read.has(t.url)) { X.read.set(t.url, ask('file', { url: t.url }, 15000).then(r => r.text ? (/^en/.test(t.lang) ? enCues(r.text) : parseTTML(r.text)) : [])); if (X.read.size > 12) X.read.delete(X.read.keys().next().value); }
+    return X.read.get(t.url);
+  }
+  async function whose(plain) {
+    if (X.busy || X.id || X.tries >= 6) return;
+    X.busy = true;
+    const key = V.key;
+    for (const c of X.vids) {
+      const own = c.tracks.filter(t => /^ja/.test(t.lang)), en = c.tracks.filter(t => /^en/.test(t.lang));
+      for (const t of own) {
+        const l = await cuesOf(t);
+        if (key !== V.key) return;
+        if (!l.some(x => flat(x.plain) === flat(plain))) continue;
+        const e = await cuesOf(en.find(x => !x.cc) || en[0]);
+        if (key !== V.key) return;
+        Object.assign(X, { id: c.id, ja: l, en: e, busy: false });
+        EN.cues = e; EN.movie = key; V.shown = null;
+        return;
+      }
+    }
+    X.busy = false; X.tries++;
+  }
+  // The same line in the file, so the English goes by the file's own times. The one nearest to where the video is, if it's said more than once.
+  function timed(c, v) {
+    const same = X.ja.filter(x => flat(x.plain) === flat(c.plain)), t = v.currentTime + V.offset;
+    if (!same.length) return c;
+    const f = same.reduce((a, b) => Math.abs(b.b - t) < Math.abs(a.b - t) ? b : a);
+    return Object.assign(c, { b: f.b, e: f.e });
+  }
+  function actP(v) {
+    const l = P.drawn();
+    if (F.cues.length) {
+      const t = v.currentTime + V.offset - F.d, en = l && !JA.test(l.join('')) ? said(l) : [];
+      for (const c of F.cues) if (c.b > t) { if (c.b < t + 12) want(c); else break; }
+      if (en.join() !== V.en.join()) { V.en = en; enDraw(); }
+      return F.cues.filter(c => c.b <= t && t < c.e);
+    }
+    if (!l) { V.drawn = ''; return []; }
+    const lines = l.map(tight), plain = lines.join('\n'), fresh = plain !== V.drawn;
+    // Chinese has no kana. A few lines in a row without any are another language too.
+    if (KANA.test(plain)) { V.ja = true; V.no = 0; }
+    else if (fresh && (other(l) || ++V.no > 4)) V.ja = false;
+    V.drawn = plain;
+    if (!V.ja) return [];
+    if (fresh || !V.cue || V.cue.plain !== plain) {
+      V.cue = { lines: lines.map(x => [{ b: x }]), plain };
+      if (X.id) timed(V.cue, v); else if (X.vids.length) whose(plain);
+    } else if (X.id && V.cue.b == null) timed(V.cue, v);
+    return [V.cue];
+  }
+
   async function poll() {
     if (!alive()) return stop();
+    if (P) return pollP();
     if (!onWatch()) { if (V.key) { flush(); V.key = ''; V.mode = 'off'; V.words = 0; } return; }
     place();
     const info = await ask('info');
@@ -420,7 +523,8 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     if (!alive()) return stop();
     const v = video();
     let act = [];
-    if (onWatch() && S.look && v) {
+    if (P) { if (V.key && S.look && v) act = actP(v); }
+    else if (onWatch() && S.look && v) {
       if (V.mode === 'ttml') {
         const t = v.currentTime + V.offset;
         act = V.cues.filter(c => c.b <= t && t < c.e);
@@ -430,21 +534,43 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
         if (c) act = [c];
       }
     }
-    const ours = onWatch() && S.look && (V.mode === 'ttml' || (V.mode === 'dom' && act.length));
+    const ours = P ? !!(V.key && S.look && (F.cues.length || V.ja)) : onWatch() && S.look && (V.mode === 'ttml' || (V.mode === 'dom' && act.length));
     setHide(ours);
     if (pop.busy && !act.length && v && v.paused) return;
     draw(ours ? act : []);
     if (!ours && pop.busy) closePop(false);
     const lift = Date.now() - V.moveT < 2500 || (v && v.paused);
     // Higher when there's English, so it has room under the line. Held while the mouse is over either, so the line doesn't slip away from it.
-    const up = EN.cues.length ? 4 : 0;
+    const up = EN.cues.length || (V.en || []).length ? 4 : 0;
     box.style.setProperty('--lift', (lift || over ? 17 : 9) + up + 'vh');
+    fileDraw();
   }
 
   // ---------- watch time ----------
   // Counts seconds while the video plays in a visible tab with Japanese audio (or, if the audio language
   // can't be read, with Japanese subtitles on). Saved every 30 seconds and when you leave.
+  // The other players don't say which language is playing, so it goes by the student's answer for the show. They're asked once, when Japanese lines
+  // are on, and can say so from the toolbar menu at any time. If they turned counting on for the whole site, watch.js counts it.
+  const N = { ans: {}, sites: [], tm: 0 };
+  const nRead = () => chrome.storage.local.get(['ans', 'sites', 'tm']).then(g => { N.ans = g.ans || {}; N.sites = g.sites || []; N.tm = +g.tm || 0; }).catch(() => {});
+  const nKey = () => NAME + '|' + V.title;
+  function countingP() {
+    const v = video();
+    if (!onWatch() || !V.title || !v || v.paused || v.ended || v.readyState < 3 || v.muted || document.hidden) return false;
+    if (N.sites.some(x => x.host === location.hostname) || (N.tm && Date.now() - N.tm < 6 * 3600e3)) return false;
+    const a = N.ans[nKey()];
+    return a ? !!a.ja : V.ja || F.cues.length > 0;
+  }
+  if (P) {
+    nRead();
+    chrome.storage.onChanged.addListener((c, a) => { if (a === 'local' && (c.ans || c.sites || c.tm)) nRead(); });
+    chrome.runtime.onMessage.addListener((m, s, send) => {
+      if (m && m.k === 'ask' && m.key) tsAsk(Object.assign({}, m, { home: P.home() }));
+      if (m && m.k === 'show') send(onWatch() && V.title ? { key: nKey(), name: V.title } : null);
+    });
+  }
   function counting() {
+    if (P) return countingP();
     const v = video();
     if (!S.log || !onWatch() || !v || v.paused || v.ended || v.readyState < 3 || document.hidden) return false;
     if (V.audio) return /^ja\b/.test(V.audio);
@@ -453,27 +579,27 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   // Each stretch on one show is a session; a break over 30 minutes, or another show, starts a new one.
   function flush() {
     if (V.sec < 1 || !alive()) return;
-    const sec = V.sec, t = V.title || 'Netflix';
+    const sec = V.sec, t = P ? V.sT : V.title || NAME, a = P && N.ans[NAME + '|' + t];
     V.sec = 0;
-    bg({ k: 'watch', p: { sid: V.sid, d: V.sd, start: V.sStart, end: Date.now(), sec, src: 'Netflix', ch: t, name: t, t, lang: 'ja' } });
+    bg({ k: 'watch', p: { sid: V.sid, d: V.sd, start: V.sStart, end: Date.now(), sec, src: NAME, ch: t, name: t, t, lang: !P || (a && a.ja) ? 'ja' : '' } });
   }
   function logTick() {
     if (!alive()) return stop();
     if (counting()) {
-      const now = Date.now(), d = dateKey(new Date(now)), t = V.title || 'Netflix';
+      const now = Date.now(), d = dateKey(new Date(now)), t = V.title || NAME;
       // The clock goes on through the next episode of the same show.
       if (V.sT !== t || now - V.sLast > 30 * 60e3) V.total = 0;
       if (!V.sid || V.sT !== t || V.sd !== d || now - V.sLast > 30 * 60e3) { flush(); V.sid = now.toString(36) + Math.random().toString(36).slice(2, 6); V.sT = t; V.sd = d; V.sStart = now - 1000; }
       V.sLast = now; V.sec++; V.total++;
     }
-    if (V.sec >= 30) flush();
+    if (V.sec >= (P && !N.ans[nKey()] ? 5 : 30)) flush();
     pillDraw();
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
   window.addEventListener('pagehide', flush);
 
   const timers = [setInterval(poll, 1000), setInterval(tick, 100), setInterval(logTick, 1000)];
-  function stop() { timers.forEach(clearInterval); setHide(false); host.remove(); }
+  function stop() { timers.forEach(clearInterval); setHide(false); host.remove(); if (P) tsAsk(); }
   place();
   poll();
 })();

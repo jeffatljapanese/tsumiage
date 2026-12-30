@@ -14,6 +14,8 @@ const APP = /(^|\.)(atljapanese\.com|github\.io)$/;
 const LISTED = tsScripts.looks;
 const READS = tsScripts.reads;
 const listed = h => LISTED.find(d => h === d || h.endsWith('.' + d));
+// Prime Video, Disney+, Hulu and HBO Max: tapping is on from the start, and time is counted show by show.
+const PLAYS = [['primevideo.com', 'Prime Video'], ['amazon.com', 'Prime Video', /^\/gp\/video\//], ['disneyplus.com', 'Disney+'], ['hulu.com', 'Hulu'], ['play.hbomax.com', 'HBO Max']];
 const NETFLIX = /(^|\.)netflix\.com$/, TADOKU = /(^|\.)tadoku\.org$/;
 
 // The page the student is on. On Firefox for Android the toolbar popup can open as a tab of its own, so the page
@@ -25,7 +27,7 @@ async function pageTab() {
   try { const all = (await chrome.tabs.query({})).filter(t => /^https?:/.test(t.url || '')); all.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0)); return all[0] || tab; } catch (e) { return tab; }
 }
 
-let u = null, tab = null, own = null; // the page's address, its tab, and its entry in VIDEO
+let u = null, tab = null, own = null, play = null, show = null; // the page's address, its tab, its entry in VIDEO or PLAYS, and what's playing
 const tip = t => { $('tip').textContent = t; $('tip').hidden = !t; };
 
 async function draw() {
@@ -39,7 +41,7 @@ async function draw() {
   $('lkHere').checked = L ? !(await get('lookOff', [])).includes(L) : looks.some(x => x.host === u.hostname);
   // On the reading websites, and on a site that lookups were turned on for.
   $('rdRow').hidden = !(READS.some(d => u.hostname === d || u.hostname.endsWith('.' + d)) || looks.some(x => x.host === u.hostname));
-  $('ctHere').checked = own ? !!s[own[1]] : sites.some(x => x.host === u.hostname);
+  $('ctHere').checked = own ? !!s[own[1]] : show ? !!((await get('ans', {}))[show.key] || {}).ja : sites.some(x => x.host === u.hostname);
 }
 async function put(k, v) { await chrome.storage.local.set({ set: Object.assign({}, D, await get('set', {}), { [k]: v }) }); draw(); }
 document.querySelectorAll('[data-set]').forEach(el => { el.onchange = () => put(el.dataset.set, el.checked); });
@@ -79,17 +81,27 @@ async function start() {
   try { u = new URL(tab.url); } catch (e) {}
   if (!u || !/^https?:$/.test(u.protocol) || APP.test(u.hostname)) { u = null; tip('Open a page with Japanese text or video, then click here again.'); return draw(); }
   own = VIDEO.find(v => v[0].test(u.hostname)) || null;
-  $('here').textContent = own ? own[2] : bare(u.hostname);
+  play = PLAYS.find(p => (u.hostname === p[0] || u.hostname === 'www.' + p[0]) && (!p[2] || p[2].test(u.pathname))) || null;
+  $('here').textContent = own ? own[2] : play ? play[1] : bare(u.hostname);
   const nf = NETFLIX.test(u.hostname), td = TADOKU.test(u.hostname);
-  $('nf').hidden = !nf;
-  $('lkRow').hidden = nf || td;
+  $('nf').hidden = !nf && !play;
+  $('lkRow').hidden = nf || td || !!play;
   $('ctRow').hidden = false;
   if (nf) tip('Turn on Japanese subtitles first. Hold Shift and point to look up without pausing.');
+  if (play) {
+    // A site the student had already added by hand keeps its switch, which counts everything there.
+    const old = (await get('sites', [])).some(x => x.host === u.hostname);
+    if (!old) try { show = await chrome.tabs.sendMessage(tab.id, { k: 'show' }, { frameId: 0 }); } catch (e) {}
+    $('ctRow').hidden = !old && !show;
+    if (show) document.querySelector('label[for=ctHere]').textContent = 'Count ' + show.name + ' as Listening';
+    tip("Turn on Japanese subtitles, or move the mouse over the video and press Add subtitles for a file you have. Hold Shift and point to look up without pausing.");
+  }
   if (td) tip("To look up a word, press Read text on a book's page.");
   const L = listed(u.hostname);
   if (L) $('lkHere').onchange = async () => { const off = (await get('lookOff', [])).filter(x => x !== L); await chrome.storage.local.set({ lookOff: $('lkHere').checked ? off : off.concat(L) }); draw(); };
   else here($('lkHere'), 'look');
   if (own) $('ctHere').onchange = () => put(own[1], $('ctHere').checked);
+  else if (show) $('ctHere').onchange = async () => { await send({ k: 'answer', key: show.key, name: show.name, ja: $('ctHere').checked }); draw(); chansDraw(); };
   else here($('ctHere'), 'site');
   draw();
 }

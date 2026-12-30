@@ -4,12 +4,16 @@
 self.tsScripts = self.tsScripts || (() => {
   const LOOK = ['https://news.web.nhk/*', 'https://*.nhk.or.jp/*', 'https://*.syosetu.com/*', 'https://*.kakuyomu.jp/*', 'https://*.yomujp.com/*', 'https://*.jgrpg-sakura.com/*', 'https://*.note.com/*', 'https://*.japantv.app/*', 'https://*.supernative.tv/*', 'https://*.librivox.org/*'];
   const READ = LOOK.slice(0, 7), YT = ['https://www.youtube.com/*', 'https://m.youtube.com/*', 'https://www.youtube-nocookie.com/embed/*'];
+  // Prime Video, Disney+, Hulu and HBO Max. On amazon.com only the video pages, never the shop.
+  const PV = ['https://www.primevideo.com/*', 'https://www.amazon.com/gp/video/*'], DP = ['https://www.disneyplus.com/*'], PLAY = PV.concat(DP, 'https://www.hulu.com/*', 'https://play.hbomax.com/*');
   const list = [
     { id: 'nf-page', matches: ['https://www.netflix.com/*'], js: ['page.js'], world: 'MAIN' },
     { id: 'nf', matches: ['https://www.netflix.com/*'], js: ['place.js', 'pop-host.js', 'netflix.js'] },
+    { id: 'pl-page', matches: PV.concat(DP), js: ['players-page.js'], world: 'MAIN', runAt: 'document_start' },
+    { id: 'pl', matches: PLAY, js: ['players.js', 'subs.js', 'addfile.js', 'ask.js', 'place.js', 'pop-host.js', 'netflix.js'] },
     { id: 'yt-embed', matches: ['https://www.youtube.com/embed/*', 'https://www.youtube-nocookie.com/embed/*'], js: ['youtube.js'], world: 'MAIN', runAt: 'document_start', allFrames: true },
     { id: 'yt-page', matches: YT, js: ['ytpage.js'], world: 'MAIN', allFrames: true },
-    { id: 'watch', matches: YT.concat('https://www.crunchyroll.com/*', 'https://static.crunchyroll.com/*', 'https://www.twitch.tv/*', 'https://player.twitch.tv/*'), js: ['watch.js'], allFrames: true },
+    { id: 'watch', matches: YT.concat('https://www.crunchyroll.com/*', 'https://static.crunchyroll.com/*', 'https://www.twitch.tv/*', 'https://player.twitch.tv/*'), js: ['ask.js', 'watch.js'], allFrames: true },
     { id: 'look', matches: LOOK, js: ['scripts.js', 'place.js', 'pop-host.js', 'look.js'] },
     { id: 'read', matches: READ, js: ['scripts.js', 'read.js'] },
     { id: 'tadoku', matches: ['https://tadoku.org/japanese/*'], js: ['place.js', 'pop-host.js', 'tadoku.js'] },
