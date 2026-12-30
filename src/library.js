@@ -473,12 +473,21 @@ document.querySelectorAll('#lmode button').forEach(b=>b.onclick=()=>{libMode=b.d
 async function alSearch(q,type){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:'query($q:String,$t:MediaType){Page(perPage:8){media(search:$q,type:$t,sort:SEARCH_MATCH){type format episodes duration volumes countryOfOrigin title{native romaji english} synonyms coverImage{large}}}}',variables:{q,t:type||null}})});
   if(!r.ok)throw new Error('anilist '+r.status);const j=await r.json();if(j.errors&&!j.data)throw new Error('anilist');return((j.data&&j.data.Page&&j.data.Page.media)||[]).filter(m=>!m.countryOfOrigin||m.countryOfOrigin==='JP').map(m=>{const y=m.type==='ANIME'?(m.format==='MOVIE'?'Movie':'Anime'):m.format==='NOVEL'?'Novel':'Manga';
     return{t:m.title.native||m.title.romaji,names:[m.title.native,m.title.romaji,m.title.english,...(m.synonyms||[])].filter(Boolean),y,c:m.coverImage&&m.coverImage.large,src:'AniList',series:m.type==='MANGA'&&m.format!=='ONE_SHOT',eps:m.episodes,dur:m.duration,vols:m.volumes,len:y==='Movie'&&!(m.episodes>1)&&m.duration||0,sub:[y==='Movie'?'Anime film':y,m.episodes?m.episodes+' episodes':m.volumes?m.volumes+' volumes':''].filter(Boolean).join(' · ')}})}
-async function wdSearch(q){const s=await(await fetch('https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=ja&uselang=ja&type=item&limit=7&search='+encodeURIComponent(q))).json();const ids=(s.search||[]).map(x=>x.id);if(!ids.length)return[];
-  const e=await(await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=sitelinks|descriptions|labels&sitefilter=enwiki&languages=en|ja&ids='+ids.join('|'))).json();
+// ---------- sites that are busy ----------
+// Wikipedia and Wikidata take about 200 requests a minute from one person, both counted together, and then refuse until the minute is up. AniList and
+// Apple take fewer. LK.n counts the refusals, so a long list (finlist.js) can tell "not there" from "couldn't ask", and LK.w is the wait a site asked for.
+// A refusal can reach the app as a plain network error. That counts for Wikipedia, and for the others once they have answered.
+const LK={n:0,w:0,up:{}};
+async function lkFetch(k,u,o){const hit=w=>{LK.n++;LK.w=Math.max(LK.w,w||0)};let r;try{r=await fetch(u,o)}catch(e){if(k==='wiki'||LK.up[k])hit();throw e}
+  if(r.status===429||r.status===503||k==='apple'&&r.status===403){hit(+(r.headers.get('Retry-After')||0)*1000);throw new Error(k+' '+r.status)}LK.up[k]=1;return r}
+const wdPic=async o=>{if(o.en)try{const p=await(await lkFetch('wiki','https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(o.en))).json();o.c=p.thumbnail&&p.thumbnail.source}catch(e){}};
+// np: no covers, which take a request each.
+async function wdSearch(q,np){const s=await(await lkFetch('wiki','https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=ja&uselang=ja&type=item&limit=7&search='+encodeURIComponent(q))).json();const ids=(s.search||[]).map(x=>x.id);if(!ids.length)return[];
+  const e=await(await lkFetch('wiki','https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=sitelinks|descriptions|labels&sitefilter=enwiki&languages=en|ja&ids='+ids.join('|'))).json();
   const out=[];for(const id of ids){const it=e.entities[id]||{},d=((it.descriptions||{}).en||{}).value||'',lab=((it.labels||{}).ja||{}).value||'';if(!lab)continue;
     const y=/video game|visual novel/i.test(d)?'Game':/film|movie/i.test(d)?'Movie':/television|tv series|drama/i.test(d)?'Drama':/novel|book/i.test(d)?'Novel':null;if(!y)continue;
     out.push({id,t:lab,y,sub:d,en:((it.sitelinks||{}).enwiki||{}).title,src:'Wikipedia'})}
-  await Promise.all(out.map(async o=>{if(!o.en)return;try{const p=await(await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(o.en))).json();o.c=p.thumbnail&&p.thumbnail.source}catch(e){}}));return out}
+  if(!np)await Promise.all(out.map(wdPic));return out}
 // ---------- near matches ----------
 // Wikidata's lookup only finds the start of an exact name, and it files a film made from a novel under the novel. So the same
 // words also go to Wikipedia's own full-text search: the English one for romaji and English, the Japanese one for Japanese and
@@ -503,7 +512,7 @@ function nmKinds(cats){const o={},yr=(k,c)=>{const m=c.match(/^(\d{4})年の/);(
 const NM_LBL={Movie:'Film',Drama:'Drama',Novel:'Novel',Game:'Game'},NM_EN={movie:'japanese film',show:'japanese drama',book:'japanese novel',game:'japanese game',all:'japanese'},NM_JP={movie:' 映画',show:' ドラマ',book:' 小説',game:' ゲーム',all:''};
 // The same name first, then Japanese works, then the shortest name (a film before its sequels).
 const nmSort=(a,b)=>(b.n>2)-(a.n>2)||b.jp-a.jp||nmKey(a.t).length-nmKey(b.t).length;
-async function nmApi(l,p){const r=await fetch(`https://${l}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&`+new URLSearchParams(p));if(!r.ok)throw new Error('wikipedia '+r.status);return(await r.json()).query||{}}
+async function nmApi(l,p){const r=await lkFetch('wiki',`https://${l}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&`+new URLSearchParams(p));if(!r.ok)throw new Error('wikipedia '+r.status);return(await r.json()).query||{}}
 const nmFind=(l,q,prop,o)=>nmApi(l,{generator:'search',gsrlimit:8,gsrsearch:q,prop:'extracts|pageprops|'+prop,ppprop:'wikibase_item',exintro:1,explaintext:1,exchars:300,exlimit:20,...o}).then(x=>(x.pages||[]).sort((a,b)=>a.index-b.index));
 const NM_CAT={cllimit:500,clshow:'!hidden'},NM_PIC={piprop:'thumbnail',pithumbsize:400,pilicense:'any'};
 async function nearSearch(q,f){const kind=NM_EN[f]?f:'all',out=new Map(),ja=NM_JA.test(q),same=new Set();
@@ -607,7 +616,7 @@ function flBoxes(tx){tx=String(tx||'').normalize('NFKC').replace(/<!--[\s\S]*?--
 function flPick(bs,ys,own){const one=a=>new Set(a.map(b=>b[0])).size===1?a[0][0]:0,near=bs.filter(b=>b[1].some(y=>ys.includes(y)));if(near.length)return one(near);
   return bs.length&&(!ys.length||bs.length===1&&(own||!bs[0][1].length))?one(bs):0}
 async function filmLen(h){if(h.len>0)return{m:flMin(h.len),src:h.src};const id=h.wid||h.id;if(!/^Q\d+$/.test(id||''))return{m:0};
-  const it=((await(await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims|sitelinks&sitefilter=jawiki|enwiki&ids='+id)).json()).entities||{})[id]||{},C=p=>((it.claims||{})[p]||[]).filter(c=>c.rank!=='deprecated'&&(c.mainsnak||{}).datavalue),V=c=>c.mainsnak.datavalue.value;
+  const it=((await(await lkFetch('wiki','https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims|sitelinks&sitefilter=jawiki|enwiki&ids='+id)).json()).entities||{})[id]||{},C=p=>((it.claims||{})[p]||[]).filter(c=>c.rank!=='deprecated'&&(c.mainsnak||{}).datavalue),V=c=>c.mainsnak.datavalue.value;
   const film=C('P31').some(c=>FL_KIND.includes(V(c).id)),said=String(h.sub||'').match(/(?:18|19|20)\d\d/g)||[],came=film?C('P577').map(c=>(String(V(c).time).match(/\d{4}/)||[])[0]).filter(Boolean):[],ys=came.length?came:said;
   const a=film?C('P2047'):[],pf=a.filter(c=>c.rank==='preferred'),pl=a.filter(c=>!c.qualifiers),wd=(pf.length?pf:pl.length?pl:a).map(c=>flMin(+V(c).amount*(FL_UNIT[String(V(c).unit).split('/').pop()]||0))).find(x=>x);
   let err=null;for(const l of ['ja','en']){const t=((it.sitelinks||{})[l+'wiki']||{}).title,p=t&&((await nmApi(l,{titles:t,prop:'revisions',rvprop:'content',rvslots:'main'}).catch(e=>{err=e;return{}})).pages||[])[0],
@@ -624,8 +633,8 @@ function tvBoxes(tx){tx=String(tx||'').normalize('NFKC').replace(/<!--[\s\S]*?--
 // Of those, the one for the year the title says, or the only one.
 function tvPick(bs,ys){const near=bs.filter(b=>b[2].some(y=>ys.includes(y)));return near.length===1?near[0]:bs.length===1&&(!ys.length||!bs[0][2].length)?bs[0]:null}
 async function tvLen(h){const t=String(h.t||'').normalize('NFKC').trim();let id=h.wid||h.id,sub=h.sub;
-  if(!/^Q\d+$/.test(id||'')){const l=(await wdSearch(t)).filter(x=>x.y==='Drama'&&nmKey(x.t)===nmKey(t));if(l.length!==1)return null;id=l[0].id;sub=l[0].sub}
-  const it=((await(await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims|sitelinks&sitefilter=jawiki|enwiki&ids='+id)).json()).entities||{})[id]||{},V=p=>((it.claims||{})[p]||[]).filter(c=>c.rank!=='deprecated'&&(c.mainsnak||{}).datavalue).map(c=>c.mainsnak.datavalue.value);
+  if(!/^Q\d+$/.test(id||'')){const l=(await wdSearch(t,1)).filter(x=>x.y==='Drama'&&nmKey(x.t)===nmKey(t));if(l.length!==1)return null;id=l[0].id;sub=l[0].sub}
+  const it=((await(await lkFetch('wiki','https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims|sitelinks&sitefilter=jawiki|enwiki&ids='+id)).json()).entities||{})[id]||{},V=p=>((it.claims||{})[p]||[]).filter(c=>c.rank!=='deprecated'&&(c.mainsnak||{}).datavalue).map(c=>c.mainsnak.datavalue.value);
   const ys=String(sub||'').match(/(?:19|20)\d\d/g)||[],E=V('P1113').map(v=>+v.amount).filter(x=>x>0),D=V('P2047').map(v=>Math.round(+v.amount*(FL_UNIT[String(v.unit).split('/').pop()]||0))).filter(x=>x>=3&&x<=240);
   for(const l of ['ja','en']){const s=((it.sitelinks||{})[l+'wiki']||{}).title;if(!s)continue;const p=((await nmApi(l,{titles:s,prop:'revisions',rvprop:'content',rvslots:'main'}).catch(()=>({}))).pages||[])[0],
       b=p&&tvPick(tvBoxes((((p.revisions||[])[0]||{}).slots||{main:{}}).main.content),ys);if(b)return{e:b[0],d:b[1]||D[0]||0,src:'Wikipedia'}}

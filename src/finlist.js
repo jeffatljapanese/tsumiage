@@ -5,39 +5,46 @@
 // A book's page count goes on its entry (m.p) as Google Books gives it. Time goes into st.pre (hours from before Tsumiage),
 // so it counts toward all-time hours and Hours badges without adding days, streaks or averages. It's also kept on the entry as m.min.
 const FLTY=[['Manga','Manga'],['Novel','Books'],['Anime','Anime series'],['Movie','Movies'],['Drama','Dorama'],['Game','Games']];
+const FL_WAIT=2e4;// the first wait when a site is busy
 const flPages=y=>y==='Manga'||y==='Novel'||y==='Graded reader';
 const flHrs=m=>{m=Math.round(m||0);const h=Math.floor(m/60),r=m%60;return h?(r?`${h} h ${r} min`:`${h} h`):`${r} min`};
 function flParse(txt,y){return String(txt||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
     let t=l,d='';const m=l.match(/^(.*?)[\s,、，\t(（\-–]*((?:19|20)\d{2})\s*[)）]?\s*$/);if(m&&m[1].trim()&&+m[2]<=today().getFullYear()){t=m[1].trim();d=m[2]}
     else{const u=l.match(/^(.*?)[\s,、，\t(（\-–]*(?:unknown|\?|不明)\s*[)）]?\s*$/i);if(u&&u[1].trim())t=u[1].trim()}
     return{t:t.replace(/[\s,、，\t]+$/,''),y,d,on:false,st:'look'}}).filter(r=>r.t)}
-async function flAL(q,type){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+async function flAL(q,type){const r=await lkFetch('anilist','https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
     body:JSON.stringify({query:'query($q:String,$t:MediaType){Page(perPage:5){media(search:$q,type:$t,sort:SEARCH_MATCH){format episodes volumes duration countryOfOrigin coverImage{large}}}}',variables:{q,t:type}})});
   if(!r.ok)throw new Error('anilist '+r.status);const j=await r.json();const ms=((j.data&&j.data.Page&&j.data.Page.media)||[]);return ms.find(m=>m.countryOfOrigin==='JP')||ms[0]||null}
-async function flIT(q,ent){const j=await(await fetch('https://itunes.apple.com/search?media='+(ent==='tvSeason'?'tvShow':'movie')+'&entity='+ent+'&limit=3&country=jp&lang=ja_jp&term='+encodeURIComponent(q))).json();return(j.results||[])[0]||null}
+async function flIT(q,ent){const j=await(await lkFetch('apple','https://itunes.apple.com/search?media='+(ent==='tvSeason'?'tvShow':'movie')+'&entity='+ent+'&limit=3&country=jp&lang=ja_jp&term='+encodeURIComponent(q))).json();return(j.results||[])[0]||null}
 // A film neither of them has: Wikidata and Wikipedia, when just one film has the name.
-async function flFilm(t){let l=(await wdSearch(t).catch(()=>[])).filter(h=>h.y==='Movie'&&nmKey(h.t)===nmKey(t));if(!l.length)l=(await nearSearch(t,'movie').catch(()=>[])).filter(h=>h.y==='Movie'&&h.n>2);
-  if(l.length!==1)return null;const g=await filmLen(l[0]).catch(()=>({m:0}));return{m:g.m,src:g.src,c:l[0].c||''}}
+async function flFilm(t){let l=(await wdSearch(t,1).catch(()=>[])).filter(h=>h.y==='Movie'&&nmKey(h.t)===nmKey(t));if(!l.length)l=(await nearSearch(t,'movie').catch(()=>[])).filter(h=>h.y==='Movie'&&h.n>2);
+  if(l.length!==1)return null;const g=await filmLen(l[0]).catch(()=>({m:0}));if(!l[0].c)await wdPic(l[0]);return{m:g.m,src:g.src,c:l[0].c||''}}
 // Fills r.n (minutes) and r.how (where the number came from), or r.pg (pages) for something read. Hours not found are left for the student to type.
-async function flLook(r){r.n=r.pg=0;r.how='';r.c='';r.one=false;const y=r.y;
+// r.st ends as ok, none (looked, not there) or busy (a site refused, so it isn't known).
+async function flLook(r){r.n=r.pg=0;r.how='';r.c='';r.one=false;const y=r.y,n0=LK.n;let bad=false;
   try{if(y==='Manga'){const v=volOf(r.t);if(v!=null&&v<300){const b=(await gbSearch(r.t).catch(()=>[]))[0];if(b&&b.pages){r.pg=b.pages;r.c=b.c||''}r.one=true}
       else{const m=await flAL(r.t,'MANGA');if(m)r.c=(m.coverImage||{}).large||''}}
     else if(y==='Novel'||y==='Graded reader'){const b=(await gbSearch(r.t).catch(()=>[]))[0];if(b){r.c=b.c||'';r.pg=b.pages||0}}
-    else if(y==='Anime'){const m=await flAL(r.t,'ANIME');if(m){if(m.format==='MOVIE')r.y='Movie';r.c=(m.coverImage||{}).large||'';const e=m.episodes||(m.format==='MOVIE'?1:0),du=m.duration||(m.format==='MOVIE'?0:24);if(e&&du){r.n=e*du;r.how=e>1?`${e} episodes × ${du} min, from AniList`:`${du} min, from AniList`}}}
+    else if(y==='Anime'){const m=await flAL(r.t,'ANIME').catch(e=>{bad=true;throw e});if(m){if(m.format==='MOVIE')r.y='Movie';r.c=(m.coverImage||{}).large||'';const e=m.episodes||(m.format==='MOVIE'?1:0),du=m.duration||(m.format==='MOVIE'?0:24);if(e&&du){r.n=e*du;r.how=e>1?`${e} episodes × ${du} min, from AniList`:`${du} min, from AniList`}}}
     else if(y==='Movie'){const x=await flIT(r.t,'movie').catch(()=>null);if(x&&x.trackTimeMillis){r.n=Math.round(x.trackTimeMillis/6e4);r.how=`${r.n} min, from Apple TV`;r.c=(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.')}
       else{const m=await flAL(r.t,'ANIME').catch(()=>null);if(m&&m.format==='MOVIE'&&m.duration){r.n=m.duration;r.how=`${m.duration} min, from AniList`;r.c=(m.coverImage||{}).large||''}
         else{const f=await flFilm(r.t);if(f){r.c=f.c;r.n=f.m;if(f.m)r.how=`${f.m} min, from ${f.src}`}}}}
-    else if(y==='Drama'){const w=await tvLen({t:r.t}).catch(()=>null),x=await flIT(r.t,'tvSeason').catch(()=>null);if(w){const s=tvSay(w);r.n=s.m;r.how=s.how}
-      if(x){r.c=(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.');if(!w&&x.trackCount){r.n=x.trackCount*45;r.how=`${x.trackCount} episodes × about 45 min, from Apple TV`}}}}
-  catch(e){}r.st=r.n?'ok':'none';r.on=false}
+    else if(y==='Drama'){const w=await tvLen({t:r.t}).catch(()=>null),nw=LK.n,x=await flIT(r.t,'tvSeason').catch(()=>null);if(w){const s=tvSay(w);r.n=s.m;r.how=s.how}
+      if(x){r.c=(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.');if(!w&&x.trackCount){r.n=x.trackCount*45;r.how=`${x.trackCount} episodes × about 45 min, from Apple TV`}}if(!w&&nw>n0)bad=true}}
+  catch(e){}r.st=bad||!r.n&&!flPages(y)&&LK.n>n0?'busy':r.n?'ok':'none';r.on=false}
 // Draws the list into box. done(n) runs after the titles are saved.
 function flBox(box,done){const L=[];let ty='Manga',q=[],busy=0;
-  const run=()=>{while(busy<3&&q.length){const r=q.shift();busy++;flLook(r).then(()=>{busy--;rowUpd(r);run()})}};
+  // When a site refuses, the whole list waits, then that title goes first. Three more tries, 20, 40 and 60 seconds apart, reach past any one-minute limit.
+  // Once a title has used them all, the rest get one try each until something answers again, so a site that's down doesn't hold the list for an hour.
+  let hold=0,waits=0,down=false;
+  const run=()=>{if(!box.isConnected||hold)return;while(busy<3&&q.length){const r=q.shift();if(!L.includes(r))continue;r.st='look';rowUpd(r);busy++;flLook(r).then(()=>{busy--;
+    if(r.st==='busy'&&!down&&(r.tries=(r.tries||0)+1)<4){r.st='wait';if(!q.includes(r))q.unshift(r);if(!hold){waits++;hold=setTimeout(()=>{hold=0;run()},Math.min(9e4,Math.max(LK.w,FL_WAIT*Math.min(waits,3))));LK.w=0}}
+    else{down=r.st==='busy';if(!down&&!hold)waits=0}rowUpd(r);run()})}};
   const add=()=>{const ta=box.querySelector('#flTa'),rs=flParse(ta.value,ty);if(!rs.length){ta.focus();return}const have=new Set([...st.finished.map(f=>f[2]),...L.map(r=>r.t)]);
     const nw=rs.filter(r=>!have.has(r.t)),sk=rs.length-nw.length;L.push(...nw);q.push(...nw);ta.value='';draw();run();if(sk)banner(sk===1?'One title was already there, so it was left out.':`${sk} titles were already there, so they were left out.`)};
-  function lenHTML(r,i){if(flPages(r.y))return '';const lk=r.st==='look',val=r.n?Math.round(r.n/6)/10:'';
+  function lenHTML(r,i){if(flPages(r.y))return '';const lk=r.st==='look'||r.st==='wait',val=r.n?Math.round(r.n/6)/10:'';
     return `<label class="flc"><input type="checkbox" data-fc="${i}"${r.on?' checked':''}${lk?' disabled':''}>Count</label><input class="fln" data-fn="${i}" inputmode="decimal" value="${val}" placeholder="${lk?'…':'0'}" aria-label="Hours for ${esc(r.t)}"${lk?' disabled':''}><span class="mute small">hours</span>`}
-  const howTxt=r=>flPages(r.y)?'':r.st==='look'?'Looking it up…':r.typed?'':r.how?esc(r.how)+'. Change it if it looks off.':'Not found. Type the hours if you know them.';
+  const howTxt=r=>flPages(r.y)?'':r.st==='look'?'Looking it up…':r.st==='wait'?'Too many lookups at once. Trying again soon…':r.typed?'':r.st==='busy'&&!r.n?'Couldn\'t look this up right now. Type the hours if you know them.':r.how?esc(r.how)+'. Change it if it looks off.':'Not found. Type the hours if you know them.';
   // A finished lookup redraws only that row's count line, so typing elsewhere in the list isn't interrupted.
   function rowUpd(r){const i=L.indexOf(r),li=box.querySelector(`[data-fi="${i}"]`);if(!li)return;const se=li.querySelector('select');if(se&&se.value!==r.y)se.value=r.y;li.querySelector('.fll').innerHTML=lenHTML(r,i);li.querySelector('.flhow').innerHTML=howTxt(r);timed();const sm=box.querySelector('.flsum');if(sm)sm.textContent=sumTxt()}
   function sumTxt(){const s=sum();return `${L.length} ${L.length===1?'title':'titles'}`+(s?`. Counting ${flHrs(s)}.`:hasT()?'. No hours counted yet.':'.')}
@@ -60,12 +67,12 @@ function flBox(box,done){const L=[];let ty='Manga',q=[],busy=0;
     if(b.dataset.fty){ty=b.dataset.fty;const v=box.querySelector('#flTa').value;draw();box.querySelector('#flTa').value=v;return}
     if(b.id==='flGo')return add();
     if(b.dataset.fx){L.splice(+b.dataset.fx,1);return draw()}
-    if(b.dataset.fall){const on=b.dataset.fall==='1';L.forEach(r=>{if(r.st!=='look')r.on=on&&!!r.n});return draw()}
+    if(b.dataset.fall){const on=b.dataset.fall==='1';L.forEach(r=>{if(r.st!=='look'&&r.st!=='wait')r.on=on&&!!r.n});return draw()}
     if(b.id==='flSave')done(flSave(L))};
   box.onchange=e=>{const t=e.target,i=+(t.dataset.ft||t.dataset.fy||t.dataset.fd||t.dataset.fc||t.dataset.fn),r=L[i];if(!r)return;
     // Text boxes and the checkbox update in place, so tabbing through the list keeps its place.
     if(t.dataset.ft!=null){r.t=t.value.trim()||r.t;t.value=r.t}
-    else if(t.dataset.fy!=null){r.y=t.value;r.st='look';r.on=false;r.typed=false;rowUpd(r);flLook(r).then(()=>rowUpd(r));return}
+    else if(t.dataset.fy!=null){r.y=t.value;r.st='look';r.on=false;r.typed=false;r.tries=0;if(!q.includes(r))q.unshift(r);if(hold)r.st='wait';rowUpd(r);run();return}
     else if(t.dataset.fd!=null){const v=t.value.trim();r.d=/^(19|20)\d{2}$/.test(v)?v:'';t.value=r.d}
     else if(t.dataset.fc!=null){r.on=t.checked;if(r.on&&!r.n){const n=box.querySelector(`[data-fn="${i}"]`);if(n)n.focus()}}
     else if(t.dataset.fn!=null){const v=Math.max(0,parseFloat(t.value.replace(/,/g,''))||0);r.n=Math.round(v*60);r.on=r.n>0;r.typed=true;const c=box.querySelector(`[data-fc="${i}"]`);if(c)c.checked=r.on;const hw=t.closest('li').querySelector('.flhow');if(hw)hw.innerHTML=howTxt(r)}
