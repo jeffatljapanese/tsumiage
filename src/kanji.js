@@ -198,16 +198,17 @@ async function tbI1(c){const only=async l=>{if(!l.length)return l;l=l.map(s=>Obj
 // Fetch ahead for the next review cards, a couple at a time, so their sentences are ready when the answer shows.
 let tbQ=[],tbOn=0;function tbAhead(cs){if(!cs||!cs.length)return;tbQ=cs.filter(c=>c&&c.t!=='k'&&!(snGot(c)||(c.s?[1]:[])).length&&!tbRk.has(c.w+'|'+(c.r||''))).slice(0,6);while(tbOn<2&&tbQ.length)tbRun()}
 function tbRun(){const c=tbQ.shift();if(!c)return;tbOn++;tbReady(c,6000).catch(()=>{}).finally(()=>{tbOn--;if(tbQ.length)tbRun()})}
-// ▶ on an example: the recording, or the device's Japanese voice when no recording plays, with a short note saying so.
+// ▶ on an example: the recording, or the device's Japanese voice when there is none or it doesn't play, with a short note saying so.
 let tbA=null,tbStop=null;
-function tbSay(host,s){const n=host.querySelector('.tbnote'),say=m=>{if(n){n.textContent=m;n.hidden=!m}};say('');
-  if(tbStop)tbStop();try{speechSynthesis.cancel()}catch(e){}if(!tbA)tbA=new Audio();
-  tbStop=tbAuPlay(tbA,tbAuUrls(s.audio,s.id),{fail:()=>{const v='speechSynthesis' in window&&typeof shVoiceOk==='function'?shVoiceOk():'speechSynthesis' in window;
-    if(v){dDevSay(s.text);say("Tatoeba's recording didn't play, so your device read it.")}else say("Tatoeba's recording didn't play. Try again later.")}})}
+function tbSay(host,s){const n=host.querySelector('.tbnote'),say=m=>{if(n){n.textContent=m;n.hidden=!m}};say('');const v=()=>'speechSynthesis' in window&&(typeof shVoiceOk!=='function'||shVoiceOk());
+  if(tbStop)tbStop();try{speechSynthesis.cancel()}catch(e){}
+  if(!s.audio){if(v()){dSay(s.text);say("There's no recording of this sentence, so your device read it.")}else say("There's no recording of this sentence, and this device has no Japanese voice to read it.");return}
+  if(!tbA)tbA=new Audio();
+  tbStop=tbAuPlay(tbA,tbAuUrls(s.audio,s.id),{fail:()=>{if(v()){dDevSay(s.text);say("Tatoeba's recording didn't play, so your device read it.")}else say("Tatoeba's recording didn't play. Try again later.")}})}
 function tbBox(host,c){const w=c.w;host.innerHTML='<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Loading…</div></div>';let i=-1,list=[];
   const one=()=>{const s=list[i%list.length],[p,n]=s.at,jp=esc(s.text.slice(0,p))+'<b>'+esc(s.text.substr(p,n))+'</b>'+esc(s.text.slice(p+n));
     host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example${list.length>1?' <button type="button" class="lnk" data-tb="next">Another</button>':''}</div>
-      <div class="tbj tslook" lang="ja">${jp}${s.audio?` <button type="button" class="dlsay" data-tb="play" aria-label="Play recording">▶</button><button type="button" class="dlsay shbtn" data-tb="sh" aria-pressed="${shHasS(s.id)}" aria-label="${shHasS(s.id)?'In shadowing. Tap to remove':'Add to shadowing'}" title="${shHasS(s.id)?'In shadowing (tap to remove)':'Add to shadowing'}">${SH_MIC}</button>`:''}</div>
+      <div class="tbj tslook" lang="ja">${jp} <button type="button" class="dlsay" data-tb="play" aria-label="${s.audio?'Play recording':"Play with your device's voice"}" title="${s.audio?'Play recording':"Play with your device's voice"}">▶</button>${s.audio?`<button type="button" class="dlsay shbtn" data-tb="sh" aria-pressed="${shHasS(s.id)}" aria-label="${shHasS(s.id)?'In shadowing. Tap to remove':'Add to shadowing'}" title="${shHasS(s.id)?'In shadowing (tap to remove)':'Add to shadowing'}">${SH_MIC}</button>`:''}</div>
       <div class="tbnote mute small" role="status" hidden></div>
       <div class="tbe" tabindex="0" title="Point at it or tap to show the English">${esc(s.en)}</div>
       <div class="tbm mute"><a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(s.id)}" target="_blank" rel="noopener">Tatoeba #${esc(String(s.id))}</a> · CC BY 2.0 FR${s.audio&&s.by?` · recording by ${esc(s.by)}${s.lic?' ('+esc(s.lic)+')':''}`:''}</div></div>`};

@@ -12,6 +12,7 @@ const BACK=[
   [()=>wrS,()=>wrClose()],
   [()=>!$('dictOv').hidden,()=>dictStep()],
   [()=>!$('settings').hidden,()=>closeSettings()],
+  [()=>sv&&sv.pz,()=>srsPause(false)],
   [()=>sv,()=>srsClose()],
   [()=>sh,()=>shClose()],
   [()=>kD&&!$('knDrill').hidden,()=>kD.fin?kClose():kEnd(false)],

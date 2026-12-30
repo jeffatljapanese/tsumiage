@@ -719,6 +719,11 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .srvp{height:3px;background:var(--line)}
 .srvp i{display:block;height:100%;width:0;background:var(--grn);transition:width .3s}
 .srvc{touch-action:pan-y;transition:transform .2s}
+/* Paused, the cover lies over everything but the bar. On a phone the pill shows ❚❚ and ▶, as in the readers on a small one. */
+.srvbar .rrec{flex:none}.srvbar .rrec:disabled{cursor:default}.srvbar .rrec:disabled .rrk{display:none}
+@media(max-width:480px){#srv .srvbar{gap:5px;padding-left:10px;padding-right:10px}#srv .srvn{font-size:12px}.srvbar .srvix{font-size:13px}.srvbar #srvU{padding:0 6px}.srvbar .rrec{padding:0 8px!important;gap:7px}.srvbar .rrk{font-size:0;padding-left:7px}.srvbar .rrk::before{content:"❚❚";font-size:10px;display:inline-block;width:14px;text-align:center}.srvbar .rrec.off .rrk::before{content:"▶"}}
+.srv.pz .srvbar{position:relative;z-index:2;background:inherit}.pz #srvU{opacity:.4}
+.srvcv{position:absolute;inset:0;z-index:1;background:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}.srvcv b{font-size:22px}.srvcv button{min-width:180px;min-height:54px;font-size:17px}
 .srvc.drag{transition:none;user-select:none}
 .srvc.to1{box-shadow:inset 6px 0 0 var(--red)}
 .srvc.to3{box-shadow:inset -6px 0 0 var(--grn)}
@@ -1904,7 +1909,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 561</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 562</p>
     </section>
   </div>
 </div>
@@ -6081,16 +6086,17 @@ async function tbI1(c){const only=async l=>{if(!l.length)return l;l=l.map(s=>Obj
 // Fetch ahead for the next review cards, a couple at a time, so their sentences are ready when the answer shows.
 let tbQ=[],tbOn=0;function tbAhead(cs){if(!cs||!cs.length)return;tbQ=cs.filter(c=>c&&c.t!=='k'&&!(snGot(c)||(c.s?[1]:[])).length&&!tbRk.has(c.w+'|'+(c.r||''))).slice(0,6);while(tbOn<2&&tbQ.length)tbRun()}
 function tbRun(){const c=tbQ.shift();if(!c)return;tbOn++;tbReady(c,6000).catch(()=>{}).finally(()=>{tbOn--;if(tbQ.length)tbRun()})}
-// ▶ on an example: the recording, or the device's Japanese voice when no recording plays, with a short note saying so.
+// ▶ on an example: the recording, or the device's Japanese voice when there is none or it doesn't play, with a short note saying so.
 let tbA=null,tbStop=null;
-function tbSay(host,s){const n=host.querySelector('.tbnote'),say=m=>{if(n){n.textContent=m;n.hidden=!m}};say('');
-  if(tbStop)tbStop();try{speechSynthesis.cancel()}catch(e){}if(!tbA)tbA=new Audio();
-  tbStop=tbAuPlay(tbA,tbAuUrls(s.audio,s.id),{fail:()=>{const v='speechSynthesis' in window&&typeof shVoiceOk==='function'?shVoiceOk():'speechSynthesis' in window;
-    if(v){dDevSay(s.text);say("Tatoeba's recording didn't play, so your device read it.")}else say("Tatoeba's recording didn't play. Try again later.")}})}
+function tbSay(host,s){const n=host.querySelector('.tbnote'),say=m=>{if(n){n.textContent=m;n.hidden=!m}};say('');const v=()=>'speechSynthesis' in window&&(typeof shVoiceOk!=='function'||shVoiceOk());
+  if(tbStop)tbStop();try{speechSynthesis.cancel()}catch(e){}
+  if(!s.audio){if(v()){dSay(s.text);say("There's no recording of this sentence, so your device read it.")}else say("There's no recording of this sentence, and this device has no Japanese voice to read it.");return}
+  if(!tbA)tbA=new Audio();
+  tbStop=tbAuPlay(tbA,tbAuUrls(s.audio,s.id),{fail:()=>{if(v()){dDevSay(s.text);say("Tatoeba's recording didn't play, so your device read it.")}else say("Tatoeba's recording didn't play. Try again later.")}})}
 function tbBox(host,c){const w=c.w;host.innerHTML='<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Loading…</div></div>';let i=-1,list=[];
   const one=()=>{const s=list[i%list.length],[p,n]=s.at,jp=esc(s.text.slice(0,p))+'<b>'+esc(s.text.substr(p,n))+'</b>'+esc(s.text.slice(p+n));
     host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example${list.length>1?' <button type="button" class="lnk" data-tb="next">Another</button>':''}</div>
-      <div class="tbj tslook" lang="ja">${jp}${s.audio?` <button type="button" class="dlsay" data-tb="play" aria-label="Play recording">▶</button><button type="button" class="dlsay shbtn" data-tb="sh" aria-pressed="${shHasS(s.id)}" aria-label="${shHasS(s.id)?'In shadowing. Tap to remove':'Add to shadowing'}" title="${shHasS(s.id)?'In shadowing (tap to remove)':'Add to shadowing'}">${SH_MIC}</button>`:''}</div>
+      <div class="tbj tslook" lang="ja">${jp} <button type="button" class="dlsay" data-tb="play" aria-label="${s.audio?'Play recording':"Play with your device's voice"}" title="${s.audio?'Play recording':"Play with your device's voice"}">▶</button>${s.audio?`<button type="button" class="dlsay shbtn" data-tb="sh" aria-pressed="${shHasS(s.id)}" aria-label="${shHasS(s.id)?'In shadowing. Tap to remove':'Add to shadowing'}" title="${shHasS(s.id)?'In shadowing (tap to remove)':'Add to shadowing'}">${SH_MIC}</button>`:''}</div>
       <div class="tbnote mute small" role="status" hidden></div>
       <div class="tbe" tabindex="0" title="Point at it or tap to show the English">${esc(s.en)}</div>
       <div class="tbm mute"><a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(s.id)}" target="_blank" rel="noopener">Tatoeba #${esc(String(s.id))}</a> · CC BY 2.0 FR${s.audio&&s.by?` · recording by ${esc(s.by)}${s.lic?' ('+esc(s.lic)+')':''}`:''}</div></div>`};
@@ -6454,13 +6460,17 @@ function srsClose(){if(!sv)return;dHush();jHush();vvG.clear();lpDone(0);srsCommi
   savedNote({m:sm,cat:0,undo:sd===key(today())?()=>ssBack(sd,0,sm,''):null});document.removeEventListener('keydown',sv.kd,true);sv.el.remove();sv=null;dClose();srsChanged();fwReach().catch(()=>{})}
 // lim: how many cards this set holds (sBackSet), or 0 for everything due.
 function srsReview(pq,lim){if(sv)return;const el=document.createElement('div');el.id='srv';el.className='srv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Review');
-  el.innerHTML=`<div class="srvbar"><button type="button" class="srvx" aria-label="Close reviews">×</button><span class="srvn" id="srvN"></span><span class="srvix" id="srvI" aria-label="Card position"></span><span class="srvt" id="srvT"></span><button type="button" id="srvU" disabled>Undo</button></div>
+  el.innerHTML=`<div class="srvbar"><button type="button" class="srvx" aria-label="Close reviews">×</button><span class="srvn" id="srvN"></span><span class="srvix" id="srvI" aria-label="Card position"></span><button type="button" class="rrec" id="srvPz"></button><button type="button" id="srvU" disabled>Undo</button></div>
     <div class="srvp" aria-hidden="true"><i id="srvP"></i></div><p class="srvmsg" id="srvM" role="status" hidden></p><div class="srvc" id="srvC"></div><div class="srvf" id="srvF"></div>`;document.body.append(el);
   sv={el,card:null,show:false,ms:0,done:0,d0:key(today()),last:Date.now(),seen:Date.now(),undo:null,n:0,kn:0,rv:[],was:new Map(),fan:false,pq:Array.isArray(pq)?pq.slice():null,lim:lim||0,ids:new Set()};
-  sv.tick=setInterval(()=>{if(!sv)return;const now=Date.now();if(document.visibilityState==='visible'&&now-sv.last<90e3&&!svOver()){sv.ms+=1000;if(sv.ms-sv.done*SMIN>=SMIN*2)srsCommit(false)}
-    const s=Math.floor(sv.ms/1000);$('srvT').textContent=Math.floor(s/60)+':'+pad(s%60)},1000);
-  const act=()=>{if(sv)sv.last=Date.now()};el.addEventListener('pointerdown',act);
+  sv.tick=setInterval(()=>{if(!sv)return;const now=Date.now();if(document.visibilityState==='visible'&&now-sv.last<SAWAY&&!sv.pz&&!svOver()){sv.ms+=1000;if(sv.ms-sv.done*SMIN>=SMIN*2)srsCommit(false)};srvSay()},1000);
+  srvSay();
+  const act=()=>{if(!sv)return;const n=Date.now(),aw=n-sv.last>=SAWAY;sv.last=n;if(aw){sv.wk=n;srvSay()}};el.addEventListener('pointerdown',act);
   sv.kd=e=>{if(!sv||svOver()||!$('dictOv').hidden||document.querySelector('.lscrim:not([hidden]),.shv')||e.key==='Enter'&&e.target.matches&&e.target.matches('.sngo:focus-visible'))return;act();if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+    // Paused: Space, Enter or Escape goes on. Held down, the key that did it doesn't turn the card too.
+    if(sv.pz){if(e.target===sv.el.querySelector('.srvx')&&e.key!=='Escape')return;if([' ','Enter','Escape'].includes(e.key)){e.preventDefault();if(!e.repeat){srsPause(false);sv.rk=e.key}}return}
+    if(e.repeat&&sv.rk===e.key){e.preventDefault();return}sv.rk='';
+    if((e.key===' '||e.key==='Enter')&&e.target===$('srvPz')&&!e.target.disabled)return;
     // Space and Enter on the sentence's Translate link are for the link.
     if((e.key===' '||e.key==='Enter')&&e.target.closest&&e.target.closest('.sntr'))return;
     if(e.key==='Escape'){if(dPop)return;e.preventDefault();srsClose();return}
@@ -6469,7 +6479,18 @@ function srsReview(pq,lim){if(sv)return;const el=document.createElement('div');e
     if(e.key==='z'||e.key==='u')sUndo();
     // R plays the word again once the answer shows (on the front it would give the reading away).
     if((e.key==='r'||e.key==='R')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&sv.show){const b=$('srvB')&&$('srvB').querySelector('[data-say]');if(b){e.preventDefault();dSay(b.dataset.say)}}};document.addEventListener('keydown',sv.kd,true);
-  el.querySelector('.srvx').onclick=srsClose;$('srvU').onclick=sUndo;sSwipe($('srvC'));lpSnap();sNext()}
+  el.querySelector('.srvx').onclick=srsClose;$('srvU').onclick=sUndo;$('srvPz').onclick=()=>{if(sv.pz||!(Date.now()-sv.wk<1e3))srsPause(!sv.pz)};sSwipe($('srvC'));lpSnap();sNext()}
+// The time in the bar is the same pill as every timer in the app (recPill). After 90 seconds with no tap or key it says so, and any tap goes on:
+// one on the pill then only wakes it (sv.wk).
+const SAWAY=90e3;
+function srvSay(){const aw=!sv.pz&&Date.now()-sv.last>=SAWAY;recPill($('srvPz'),{sec:sv.ms/1000,on:!sv.pz&&!aw,verb:OUT_VERB[0],to:OUT_CAT[0],off:aw?'Paused, you seemed away':'Paused'})}
+// Pause, from that pill. Study time and the card's timer stop, the sound stops, and the card is covered so nobody can think about it with
+// the clock stopped. Resume goes on with the same card from the same moment. The wait doesn't count as time spent on the card (sv.seen) either.
+// The whole minutes so far are saved as it pauses, since that's when a phone may close the app.
+function srsPause(on){if(!sv||!!sv.pz===!!on||on&&!sv.card)return;const now=Date.now();if(on&&sv.tm)sTmAdd();
+  if(!on)sv.seen+=now-Math.max(sv.pz,sv.seen);sv.last=now;sv.pz=on?now:0;sv.el.classList.toggle('pz',!!on);srvSay();$('srvC').inert=!!on;$('srvF').inert=!!on||!!sv.wait;$('srvU').inert=!!on;
+  if(!on){sv.el.querySelector('.srvcv').remove();$('srvPz').blur();return}
+  dHush();jHush();dClose();srsCommit(false);const d=document.createElement('div');d.className='srvcv';d.innerHTML='<b role="status">Paused</b><button type="button" class="prim">Resume</button>';sv.el.append(d);const g=d.querySelector('button');g.onclick=()=>srsPause(false);g.focus({preventScroll:true})}
 // The next card of a set of 20: once 20 different cards have come up, only the ones still in learning come back, then the set ends (sv.full).
 function sSetNext(now){sv.full=false;const c=srsNextCard(now,true);if(!sv.lim||!c)return c;if(!sv.ids.has(c.id)&&sv.ids.size>=sv.lim){
     const l=sSetLeft(now).filter(x=>x.q.due<=now+20*SMIN).sort((a,b)=>a.q.due-b.q.due)[0];if(l)return l;sv.full=true;return null}
@@ -6494,7 +6515,7 @@ function sNext(){if(!sv)return;dHush();jHush();dClose();sTmOff();const now=Date.
 // Only time you can see the card counts: it waits while the app is hidden or a popup or sheet is open over the card.
 const STMG=5e3,STMX=8e3,STMN=['','Again','Hard','Good'],sTmG=t=>t<STMG?3:t<STMX?2:1;
 function sTmOff(){if(sv&&sv.tm){clearInterval(sv.tm.i);sv.tm=null}}
-function sTmAdd(){const m=sv.tm,n=performance.now(),on=document.visibilityState==='visible'&&!dPop&&!svOver()&&!document.querySelector('.lscrim,.shv');if(on&&m.on)m.t+=Math.min(300,n-m.at);m.at=n;m.on=on}
+function sTmAdd(){const m=sv.tm,n=performance.now(),on=!sv.pz&&document.visibilityState==='visible'&&!dPop&&!svOver()&&!document.querySelector('.lscrim,.shv');if(on&&m.on)m.t+=Math.min(300,n-m.at);m.at=n;m.on=on}
 function sTmDraw(){const m=sv.tm,b=$('srvTm');if(!m||!b)return;const g=sTmG(m.t),l=STMX-m.t;b.className='srvtm g'+g;b.firstChild.textContent=STMN[g];
   b.querySelector('i').style.transform=`scaleX(${Math.max(0,m.rm?Math.ceil(l/1e3)*1e3:l)/STMX})`}
 function sTmGo(c){sTmOff();sv.sg=0;if(!sPref().tm||c.q.st===0)return;$('srvF').firstChild.insertAdjacentHTML('afterbegin','<div class="srvtm" id="srvTm" aria-hidden="true"><span></span><div><i></i></div></div>');
@@ -6515,7 +6536,7 @@ async function sTrGo(b,key){if(b.getAttribute('aria-disabled'))return;const o=b.
   const r=await trAsk(v);if(!o.isConnected)return;b.removeAttribute('aria-disabled');b.classList.toggle('done',!!r.en);if(r.en&&key&&sv)sv.hold=Date.now()+700;put(r)}
 // A card's sentences are nearly always here already (sUpcoming's are fetched ahead). When they aren't, the card waits for them a moment.
 function sFront(c){const go=l=>{const w=sv.wait;sv.wait=0;sv.sx=snNext(c,l);sFront1(c);if(w===2)sShow()},l=snGot(c);if(l)return go(l);sv.wait=1;$('srvF').inert=true;const me=sv,ok=l=>{if(sv===me&&sv.card===c&&sv.wait)go(l)};snOf(c).then(ok,()=>ok(c.s?[{s:c.s,f:c.f,src:sMined(c)?c.src:'',t:0,ids:[]}]:[]))}
-function sFront1(c){const x=sv.sx;$('srvF').inert=false;sv.el.classList.remove('back');const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
+function sFront1(c){const x=sv.sx;$('srvF').inert=!!sv.pz;sv.el.classList.remove('back');const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
   $('srvC').innerHTML=`<div class="srvtags">${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c,x)}<div class="srvback" id="srvB" hidden></div>`;
   $('srvF').innerHTML=`<div class="srvfw"><button type="button" class="prim srvshow" id="srvS">Show answer</button>${sKnBtns(c)}</div>`;$('srvS').onclick=()=>sShow();$('srvK').onclick=()=>sKnown();if($('srvBl'))$('srvBl').onclick=sBlack;
   // The voices of this card and the next ones come first. Looking up example sentences downloads hundreds of dictionary pieces, and a voice asked for after
@@ -6585,11 +6606,11 @@ function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;ret
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
   $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}${sv.sg===i+1?' sug':''}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${sv.sg===i+1?'<span class="sr-only">suggested</span>':''}${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
   $('srvF').onclick=e=>{if(e.target.closest('#srvK')){sKnown();return}if(e.target.closest('#srvBl')){sBlack();return}const x=e.target.closest('[data-g]');if(x)sGrade(+x.dataset.g)};
-  if(!quiet&&sPref().au&&c.t!=='k')dSay(c.r||c.w)}
+  if(!quiet&&!sv.pz&&sPref().au&&c.t!=='k')dSay(c.r||c.w)}
 // Cards left in a set of 20, with the one showing and the ones that come back.
 function sSetToGo(){const now=Date.now(),l=new Set(sSetLeft(now).map(c=>c.id));if(sv.card)l.add(sv.card.id);return sv.full?0:sv.lim-sv.ids.size+l.size}
 // Header counts and the thin progress bar. Learning cards that are due count as due. On a phone the counts go on two or three lines, each one whole.
-function sHead(k){const set=sv&&sv.lim&&!sv.pq?sSetToGo():0;$('srvN').innerHTML=sv&&(sv.full||set)?'':sv&&sv.pq?`<i>Review ahead ·</i> <i><span class="g">${sv.pq.length+(sv.card?1:0)}</span> left</i>`:`<i><span class="b">${k.nw}</span> new ·</i> ${k.lrnDue?`<i><span class="g">${k.lrnDue}</span> learning ·</i> `:''}<i><span class="g">${k.rev}</span> review${k.rev===1?'':'s'}</i>`;
+function sHead(k){$('srvPz').disabled=!sv.card;if(!sv.card)srsPause(false);const set=sv&&sv.lim&&!sv.pq?sSetToGo():0;$('srvN').innerHTML=sv&&(sv.full||set)?'':sv&&sv.pq?`<i>Review ahead ·</i> <i><span class="g">${sv.pq.length+(sv.card?1:0)}</span> left</i>`:`<i><span class="b">${k.nw}</span> new ·</i> ${k.lrnDue?`<i><span class="g">${k.lrnDue}</span> learning ·</i> `:''}<i><span class="g">${k.rev}</span> review${k.rev===1?'':'s'}</i>`;
   const done=sv.n+sv.kn-(sv.n0||0),left=sv.left=set?set:sv.full?0:sv&&sv.pq?sv.pq.length+(sv.card?1:0):k.nw+k.lrnDue+k.rev,p=done+left?done/(done+left):0;$('srvP').style.width=Math.round(p*1000)/10+'%';
   // Which card this is out of the session so far, like Jiten's 1 / 10. Cards you miss come back, so the total can grow.
   const ix=$('srvI');if(ix){ix.innerHTML=left&&sv.card?`<b>${done+1}</b> / ${done+left}`:'';ix.title=left&&sv.card?`Card ${done+1} of ${done+left} so far`:''}}
@@ -13484,6 +13505,7 @@ const BACK=[
   [()=>wrS,()=>wrClose()],
   [()=>!$('dictOv').hidden,()=>dictStep()],
   [()=>!$('settings').hidden,()=>closeSettings()],
+  [()=>sv&&sv.pz,()=>srsPause(false)],
   [()=>sv,()=>srsClose()],
   [()=>sh,()=>shClose()],
   [()=>kD&&!$('knDrill').hidden,()=>kD.fin?kClose():kEnd(false)],

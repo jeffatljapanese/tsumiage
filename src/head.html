@@ -695,6 +695,11 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .srvp{height:3px;background:var(--line)}
 .srvp i{display:block;height:100%;width:0;background:var(--grn);transition:width .3s}
 .srvc{touch-action:pan-y;transition:transform .2s}
+/* Paused, the cover lies over everything but the bar. On a phone the pill shows ❚❚ and ▶, as in the readers on a small one. */
+.srvbar .rrec{flex:none}.srvbar .rrec:disabled{cursor:default}.srvbar .rrec:disabled .rrk{display:none}
+@media(max-width:480px){#srv .srvbar{gap:5px;padding-left:10px;padding-right:10px}#srv .srvn{font-size:12px}.srvbar .srvix{font-size:13px}.srvbar #srvU{padding:0 6px}.srvbar .rrec{padding:0 8px!important;gap:7px}.srvbar .rrk{font-size:0;padding-left:7px}.srvbar .rrk::before{content:"❚❚";font-size:10px;display:inline-block;width:14px;text-align:center}.srvbar .rrec.off .rrk::before{content:"▶"}}
+.srv.pz .srvbar{position:relative;z-index:2;background:inherit}.pz #srvU{opacity:.4}
+.srvcv{position:absolute;inset:0;z-index:1;background:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}.srvcv b{font-size:22px}.srvcv button{min-width:180px;min-height:54px;font-size:17px}
 .srvc.drag{transition:none;user-select:none}
 .srvc.to1{box-shadow:inset 6px 0 0 var(--red)}
 .srvc.to3{box-shadow:inset -6px 0 0 var(--grn)}
