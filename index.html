@@ -394,10 +394,11 @@ input.bad{border-color:var(--red)!important;box-shadow:0 0 0 1px var(--red)}
 .swd td{background:var(--card2);white-space:normal;padding:4px 12px 14px}
 .swfacts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:4px 0 10px}.swfacts span{display:flex;flex-direction:column;font-size:12px;color:var(--mute);min-width:70px}.swfacts b{font-size:18px;color:var(--ink);font-weight:700}
 .swwk{margin:0 0 10px}
-.swbars{display:flex;gap:4px;align-items:stretch;height:84px;padding-bottom:16px;position:relative}.swbar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;position:relative;min-width:0}
-.swbar i{display:flex;flex-direction:column;justify-content:flex-end;background:var(--pur);border-radius:3px 3px 0 0;min-height:2px;overflow:hidden}.swbar i s{display:block;background:var(--srs);text-decoration:none}
-.swbar em{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font-style:normal;font-size:10px;color:var(--mute)}
-.swleg{margin-top:6px}.swleg i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--pur);vertical-align:-1px}.swleg i.s{background:var(--srs);margin-left:6px}
+.swdays{margin:14px 0 0}.swbars{display:grid;grid-template-columns:repeat(14,1fr);gap:12px 5px;max-width:760px}.swbar{min-width:0;text-align:center}
+.swcol{height:120px;padding-top:20px;display:flex;flex-direction:column;justify-content:flex-end;border-bottom:1px solid var(--mute)}.swcol b{flex:none;font-size:12px;line-height:18px;font-weight:600;white-space:nowrap;letter-spacing:-.02em}
+.swst{flex:none;display:flex;flex-direction:column;min-height:3px;border-radius:3px 3px 0 0;overflow:hidden}.swdet .l{background:var(--chimm,#7c9cff)}.swdet .r{background:var(--chread,#c3cfff)}.swdet .s{background:var(--chsrs,#fbbf24)}
+.swbar em{display:block;margin-top:3px;font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap}.swkey{font-size:13px;color:var(--mute)}
+@media(max-width:620px){.swbars{grid-template-columns:repeat(7,1fr)}.swcol{height:96px}}
 .swnow{list-style:none;padding:0;margin:4px 0 0}.swnow li{padding:6px 0;border-bottom:1px solid var(--line)}.swnow .lbar{margin:6px 0 0;max-width:320px}
 @media(max-width:620px){.swtbl .sw-a30,.swtbl .sw-stg{display:none}.swtbl td,.swtbl th button{padding-left:4px;padding-right:4px}.swtbl th button,.swtbl td.sw-wk,.swtbl td.sw-last{white-space:normal;text-align:left;line-height:1.3}.swtbl{font-size:13px}.swtbl td.sw-n{min-width:0;overflow-wrap:break-word}}
 .textbtn{border:0;padding:0;min-height:40px;margin-top:10px;color:var(--red);background:none;font-weight:500}
@@ -1903,7 +1904,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 560</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 561</p>
     </section>
   </div>
 </div>
@@ -15255,12 +15256,14 @@ function swDraw(noLoad){const card=$('swCard');if(!card)return;const signed=ever
   if(html!==swHtml){$('swTbl').innerHTML=html;swHtml=html}}
 // The detail for one person. Also used in Settings to show students exactly what they share.
 function swDetail(c,self){const mx=Math.max(c.g||0,...(c.rec||[]).map(r=>r[1]+r[2]+r[3]),1);
-  const bars=(c.rec||[]).map(r=>{const im=r[1]+r[2],t=im+r[3],d=parse(r[0]);return`<div class="swbar" title="${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: ${minTxt(r[1])} listening, ${minTxt(r[2])} reading, ${minTxt(r[3])} SRS and grammar"><i style="height:${(t/mx*100).toFixed(1)}%"><s style="height:${t?(r[3]/t*100).toFixed(1):0}%"></s></i><em>${'日月火水木金土'[d.getDay()]}</em></div>`}).join('');
+  // One column a day: the amount on top, then SRS, reading and listening stacked in the colors Stats uses, then the weekday and date.
+  const rec=c.rec||[],md=k=>parse(k).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const bars=rec.map(r=>{const t=r[1]+r[2]+r[3],d=parse(r[0]),pt=(m,k)=>m?`<i class="${k}" style="flex:${m} 0 0"></i>`:'';return`<div class="swbar" title="${md(r[0])}: ${minTxt(r[1])} listening, ${minTxt(r[2])} reading, ${minTxt(r[3])} SRS and grammar"><div class="swcol">${t?`<b>${dur(t)}</b><div class="swst" style="height:${(t/mx*100).toFixed(1)}%">${pt(r[3],'s')}${pt(r[2],'r')}${pt(r[1],'l')}</div>`:''}</div><em><span lang="ja">${'日月火水木金土'[d.getDay()]}</span> ${d.getDate()}</em></div>`}).join('');
   const now=(c.now||[]).map(([t,y,r,v,u0])=>{const u=u0||(y?defU(y):''),unit=(!v&&r===1?W1:W)[u]||'';return`<li><b>${esc(t)}</b> <span class="mute">${esc(y)}${u==='none'||!unit?'':v?` · ${r} of ${v} ${unit}`:r?` · ${r} ${unit} so far`:''}</span>${v&&u!=='none'?`<div class="lbar"><i style="width:${Math.min(100,r/v*100)}%"></i></div>`:''}</li>`}).join('');
   return`<div class="swdet">
     <div class="swfacts"><span><b>${c.path==='off'?'Off':esc(STAGES[c.stg]?STAGES[c.stg].n:'')}</b>${c.path==='off'?'learning path':esc(STAGES[c.stg]?STAGES[c.stg].name:'')}</span><span><b>${c.w.toLocaleString()}</b>words</span><span><b>${c.k.toLocaleString()}</b>kanji</span><span><b>${c.sk}</b>day streak${c.best>c.sk?` (best ${c.best})`:''}</span><span><b>${minTxt(c.a30)}</b>a day, last 30 days</span><span><b>${(c.h||0).toLocaleString()}</b>hours all time</span></div>
     <div class="swwk small"><b>This week:</b> ${minTxt(c.wl)} listening, ${minTxt(c.wr)} reading, ${minTxt(c.ws)} SRS and grammar${c.g?` · goal ${minTxt(c.g)} a day`:''}</div>
-    ${(c.rec||[]).length?`<div class="swbars" role="img" aria-label="Study time, last 14 days">${bars}</div><div class="mute small swleg"><i></i> Listening and reading <i class="s"></i> SRS and grammar · last 14 days</div>`:''}
+    ${rec.length?`<div class="small swdays"><b>${md(rec[0][0])} to ${md(rec[rec.length-1][0])}</b></div><div class="swbars" role="img" aria-label="Study time each day, ${md(rec[0][0])} to ${md(rec[rec.length-1][0])}">${bars}</div><div class="key swkey"><span><i class="l"></i>Listening</span><span><i class="r"></i>Reading</span><span><i class="s"></i>SRS and Grammar</span></div>`:''}
     ${now?`<div class="small" style="margin-top:12px"><b>Titles under Now</b></div><ul class="swnow small">${now}</ul>`:''}
     <div class="mute small" style="margin-top:8px">${c.fin} ${c.fin===1?'title':'titles'} finished · last studied ${dayTxt(c.last)}${self?'':c.whole?' · from their whole sheet':c.up?' · updated '+ago(Date.parse(c.up)):''}</div></div>`}
 $('swTbl').onclick=async e=>{const s=e.target.closest('[data-sws]');if(s){swSort=s.dataset.sws;swDraw(true);return}
