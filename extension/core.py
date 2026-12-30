@@ -25,6 +25,9 @@ EDIT = [
     ('dShow', "shWBtnSet(sw,shToggleW({w:v.w,r:v.r,m:dMeaning(v),seq:v.seq}))", "shWBtnSet(sw,xShadow({w:v.w,r:v.r,m:dMeaning(v),seq:v.seq}))"),
     ('dShow', "just=(await srsAdd({", "just=(await xAdd({"),
     ('kjOpen', """`<button type="button" id="kjCard">Edit kanji card</button><span class="mute small kjdk">Deck: ${esc(sDeckName(sDeckOfC(card)))}</span>`""", """`<span class="mute small">In your cards</span>`"""),
+    # Sheets open and close at once on web pages: src/motion.js, the app's small movements, isn't in the extension.
+    ('lsheet', "const down=s.isConnected?mvDown(s):null;if(down)down();", ''),
+    ('lsheet', "mvUp(s);", ''),
     # The counts of words met in the app come over as numbers only.
     ('mnHint', "MN.w.get(e[0])||{id:e[0],n:0,", "{id:e[0],n:xMet.get(e[0])||0,"),
 ]

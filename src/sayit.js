@@ -190,7 +190,7 @@ function siForm(){const w=document.createElement('div');w.className='siform';con
   SI_TP.forEach(([t,l],i)=>{const d=document.createElement('details');d.className='fold sitp';d.open=!i;d.innerHTML=`<summary><span>${t}<small></small></span></summary><div class="sitb"></div>`;const at=fs.length;l.forEach(f=>add(d.lastChild,f));
     // Closed, a topic says what's in it.
     const say=()=>{d.querySelector('small').textContent=d.open?'':fs.slice(at,at+l.length).map(([,x])=>x._now()).filter(Boolean).join(', ')||'Not filled in'};say();
-    d.addEventListener('toggle',()=>{say();if(!d.open)return;w.querySelectorAll('.sitp').forEach(o=>{if(o!==d)o.open=false});d.scrollIntoView({block:'nearest'});d.firstChild.scrollIntoView({block:'nearest'})});w.append(d)});
+    d.addEventListener('toggle',()=>{say();if(!d.open)return;w.querySelectorAll('.sitp').forEach(o=>{if(o!==d)o.open=false});mvRide(()=>{d.scrollIntoView({block:'nearest'});d.firstChild.scrollIntoView({block:'nearest'})})});w.append(d)});
   w._ok=()=>{const v=[];for(const [f,x] of fs){const y=x._val();if(y===undefined)return false;v.push([f,y])}for(const [f,y] of v)siMeSet(f,y);return true};
   w._keep=()=>fs.forEach(([f,x])=>{const y=x._got();if(y)siMeSet(f,y)});return w}
 // Who sees them: they're in the student's own sheet, which only Jeff can open, and only while they share with him (tchSheet).

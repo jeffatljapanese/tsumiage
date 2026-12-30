@@ -656,7 +656,7 @@ function ycNote(){if(yt&&yt.ext)return yt.ycNone?"YouTube has no Japanese captio
   // Phones can't run the extension, so they get the step that works there: a subtitle file the student saves from a site like DownSub.
   // The DownSub link opens with this video's address already in DownSub's box (it reads ?url=), set when tapped so a playlist gives the video playing now.
   if(matchMedia('(hover:none) and (pointer:coarse)').matches)return `On a phone, Tsumiage can't read YouTube's captions. To tap words, <a href="https://downsub.com/" target="_blank" rel="noopener" data-dsub>open this video on DownSub</a>, tap SRT next to Japanese, then come back and tap Add subtitles.`;
-  return "To tap the video's own Japanese captions, add the Tsumiage extension from Settings, under Account and data (Chrome, Edge or Brave on a computer). Or add a subtitle file (.srt, .vtt or .ass)."}
+  return "To tap the video's own Japanese captions, add the Tsumiage extension from Settings, under Browser extension (Chrome, Edge or Brave on a computer). Or add a subtitle file (.srt, .vtt or .ass)."}
 // How many of the subtitles' words the student knows, kept by video.
 function cvSubs(){const v=ytVid(),c=yt&&yt.cues;if(!v||!c)return '';cvReady().then(()=>{const n=$('ytSubNote');if(n&&!n.querySelector('.cvp')&&yt&&yt.cues===c)n.insertAdjacentHTML('beforeend',cvTag({key:'y:'+v,sig:'y'+c.length,t:yt.title||yt.subName,k:'y',get:async()=>c.map(x=>x.t).join('\n')}))});return ''}
 function subTick(force){if(!yt||!yt.p||!yt.p.getCurrentTime)return;const v=ytVid();

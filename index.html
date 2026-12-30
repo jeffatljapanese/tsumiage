@@ -149,7 +149,7 @@ details.focus{margin:6px 0 0;font-size:14px}.focus ul{margin:6px 0 0;padding-lef
 .bdpin{display:block;width:100%;height:auto;overflow:visible}
 .bdg+.bdg{margin-top:28px}.bdg h4{margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid var(--line);font-size:14px;font-weight:700}.bdr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
 @media(min-width:900px){#badgeCard.wide #badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 40px;align-items:start}#badgeCard.wide .bdg+.bdg{margin-top:0}}
-#bdMore{display:block;width:100%;margin-top:10px;min-height:44px;font-size:14px;font-weight:600}.bdnt{margin:16px 0 0}.bdnt+.bdnt{margin-top:8px}.bdjl{margin-top:22px}.bdjl+.bdjl{padding-top:20px;border-top:1px solid var(--line2)}.bdjl h4{display:flex;align-items:baseline;gap:10px;margin:0;font-size:18px;line-height:1.3;font-weight:700}.bdjl h4 b{color:var(--acc,var(--pur))}.bdjl h4 span{font-weight:400;font-size:13px;color:var(--mute)}.bdl.j4{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px;gap:8px}.bdl.j4 .bdpin{width:min(72px,100%)}
+:is(#bdMore,.i-bdMore){display:block;width:100%;margin-top:10px;min-height:44px;font-size:14px;font-weight:600}.bdnt{margin:16px 0 0}.bdnt+.bdnt{margin-top:8px}.bdjl{margin-top:22px}.bdjl+.bdjl{padding-top:20px;border-top:1px solid var(--line2)}.bdjl h4{display:flex;align-items:baseline;gap:10px;margin:0;font-size:18px;line-height:1.3;font-weight:700}.bdjl h4 b{color:var(--acc,var(--pur))}.bdjl h4 span{font-weight:400;font-size:13px;color:var(--mute)}.bdl.j4{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px;gap:8px}.bdl.j4 .bdpin{width:min(72px,100%)}
 .bdt{background:none!important;border:0;padding:4px 2px;text-align:center;font-size:13px;line-height:1.3;color:var(--ink)}.bdt .bdpin{width:72px;height:72px;margin:0 auto 6px}.bdt b{display:block;font-size:14px;font-weight:700}.bdt small{font-size:12px;font-weight:400;color:var(--mute)}
 .bdb{display:block;width:72px;height:5px;margin:5px auto 4px;border-radius:3px;overflow:hidden;background:var(--track,var(--line2))}.bdb i{display:block;height:100%;background:var(--acc2,var(--pur))}
 .no>.bdpin g{filter:grayscale(1);opacity:.3}.no>.bdpin rect{fill:var(--card);stroke:var(--line2);stroke-opacity:1}.no>.bdpin text{fill:var(--mute)}
@@ -226,7 +226,7 @@ details.focus{margin:6px 0 0;font-size:14px}.focus ul{margin:6px 0 0;padding-lef
 .lgen{position:absolute;inset:0;padding:8px;font-weight:700;line-height:1.25;font-size:12px;color:#fff;overflow:hidden;word-break:break-all}
 .ttl select{width:100%;margin-top:6px}.ttlp{display:flex;align-items:center;gap:8px;margin-top:8px}.ttlp input{width:90px}
 .lform2 label[hidden],.nav button[hidden],#recCard[hidden],#ttlRow[hidden],#ttlP[hidden]{display:none!important}
-.lopt#suG,.lopt#suK,.lopt#suS{flex-direction:row;flex-wrap:wrap}.lopt#suG button,.lopt#suK button,.lopt#suS button{flex:1;min-width:64px;min-height:44px;text-align:center}
+.lopt:is(#suG,.i-suG),.lopt:is(#suK,.i-suK),.lopt:is(#suS,.i-suS){flex-direction:row;flex-wrap:wrap}.lopt:is(#suG,.i-suG) button,.lopt:is(#suK,.i-suK) button,.lopt:is(#suS,.i-suS) button{flex:1;min-width:64px;min-height:44px;text-align:center}
 /* header art is for the themed looks only */.sky{display:none}
 #impDet>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}#impDet>summary h3{margin:0}#impDet>summary::before{align-self:center}#impDet>summary::-webkit-details-marker{display:none}#impDet>summary::before{content:"▸ ";color:var(--pur)}#impDet[open]>summary::before{content:"▾ "}
 .undobar{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:max-content;display:flex;align-items:center;gap:14px;background:#262b45;border:1px solid var(--pur);border-radius:10px;padding:10px 12px 10px 16px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.5)}.undobar[hidden]{display:none}
@@ -265,6 +265,9 @@ details.imlvl[open]>:last-child{margin-bottom:12px}
    Card-wide folds (Timer, Add time, Decks, Your cards, Ready to mine) stay as they are, since the card already frames them.
    ::details-content is the box around a fold's contents; a browser without it shows these menus as before. */
 :is(details.fold.sub,details.wlcols,details.setfold,details.shpv,details.srsmore,details.knset,details.kdhelp,details.pshwhat,details.how,details#csvMap,details.lpaused,details.scsync)[open]::details-content{margin:2px 0 4px 4px;padding-left:12px;border-left:2px solid var(--line)}
+/* Folds slide for a moment after a tap on their name (motion.js). The step in and the line stay on while a fold closes, so its text doesn't shift sideways. */
+@supports (interpolate-size:allow-keywords){details:not([open])::details-content{block-size:0}details.imlvl[open]>:last-child{margin-bottom:0}details.imlvl[open]::details-content{padding-bottom:12px}:is(details.fold.sub,details.wlcols,details.setfold,details.shpv,details.srsmore,details.knset,details.kdhelp,details.pshwhat,details.how,details#csvMap,details.lpaused,details.scsync)::details-content{margin:0 0 0 4px;padding-left:12px;border-left:2px solid var(--line)}
+  html.slide details:not(.ytmenu,.ytkeys)::details-content{display:flow-root;interpolate-size:allow-keywords;overflow-y:clip;transition:block-size .2s ease,margin-block .2s ease,padding-bottom .2s ease,content-visibility .2s allow-discrete}html.slide details{transition:padding-bottom .2s ease}}
 details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{min-height:40px;font-size:15px}details.imgrp>p{margin:0 0 6px}
 .ytth{width:112px;height:63px;object-fit:cover;border-radius:6px;flex:none}.ytvrow .rdb b{font-size:14px;font-weight:500}.ytvrow .rdb{flex:1 1 130px}.ytvrow .rdbtn{margin-left:auto}
 .podar{color:var(--mute);transition:transform .15s}.podh[aria-expanded=true] .podar{transform:rotate(90deg)}.podeps{padding:0 0 8px 10px;border-left:2px solid var(--line2);margin-bottom:10px}
@@ -335,9 +338,9 @@ body.haspod{padding-bottom:calc(206px + env(safe-area-inset-bottom))}
 .ltile{display:block;border:0;padding:0;min-height:0;background:none;text-align:left;border-radius:6px}
 .lcap{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.3;margin-top:4px;color:#ddd;font-weight:400}
 
-.lscrim[hidden]{display:none!important}.lscrim{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:98}
+.lscrim[hidden]{display:none!important}.lsout{pointer-events:none}.lscrim,.lsout{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:98}
 .lsheet{background:var(--card);border:1px solid var(--line);border-radius:16px 16px 0 0;width:min(560px,100%);max-height:88vh;overflow:auto;padding:18px}
-@media(min-width:700px){.lscrim{align-items:center}.lsheet{border-radius:16px}}
+@media(min-width:700px){.lscrim,.lsout{align-items:center}.lsheet{border-radius:16px}}
 .rslist{margin:0 0 12px;padding-left:20px}.rslist li{margin:4px 0}.obnav button:disabled{opacity:.45;cursor:default}
 .lsheet h3{margin:0 0 12px;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .lhead{display:flex;gap:12px;align-items:center;margin-bottom:12px}.lhead .lcv{width:70px}
@@ -350,7 +353,7 @@ body.haspod{padding-bottom:calc(206px + env(safe-area-inset-bottom))}
 
 .obnav{display:flex;gap:10px;margin-top:16px}.obnav button{flex:1;min-height:44px}.obnav .prim{flex:2}.obnav a.prim{justify-content:center}
 .obnav .obskip{flex:2;border:0;background:transparent;color:var(--mute);font-weight:400;text-decoration:underline;text-underline-offset:3px}
-.lopt#suG button{min-width:0;padding:0;min-height:48px;font-size:16px}
+.lopt:is(#suG,.i-suG) button{min-width:0;padding:0;min-height:48px;font-size:16px}
 label.obh{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);margin:0 0 8px}
 .csh{margin:16px 0 0;font-size:15px}.csp{margin:2px 0 4px}.cslist{list-style:none;margin:0;padding:0}.cslist li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.cslist li:first-child{border-top:0}.csdim{opacity:.55}.chkrow span>small{display:block;font-size:13px}.imgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.imgrid button{text-align:left;padding:9px 12px;min-height:56px;line-height:1.3}.imgrid b{display:block;font-weight:600}.imgrid small{display:block;font-size:12.5px;font-weight:400;color:var(--mute)}.imgrid button{position:relative}.imgrid button[aria-pressed=true]::after{content:'✓';position:absolute;top:7px;right:10px;color:var(--pur);font-weight:700}#sfAcct:has(>#impSec.one)>*:not(#impSec),#settings:has(#impSec.one) .sarea:not(#sfAcct),#settings:has(#impSec.one) .setfoot,#impSec.one>#impDet>summary{display:none!important}
 .cslist li>div{flex:1;min-width:0}.cslist b{display:block;font-weight:600;overflow-wrap:anywhere}.cslist small{display:block;font-size:13px;line-height:1.35}.cslist button,.cslist .btnlink{flex:none;min-height:44px;min-width:86px;justify-content:center;padding:0 14px;font-size:15px;font-weight:500}.csok{flex:none;color:var(--ver);font-weight:700}.cssign{width:100%;min-height:44px;margin-top:6px}#cfList{margin:0 0 8px}#impSec.one #impDet>p,#impSec.one #impDet>label,#impSec.one .srcs{display:none}
@@ -601,7 +604,7 @@ details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{displ
 
 @media(max-width:759px){html[data-theme=cday] .top .nav{position:fixed;padding-bottom:env(safe-area-inset-bottom)}html[data-theme=cday] .nav{background:#ffffff!important;border-top:1px solid #c4c4c4!important}html[data-theme=cday] .nav button[aria-selected=true]{box-shadow:none;color:var(--acc)!important}html[data-theme=cday] .nav button[aria-selected=true] b{color:var(--acc)!important}}html[data-theme=cday] .lscrim,html[data-theme=cday] .welcome{background:rgba(0,0,0,.4)!important}html[data-theme=cday] .srv{background:#ffffff}html[data-theme=day] .shok,html[data-theme=paper] .shok,html[data-theme=cday] .shok{color:#17803d!important}html[data-theme=night] .shok,html[data-theme=pnight] .shok{color:#5fd68c!important}html[data-theme=day] .siyes,html[data-theme=paper] .siyes,html[data-theme=cday] .siyes{color:#17803d!important;border-color:#17803d!important}html[data-theme=night] .siyes,html[data-theme=pnight] .siyes{color:#5fd68c!important;border-color:#5fd68c!important}
 
-.dpick{margin:10px 0}.dpick .lchips{margin:6px 0}.dpin{display:flex;gap:8px;flex-wrap:wrap}.dpin [hidden]{display:none}.dpnote{margin:4px 0 0}.atb{margin:0 0 4px}#adp .chkrow{margin-top:4px;min-height:44px}.atb[hidden]{display:none}.atb input{width:100%;box-sizing:border-box}.atb p{margin:4px 0 0}
+.dpick{margin:10px 0}.dpick .lchips{margin:6px 0}.dpin{display:flex;gap:8px;flex-wrap:wrap}.dpin [hidden]{display:none}.dpnote{margin:4px 0 0}.atb{margin:0 0 4px}:is(#adp,.i-adp) .chkrow{margin-top:4px;min-height:44px}.atb[hidden]{display:none}.atb input{width:100%;box-sizing:border-box}.atb p{margin:4px 0 0}
 
 /* Words: dictionary popup, reviews, Words page */
 @media(max-width:760px){.vsw{display:none}}.rdrow.vsdl{display:block;border:0;padding:0;margin:0}
@@ -953,7 +956,7 @@ html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun
 .cvp.g{border-color:var(--grn);color:var(--grn)}.cvp.y{border-color:var(--amb);color:var(--amb)}.cvp.r{border-color:var(--red);color:var(--red)}
 .cvwt{font-weight:500;border-style:dashed;cursor:default}
 .cvbig{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.cvbig b{font-size:46px;line-height:1.1;font-variant-numeric:tabular-nums}.cvbig.g b{color:var(--grn)}.cvbig.y b{color:var(--amb)}.cvbig.r b{color:var(--red)}
-.cvh{margin:16px 0 2px;font-size:15px}.cvp:has(+.fwk){margin-right:12px}.fwk{margin:5px 0 2px;min-height:28px;vertical-align:middle}.fwnote{width:max-content;bottom:calc(84px + env(safe-area-inset-bottom))}#fwGoal p{margin:12px 0 28px}.fwbar{position:relative;height:10px;background:var(--track,#2c2c2c);border-radius:3px;margin-bottom:18px}.fwbar i{position:absolute;inset:0 auto 0 0;background:var(--acc2,var(--pur));border-radius:3px}.fwbar em{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1px;background:var(--ink)}.fwbar small{position:absolute;bottom:calc(100% + 7px);transform:translateX(-50%);font-size:13px;line-height:1.2}.fwl{margin:6px 0 0}.fwr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.fww{flex:1;min-width:0}.fww b{font-size:20px;cursor:pointer}.fwn{white-space:nowrap}@media(max-width:480px){.fwn{display:block;line-height:1.5}.fwn .mnn:first-child{margin-left:0}}.fwm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.fwr button{flex:none;min-height:40px;margin:0}.fwr .lnk{color:var(--mute);padding:0 4px}.fwun{margin:10px 0 0}.fwun .lnk{min-height:32px;padding:0 6px}.fwok{flex:none;color:var(--grn);padding:0 8px}
+.cvh{margin:16px 0 2px;font-size:15px}.cvp:has(+.fwk){margin-right:12px}.fwk{margin:5px 0 2px;min-height:28px;vertical-align:middle}.fwnote{width:max-content;bottom:calc(84px + env(safe-area-inset-bottom))}:is(#fwGoal,.i-fwGoal) p{margin:12px 0 28px}.fwbar{position:relative;height:10px;background:var(--track,#2c2c2c);border-radius:3px;margin-bottom:18px}.fwbar i{position:absolute;inset:0 auto 0 0;background:var(--acc2,var(--pur));border-radius:3px}.fwbar em{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1px;background:var(--ink)}.fwbar small{position:absolute;bottom:calc(100% + 7px);transform:translateX(-50%);font-size:13px;line-height:1.2}.fwl{margin:6px 0 0}.fwr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.fww{flex:1;min-width:0}.fww b{font-size:20px;cursor:pointer}.fwn{white-space:nowrap}@media(max-width:480px){.fwn{display:block;line-height:1.5}.fwn .mnn:first-child{margin-left:0}}.fwm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.fwr button{flex:none;min-height:40px;margin:0}.fwr .lnk{color:var(--mute);padding:0 4px}.fwun{margin:10px 0 0}.fwun .lnk{min-height:32px;padding:0 6px}.fwok{flex:none;color:var(--grn);padding:0 8px}
 
 /* Grammar tab: conjugation practice and grammar drills */
 #grBody{max-width:640px;margin:0 auto}
@@ -1070,7 +1073,7 @@ details.how{margin:4px 0 0}details.how>summary{display:inline;margin:0;color:var
 @media(prefers-reduced-motion:reduce){.tspot{transition:none}}
 /* Finished list (setup step 2 and Titles > Finished > Add a list) */
 .fltys{margin:0 0 8px}
-#flTa{width:100%;resize:vertical;min-height:92px;padding:10px 12px;border-radius:8px;border:1px solid var(--line2);background:#0a0a0a;color:inherit;font:inherit;font-size:16px;line-height:1.5}
+:is(#flTa,.i-flTa){width:100%;resize:vertical;min-height:92px;padding:10px 12px;border-radius:8px;border:1px solid var(--line2);background:#0a0a0a;color:inherit;font:inherit;font-size:16px;line-height:1.5}
 .flrow0{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:6px 0 12px}.flrow0 button{flex:none}
 .flhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 2px}.flhead .fla{margin:0 0 0 12px;color:var(--pur);min-height:36px}
 .fllist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -1658,7 +1661,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
       <label class="chkrow"><input type="checkbox" id="bSet"><span>Badge alerts</span></label>
       <p class="mute small" style="margin:2px 0 12px">When this is off, badges still collect on the Stats tab.</p>
       <label class="chkrow"><input type="checkbox" id="gAnim"><span>Animations</span></label>
-      <p class="mute small" style="margin:2px 0 0">Confetti and small effects for a right answer, your daily goal or something finished.</p>
+      <p class="mute small" style="margin:2px 0 0">Confetti and small effects for a right answer, your daily goal or something finished. Menus and windows slide open, and tabs fade in.</p>
     </section>
     </details>
     <details class="setfold sarea" id="sfKana"><summary><span><h3>Kana and grammar</h3><small class="sval"></small></span></summary>
@@ -1695,6 +1698,20 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
         <p class="mute small" id="mnCutNow"></p>
         <div class="srsrow"><button type="button" id="mnReset">Bring back skipped words</button></div>
         <p class="mute small" id="mnResetSt" role="status" style="margin:6px 0 0"></p>
+    </section>
+    </details>
+    <details class="setfold sarea" id="extSet"><summary><span><h3>Browser extension</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <p class="mute small" style="margin:0 0 10px">Counts your time on Netflix, YouTube, Crunchyroll and Twitch as Listening, and on NHK Easy and the other reading websites in Immersion as Reading. On Netflix, NHK Easy and the other websites in Immersion, words have the same colors and popup as in the reader. On Tadoku's book pages, it reads the text in a box you draw so you can look words up. For Chrome or Edge on a computer. Phones can't use it.</p>
+      <a class="btnlink" id="extDl" href="extension/tsumiage-for-netflix.zip" download>Download</a>
+      <p class="mute small" id="extOn" hidden style="margin:8px 0 0">The extension is on in this browser. Download again to update it.</p>
+      <details class="how mute small" style="margin-top:10px"><summary>How to install</summary><ol style="margin:6px 0 0;padding-left:20px">
+        <li>Unzip the file. On Windows, right-click it and pick Extract All.</li>
+        <li>Open chrome://extensions in Chrome, or edge://extensions in Edge.</li>
+        <li>Turn on Developer mode.</li>
+        <li>Click Load unpacked and pick the folder with manifest.json in it.</li>
+        <li>Reload this page.</li>
+      </ol><p style="margin:6px 0 0">Keep the folder where it is. The browser runs the extension from it. To update, download again, replace the folder and click the reload arrow on the extension. Then reload this page.</p></details>
     </section>
     </details>
     <details class="setfold sarea" id="sfLevel"><summary><span><h3>Level and path</h3><small class="sval"></small></span></summary>
@@ -1902,19 +1919,6 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
         </div>
         </details>
       </section>
-    <section class="sset" id="extSet">
-      <h4 class="ssub">Browser extension</h4>
-      <p class="mute small" style="margin:0 0 10px">Counts your time on Netflix, YouTube, Crunchyroll and Twitch as Listening, and on NHK Easy and the other reading websites in Immersion as Reading. On Netflix, NHK Easy and the other websites in Immersion, words have the same colors and popup as in the reader. On Tadoku's book pages, it reads the text in a box you draw so you can look words up. For Chrome or Edge on a computer. Phones can't use it.</p>
-      <a class="btnlink" id="extDl" href="extension/tsumiage-for-netflix.zip" download>Download</a>
-      <p class="mute small" id="extOn" hidden style="margin:8px 0 0">The extension is on in this browser. Download again to update it.</p>
-      <details class="how mute small" style="margin-top:10px"><summary>How to install</summary><ol style="margin:6px 0 0;padding-left:20px">
-        <li>Unzip the file. On Windows, right-click it and pick Extract All.</li>
-        <li>Open chrome://extensions in Chrome, or edge://extensions in Edge.</li>
-        <li>Turn on Developer mode.</li>
-        <li>Click Load unpacked and pick the folder with manifest.json in it.</li>
-        <li>Reload this page.</li>
-      </ol><p style="margin:6px 0 0">Keep the folder where it is. The browser runs the extension from it. To update, download again, replace the folder and click the reload arrow on the extension. Then reload this page.</p></details>
-    </section>
     <section class="sset" id="instSet" hidden>
       <h4 class="ssub">Install</h4>
       <button type="button" id="aInstall" hidden class="prim">Install app</button>
@@ -1928,7 +1932,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 580</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 581</p>
     </section>
   </div>
 </div>
@@ -2150,6 +2154,40 @@ function confetti(r,n=70,spread=1){if(calm||!gWinOn('anim'))return;if(!r||!r.wid
     g.globalAlpha=1-k*k;ps.forEach(p=>{p.vy+=.22;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()});requestAnimationFrame(step)})(t0)}
 const center=()=>({left:innerWidth/2-1,top:innerHeight*.45,width:2,height:2});
 const defU=y=>y==='Anime'||y==='Drama'||y==='Podcast'?'eps':y==='YouTube'?'vids':y==='Novel'||y==='Graded reader'?'pages':y==='Movie'||y==='Game'?'none':'vols',uOf=b=>b.u||defU(b.y),unit=b=>uOf(b);
+// ---------- small movements ----------
+// Folds slide open and closed, sheets slide up and back down, and a tab fades in, each in about a fifth of a second. They only show a change that has already
+// happened: a fold is open, a sheet is gone and a tab is there right away, so back, focus and fast taps work the same with or without them.
+// The Animations switch in Settings and the device's reduce motion setting turn them off. Reviews and drills have none.
+const MVT=200;
+let mvSl=0,mvShut=null;
+function mvOn(){try{return gWinOn('anim')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sv&&!sh&&!gFsOn()&&$('knDrill').hidden}catch(e){return false}}
+// Folds: the sliding itself is in head.html, and works only while html has the class slide. A tap on a fold's name puts it on for that moment, so folds
+// the app opens itself (and what it scrolls to then) are as before. Browsers that can't slide to a fold's own height open it at once.
+const mvSliding=()=>performance.now()<mvSl;
+document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('summary');if(!s||s.closest('.ytmenu,.ytkeys')||!mvOn()||!CSS.supports('interpolate-size','allow-keywords'))return;
+  const D=document.documentElement;mvSl=performance.now()+MVT+30;D.classList.add('slide');setTimeout(()=>{if(!mvSliding())D.classList.remove('slide')},MVT+50)},true);
+// f puts the scroll where it belongs after folds change: once now, and on every frame while they slide. A finger or the wheel stops it.
+function mvRide(f){f();if(!mvSliding())return;let on=true;const off=()=>{on=false},ev=['touchmove','wheel'];ev.forEach(k=>addEventListener(k,off,{passive:true,capture:true}));
+  const go=()=>{const more=mvSliding();if(on)f();if(on&&more)requestAnimationFrame(go);else ev.forEach(k=>removeEventListener(k,off,true))};requestAnimationFrame(go)}
+// Sheets. On a wide screen a sheet sits in the middle, so it comes up a little and fades in. Full-screen results, badges and the recap have their own.
+const mvOwn=b=>!b||b.matches('.fnres,.bdpop,.wrinv'),mvFrom=()=>innerWidth<700?'translateY(100%)':'translateY(28px)';
+function mvUp(s){
+  // One sheet taking another's place in the same moment changes at once: nothing goes down and comes back up.
+  if(mvShut&&(!mvShut.on||performance.now()-mvShut.t<40)){mvShut.end();return}
+  const b=s.firstElementChild;if(mvOwn(b)||!mvOn()||!s.animate)return;
+  s._up=performance.now()+MVT;s.animate([{opacity:0},{opacity:1}],{duration:MVT*.6});b.animate([{transform:mvFrom()},{transform:'none'}],{duration:MVT,easing:'cubic-bezier(.2,.8,.3,1)'})}
+// The sheet itself is taken away at once. What slides down is a picture of it: a copy that can't be tapped, focused or found by its ids.
+function mvDown(s){const b=s.firstElementChild,to=s.parentNode;if(!to||s.hidden||mvOwn(b)||!mvOn()||!s.animate||b.querySelector('iframe,video,audio'))return null;
+  const g=document.createElement('div'),c=b.cloneNode(true),A=[b,...b.querySelectorAll('*')],B=[c,...c.querySelectorAll('*')],top=[];
+  g.className='lsout';g.inert=true;g.setAttribute('aria-hidden','true');g.style.background=getComputedStyle(s).backgroundColor;
+  A.forEach((a,i)=>{const n=B[i];if(a.scrollTop||a.scrollLeft)top.push([n,a.scrollTop,a.scrollLeft]);if(a.id){n.classList.add('i-'+a.id);n.removeAttribute('id')}n.removeAttribute('name');n.removeAttribute('autofocus');
+    if(a.matches('input,textarea,select')){if(a.type!=='file')n.value=a.value;n.checked=a.checked}else if(a.tagName==='CANVAS')try{n.getContext('2d').drawImage(a,0,0)}catch(e){}else if(a.tagName==='IMG')n.loading='eager'});
+  g.append(c);let on=true;const me={t:performance.now(),end:()=>{on=false;g.remove();if(mvShut===me)mvShut=null}};
+  // It goes in just before the next frame, after everything that closing the sheet sets off.
+  return()=>{mvShut=me;requestAnimationFrame(()=>{if(!on||sv||!to.isConnected)return me.end();me.on=true;to.append(g);top.forEach(([n,y,x])=>{n.scrollTop=y;n.scrollLeft=x});
+    const o={duration:MVT*.9,easing:'cubic-bezier(.4,0,.9,.6)',fill:'forwards'};g.animate([{opacity:1},{opacity:0}],{...o,easing:'ease-in'});c.animate([{transform:'none'},{transform:mvFrom()}],o);setTimeout(me.end,MVT*.9)})}}
+// Tabs: the new one fades in.
+function mvTab(p){if(p&&p.animate&&mvOn())p.animate([{opacity:0},{opacity:1}],{duration:MVT*.9,easing:'ease-out'})}
 // ---------- Library: reading now, shelf, stats, search-and-add ----------
 // st.bc: [{t,y,v,r,u?,st?('hold'|'drop'),c?,lv?,s?}]  st: stopped for now ('hold'; 'drop' from before v502 means the same).  st.finished: [date,type,title,meta?{c,lv,p,s}]
 const KIND=y=>y==='Manga'?'manga':y==='Anime'?'anime':y==='Movie'?'movie':y==='Drama'?'show':y==='Game'?'game':y==='YouTube'||y==='Podcast'?'web':'book';
@@ -2229,8 +2267,8 @@ function fsFill(c){const D=document.documentElement.dataset,was=!!D.fill;if(!c&&
 function fsTop(){const f=document.fullscreenElement;return f&&f!==document.documentElement?f:document.body}
 // _all: what ×, a tap outside and Escape do instead of closing just this sheet (a kanji's page closes the whole dictionary, dictEnd in srs.js).
 function lsheet(html,onclick,onclose){const s=document.createElement('div');s.className='lscrim';s.innerHTML=`<div class="lsheet" role="dialog" aria-modal="true">${html}</div>`;
-  const close=()=>{s.remove();document.removeEventListener('keydown',esck);onclose&&onclose()},end=()=>s._all?s._all():close(),esck=e=>{if(e.key!=='Escape')return;const v=[...document.querySelectorAll('.lscrim:not([hidden])')];if(v[v.length-1]===s)end()};document.addEventListener('keydown',esck);
-  s.onclick=e=>{if(bgTap(e,s)||e.target.closest('[data-close]'))return end();if(e.target===s)return;onclick&&onclick(e,close)};s._close=close;fsTop().append(s);dSeeSheet(s);const f=s.querySelector('input,button.prim');if(f&&f.tagName==='INPUT'&&!f.hasAttribute('data-nofocus'))setTimeout(()=>f.focus(),30);return{el:s,close}}
+  const close=()=>{const down=s.isConnected?mvDown(s):null;if(down)down();s.remove();document.removeEventListener('keydown',esck);onclose&&onclose()},end=()=>s._all?s._all():close(),esck=e=>{if(e.key!=='Escape')return;const v=[...document.querySelectorAll('.lscrim:not([hidden])')];if(v[v.length-1]===s)end()};document.addEventListener('keydown',esck);
+  s.onclick=e=>{if(e.target===s&&s._up>performance.now())return;if(bgTap(e,s)||e.target.closest('[data-close]'))return end();if(e.target===s)return;onclick&&onclick(e,close)};s._close=close;fsTop().append(s);dSeeSheet(s);mvUp(s);const f=s.querySelector('input,button.prim');if(f&&f.tagName==='INPUT'&&!f.hasAttribute('data-nofocus'))setTimeout(()=>f.focus(),30);return{el:s,close}}
 const lt=m=>{banner(m)};
 // ---------- now ----------
 // Logging time against a title: the "What was it?" picker under Add time. The time added counts toward the title (x.min), and "Now at" moves its progress.
@@ -5401,7 +5439,7 @@ function ycNote(){if(yt&&yt.ext)return yt.ycNone?"YouTube has no Japanese captio
   // Phones can't run the extension, so they get the step that works there: a subtitle file the student saves from a site like DownSub.
   // The DownSub link opens with this video's address already in DownSub's box (it reads ?url=), set when tapped so a playlist gives the video playing now.
   if(matchMedia('(hover:none) and (pointer:coarse)').matches)return `On a phone, Tsumiage can't read YouTube's captions. To tap words, <a href="https://downsub.com/" target="_blank" rel="noopener" data-dsub>open this video on DownSub</a>, tap SRT next to Japanese, then come back and tap Add subtitles.`;
-  return "To tap the video's own Japanese captions, add the Tsumiage extension from Settings, under Account and data (Chrome, Edge or Brave on a computer). Or add a subtitle file (.srt, .vtt or .ass)."}
+  return "To tap the video's own Japanese captions, add the Tsumiage extension from Settings, under Browser extension (Chrome, Edge or Brave on a computer). Or add a subtitle file (.srt, .vtt or .ass)."}
 // How many of the subtitles' words the student knows, kept by video.
 function cvSubs(){const v=ytVid(),c=yt&&yt.cues;if(!v||!c)return '';cvReady().then(()=>{const n=$('ytSubNote');if(n&&!n.querySelector('.cvp')&&yt&&yt.cues===c)n.insertAdjacentHTML('beforeend',cvTag({key:'y:'+v,sig:'y'+c.length,t:yt.title||yt.subName,k:'y',get:async()=>c.map(x=>x.t).join('\n')}))});return ''}
 function subTick(force){if(!yt||!yt.p||!yt.p.getCurrentTime)return;const v=ytVid();
@@ -7929,7 +7967,7 @@ async function extRows(m){await SR.ready;const L=k=>Array.isArray(m[k])?m[k]:[],
   const n=(k,w)=>k?k+' '+w+(k===1?'':'s'):'',t=[n(words,'word'),n(revs,'review')].filter(Boolean).join(' and ');if(t)banner(`From the extension: ${t}.`);
   extPost({type:'rowsOk',keys:m.k&&typeof m.k==='object'?m.k:{},gone})}
 window.addEventListener('message',e=>{if(e.source!==window||e.origin!==location.origin)return;const m=e.data;if(!m||m.from!=='tsumiage-ext')return;
-  if(m.type==='ping'){$('extOn').hidden=false;$('extDl').textContent='Download again';EX.v=+m.v||1}
+  if(m.type==='ping'){$('extOn').hidden=false;$('extDl').textContent='Download again';EX.v=+m.v||1;setVals()}
   if(m.type==='ping'){SR.ready.then(()=>extPost({type:'hello',v:3,cards:EX.v>1?[]:extCards()}));EX.tm=-1;extTimer()}else if(m.type==='items')extTake(m).catch(()=>{});
   else if(m.type==='rows')EX.q=(EX.q||Promise.resolve()).then(()=>extRows(m)).catch(()=>{});
   else if(m.type==='have'&&m.have&&typeof m.have==='object'){EX.h=new Map(Object.entries(m.have));EX.r.clear();EX.p='';extCopy().catch(()=>{})}});
@@ -10442,7 +10480,7 @@ function siForm(){const w=document.createElement('div');w.className='siform';con
   SI_TP.forEach(([t,l],i)=>{const d=document.createElement('details');d.className='fold sitp';d.open=!i;d.innerHTML=`<summary><span>${t}<small></small></span></summary><div class="sitb"></div>`;const at=fs.length;l.forEach(f=>add(d.lastChild,f));
     // Closed, a topic says what's in it.
     const say=()=>{d.querySelector('small').textContent=d.open?'':fs.slice(at,at+l.length).map(([,x])=>x._now()).filter(Boolean).join(', ')||'Not filled in'};say();
-    d.addEventListener('toggle',()=>{say();if(!d.open)return;w.querySelectorAll('.sitp').forEach(o=>{if(o!==d)o.open=false});d.scrollIntoView({block:'nearest'});d.firstChild.scrollIntoView({block:'nearest'})});w.append(d)});
+    d.addEventListener('toggle',()=>{say();if(!d.open)return;w.querySelectorAll('.sitp').forEach(o=>{if(o!==d)o.open=false});mvRide(()=>{d.scrollIntoView({block:'nearest'});d.firstChild.scrollIntoView({block:'nearest'})})});w.append(d)});
   w._ok=()=>{const v=[];for(const [f,x] of fs){const y=x._val();if(y===undefined)return false;v.push([f,y])}for(const [f,y] of v)siMeSet(f,y);return true};
   w._keep=()=>fs.forEach(([f,x])=>{const y=x._got();if(y)siMeSet(f,y)});return w}
 // Who sees them: they're in the student's own sheet, which only Jeff can open, and only while they share with him (tchSheet).
@@ -14792,7 +14830,7 @@ function subSync(t){const g=grpOf(t),sn=$('subnav');if(!sn)return;const on=g?GRP
   sn.setAttribute('aria-label',g==='study'?'Study':'Stats')}
 function show(t){if(t==='tstats'){try{libMode='fin';libSave()}catch(e){}t='library'}if(t==='year')t='recap';if(t==='tests')t='progress';if(GRP[t])t=subPick(t);else{const g=grpOf(t);if(g&&!subOn(t))t=subPick(g)}
   const g=grpOf(t);if(g)try{localStorage.setItem(STORE+'-sub-'+g,t)}catch(e){}
-  tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(g||t)));subSync(t);document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+t);if(wkPick){wkPick=null;goalDay()}try{gdDraw()}catch(e){}if(t==='today')try{qsDraw()}catch(e){}try{runBar()}catch(e){}try{gFsSync()}catch(e){}try{localStorage.setItem(STORE+'-tab',t)}catch(e){};if(t==='charts')requestAnimationFrame(()=>{try{inDraw()}catch(e){}draw();heatmap()});if(t==='hist')histDraw();if(t==='library'){libDraw();setTimeout(()=>{try{readDraw()}catch(e){}},0)}if(t==='recap')try{wrRecap()}catch(e){}if(t==='read')setTimeout(()=>imDraw(),0);if(t==='kana')setTimeout(()=>knDraw(),0);if(t==='grammar')setTimeout(()=>{try{grDraw()}catch(e){}},0);if(t==='progress')setTimeout(()=>{try{swDraw()}catch(e){}try{lbDraw()}catch(e){}},0);if(t==='shadow')setTimeout(()=>{try{shPanel()}catch(e){}},0);if(t==='words')setTimeout(()=>{try{srsDraw()}catch(e){}try{mnDraw()}catch(e){}},0);scrollTo(0,0)}
+  tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(g||t)));subSync(t);const wasP=$('p-'+t).hidden;document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+t);if(wasP)mvTab($('p-'+t));if(wkPick){wkPick=null;goalDay()}try{gdDraw()}catch(e){}if(t==='today')try{qsDraw()}catch(e){}try{runBar()}catch(e){}try{gFsSync()}catch(e){}try{localStorage.setItem(STORE+'-tab',t)}catch(e){};if(t==='charts')requestAnimationFrame(()=>{try{inDraw()}catch(e){}draw();heatmap()});if(t==='hist')histDraw();if(t==='library'){libDraw();setTimeout(()=>{try{readDraw()}catch(e){}},0)}if(t==='recap')try{wrRecap()}catch(e){}if(t==='read')setTimeout(()=>imDraw(),0);if(t==='kana')setTimeout(()=>knDraw(),0);if(t==='grammar')setTimeout(()=>{try{grDraw()}catch(e){}},0);if(t==='progress')setTimeout(()=>{try{swDraw()}catch(e){}try{lbDraw()}catch(e){}},0);if(t==='shadow')setTimeout(()=>{try{shPanel()}catch(e){}},0);if(t==='words')setTimeout(()=>{try{srsDraw()}catch(e){}try{mnDraw()}catch(e){}},0);scrollTo(0,0)}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));
 $('subnav').onclick=e=>{const b=e.target.closest('[data-sub]');if(b)show(b.dataset.sub)};
 st=load();setDate(today());try{const t=localStorage.getItem(STORE+'-tab');if(t)show(t)}catch(e){}
@@ -15337,7 +15375,7 @@ $('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d
   const o=[...c.querySelectorAll('details[open]')].filter(x=>x.parentElement.closest('details')===up);
   // Leaving a box saves what was typed in it, so leave it before its fold closes.
   if(a&&o.some(x=>x.contains(a)))a.blur();
-  o.forEach(x=>{x.open=false});d.open=true;setVals();c.scrollTop+=s.getBoundingClientRect().top-y});
+  o.forEach(x=>{x.open=false});d.open=true;setVals();mvRide(()=>{c.scrollTop+=s.getBoundingClientRect().top-y})});
 // The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
 const SETV={
   sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},
@@ -15346,6 +15384,7 @@ const SETV={
   sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}`,
   sfRead:()=>['Dictionary popup '+(dOn()?'on':'off'),mnSay1()].filter(Boolean).join(', '),
   sfSteam:()=>{if(!stmOn())return'Not connected';const n=Object.keys(stmG()).length,s=stmSt();return s.hid&&n?['Steam is hiding your games',1]:n?`${n} ${n===1?'game':'games'} ticked`:'Connected, no games ticked yet'},
+  extSet:()=>$('extOn').hidden?'Not on in this browser':'On in this browser',
   sfLevel:()=>{const w=+st.words||0;return`${w.toLocaleString()} ${w===1?'word':'words'}, ${(+st.kanji||0).toLocaleString()} kanji, learning path ${st.noPath?'hidden':'shown'}`},
   sfShare:()=>{if(!everSigned()||!ls.get(K.sid))return'Sign in to share';const c=st.shc||{};return c.on?'Shared with Jeff'+(c.lb?', on the leaderboard':''):'Not shared'},
   viewSet:()=>{const d=lbData,on=d?d.on:lbOnNow;return[on==null?'':'Leaderboard '+(on?'on':'off'),d&&d.goal?`goal ${d.goal.toLocaleString()} ${d.goal===1?'hour':'hours'} a week`:'',clGet()?'library set':''].filter(Boolean).join(', ')||'Leaderboard, goal and library'},

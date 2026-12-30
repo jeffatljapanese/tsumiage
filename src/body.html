@@ -376,7 +376,7 @@
       <label class="chkrow"><input type="checkbox" id="bSet"><span>Badge alerts</span></label>
       <p class="mute small" style="margin:2px 0 12px">When this is off, badges still collect on the Stats tab.</p>
       <label class="chkrow"><input type="checkbox" id="gAnim"><span>Animations</span></label>
-      <p class="mute small" style="margin:2px 0 0">Confetti and small effects for a right answer, your daily goal or something finished.</p>
+      <p class="mute small" style="margin:2px 0 0">Confetti and small effects for a right answer, your daily goal or something finished. Menus and windows slide open, and tabs fade in.</p>
     </section>
     </details>
     <details class="setfold sarea" id="sfKana"><summary><span><h3>Kana and grammar</h3><small class="sval"></small></span></summary>
@@ -413,6 +413,20 @@
         <p class="mute small" id="mnCutNow"></p>
         <div class="srsrow"><button type="button" id="mnReset">Bring back skipped words</button></div>
         <p class="mute small" id="mnResetSt" role="status" style="margin:6px 0 0"></p>
+    </section>
+    </details>
+    <details class="setfold sarea" id="extSet"><summary><span><h3>Browser extension</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <p class="mute small" style="margin:0 0 10px">Counts your time on Netflix, YouTube, Crunchyroll and Twitch as Listening, and on NHK Easy and the other reading websites in Immersion as Reading. On Netflix, NHK Easy and the other websites in Immersion, words have the same colors and popup as in the reader. On Tadoku's book pages, it reads the text in a box you draw so you can look words up. For Chrome or Edge on a computer. Phones can't use it.</p>
+      <a class="btnlink" id="extDl" href="extension/tsumiage-for-netflix.zip" download>Download</a>
+      <p class="mute small" id="extOn" hidden style="margin:8px 0 0">The extension is on in this browser. Download again to update it.</p>
+      <details class="how mute small" style="margin-top:10px"><summary>How to install</summary><ol style="margin:6px 0 0;padding-left:20px">
+        <li>Unzip the file. On Windows, right-click it and pick Extract All.</li>
+        <li>Open chrome://extensions in Chrome, or edge://extensions in Edge.</li>
+        <li>Turn on Developer mode.</li>
+        <li>Click Load unpacked and pick the folder with manifest.json in it.</li>
+        <li>Reload this page.</li>
+      </ol><p style="margin:6px 0 0">Keep the folder where it is. The browser runs the extension from it. To update, download again, replace the folder and click the reload arrow on the extension. Then reload this page.</p></details>
     </section>
     </details>
     <details class="setfold sarea" id="sfLevel"><summary><span><h3>Level and path</h3><small class="sval"></small></span></summary>
@@ -620,19 +634,6 @@
         </div>
         </details>
       </section>
-    <section class="sset" id="extSet">
-      <h4 class="ssub">Browser extension</h4>
-      <p class="mute small" style="margin:0 0 10px">Counts your time on Netflix, YouTube, Crunchyroll and Twitch as Listening, and on NHK Easy and the other reading websites in Immersion as Reading. On Netflix, NHK Easy and the other websites in Immersion, words have the same colors and popup as in the reader. On Tadoku's book pages, it reads the text in a box you draw so you can look words up. For Chrome or Edge on a computer. Phones can't use it.</p>
-      <a class="btnlink" id="extDl" href="extension/tsumiage-for-netflix.zip" download>Download</a>
-      <p class="mute small" id="extOn" hidden style="margin:8px 0 0">The extension is on in this browser. Download again to update it.</p>
-      <details class="how mute small" style="margin-top:10px"><summary>How to install</summary><ol style="margin:6px 0 0;padding-left:20px">
-        <li>Unzip the file. On Windows, right-click it and pick Extract All.</li>
-        <li>Open chrome://extensions in Chrome, or edge://extensions in Edge.</li>
-        <li>Turn on Developer mode.</li>
-        <li>Click Load unpacked and pick the folder with manifest.json in it.</li>
-        <li>Reload this page.</li>
-      </ol><p style="margin:6px 0 0">Keep the folder where it is. The browser runs the extension from it. To update, download again, replace the folder and click the reload arrow on the extension. Then reload this page.</p></details>
-    </section>
     <section class="sset" id="instSet" hidden>
       <h4 class="ssub">Install</h4>
       <button type="button" id="aInstall" hidden class="prim">Install app</button>

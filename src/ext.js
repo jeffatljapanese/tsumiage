@@ -71,7 +71,7 @@ async function extRows(m){await SR.ready;const L=k=>Array.isArray(m[k])?m[k]:[],
   const n=(k,w)=>k?k+' '+w+(k===1?'':'s'):'',t=[n(words,'word'),n(revs,'review')].filter(Boolean).join(' and ');if(t)banner(`From the extension: ${t}.`);
   extPost({type:'rowsOk',keys:m.k&&typeof m.k==='object'?m.k:{},gone})}
 window.addEventListener('message',e=>{if(e.source!==window||e.origin!==location.origin)return;const m=e.data;if(!m||m.from!=='tsumiage-ext')return;
-  if(m.type==='ping'){$('extOn').hidden=false;$('extDl').textContent='Download again';EX.v=+m.v||1}
+  if(m.type==='ping'){$('extOn').hidden=false;$('extDl').textContent='Download again';EX.v=+m.v||1;setVals()}
   if(m.type==='ping'){SR.ready.then(()=>extPost({type:'hello',v:3,cards:EX.v>1?[]:extCards()}));EX.tm=-1;extTimer()}else if(m.type==='items')extTake(m).catch(()=>{});
   else if(m.type==='rows')EX.q=(EX.q||Promise.resolve()).then(()=>extRows(m)).catch(()=>{});
   else if(m.type==='have'&&m.have&&typeof m.have==='object'){EX.h=new Map(Object.entries(m.have));EX.r.clear();EX.p='';extCopy().catch(()=>{})}});

@@ -537,7 +537,7 @@ $('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d
   const o=[...c.querySelectorAll('details[open]')].filter(x=>x.parentElement.closest('details')===up);
   // Leaving a box saves what was typed in it, so leave it before its fold closes.
   if(a&&o.some(x=>x.contains(a)))a.blur();
-  o.forEach(x=>{x.open=false});d.open=true;setVals();c.scrollTop+=s.getBoundingClientRect().top-y});
+  o.forEach(x=>{x.open=false});d.open=true;setVals();mvRide(()=>{c.scrollTop+=s.getBoundingClientRect().top-y})});
 // The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
 const SETV={
   sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},
@@ -546,6 +546,7 @@ const SETV={
   sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}`,
   sfRead:()=>['Dictionary popup '+(dOn()?'on':'off'),mnSay1()].filter(Boolean).join(', '),
   sfSteam:()=>{if(!stmOn())return'Not connected';const n=Object.keys(stmG()).length,s=stmSt();return s.hid&&n?['Steam is hiding your games',1]:n?`${n} ${n===1?'game':'games'} ticked`:'Connected, no games ticked yet'},
+  extSet:()=>$('extOn').hidden?'Not on in this browser':'On in this browser',
   sfLevel:()=>{const w=+st.words||0;return`${w.toLocaleString()} ${w===1?'word':'words'}, ${(+st.kanji||0).toLocaleString()} kanji, learning path ${st.noPath?'hidden':'shown'}`},
   sfShare:()=>{if(!everSigned()||!ls.get(K.sid))return'Sign in to share';const c=st.shc||{};return c.on?'Shared with Jeff'+(c.lb?', on the leaderboard':''):'Not shared'},
   viewSet:()=>{const d=lbData,on=d?d.on:lbOnNow;return[on==null?'':'Leaderboard '+(on?'on':'off'),d&&d.goal?`goal ${d.goal.toLocaleString()} ${d.goal===1?'hour':'hours'} a week`:'',clGet()?'library set':''].filter(Boolean).join(', ')||'Leaderboard, goal and library'},
