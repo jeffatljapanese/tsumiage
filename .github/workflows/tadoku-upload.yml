@@ -1,4 +1,4 @@
-# One-time: copies the Tadoku books (122 ZIPs) to the voices bucket at tadoku/<page id>.zip. This branch is deleted afterwards.
+# One-time: copies the Tadoku books whose text changed (changed.txt) to the voices bucket at tadoku/<page id>.zip. This branch is deleted afterwards.
 name: Tadoku books upload
 on:
   push:
@@ -19,6 +19,16 @@ jobs:
       AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
     steps:
       - uses: actions/checkout@v4
+      - name: Copy to the bucket
+        run: |
+          for v in R2_BUCKET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do [ -n "${!v}" ] || { echo "::error::Missing $v"; exit 1; }; done
+          sha256sum -c books.sha256 --quiet
+          while read f; do aws s3 cp "$f" "s3://$R2_BUCKET/$f" --content-type application/zip --only-show-errors --endpoint-url "$R2_ENDPOINT"; done < changed.txt
+      - name: Read them back
+        run: |
+          mkdir back && aws s3 cp "s3://$R2_BUCKET/tadoku/" back --recursive --only-show-errors --endpoint-url "$R2_ENDPOINT"
+          sed 's# tadoku/# back/#' books.sha256 | sha256sum -c --quiet && ls back | wc -l
+          aws s3 ls "s3://$R2_BUCKET/" --recursive --summarize --endpoint-url "$R2_ENDPOINT" | tail -2
       - name: Open every book from the public address
         run: |
           B=https://tsumiage-voices.jeffdsalazar-f71.workers.dev
