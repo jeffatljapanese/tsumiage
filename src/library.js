@@ -125,9 +125,9 @@ function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e
   // Save what's chosen or typed on the current step before moving on.
   function keep(){if(step==='a'){if(kana!==null)st.kana=kana;st.goal=goal;if(stu!==null)csPut({s:stu?1:0});refresh()}
     if(step==='t'){const w=num('#suW'),j=num('#suJ');if(w){st.words=w;st.wH=snap(st.wH,w)}if(j){st.kanji=j;st.kH=snap(st.kH,j)}refresh()}}
-  // The main button says Skip while there's nothing on the step to keep.
+  // The main button says Skip while there's nothing on the step to keep. On the first step it waits for both Yes or No answers.
   const nextTxt=()=>step==='i'?pick.size?`Next: ${IMN[IMA.map(x=>x[0]).find(k=>pick.has(k))]}`:'Skip':step==='c'?csAny()?'Next':'Skip':step==='t'?st.bc.some(x=>!x.st)&&ask.t||num('#suW')||num('#suJ')?'Next':'Skip':'Next';
-  function navDraw(){const b=sh.el.querySelector('#obNext');if(!b)return;b.textContent=nextTxt();b.className=/^Skip/.test(b.textContent)?'obskip':'prim'}
+  function navDraw(){const b=sh.el.querySelector('#obNext');if(!b)return;b.textContent=nextTxt();b.className=/^Skip/.test(b.textContent)?'obskip':'prim';b.disabled=step==='a'&&(kana===null||stu===null)}
   csWire(sh.el);
   function draw(){const el=sh.el.querySelector('#ob'),n=nth(),hd=t=>`<h3>${t}<button class="x" data-close aria-label="Close">×</button></h3>${n?`<p class="mute small" style="margin:-6px 0 10px">${n}</p>`:''}`,
       nav=`<div class="obnav">${step!=='a'?'<button id="obBack">Back</button>':''}<button class="prim" id="obNext"></button></div>`;
