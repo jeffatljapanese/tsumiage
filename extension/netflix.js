@@ -176,8 +176,8 @@
 rt{font-size:.48em;font-weight:500;opacity:.92}
 .en{position:absolute;left:0;right:0;top:100%;pointer-events:none;font-family:system-ui,sans-serif;font-size:.56em;font-weight:500;line-height:1.35;padding-top:.3em}
 .en[hidden]{display:none}
-.en span{display:inline-block;pointer-events:auto;cursor:default;padding:0 .4em;filter:blur(.32em);opacity:.75;transition:filter .15s,opacity .15s}
-.en span:hover{filter:none;opacity:1}
+.en span{display:inline-block;pointer-events:auto;cursor:default;padding:0 .4em;color:transparent;text-shadow:0 0 .4em rgba(255,255,255,.85)}
+.en span:hover{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 2px 4px #000}
 .pill{position:fixed;top:14px;left:50%;transform:translateX(-50%);pointer-events:none;font:500 13px/1.2 system-ui,sans-serif;
   color:#f3f0ea;background:rgba(20,20,28,.78);padding:6px 12px;border-radius:999px;transition:opacity .4s}
 .pill b{font-family:"Noto Sans JP","Hiragino Sans",sans-serif;margin-right:6px;color:#f7c873}
@@ -190,6 +190,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   root.innerHTML = `<style>${CSS}</style><div class="box" hidden lang="ja"></div><div class="pill" hidden></div>`;
   const box = root.querySelector('.box'), pill = root.querySelector('.pill');
   // The line in English, under the Japanese, which stays where it is. It's blurred until the mouse is over it.
+  // The blur is a shadow of the letters, not a CSS filter: a filter over protected video can make the picture flash on some computers.
   const en = document.createElement('div');
   en.className = 'en'; en.lang = 'en'; en.hidden = true;
   const hide = document.createElement('style');
@@ -283,13 +284,13 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   async function enLoad() {
     const movie = EN.movie = movieOf();
     EN.cues = [];
-    const r = await ask('en', { swap: V.mode === 'ttml' }, 20000);
+    const r = await ask('en', null, 20000);
     let text = r.text;
     if (!text && r.url) { const b = await bg({ k: 'fetchSub', url: r.url }); text = b && b.text; }
     if (movie !== movieOf()) return;
     // Captions also describe sounds in brackets. Only what's said is kept.
     EN.cues = (text ? parseTTML(text) : []).map(c => ({ b: c.b, e: c.e, plain: c.plain.split('\n').map(l => l.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim()).filter(l => /[^\s\-–:]/.test(l)).join('\n') })).filter(c => c.plain);
-    if (EN.cues.length) enDraw(); else note("The English subtitles didn't load.");
+    if (EN.cues.length) enDraw(); else note(r.error === 'no-url' ? "Netflix didn't give the English subtitles for this one." : "The English subtitles didn't load.");
   }
 
   function pillDraw() {
