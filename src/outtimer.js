@@ -46,7 +46,11 @@ function outSave(){if(!st.timer)return;const m=Math.round(tFull()/60000),c=+st.t
   if(outWin)outMsg={m:m<1?'Nothing added':'Saved '+outMin(m),l:(OUT_CAT[c]||'Listening')+(nm?' · '+nm:''),until:Date.now()+2500};
   // The note comes once the time is saved, after the title question if the timer had no title.
   tAfter=tNote(nm);
-  $('tStop').click();outPend=null;outDraw()}
+  // Grammar practice started this timer: Save also closes the set or Conjugation, the same as its ×, like the readers and players.
+  // Its place is already kept (gPlacePut). A timer started by hand, or for something else, leaves it open.
+  const gr=st.timer.gr&&gFsOn();
+  // Called straight, not as a click: Today's button is off for the timer's first second, and an open word popup takes the next click on the page.
+  $('tStop').onclick();if(gr){dClose();gFsEnd()}outPend=null;outDraw()}
 // The small window. It shares this page's code, so it reads the same timer.
 async function outPop(){if(outWin){outDraw();return}
   try{const w=await documentPictureInPicture.requestWindow({width:280,height:150});outWin=w;outBuild(w);

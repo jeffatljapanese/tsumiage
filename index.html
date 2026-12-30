@@ -1607,7 +1607,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
       <button type="button" id="srsRs" hidden>Reschedule all cards</button><p class="mute small" id="srsRsSt" role="status" style="margin:6px 0 12px"></p>
       <label class="chkrow"><input type="checkbox" id="srsO-tm"><span>Timer on the front of review cards</span></label>
       <p class="mute small" style="margin:0 0 12px">Good up to 5 seconds, Hard up to 8, then the card flips and suggests Again. Space picks the suggested grade, and you can still pick any other. New cards have no timer.</p>
-      <label class="srsl">Callouts in reviews<select id="srsCo"><option value="2">With sound</option><option value="1">Without sound</option><option value="0">Off</option></select></label>
+      <label class="srsl">Encouragement in reviews<select id="srsCo"><option value="2">With sound</option><option value="1">Without sound</option><option value="0">Off</option></select></label>
       <p class="mute small" style="margin:-4px 0 12px">At 5, 10 and 20 in a row, and when you remember a word you’ve forgotten 3 or more times. The sounds also need Jingles on, under Theme and sound.</p>
       <div id="wvRow" hidden><div class="knvset"><label class="srsl">Word audio<select id="wvSet" aria-label="Voice for word audio"></select></label><button type="button" id="wvTry" aria-label="Play a test word">▶</button></div>
       <p class="mute small" style="margin:6px 0 12px">Mix plays Woman 1, Woman 2, Man 1 or Man 2 at random each time.</p></div>
@@ -1643,7 +1643,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     <section class="sset">
       <h4 class="ssub">Sound, badges and animations</h4>
       <label class="chkrow"><input type="checkbox" id="jSet"><span>Jingles</span></label>
-      <p class="mute small" style="margin:2px 0 12px">For a right answer, a callout in reviews, the end of reviews, a finished Genki or Quartet lesson, a finished book or volume, all kana learned, a new badge and your monthly recap.</p>
+      <p class="mute small" style="margin:2px 0 12px">For a right answer, encouragement in reviews, the end of reviews, a finished Genki or Quartet lesson, a finished book or volume, all kana learned, a new badge and your monthly recap.</p>
       <label class="chkrow"><input type="checkbox" id="bSet"><span>Badge alerts</span></label>
       <p class="mute small" style="margin:2px 0 12px">When this is off, badges still collect on the Stats tab.</p>
       <label class="chkrow"><input type="checkbox" id="gAnim"><span>Animations</span></label>
@@ -1917,7 +1917,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 572</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 573</p>
     </section>
   </div>
 </div>
@@ -13573,7 +13573,11 @@ function outSave(){if(!st.timer)return;const m=Math.round(tFull()/60000),c=+st.t
   if(outWin)outMsg={m:m<1?'Nothing added':'Saved '+outMin(m),l:(OUT_CAT[c]||'Listening')+(nm?' · '+nm:''),until:Date.now()+2500};
   // The note comes once the time is saved, after the title question if the timer had no title.
   tAfter=tNote(nm);
-  $('tStop').click();outPend=null;outDraw()}
+  // Grammar practice started this timer: Save also closes the set or Conjugation, the same as its ×, like the readers and players.
+  // Its place is already kept (gPlacePut). A timer started by hand, or for something else, leaves it open.
+  const gr=st.timer.gr&&gFsOn();
+  // Called straight, not as a click: Today's button is off for the timer's first second, and an open word popup takes the next click on the page.
+  $('tStop').onclick();if(gr){dClose();gFsEnd()}outPend=null;outDraw()}
 // The small window. It shares this page's code, so it reads the same timer.
 async function outPop(){if(outWin){outDraw();return}
   try{const w=await documentPictureInPicture.requestWindow({width:280,height:150});outWin=w;outBuild(w);
