@@ -922,8 +922,7 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   // Everything that's part of looking a word up: the dictionary, the kanji pages under it and the popup they came from. What it was opened over
   // (a reader, a player, a review, another sheet) stays as it was.
   window.dictEnd=()=>{while(from.length||!$('dictOv').hidden)dShut(true);[...document.querySelectorAll('.lscrim:not([hidden])')].reverse().forEach(s=>{if(s._all===dictEnd)s._close()});
-    // A YouTube line's lookup paused the video. With a mouse it plays on, as when you leave the popup.
-    const y=yt&&dPop&&dPop===yt.subPop;if(dPop){dClose();dLast=null}if(y&&matchMedia('(hover:hover)').matches)ytOut()};
+    if(dPop){dClose();dLast=null}};
   // Closing a reader or player closes what was opened over it: the dictionary, sheets and the popup.
   window.dictAway=()=>{while(from.length||!$('dictOv').hidden)dShut(true);[...document.querySelectorAll('.lscrim:not([hidden])')].reverse().forEach(s=>s._close&&s._close());if(dPop)dClose()};
   window.dLookFor=(w,s)=>{const o=$('dictOv'),q=$('srsQ'),R=$('srsRes');if(s){from.push({s,was:!o.hidden,q:q.value,n:[...R.childNodes],w:wrow.innerHTML,wh:wrow.hidden,tr:$('srsTr').hidden?'':trText});R.replaceChildren();s.hidden=true;$('dictBk').hidden=false}

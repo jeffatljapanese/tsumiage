@@ -835,6 +835,7 @@ html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun
 
 .knrows{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .knrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card2);border-radius:10px;padding:8px 10px}
+.knrow>.kdhelp{grid-column:1/-1}
 .knrow>b{font-size:42px;font-weight:500;text-align:center;line-height:1.1}.knr{font-size:18px;font-weight:700}
 
 .knplay{min-height:40px;min-width:44px;padding:0 10px;font-size:14px}
@@ -1892,7 +1893,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 554</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 555</p>
     </section>
   </div>
 </div>
@@ -2588,7 +2589,7 @@ document.querySelectorAll('#lmode button').forEach(b=>b.onclick=()=>{libMode=b.d
 // ---------- search ----------
 async function alSearch(q,type){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:'query($q:String,$t:MediaType){Page(perPage:8){media(search:$q,type:$t,sort:SEARCH_MATCH){type format episodes duration volumes countryOfOrigin title{native romaji english} synonyms coverImage{large}}}}',variables:{q,t:type||null}})});
   if(!r.ok)throw new Error('anilist '+r.status);const j=await r.json();if(j.errors&&!j.data)throw new Error('anilist');return((j.data&&j.data.Page&&j.data.Page.media)||[]).filter(m=>!m.countryOfOrigin||m.countryOfOrigin==='JP').map(m=>{const y=m.type==='ANIME'?(m.format==='MOVIE'?'Movie':'Anime'):m.format==='NOVEL'?'Novel':'Manga';
-    return{t:m.title.native||m.title.romaji,names:[m.title.native,m.title.romaji,m.title.english,...(m.synonyms||[])].filter(Boolean),y,c:m.coverImage&&m.coverImage.large,src:'AniList',series:m.type==='MANGA'&&m.format!=='ONE_SHOT',eps:m.episodes,vols:m.volumes,len:y==='Movie'&&!(m.episodes>1)&&m.duration||0,sub:[y==='Movie'?'Anime film':y,m.episodes?m.episodes+' episodes':m.volumes?m.volumes+' volumes':''].filter(Boolean).join(' · ')}})}
+    return{t:m.title.native||m.title.romaji,names:[m.title.native,m.title.romaji,m.title.english,...(m.synonyms||[])].filter(Boolean),y,c:m.coverImage&&m.coverImage.large,src:'AniList',series:m.type==='MANGA'&&m.format!=='ONE_SHOT',eps:m.episodes,dur:m.duration,vols:m.volumes,len:y==='Movie'&&!(m.episodes>1)&&m.duration||0,sub:[y==='Movie'?'Anime film':y,m.episodes?m.episodes+' episodes':m.volumes?m.volumes+' volumes':''].filter(Boolean).join(' · ')}})}
 async function wdSearch(q){const s=await(await fetch('https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=ja&uselang=ja&type=item&limit=7&search='+encodeURIComponent(q))).json();const ids=(s.search||[]).map(x=>x.id);if(!ids.length)return[];
   const e=await(await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=sitelinks|descriptions|labels&sitefilter=enwiki&languages=en|ja&ids='+ids.join('|'))).json();
   const out=[];for(const id of ids){const it=e.entities[id]||{},d=((it.descriptions||{}).en||{}).value||'',lab=((it.labels||{}).ja||{}).value||'';if(!lab)continue;
@@ -2729,6 +2730,13 @@ async function filmLen(h){if(h.len>0)return{m:flMin(h.len),src:h.src};const id=h
   let err=null;for(const l of ['ja','en']){const t=((it.sitelinks||{})[l+'wiki']||{}).title,p=t&&((await nmApi(l,{titles:t,prop:'revisions',rvprop:'content',rvslots:'main'}).catch(e=>{err=e;return{}})).pages||[])[0],
       m=p?flPick(flBoxes((((p.revisions||[])[0]||{}).slots||{main:{}}).main.content),ys,film):0;if(m)return{m,src:'Wikipedia'};if(l==='ja'&&wd)return{m:wd,src:'Wikidata'}}
   if(err)throw err;return{m:0}}
+// How long a whole show is: its episodes times one episode's length, counted like Add finished titles as a list does (finlist.js): AniList for an
+// anime, Apple TV's episode count and about 45 minutes each for a drama. A looked-up show only counts when its name is the same, or the same with a season after it. 0 when it isn't found.
+async function showLen(h,y){const t=String(h.t||'').normalize('NFKC').trim(),own=nmKey(t);if(!own)return{m:0};let e=0,d=0;
+  if(y==='Anime'){if(h.dur){e=h.eps;d=h.dur}else{const m=(await alSearch(h.t,'ANIME')).find(x=>x.y==='Anime'&&x.names.some(n=>nmKey(n)===own));if(m){e=m.eps;d=m.dur||24}}
+    return e?{m:e*d,how:`${e} episode${e===1?'':'s'} × ${d} min, from AniList`}:{m:0}}
+  e=h.tn||0;if(!e){const x=(await itSearch(t,'tvSeason')).find(x=>{const n=x.t.normalize('NFKC');return x.tn&&(nmKey(n)===own||n.startsWith(t)&&/^[^\p{L}\p{N}]/u.test(n.slice(t.length)))});if(x)e=x.tn}
+  return e?{m:e*45,how:`${e} episode${e===1?'':'s'} × about 45 min, from Apple TV`}:{m:0}}
 // ---------- how many volumes a series has ----------
 // AniList has no count for a series that's still running, so the number out so far comes from the box of facts on its Japanese Wikipedia page
 // (巻数 = 既刊43巻). Only a page with the same name counts, and only its own box, not a spin-off's. Null when nothing is sure (a series in parts,
@@ -2742,7 +2750,7 @@ async function serVols(h){const b=String(h.t||'').trim(),own=nmKey(b);if(!own||!
   for(const p of ps){const r=mvBox((((p.revisions[0]||{}).slots||{}).main||{}).content,h.y,own);if(r)return r}return null}
 // Movie and TV posters from the Apple TV / iTunes store in Japan (no key needed). Wikipedia's API leaves out most posters, since they aren't free images.
 async function itSearch(q,ent){const j=await(await fetch('https://itunes.apple.com/search?media='+(ent==='tvSeason'?'tvShow':'movie')+'&entity='+ent+'&limit=8&country=jp&lang=ja_jp&term='+encodeURIComponent(q))).json();
-  return(j.results||[]).map(x=>({t:ent==='tvSeason'?x.collectionName:x.trackName,y:ent==='tvSeason'?'Drama':'Movie',c:(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.'),src:'Apple TV',len:ent==='movie'?Math.round((x.trackTimeMillis||0)/60000):0,sub:[ent==='tvSeason'?'TV':'Movie',(x.releaseDate||'').slice(0,4)].filter(Boolean).join(' · ')})).filter(x=>x.t&&x.c)}
+  return(j.results||[]).map(x=>({t:ent==='tvSeason'?x.collectionName:x.trackName,y:ent==='tvSeason'?'Drama':'Movie',c:(x.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.'),src:'Apple TV',len:ent==='movie'?Math.round((x.trackTimeMillis||0)/60000):0,tn:ent==='tvSeason'&&x.trackCount||0,sub:[ent==='tvSeason'?'TV':'Movie',(x.releaseDate||'').slice(0,4)].filter(Boolean).join(' · ')})).filter(x=>x.t&&x.c)}
 // Visual novels from VNDB (free, no key). Only covers VNDB rates as safe are used.
 async function vnSearch(q){const r=await fetch('https://api.vndb.org/kana/vn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filters:['search','=',q],fields:'title,alttitle,olang,released,image.url,image.sexual,image.violence',results:8,sort:'searchrank'})});if(!r.ok)throw new Error('vndb');const j=await r.json();
   return(j.results||[]).map(v=>({t:v.alttitle||v.title,alt:v.title,jp:v.olang==='ja',y:'Game',c:v.image&&v.image.sexual<1&&v.image.violence<2?v.image.url:'',src:'VNDB',sub:['Visual novel',(v.released||'').slice(0,4),v.alttitle&&v.alttitle!==v.title?v.title:''].filter(Boolean).join(' · ')})).filter(x=>x.t)}
@@ -2812,8 +2820,8 @@ function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga
       refresh();return confetti(center(),60,1.2)}
     const u=s.querySelector('#au').value,open=y==='YouTube'||y==='Podcast'||u==='none',v=parseInt(s.querySelector('#av').value,10)||0;if(!(v>0)&&!open){s.querySelector('#av').classList.add('bad');s.querySelector('#av').focus();return}
     const it={t:title,y,v,r:0};if(u!==defU(y))it.u=u;if(h.c)it.c=h.c;if(h.lv)it.lv=h.lv;if(isSeriesManga&&scope==='one')it.s=t;st.bc.unshift(it);close();banner(`Added ${title} to Titles.`);refresh()});
-  // Add its time: off until it's ticked. A film's length is looked up the first time, and typed over or typed in if it isn't found.
-  const Q=i=>sh.el.querySelector(i),AT='Minutes or hours: 45, 1:30 or 1.5h',atCat=y=>['book','manga','game'].includes(KIND(y))?2:1,atDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=key(today());let atGot=null,atAuto='';
+  // Add its time: off until it's ticked. A film's or show's length is looked up the first time, and typed over or typed in if it isn't found.
+  const Q=i=>sh.el.querySelector(i),AT='Minutes or hours: 45, 1:30 or 1.5h',atCat=y=>['book','manga','game'].includes(KIND(y))?2:1,atDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=key(today());let atGot={},atAuto='',atY='';
   const atSay=(t,bad)=>{Q('#ath').textContent=t;Q('#ath').classList.toggle('err',!!bad);Q('#atl').classList.toggle('bad',!!bad)};
   const atNote=()=>{const y=Q('#ay').value,d=dpickVal(Q('#ad')),c=atCat(y),v=dayV(d),on=[1,2,0].filter(i=>v[i]);
     Q('#atn').textContent=!atDay(d)?d>key(today())?'That day hasn\'t come yet, so the time shows on the title only.':'With no exact day, the time shows on the title only.'
@@ -2822,10 +2830,10 @@ function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga
   const atRead=()=>{const raw=Q('#atl').value.trim(),m=toMin(raw),d=dpickVal(Q('#ad'));if(m>0&&!(m>1440&&atDay(d)))return m;
     atSay(!raw?'Type how long it is, or untick Add its time.':m>1440?'That\'s more than one day. Pick Month or Year only to keep it on the title.':`Could not read "${raw}". Try 45, 1:30 or 1.5h.`,true);Q('#atl').focus();return null};
   const atShow=()=>{try{Q('#ago').scrollIntoView({block:'nearest'})}catch(e){}};// the Add button stays in view under it
-  const atOpen=async()=>{const on=Q('#atc').checked,l=Q('#atl');Q('#atb').hidden=!on;if(!on)return;atNote();atShow();const film=Q('#ay').value==='Movie'&&(h.len||h.wid||h.id);
-    if(!film){if(atAuto&&l.value===atAuto)l.value='';atAuto='';atSay(AT);if(!l.value)l.focus();return}
-    if(l.value)return;if(!atGot){atSay('Looking up its length…');atGot=filmLen(h).catch(()=>({m:0,off:true}))}const g=await atGot;if(g.off)atGot=null;if(!sh.el.isConnected||l.value||Q('#ay').value!=='Movie')return;
-    if(g.m){l.value=atAuto=hm(g.m);atSay(`Its length on ${g.src}. You can change it.`)}else atSay(`Couldn't find its length. ${AT}`);atShow()};
+  const atOpen=async()=>{const on=Q('#atc').checked,l=Q('#atl');Q('#atb').hidden=!on;if(!on)return;atNote();atShow();const y=Q('#ay').value,film=y==='Movie'&&(h.len||h.wid||h.id),show=!h.manual&&(y==='Anime'||y==='Drama');
+    if(atAuto&&l.value===atAuto&&atY!==y)l.value=atAuto='';atY=y;if(!film&&!show){atSay(AT);if(!l.value)l.focus();return}
+    if(l.value)return;if(!atGot[y]){atSay('Looking up its length…');atGot[y]=(film?filmLen(h):showLen(h,y)).catch(()=>({m:0,off:true}))}const g=await atGot[y];if(g.off)atGot[y]=null;if(!sh.el.isConnected||l.value||Q('#ay').value!==y)return;
+    if(g.m){l.value=atAuto=hm(g.m);atSay(g.how?`${g.how}. You can change it.`:`Its length on ${g.src}. You can change it.`)}else atSay(`Couldn't find its length. ${AT}`);atShow()};
   Q('#atc').onchange=atOpen;Q('#atl').oninput=()=>atSay(AT);Q('#ad').addEventListener('change',atNote);Q('#ad').addEventListener('click',()=>setTimeout(atNote,0));
   const upd=()=>{const s=sh.el,y=s.querySelector('#ay').value;s.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===stt));s.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===scope));
     s.querySelector('#ao2').hidden=!(isSeriesManga&&y==='Manga');const one=scope==='one'&&isSeriesManga;
@@ -5611,7 +5619,13 @@ function dPark(el){const re=()=>{if(el.isConnected&&el._draw)el._draw()};if(!el|
   return ()=>{const i=dPk.indexOf(p);if(i<0)return;dPk.splice(i,1);if(!el.isConnected)return;if(dPop)dClose();dPop=el;dLast=p.l;if(el._mk)el._mk();re();if(yt||sc)dShield()}}
 function dMark(p,len){try{const mb=mMb(p.map[0][0]);dUnlook();const D=p.map[0][0].ownerDocument||document,V=D.defaultView||window;if(mb||V.CSS&&V.CSS.highlights&&V.Highlight){const r=D.createRange(),e=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(e[0],e[1]+1);if(mb){mLook={mb,r};mOvPut(mb)}else{V.CSS.highlights.set('tslook',new V.Highlight(r));dHW=V}}}catch(e){}}
 const dUnlook=()=>{if(mLook){mOvPut(mLook.mb);mLook=null}};
-function dClose(){dUnlook();if(dPop){if(dPop._off)dPop._off();dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}try{if(dHW&&dHW!==window&&!dHW.closed)dHW.CSS.highlights.delete('tslook')}catch(e){}
+// A lookup on a video's subtitle line pauses it (yt.lp, sc.lp). Once the popup is closed, whichever way, the video plays on. One that was already
+// paused stays paused. The wait leaves time for a tap on another word (dBusy) or a sheet opened from the popup, and with a mouse still on the
+// line, moving off it is what plays it (ytOut).
+let dVT=0,dBusy=0;
+function dVidOn(){clearTimeout(dVT);dVT=setTimeout(()=>{if(dPop||dPk.length||dBusy||rd||mg||!$('dictOv').hidden||document.querySelector('.lscrim:not([hidden])'))return;
+  if(sc){if(sc.lp){sc.lp=false;scPlay()}}else if(yt&&yt.lp&&!yt.inSub){yt.hp=yt.lp=false;yt.subPop=null;try{yt.p.playVideo()}catch(e){}}},250)}
+function dClose(){dUnlook();if(dPop){if(dPop._off)dPop._off();if(yt&&dPop===yt.subPop)yt.inPop=false;dPop.remove();dPop=null;if(yt&&yt.lp||sc&&sc.lp)dVidOn()}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}try{if(dHW&&dHW!==window&&!dHW.closed)dHW.CSS.highlights.delete('tslook')}catch(e){}
   // The cover over a video stays a moment, so the rest of the tap that closed the popup doesn't reach the video.
   document.querySelectorAll('.dshield').forEach(s=>setTimeout(()=>{if(!dPop)s.remove()},400))}
 // A click on the video lets go of selected subtitle text, like a click anywhere else on the page. YouTube's frame keeps the click to itself,
@@ -5620,7 +5634,7 @@ function dSubOff(){const s=getSelection(),n=s&&(s+'')&&s.anchorNode,p=n&&(n.node
 addEventListener('blur',()=>setTimeout(()=>{const a=document.activeElement;if(a&&a.tagName==='IFRAME'&&a.closest('#ytFr,#scFr'))dSubOff()},0));
 // A tap on a YouTube video goes into YouTube's own frame, which the page never hears about. While the popup is open, a
 // clear cover lies over the video (under the subtitle line and the player's buttons), so a tap there closes the popup
-// and does nothing else: the video doesn't start, stop or jump.
+// and never reaches the video itself.
 function dShield(){document.querySelectorAll('#ytFr>iframe,#scFr>iframe').forEach(f=>{const n=f.nextElementSibling;if(n&&n.classList.contains('dshield'))return;
   const c=document.createElement('div');c.className='dshield';c.setAttribute('aria-hidden','true');
   c.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();dClose();dLast=null;dSubOff()});
@@ -5680,7 +5694,7 @@ function dSrc(p){try{const b=p&&p.blk.closest&&p.blk.closest('.srvs');if(b)retur
 // On a phone with the video at the top, the popup already opens at the bottom of the screen, away from the line.
 function dSubBox(el,x){const b=el.getBoundingClientRect(),Z=dSee();return (Z?Z.W:innerWidth)<640&&(Z?dSeeAt(Z,b).bottom<Z.H*.4:b.bottom<innerHeight*.4)?null:{left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,x}}
 function dOn(){try{return localStorage.getItem(STORE+'-look')!=='0'}catch(e){return true}}
-function dAt(x,y,ev,D){return dGo(dPoint(x,y,D),x,y,ev&&ev.type==='click')}
+function dAt(x,y,ev,D){dBusy++;return dGo(dPoint(x,y,D),x,y,ev&&ev.type==='click').finally(()=>{dBusy--;if(yt&&yt.lp||sc&&sc.lp)dVidOn()})}
 async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const w=await dWord(p);if(w&&w.i!==p.i)p=dCut(p,w.i);const key0=p.map[0];if(dLast&&dLast.n===key0[0]&&dLast.o===key0[1]&&dPop)return true;
   dLast={n:key0[0],o:key0[1]};let res=null;try{res=await dLookup(p.txt)}catch(e){banner("The dictionary couldn't load. Check your connection and try again.",true);return true}
   if(w&&w.no&&res&&res.len<w.len)res=null;
@@ -5694,7 +5708,7 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // A lookup on the YouTube line pauses the video. yt.lp remembers that the lookup (or pointing at the line) paused it, so
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
-  if(sc&&p.blk.closest('#scSub'))scPause();
+  if(sc&&p.blk.closest('#scSub')){sc.lp=sc.lp||scPlaying();scPause()}
   dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(p),p:snAt(p),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)},p.blk.ownerDocument!==document?p.blk.ownerDocument.body:undefined);{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // A popup opened by holding Shift and pointing is only a peek: it closes by itself once the mouse has left both the word and the popup.
 // The wait starts over while the mouse is on its way to the popup. A click inside the popup keeps it open like a clicked one.
@@ -7041,8 +7055,7 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   // Everything that's part of looking a word up: the dictionary, the kanji pages under it and the popup they came from. What it was opened over
   // (a reader, a player, a review, another sheet) stays as it was.
   window.dictEnd=()=>{while(from.length||!$('dictOv').hidden)dShut(true);[...document.querySelectorAll('.lscrim:not([hidden])')].reverse().forEach(s=>{if(s._all===dictEnd)s._close()});
-    // A YouTube line's lookup paused the video. With a mouse it plays on, as when you leave the popup.
-    const y=yt&&dPop&&dPop===yt.subPop;if(dPop){dClose();dLast=null}if(y&&matchMedia('(hover:hover)').matches)ytOut()};
+    if(dPop){dClose();dLast=null}};
   // Closing a reader or player closes what was opened over it: the dictionary, sheets and the popup.
   window.dictAway=()=>{while(from.length||!$('dictOv').hidden)dShut(true);[...document.querySelectorAll('.lscrim:not([hidden])')].reverse().forEach(s=>s._close&&s._close());if(dPop)dClose()};
   window.dLookFor=(w,s)=>{const o=$('dictOv'),q=$('srsQ'),R=$('srsRes');if(s){from.push({s,was:!o.hidden,q:q.value,n:[...R.childNodes],w:wrow.innerHTML,wh:wrow.hidden,tr:$('srsTr').hidden?'':trText});R.replaceChildren();s.hidden=true;$('dictBk').hidden=false}
@@ -9349,7 +9362,7 @@ function knColView(id,step,review){const c=KNC[id],R=c.R,b=c.sec==='b',h=c.s==='
   if(step==='listen'){
     const intro=c.first&&!b&&!review||(review&&c.first&&!b)?`<div class="knnew"><h3>${KSECS[c.sec]}</h3>${(KRP[c.sec]||[]).map(x=>`<p>${esc(x)}</p>`).join('')}${c.sec==='tsu'||c.sec==='lv'?`<p class="small">${kA(KL_.vid,'This video')} covers small っ and long vowels.</p>`:''}</div>`:'';
     const pairs=c.lis?`<p>Listen to each pair and say both. The only difference is length.</p><div class="knpairs">${c.lis.map(([a,am,z,zm])=>`<div class="knpair" lang="ja"><span><b>${a}</b> <span class="mute small">${esc(am)}</span>${kPlay(a)}</span><span><b>${z}</b> <span class="mute small">${esc(zm)}</span>${kPlay(z)}</span></div>`).join('')}</div>`:'';
-    const rows=c.ks.map((k,j)=>`<div class="knrow"><b lang="ja">${k}</b><div><span class="knr">${esc(R.r[j]||kRoma(k))}</span>${R.snd[j]?`<br><span class="mute small">${esc(R.snd[j])}</span>`:''}</div>${kPlay(k)}</div>`).join('');
+    const rows=c.ks.map((k,j)=>`<div class="knrow"><b lang="ja">${k}</b><div><span class="knr">${esc(R.r[j]||kRoma(k))}</span>${R.snd[j]?`<br><span class="mute small">${esc(R.snd[j])}</span>`:''}</div>${kPlay(k)}${kMnOf(k)?`<details class="kdhelp"><summary>Picture hint</summary>${kMnHtml(k)}</details>`:''}</div>`).join('');
     const say=b?`Play each sound and repeat it out loud, copying it as closely as you can. Go through all ${c.ks.length} a few times.`:c.lis?'Now read these words out loud, then play each one to check.':'Play each one and repeat it out loud. Go through them a few times.';
     body=`${intro}${b?(h?(R.note?`<p>${esc(R.note)}</p>`:''):`<p>Same sounds as the <span lang="ja">${R.h[0]}</span> column in hiragana.</p>`):(R.note?`<p>${esc(R.note)}</p>`:'')}
      ${pairs}<p>${say}</p>
@@ -12198,7 +12211,7 @@ function scClose(){if(!sc)return;dictAway();clearInterval(sc.tick);clearInterval
 // The player, behind one set of calls.
 function scVideo(){const v=$('scV');sc.p=v;sc.url=URL.createObjectURL(sc.o.file);v.src=sc.url;
   v.onloadedmetadata=()=>{if(!sc)return;sc.ready=true;const a=sc.at||sc.s;if(a)v.currentTime=Math.min(a,v.duration||a);scDraw()};
-  v.onplay=()=>{sc.lg.on=true;scBtn()};v.onpause=()=>{sc.lg.on=false;lgCommit(sc.lg,false);scBtn()};v.onended=()=>{sc.lg.on=false;scBtn()};
+  v.onplay=()=>{sc.lp=false;sc.lg.on=true;scBtn()};v.onpause=()=>{sc.lg.on=false;lgCommit(sc.lg,false);scBtn()};v.onended=()=>{sc.lg.on=false;scBtn()};
   v.onerror=()=>{const n=$('scMsg');if(n)n.textContent="This browser can't play that file. MP4 (H.264) plays almost everywhere. Some MKV files only play in Chrome or Edge."}}
 const scT=()=>{try{return sc.p.currentTime||0}catch(e){return 0}};
 const scDur=()=>{try{return sc.p.duration||0}catch(e){return 0}};

@@ -47,7 +47,7 @@ function scClose(){if(!sc)return;dictAway();clearInterval(sc.tick);clearInterval
 // The player, behind one set of calls.
 function scVideo(){const v=$('scV');sc.p=v;sc.url=URL.createObjectURL(sc.o.file);v.src=sc.url;
   v.onloadedmetadata=()=>{if(!sc)return;sc.ready=true;const a=sc.at||sc.s;if(a)v.currentTime=Math.min(a,v.duration||a);scDraw()};
-  v.onplay=()=>{sc.lg.on=true;scBtn()};v.onpause=()=>{sc.lg.on=false;lgCommit(sc.lg,false);scBtn()};v.onended=()=>{sc.lg.on=false;scBtn()};
+  v.onplay=()=>{sc.lp=false;sc.lg.on=true;scBtn()};v.onpause=()=>{sc.lg.on=false;lgCommit(sc.lg,false);scBtn()};v.onended=()=>{sc.lg.on=false;scBtn()};
   v.onerror=()=>{const n=$('scMsg');if(n)n.textContent="This browser can't play that file. MP4 (H.264) plays almost everywhere. Some MKV files only play in Chrome or Edge."}}
 const scT=()=>{try{return sc.p.currentTime||0}catch(e){return 0}};
 const scDur=()=>{try{return sc.p.duration||0}catch(e){return 0}};

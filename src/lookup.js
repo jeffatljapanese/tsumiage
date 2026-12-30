@@ -249,7 +249,13 @@ function dPark(el){const re=()=>{if(el.isConnected&&el._draw)el._draw()};if(!el|
   return ()=>{const i=dPk.indexOf(p);if(i<0)return;dPk.splice(i,1);if(!el.isConnected)return;if(dPop)dClose();dPop=el;dLast=p.l;if(el._mk)el._mk();re();if(yt||sc)dShield()}}
 function dMark(p,len){try{const mb=mMb(p.map[0][0]);dUnlook();const D=p.map[0][0].ownerDocument||document,V=D.defaultView||window;if(mb||V.CSS&&V.CSS.highlights&&V.Highlight){const r=D.createRange(),e=p.map[Math.min(len,p.map.length)-1];r.setStart(p.map[0][0],p.map[0][1]);r.setEnd(e[0],e[1]+1);if(mb){mLook={mb,r};mOvPut(mb)}else{V.CSS.highlights.set('tslook',new V.Highlight(r));dHW=V}}}catch(e){}}
 const dUnlook=()=>{if(mLook){mOvPut(mLook.mb);mLook=null}};
-function dClose(){dUnlook();if(dPop){if(dPop._off)dPop._off();dPop.remove();dPop=null}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}try{if(dHW&&dHW!==window&&!dHW.closed)dHW.CSS.highlights.delete('tslook')}catch(e){}
+// A lookup on a video's subtitle line pauses it (yt.lp, sc.lp). Once the popup is closed, whichever way, the video plays on. One that was already
+// paused stays paused. The wait leaves time for a tap on another word (dBusy) or a sheet opened from the popup, and with a mouse still on the
+// line, moving off it is what plays it (ytOut).
+let dVT=0,dBusy=0;
+function dVidOn(){clearTimeout(dVT);dVT=setTimeout(()=>{if(dPop||dPk.length||dBusy||rd||mg||!$('dictOv').hidden||document.querySelector('.lscrim:not([hidden])'))return;
+  if(sc){if(sc.lp){sc.lp=false;scPlay()}}else if(yt&&yt.lp&&!yt.inSub){yt.hp=yt.lp=false;yt.subPop=null;try{yt.p.playVideo()}catch(e){}}},250)}
+function dClose(){dUnlook();if(dPop){if(dPop._off)dPop._off();if(yt&&dPop===yt.subPop)yt.inPop=false;dPop.remove();dPop=null;if(yt&&yt.lp||sc&&sc.lp)dVidOn()}try{CSS.highlights&&CSS.highlights.delete('tslook')}catch(e){}try{if(dHW&&dHW!==window&&!dHW.closed)dHW.CSS.highlights.delete('tslook')}catch(e){}
   // The cover over a video stays a moment, so the rest of the tap that closed the popup doesn't reach the video.
   document.querySelectorAll('.dshield').forEach(s=>setTimeout(()=>{if(!dPop)s.remove()},400))}
 // A click on the video lets go of selected subtitle text, like a click anywhere else on the page. YouTube's frame keeps the click to itself,
@@ -258,7 +264,7 @@ function dSubOff(){const s=getSelection(),n=s&&(s+'')&&s.anchorNode,p=n&&(n.node
 addEventListener('blur',()=>setTimeout(()=>{const a=document.activeElement;if(a&&a.tagName==='IFRAME'&&a.closest('#ytFr,#scFr'))dSubOff()},0));
 // A tap on a YouTube video goes into YouTube's own frame, which the page never hears about. While the popup is open, a
 // clear cover lies over the video (under the subtitle line and the player's buttons), so a tap there closes the popup
-// and does nothing else: the video doesn't start, stop or jump.
+// and never reaches the video itself.
 function dShield(){document.querySelectorAll('#ytFr>iframe,#scFr>iframe').forEach(f=>{const n=f.nextElementSibling;if(n&&n.classList.contains('dshield'))return;
   const c=document.createElement('div');c.className='dshield';c.setAttribute('aria-hidden','true');
   c.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();dClose();dLast=null;dSubOff()});
@@ -318,7 +324,7 @@ function dSrc(p){try{const b=p&&p.blk.closest&&p.blk.closest('.srvs');if(b)retur
 // On a phone with the video at the top, the popup already opens at the bottom of the screen, away from the line.
 function dSubBox(el,x){const b=el.getBoundingClientRect(),Z=dSee();return (Z?Z.W:innerWidth)<640&&(Z?dSeeAt(Z,b).bottom<Z.H*.4:b.bottom<innerHeight*.4)?null:{left:b.left,right:b.right,top:b.top,bottom:b.bottom,width:b.width,x}}
 function dOn(){try{return localStorage.getItem(STORE+'-look')!=='0'}catch(e){return true}}
-function dAt(x,y,ev,D){return dGo(dPoint(x,y,D),x,y,ev&&ev.type==='click')}
+function dAt(x,y,ev,D){dBusy++;return dGo(dPoint(x,y,D),x,y,ev&&ev.type==='click').finally(()=>{dBusy--;if(yt&&yt.lp||sc&&sc.lp)dVidOn()})}
 async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const w=await dWord(p);if(w&&w.i!==p.i)p=dCut(p,w.i);const key0=p.map[0];if(dLast&&dLast.n===key0[0]&&dLast.o===key0[1]&&dPop)return true;
   dLast={n:key0[0],o:key0[1]};let res=null;try{res=await dLookup(p.txt)}catch(e){banner("The dictionary couldn't load. Check your connection and try again.",true);return true}
   if(w&&w.no&&res&&res.len<w.len)res=null;
@@ -332,7 +338,7 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // A lookup on the YouTube line pauses the video. yt.lp remembers that the lookup (or pointing at the line) paused it, so
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
-  if(sc&&p.blk.closest('#scSub'))scPause();
+  if(sc&&p.blk.closest('#scSub')){sc.lp=sc.lp||scPlaying();scPause()}
   dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(p),p:snAt(p),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)},p.blk.ownerDocument!==document?p.blk.ownerDocument.body:undefined);{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // A popup opened by holding Shift and pointing is only a peek: it closes by itself once the mouse has left both the word and the popup.
 // The wait starts over while the mouse is on its way to the popup. A click inside the popup keeps it open like a clicked one.
