@@ -10,7 +10,7 @@ const rmQ=()=>{try{const q=JSON.parse(ls.get(RMK));return Array.isArray(q)?q:[]}
 // Everything on a title: l, its files in this browser ({m,k}), and d, its entries in the Drive list. A file that another title uses too is left out.
 // x: a title in Now or stopped, or, from Finished, {t: what to call it, fs: its entries}. A finished title's file counts as another title's when that one would
 // be tied to it anyway (readDraw), and Aozora stories stay, since they aren't files the student added.
-const rmAz=o=>/^(az|wp):/.test(o.m.id);
+const rmAz=o=>/^(az|wp|tdk):/.test(o.m.id);
 async function rmFiles(x){const F=x.fs,xs=F?F.map(finX):[x],ser=[],oth=F?st.bc.concat(st.finished.filter(f=>!F.includes(f)).map(finX)):st.bc.filter(b=>b!==x),all=[...(await rMetaAll().catch(()=>[])).map(m=>({m,k:'b'})),...(await mMetaAll().catch(()=>[])).map(m=>({m,k:'m'}))].sort((p,q)=>(q.m.opened||0)-(p.m.opened||0)),dl=drvList(),L=new Set(),E=new Set(),of=o=>all.find(a=>a.m===o.m);
   // The last of a finished series's volumes: the series's own file goes with them.
   if(F)for(const t of new Set([...all.map(o=>o.m.link),...dl.map(e=>e.t)])){const v=t&&!st.bc.some(b=>b.t===t)&&!xs.some(x=>x.t===t)?fnVols(t):[];if(v.length&&v.every(f=>F.includes(f)))ser.push(t)}

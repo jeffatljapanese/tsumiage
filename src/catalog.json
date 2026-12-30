@@ -1962,7 +1962,8 @@
    "src": "tadoku.org",
    "au": "f0036a-sumimasen.mp3",
    "yv": "GAIdyKKbk28",
-   "pdf": "f0036e-sumimasen-v4.pdf"
+   "pdf": "f0036e-sumimasen-v4.pdf",
+   "pic": 1
   },
   {
    "id": "tdk6812",
@@ -2027,7 +2028,8 @@
    "src": "tadoku.org",
    "au": "f0009a-yomu.mp3",
    "yv": "TGUnmvTcyB0",
-   "pdf": "f0009e-yomu-v2.pdf"
+   "pdf": "f0009e-yomu-v2.pdf",
+   "pic": 1
   },
   {
    "id": "tdk4982",
@@ -2061,7 +2063,8 @@
    "src": "tadoku.org",
    "au": "f0007a-aoi.mp3",
    "yv": "E8rubqLE7C0",
-   "pdf": "f0007e-aoi-v5.pdf"
+   "pdf": "f0007e-aoi-v5.pdf",
+   "pic": 1
   },
   {
    "id": "tdk39479",
@@ -2099,7 +2102,8 @@
    "src": "tadoku.org",
    "nl": 1,
    "yv": "iE2rHe0NFDo",
-   "pdf": "f0094e-marui-v4.pdf"
+   "pdf": "f0094e-marui-v4.pdf",
+   "pic": 1
   },
   {
    "id": "tdk5277",
@@ -2302,7 +2306,8 @@
    "src": "tadoku.org",
    "au": "f0052a-tkg-v4.mp3",
    "yv": "ofE4p7YujvA",
-   "pdf": "f0052e-tkg-v5.pdf"
+   "pdf": "f0052e-tkg-v5.pdf",
+   "pic": 1
   },
   {
    "id": "tdk6645",
@@ -2353,7 +2358,8 @@
    "src": "tadoku.org",
    "au": "f0008a-taihen.mp3",
    "yv": "5r938HW8G5Y",
-   "pdf": "f0008e-taihen-v5-.pdf"
+   "pdf": "f0008e-taihen-v5-.pdf",
+   "pic": 1
   },
   {
    "id": "tdk5281",
@@ -2387,7 +2393,8 @@
    "src": "tadoku.org",
    "au": "f0082a-mada.mp3",
    "yv": "pDh7EBif7hI",
-   "pdf": "f0082e-mada-v2.pdf"
+   "pdf": "f0082e-mada-v2.pdf",
+   "pic": 1
   },
   {
    "id": "tdk8481",
@@ -2404,7 +2411,8 @@
    "src": "tadoku.org",
    "au": "f0076a-yukidaruma.mp3",
    "yv": "fNhOK2g8KYQ",
-   "pdf": "f0076e-yukidaruma-v4.pdf"
+   "pdf": "f0076e-yukidaruma-v4.pdf",
+   "pic": 1
   },
   {
    "id": "tdk40469",
@@ -2455,7 +2463,8 @@
    "src": "tadoku.org",
    "au": "f0105a-curryrice.mp3",
    "yv": "C8xLwxnI9tY",
-   "pdf": "f0105e-curryrice.pdf"
+   "pdf": "f0105e-curryrice.pdf",
+   "pic": 1
   },
   {
    "id": "tdk5998",
@@ -2471,7 +2480,8 @@
    "n": "Natively L4 · Tadoku level 0",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0042e-irete.pdf"
+   "pdf": "f0042e-irete.pdf",
+   "web": 1
   },
   {
    "id": "tdk39413",
@@ -2629,7 +2639,8 @@
    ],
    "au": "f0103a-bokunokazoku.mp3",
    "yv": "xrr0evaxPiU",
-   "pdf": "f0103e-bokunokazoku.pdf"
+   "pdf": "f0103e-bokunokazoku.pdf",
+   "pic": 1
   },
   {
    "id": "tdk45891",
@@ -2735,7 +2746,8 @@
    ],
    "au": "f0087a-kareshi.mp3",
    "yv": "QCGurJVHtEM",
-   "pdf": "f0087e-kareshi.pdf"
+   "pdf": "f0087e-kareshi.pdf",
+   "pic": 1
   },
   {
    "id": "tdk40182",
@@ -2752,7 +2764,8 @@
    "src": "tadoku.org",
    "au": "w0012a-inutoniku.mp3",
    "yv": "ReJug5QyW_I",
-   "pdf": "w0012e-inutoniku-v3.pdf"
+   "pdf": "w0012e-inutoniku-v3.pdf",
+   "pic": 1
   },
   {
    "id": "tdk8519",
@@ -2907,7 +2920,8 @@
    "n": "Natively L7 · Tadoku level 0",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0041e-wasuremono.pdf"
+   "pdf": "f0041e-wasuremono.pdf",
+   "web": 1
   },
   {
    "id": "tdk5370",
@@ -3014,7 +3028,8 @@
    "n": "Natively L7 · Tadoku level 1",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0100e-hahanohi.pdf"
+   "pdf": "f0100e-hahanohi.pdf",
+   "pic": 1
   },
   {
    "id": "tdk6988",
@@ -3062,7 +3077,8 @@
    "n": "Natively L8 · Tadoku level Start",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0024e-aichan1-1-v2-1.pdf"
+   "pdf": "f0024e-aichan1-1-v2-1.pdf",
+   "pic": 1
   },
   {
    "id": "tdk5175",
@@ -3094,7 +3110,8 @@
     "f0027s14-aichan2-2.jpg"
    ],
    "na": 1,
-   "pdf": "f0027e-aichan2-2-v2.pdf"
+   "pdf": "f0027e-aichan2-2-v2.pdf",
+   "pic": 1
   },
   {
    "id": "tdk8688",
@@ -3145,7 +3162,8 @@
    "src": "tadoku.org",
    "au": "f0011a-kabochan.mp3",
    "yv": "cFuGfYv3fnY",
-   "pdf": "f0011e-kabochan-v3.pdf"
+   "pdf": "f0011e-kabochan-v3.pdf",
+   "pic": 1
   },
   {
    "id": "tdk5883",
@@ -3179,7 +3197,8 @@
    "src": "tadoku.org",
    "au": "f0101a-shiawase.mp3",
    "yv": "V0-25XOIfMM",
-   "pdf": "f0101e-shiawase-v2.pdf"
+   "pdf": "f0101e-shiawase-v2.pdf",
+   "pic": 1
   },
   {
    "id": "tdk5371",
@@ -3371,7 +3390,8 @@
    "src": "tadoku.org",
    "au": "f0010a-shibainudinachan.mp3",
    "yv": "4s0-tuGEAz4",
-   "pdf": "f0010e-shibainudinachan-v3.pdf"
+   "pdf": "f0010e-shibainudinachan-v3.pdf",
+   "pic": 1
   },
   {
    "id": "tdk64329",
@@ -3455,7 +3475,8 @@
    "n": "Natively L11 · Tadoku level 2",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0045e-okaasanhenshin.pdf"
+   "pdf": "f0045e-okaasanhenshin.pdf",
+   "web": 1
   },
   {
    "id": "tdk42745",
@@ -3544,7 +3565,8 @@
    "src": "tadoku.org",
    "au": "f0018a-schmoehouse.mp3",
    "yv": "WnofO8S0R6E",
-   "pdf": "f0018e-schmoehouse-v3.pdf"
+   "pdf": "f0018e-schmoehouse-v3.pdf",
+   "pic": 1
   },
   {
    "id": "tdk8576",
@@ -3577,7 +3599,8 @@
    "n": "Natively L11 · Tadoku level 1",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0115e-sanmainoohuda.pdf"
+   "pdf": "f0115e-sanmainoohuda.pdf",
+   "pic": 1
   },
   {
    "id": "tdk5456",
@@ -3751,7 +3774,8 @@
    ],
    "au": "f0012a-fushigidana1.mp3",
    "yv": "X6zT7dDqfUY",
-   "pdf": "f0012e-fushigidana1-v3.pdf"
+   "pdf": "f0012e-fushigidana1-v3.pdf",
+   "pic": 1
   },
   {
    "id": "tdk3152",
@@ -3775,7 +3799,8 @@
    "n": "Natively L13 · Tadoku level 2 · 7 pages · read aloud",
    "src": "tadoku.org",
    "yv": "pFfGp3MWCFs",
-   "pdf": "f0002e-yaseuma-v2.pdf"
+   "pdf": "f0002e-yaseuma-v2.pdf",
+   "web": 1
   },
   {
    "id": "tdk3155",
@@ -3884,7 +3909,8 @@
    "src": "tadoku.org",
    "au": "f0074a-shiitake.mp3",
    "yv": "dlnDkMyqhx0",
-   "pdf": "f0074e-shiitake-v3.pdf"
+   "pdf": "f0074e-shiitake-v3.pdf",
+   "web": 1
   },
   {
    "id": "tdk4161",
@@ -3901,7 +3927,8 @@
    "src": "tadoku.org",
    "au": "f0013a-fushigidana2.mp3",
    "yv": "DOqncl3OqM8",
-   "pdf": "f0013e-fushigidana2-v2.pdf"
+   "pdf": "f0013e-fushigidana2-v2.pdf",
+   "pic": 1
   },
   {
    "id": "tdk3149",
@@ -3929,7 +3956,8 @@
    "n": "Natively L14 · Tadoku level 2 · 11 pages · read aloud",
    "src": "tadoku.org",
    "yv": "TSkS3JAY16U",
-   "pdf": "f0003e-yokosobeppuhe-v2.pdf"
+   "pdf": "f0003e-yokosobeppuhe-v2.pdf",
+   "web": 1
   },
   {
    "id": "tdk5594",
@@ -3980,7 +4008,8 @@
    "src": "tadoku.org",
    "au": "f0014a-tennotanjyoubi.mp3",
    "yv": "kIW9gg1s7Zg",
-   "pdf": "f0014e-tennotanjyoubi-v3.pdf"
+   "pdf": "f0014e-tennotanjyoubi-v3.pdf",
+   "pic": 1
   },
   {
    "id": "tdk5871",
@@ -4040,7 +4069,8 @@
     "f0043s26-ashitahaensoku.jpg"
    ],
    "na": 1,
-   "pdf": "f0043e-ashitahaensoku.pdf"
+   "pdf": "f0043e-ashitahaensoku.pdf",
+   "web": 1
   },
   {
    "id": "tdk5593",
@@ -4074,7 +4104,8 @@
    "src": "tadoku.org",
    "au": "f0005a-onsennomatibeppu.mp3",
    "yv": "ZpMjQ6xbz8Q",
-   "pdf": "f0005e-onsennomatibeppu-v2.pdf"
+   "pdf": "f0005e-onsennomatibeppu-v2.pdf",
+   "web": 1
   },
   {
    "id": "tdk8026",
@@ -4090,7 +4121,8 @@
    "n": "Natively L14 · Tadoku level 3",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0069e-koyamachoja-v4.pdf"
+   "pdf": "f0069e-koyamachoja-v4.pdf",
+   "web": 1
   },
   {
    "id": "tdk43312",
@@ -4107,7 +4139,8 @@
    "src": "tadoku.org",
    "au": "f0108a-kaeru-v2.mp3",
    "yv": "iGnVd_XBoIY",
-   "pdf": "f0108e-kaeru.pdf"
+   "pdf": "f0108e-kaeru.pdf",
+   "pic": 1
   },
   {
    "id": "tdk64058",
@@ -4123,7 +4156,8 @@
    "n": "Natively L14 · Tadoku level 2",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "w0019e-akaisakanatokodomo-v2.pdf"
+   "pdf": "w0019e-akaisakanatokodomo-v2.pdf",
+   "pic": 1
   },
   {
    "id": "tdk7029",
@@ -4156,7 +4190,8 @@
    "src": "tadoku.org",
    "au": "f0016a-karasutoharinezumi.mp3",
    "yv": "x_2zqjLNleo",
-   "pdf": "f0016e-karasutoharinezumi-v2.pdf"
+   "pdf": "f0016e-karasutoharinezumi-v2.pdf",
+   "pic": 1
   },
   {
    "id": "tdk8053",
@@ -4173,7 +4208,8 @@
    "src": "tadoku.org",
    "au": "f0070a-babakuro.mp3",
    "yv": "CHeUu3jsaGA",
-   "pdf": "f0070e-babakuro-v5.pdf"
+   "pdf": "f0070e-babakuro-v5.pdf",
+   "web": 1
   },
   {
    "id": "tdk38919",
@@ -4207,7 +4243,8 @@
    "src": "tadoku.org",
    "nl": 15,
    "yv": "RPB0biQlwlU",
-   "pdf": "f0092e-yamadasan-v3.pdf"
+   "pdf": "f0092e-yamadasan-v3.pdf",
+   "pic": 1
   },
   {
    "id": "tdk8325",
@@ -4258,7 +4295,8 @@
    "src": "tadoku.org",
    "au": "f0073a-onsennokagaku.mp3",
    "yv": "5NQlc7gf0bc",
-   "pdf": "f0073e-onsennokagaku-v4.pdf"
+   "pdf": "f0073e-onsennokagaku-v4.pdf",
+   "web": 1
   },
   {
    "id": "tdk48396",
@@ -4290,7 +4328,8 @@
    "n": "Natively L15 · Tadoku level 5",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0113e-ironosekai.pdf"
+   "pdf": "f0113e-ironosekai.pdf",
+   "pic": 1
   },
   {
    "id": "tdk3146",
@@ -4307,7 +4346,8 @@
    "src": "tadoku.org",
    "au": "f0004a-kitsuneodori.mp3",
    "yv": "oun4T-B3HEA",
-   "pdf": "f0004e-kitsuneodori-v2-1.pdf"
+   "pdf": "f0004e-kitsuneodori-v2-1.pdf",
+   "web": 1
   },
   {
    "id": "tdk39009",
@@ -4392,7 +4432,8 @@
    "n": "Natively L16 · Tadoku level 3",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0044e-shojikigohee-v2-1.pdf"
+   "pdf": "f0044e-shojikigohee-v2-1.pdf",
+   "web": 1
   },
   {
    "id": "tdk48397",
@@ -4425,7 +4466,8 @@
    "n": "Natively L16 · Tadoku level 3",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0095e-akitanomushi-v2.pdf"
+   "pdf": "f0095e-akitanomushi-v2.pdf",
+   "pic": 1
   },
   {
    "id": "tdk9191",
@@ -4466,7 +4508,8 @@
    ],
    "au": "f0085a-nobara.mp3",
    "yv": "4VsFDA1COHY",
-   "pdf": "f0085e-nobara-v4.pdf"
+   "pdf": "f0085e-nobara-v4.pdf",
+   "pic": 1
   },
   {
    "id": "tdk4163",
@@ -4500,7 +4543,8 @@
    "src": "tadoku.org",
    "au": "f0096a-kurokoumori.mp3",
    "yv": "3cr8YdbZlpk",
-   "pdf": "f0096e-kurokoumori-v2.pdf"
+   "pdf": "f0096e-kurokoumori-v2.pdf",
+   "web": 1
   },
   {
    "id": "tdk8025",
@@ -4517,7 +4561,8 @@
    "src": "tadoku.org",
    "au": "f0068a-obaanouchinaguchi-1.mp3",
    "yv": "CSgkPwj5t9Q",
-   "pdf": "f0068e-obaanouchinaguchi-v2.pdf"
+   "pdf": "f0068e-obaanouchinaguchi-v2.pdf",
+   "web": 1
   },
   {
    "id": "tdk44994",
@@ -4588,7 +4633,8 @@
    ],
    "au": "w0009a-tureduregusa.mp3",
    "yv": "AVcSf1EH53E",
-   "pdf": "w0009e-tureduregusa_v6.pdf"
+   "pdf": "w0009e-tureduregusa_v6.pdf",
+   "pic": 1
   },
   {
    "id": "tdk6072",
@@ -4604,7 +4650,8 @@
    "n": "Natively L17 · Tadoku level 3",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0046e-inamuranohi-v2.pdf"
+   "pdf": "f0046e-inamuranohi-v2.pdf",
+   "web": 1
   },
   {
    "id": "tdk38887",
@@ -4620,7 +4667,8 @@
    "n": "Natively L18 · Tadoku level 3",
    "src": "tadoku.org",
    "na": 1,
-   "pdf": "f0091e-pauljacoulet-v2.pdf"
+   "pdf": "f0091e-pauljacoulet-v2.pdf",
+   "web": 1
   },
   {
    "id": "tdk7087",
@@ -4653,7 +4701,8 @@
    "src": "tadoku.org",
    "au": "w0013a-alibaba.mp3",
    "yv": "UxY_dMPbFQQ",
-   "pdf": "w0013e-alibaba-v3.pdf"
+   "pdf": "w0013e-alibaba-v3.pdf",
+   "pic": 1
   },
   {
    "id": "tdk42360",
@@ -4697,7 +4746,8 @@
     "f0102s27-pauljacoulet2.jpg"
    ],
    "na": 1,
-   "pdf": "f0102e-pauljacoulet2-v2.pdf"
+   "pdf": "f0102e-pauljacoulet2-v2.pdf",
+   "web": 1
   },
   {
    "id": "tdk3134",
@@ -4714,7 +4764,8 @@
    "src": "tadoku.org",
    "au": "f0006a-aburayakumahati.mp3",
    "yv": "cMd-gajRFu8",
-   "pdf": "f0006e-aburayakumahat-v2i.pdf"
+   "pdf": "f0006e-aburayakumahat-v2i.pdf",
+   "web": 1
   },
   {
    "id": "tdk6238",
@@ -4763,7 +4814,8 @@
    ],
    "au": "w0011a-hazakura.mp3",
    "yv": "9Q88vPYJzPs",
-   "pdf": "w0011e-hazakura-v2.pdf"
+   "pdf": "w0011e-hazakura-v2.pdf",
+   "pic": 1
   },
   {
    "id": "tdk41615",
@@ -4815,7 +4867,8 @@
     "w0014s35-madara-scaled-v2.jpg"
    ],
    "na": 1,
-   "pdf": "w0014e-madara-scaled-v2.pdf"
+   "pdf": "w0014e-madara-scaled-v2.pdf",
+   "pic": 1
   },
   {
    "id": "tdk42724",
@@ -4851,7 +4904,8 @@
    ],
    "au": "w0015a-yumejuuya.mp3",
    "yv": "bQphrRfql8c",
-   "pdf": "w0015e-yumejuuya.pdf"
+   "pdf": "w0015e-yumejuuya.pdf",
+   "pic": 1
   }
  ],
  "watch": [

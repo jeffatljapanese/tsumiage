@@ -126,7 +126,7 @@ function fnGo(m,w,o,x,kind,had){const name=tagless(m.title||m.name||'').replace(
 async function fnNext(m,k,x){const n=fnNum(m);if(n==null)return null;const ml=await(k==='m'?mMetaAll():rMetaAll()).catch(()=>[]),is=z=>z!=null&&z>n&&z<=n+1,c=[],b=fnSame(fnBase(tagless(m.title||m.name||''))),
     same=(name,link)=>b&&fnSame(fnBase(tagless(name||'')))===b||!!link&&link===m.link&&!isVolT(fnName(link)),dl=drvList();
   if(m.vol){const e=dl.find(e=>e.i===m.drv);((e&&e.vt)||[]).forEach((t,j)=>{const z=fnNum(Object.assign({},m,{vol:j+1,title:t}));if(is(z))c.push({n:z,e,v:j+1,m:ml.find(o=>o.drv===e.i&&o.vol===j+1)})})}
-  for(const o of ml)if(o.id!==m.id&&!o.vol&&!/^(az|wp):/.test(o.id)&&is(fnNum(o))&&same(o.title||o.name,o.link))c.push({n:fnNum(o),m:o});
+  for(const o of ml)if(o.id!==m.id&&!o.vol&&!/^(az|wp|tdk):/.test(o.id)&&is(fnNum(o))&&same(o.title||o.name,o.link))c.push({n:fnNum(o),m:o});
   for(const e of dl){if(e.k!==k||e.i===m.drv||e.vt||!same(e.n,e.t))continue;const z=fnNum({title:tagless(e.n)});if(is(z))c.push({n:z,e,m:ml.find(o=>o.drv===e.i||e.f&&o.fp===e.f)})}
   const o=c.sort((p,q)=>p.n-q.n||!q.m-!p.m).filter(o=>o.m||navigator.onLine)[0];if(!o)return null;
   const y=x||{t:tagless(m.title||m.name||''),y:k==='m'?'Manga':'Novel'};return fnSibs(y,m).some(f=>fnNumOf(f[2])===o.n)?null:o}

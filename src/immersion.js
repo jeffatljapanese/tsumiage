@@ -3,7 +3,7 @@
 // articles are turned into a small EPUB in the browser and open in the book reader, so reading time, characters and
 // page sync work as for any book. YouTube plays in YouTube's own embedded player and podcasts play from their own
 // audio links; time counts toward Listening while they play. Sites whose terms don't allow showing their text here
-// open in a new tab with the timer running. Tadoku picture books open on Tadoku's own site with the timer, and their
+// open in a new tab with the timer running. Tadoku picture books open in the manga reader (tdkRead), and their
 // read-aloud audio plays in Listen from Tadoku's site, unchanged and credited (CC BY-NC-ND 4.0). The list of recommendations is src/catalog.json.
 const IMM=__CATALOG__;
 const AZ_RAW='https://raw.githubusercontent.com/aozorahack/aozorabunko_text/0984f7dc18a2270bdfd2ff99bf14fd1b3ebb4f65/';
@@ -33,8 +33,8 @@ function imRow(x,saved){const by=x.a?` <span class="mute small">${esc(x.a)}</spa
     return `<div class="rdrow imrow${imCls(x)}">${imCk(x)}<div class="rdb"><b>${esc(x.t)}${by}</b><div class="mute small">Aozora Bunko · ${esc(x.n||'')}${pct?` · ${pct}% read`:''}</div>${pct?`<div class="lbar"><i style="width:${pct}%"></i></div>`:''}</div>
     <span class="rdbtn"><button type="button" class="out" data-azo="${esc(x.id)}">Read</button>${lbxFor(x.id)?`<button type="button" data-azl="${esc(lbxFor(x.id).id)}">Listen</button>`:''}</span></div>`}
   if(x.k==='tdk'){const p=tdkPos()[x.id]||{};if(p.done)imDoneAuto(x.id);const dn=imIsDone(x);
-    return `<div class="rdrow imrow${imCls(x)}">${imCk(x)}<img class="tdkcv" src="${TDK+x.cv}" alt="" loading="lazy" referrerpolicy="no-referrer"><div class="rdb"><b>${esc(x.t)}</b><div class="mute small">Tadoku · ${esc(x.n)}${dn?' · Finished':p.o?' · Opened':''}</div></div>
-    <span class="rdbtn"><button type="button" class="out" data-tdkm="${esc(x.id)}" title="Opens the book on Tadoku's site with the timer">Read</button></span></div>`}
+    return `<div class="rdrow imrow${imCls(x)}">${imCk(x)}<img class="tdkcv" src="${TDK+x.cv}" alt="" loading="lazy" referrerpolicy="no-referrer"><div class="rdb"><b>${esc(x.t)}</b><div class="mute small">Tadoku · ${esc(x.n)}${x.web?" · On Tadoku's site":x.pic?' · No lookups':''}${dn?' · Finished':p.o?' · Opened':''}</div></div>
+    <span class="rdbtn"><button type="button" class="out" data-tdkm="${esc(x.id)}">Read</button></span></div>`}
   if(x.k==='tdka'){const b=x.b0,g='tdk:'+b.id,P=epPos()[g]||{},q=tdkPos()[b.id]||{};if(P.done||b.yv&&imDoneAll()['ytv:'+b.yv])imDoneAuto(x.id);const dn=imIsDone(x);
     return `<div class="rdrow imrow${imCls(x)}">${imCk(x)}<img class="tdkcv" src="${TDK+b.cv}" alt="" loading="lazy" referrerpolicy="no-referrer"><div class="rdb"><b>${esc(b.t)}</b><div class="mute small">Tadoku · ${esc(b.n)}${dn?' · Finished':P.t||q.l?' · Started':''}</div></div>
     <span class="rdbtn"><button type="button" class="out" data-tdkl="${esc(b.id)}"${b.yv?' title="Tadoku\'s video of the book: the pages turn as it is read"':''}>Play</button></span></div>`}
@@ -67,7 +67,7 @@ async function imLevels(sec){const box=$('im-'+sec+'-lv');if(!box)return;const a
     const isT=x=>x.k==='tdk'||x.k==='tdka',td=all.filter(isT),yj=all.filter(x=>x.g==='yomu'),pick=all.filter(x=>!isT(x)&&!x.g&&x.j),rest=all.filter(x=>!isT(x)&&!x.g&&!x.j);
     const nls=[...new Set(td.map(x=>x.nl))];
     const tdBox=td.length?`<details class="imgrp" data-g="tdk${lv}"${gOpen('tdk'+lv)}><summary><b>${sec!=='read'?'Tadoku read-aloud books':'Tadoku picture books'}</b> ${cnt(td.length+(td.length===1?' book':' books'))}</summary>
-      <p class="mute small">${sec!=='read'?'Recordings of the free graded readers from NPO多言語多読, easiest first by their level on Natively.':'Free graded readers from NPO多言語多読, easiest first by their level on Natively. Read opens the book on Tadoku with the timer. On a computer, the Tsumiage extension reads the text on the pages and looks words up (Settings &gt; Account and data).'}</p>
+      <p class="mute small">${sec!=='read'?'Recordings of the free graded readers from NPO多言語多読, easiest first by their level on Natively.':'Free graded readers from NPO多言語多読, easiest first by their level on Natively. Tap a word on the page to look it up. The pages are unchanged and shared under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>. Recordings and videos are on <a href="https://tadoku.org/japanese/en/free-books-en/" target="_blank" rel="noopener">Tadoku\'s site</a>.'}</p>
       ${nls.map(nl=>{const b=td.filter(x=>x.nl===nl);return `<details class="imgrp sub" data-g="tdk${lv}-${nl}"${gOpen('tdk'+lv+'-'+nl)}><summary>Natively level ${nl} ${cnt(b.length+(b.length===1?' book':' books'))}</summary>${b.map(x=>imRow(x,saved)).join('')}</details>`}).join('')}</details>`:'';
     // YomuJP: only its free articles, one row each, in the site's order (newest first; the site gives no finer level).
     const yjBox=yj.length?`<details class="imgrp" data-g="yomu${lv}"${gOpen('yomu'+lv)}><summary><b>YomuJP articles</b> ${cnt(yj.length+(yj.length===1?' article':' articles'))}</summary>
@@ -551,17 +551,30 @@ function podLeft(){const t=podT();if(!t||pod||t.start)return;const now=key(today
 const PODL=STORE+'-pod';
 function podLock(P){if(navigator.locks)navigator.locks.request(PODL,()=>new Promise(ok=>{P.free=ok;if(pod!==P)ok()})).catch(()=>{})}
 
-// ---- Tadoku picture books, read on tadoku.org ----
+// ---- Tadoku picture books, read in the manga reader ----
 const TDK='https://tadoku.org/japanese/wp-content/uploads/';
 const tdkPos=()=>{try{return JSON.parse(localStorage.getItem(STORE+'-tdk')||'{}')}catch(e){return{}}};
 function tdkPosSet(id,o){const p=tdkPos();p[id]=Object.assign(p[id]||{},o);try{localStorage.setItem(STORE+'-tdk',JSON.stringify(p))}catch(e){}}
-// Read opens the book on Tadoku's own site in a new window, with the pop-out timer counting Reading (outtimer.js).
-// On a computer, the Tsumiage extension reads the text on the pages there and looks words up (extension/tadoku.js).
-// Tsumiage doesn't copy Tadoku's pages. The extension doesn't count time on Tadoku, so the time is counted once.
+// Read opens the book in the manga reader. Each book is one ZIP in the app's own storage (the voices bucket, at tadoku/<page id>.zip): Tadoku's pages, unchanged, and a .mokuro
+// with the text and where each character is, so words can be tapped. Made from Tadoku's e-book PDFs, which NPO多言語多読 shares under CC BY-NC-ND 4.0.
+// Only the book that's opened downloads (1 to 3 MB), and it stays on the device. It gets no card on Titles: its time is named after the book, as it was when Read opened
+// Tadoku's site, and Save on the last page checks it off here (m.tdk, mClose in manga.js).
 const tdkUrl=x=>`https://tadoku.org/japanese/book/${x.pid}/`;
-// On phones (no pop-out timer) Read goes straight to the book's e-book PDF on Tadoku's site, which Chrome shows in its own viewer with Download in its menu.
-// Computers keep Tadoku's book page, where the Tsumiage extension reads the pages for lookups. pdf is the file name from the book page's PDF(電子本) link.
-function tdkRead(id){const x=imFind(id);if(!x)return;tdkPosSet(x.id,{o:Date.now()});outOpen(x.pdf&&!outCan()&&!extHere?TDK+x.pdf:tdkUrl(x),2,x.t);imDraw()}
+const tdkRow=id=>{const b=document.querySelector(`[data-tdkm="${CSS.escape(id)}"]`);return b&&b.closest('.imrow')},tdkSay=(id,t)=>{const r=tdkRow(id);if(!r)return;if(t)rdNote(r,t);else r.querySelectorAll('.rdnote').forEach(n=>n.remove())};
+let tdkOn='';
+async function tdkRead(id,sp){const x=imFind(id);if(!x)return;
+  // A few books carry other terms (x.web), so they open on Tadoku's own site with the timer: the book page on a computer, the PDF on a phone. x.pic: the pages are only pictures.
+  if(x.web){tdkPosSet(x.id,{o:Date.now()});outOpen(x.pdf&&!outCan()&&!extHere?TDK+x.pdf:tdkUrl(x),2,x.t);imDraw();return}
+  if(tdkOn||opTwo())return;const key='tdk:'+x.pid,from=curPanel();tdkOn=id;
+  try{let m=(await mMetaAll().catch(()=>[])).find(m=>m.id===key);if(m&&(m.pic&&!x.pic||!await mFileGet(key).catch(()=>null)))m=null; // pictures only, and the text has come since: download it again (the place is kept in st.pos)
+    if(!m){tdkSay(id,'Downloading…');const c=await fetch('audio/voices.json').then(r=>r.json()),r=await fetch(c.base+'tadoku/'+x.pid+'.zip');if(!r.ok)throw new Error('get');
+      const all=+r.headers.get('Content-Length')||0,rd_=r.body.getReader(),got=[];let n=0;for(;;){const {done,value}=await rd_.read();if(done)break;got.push(value);n+=value.length;if(all)tdkSay(id,`Downloading ${Math.min(99,Math.floor(n/all*100))}% of ${mb(all)}`)}
+      const buf=await new Blob(got).arrayBuffer(),z=await rUnzip(buf),names=mNames(z),mk=await mkInZip(z);if(!names.length||!mk)throw new Error('get');
+      m={id:key,name:x.t,title:x.t,page:0,pages:names.length,sec:0,ch:0,ocr:{},mk,tdk:x.id,pic:x.pic||0,nolink:true,opened:Date.now(),cov:''};await mFilePut({id:key,buf});await mMetaPut(m)}
+    tdkSay(id,'');if(!sp&&(curPanel()!==from||rd||mg||document.querySelector('.lscrim'))){dlReady(x.t+' is downloaded.',()=>tdkOpen(x,m));return}await tdkOpen(x,m,sp)}
+  catch(e){const t=e&&e.name==='QuotaExceededError'?'This device is out of room. Remove a file you finished and try again.':"The book didn't download. Check your connection and tap Read again.";if(tdkRow(id)&&curPanel()===from)tdkSay(id,t);else banner(t,true)}
+  finally{tdkOn=''}}
+async function tdkOpen(x,m,sp){tdkPosSet(x.id,{o:Date.now()});imDraw();m.opened=Date.now();await mMetaPut(m).catch(()=>{});return mOpen(m.id,sp)}
 
 // ---- Subtitle files under the YouTube player, shown as page text so pop-up dictionaries can read them ----
 const SUBS=STORE+'-subs';

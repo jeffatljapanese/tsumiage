@@ -10,7 +10,7 @@ const sdQ=()=>{try{return JSON.parse(ls.get(SDK))||{}}catch(e){return{}}},sdQPut
 const sdSize=m=>+(String(m.id).match(/\|(\d+)$/)||[])[1]||0,sdMb=n=>n>=1073741824?(n/1073741824).toFixed(1)+' GB':mb(n);
 // The Drive entry of a file on this device, whether it was saved from here, saved from another device that has the same file, or picked from Drive.
 const sdHas=m=>drvList().find(e=>e.i===m.drv||e.o&&e.o===m.id||e.f&&e.f===m.fp);
-const sdCan=f=>!!f.m&&!/^(az|wp|drv):/.test(f.m.id)&&sdSize(f.m)>0&&!sdHas(f.m);
+const sdCan=f=>!!f.m&&!/^(az|wp|tdk|drv):/.test(f.m.id)&&sdSize(f.m)>0&&!sdHas(f.m);
 // Changes a file's record, and the copy an open reader holds, which it writes back when it closes.
 async function sdMeta(k,id,fn){await rStore(k==='b'?'meta':'mmeta','readwrite',o=>{const q=o.get(id);q.onsuccess=()=>{if(q.result){fn(q.result);o.put(q.result)}};return q});const r=k==='b'?rd:mg;if(r&&r.meta.id===id)fn(r.meta)}
 

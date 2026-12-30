@@ -17,7 +17,7 @@ const mb=n=>n?(n/1048576>=100?Math.round(n/1048576):(n/1048576).toFixed(1))+' MB
 
 // Every file belongs to a title. A file that isn't on a title yet joins the title it clearly matches, gets its own card in Now,
 // or, when a title in Now has no file and could be the one, the student is asked which (once a session per file).
-// Aozora stories and Wikipedia articles aren't titles; they open from Immersion > Read.
+// Aozora stories, Wikipedia articles and Tadoku books aren't titles; they open from Immersion > Read.
 let lnAsking=false;const lnSkip=new Set();
 async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false);const n0=rmN;
   const [ml,bl]=await Promise.all([mMetaAll().catch(()=>[]),rMetaAll().catch(()=>[]),cvReady()]),dl=drvList();
@@ -34,7 +34,7 @@ async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false
   const held=new Map(),shelf=t=>{if(!t||st.bc.some(b=>b.t===t))return false;if(!held.has(t))held.set(t,fnVols(t).length>0);return held.get(t)};
   const loose=[];
   for(const e of dl){const loc=all.find(({m})=>m.drv===e.i);if(shelf(e.t)||taken.has('d:'+e.i)||loc&&taken.has(loc.k+':'+loc.m.id))continue;loose.push({id:'d:'+e.i,e,k:e.k,n:tagless(e.n.replace(RD_EXT,''))})}
-  for(const h of gone){const m=h.m;if(m.drv||/^(az|wp):/.test(m.id)||m.link==='-'||shelf(m.link)||taken.has(h.k+':'+m.id)||m.fp&&dl.some(e=>e.f===m.fp))continue;loose.push({id:h.k+':'+m.id,m,k:h.k,n:tagless(m.title||m.name||'')})}
+  for(const h of gone){const m=h.m;if(m.drv||/^(az|wp|tdk):/.test(m.id)||m.link==='-'||shelf(m.link)||taken.has(h.k+':'+m.id)||m.fp&&dl.some(e=>e.f===m.fp))continue;loose.push({id:h.k+':'+m.id,m,k:h.k,n:tagless(m.title||m.name||'')})}
   rdCovs(bl);let ch=false;
   // Files in Drive whose names are only numbers (001.cbz) are asked about before they get a card. Several together are one question.
   {const no=loose.filter(it=>it.e&&noName(it.e.n)&&!lnSkip.has(it.id)),l=no.filter(it=>it.k===no[0].k&&nmNum(it.e.n)),q=l.length>1?l.sort((a,b)=>rdNum(a.e.n)-rdNum(b.e.n)):no.slice(0,1);

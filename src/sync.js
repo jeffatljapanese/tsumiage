@@ -500,7 +500,7 @@ async function syncDone(){const end=Date.now()+60e3,nap=()=>new Promise(r=>setTi
   await Promise.race([sync(),new Promise(r=>setTimeout(r,Math.max(0,end-Date.now())))]);while((syncing||again)&&Date.now()<end)await nap()}
 // Books and manga the person added here. Their files are only in this browser.
 // off: only those with no copy in Google Drive.
-async function filesHere(off){try{const [a,b]=await Promise.all([rMetaAll(),mMetaAll()]);return[...a,...b].filter(m=>!/^(az|wp):/.test(m.id)&&!(off&&sdHas(m))).length}catch(e){return 0}}
+async function filesHere(off){try{const [a,b]=await Promise.all([rMetaAll(),mMetaAll()]);return[...a,...b].filter(m=>!/^(az|wp|tdk):/.test(m.id)&&!(off&&sdHas(m))).length}catch(e){return 0}}
 async function connect(first){try{await requestToken(first);$('welcome').hidden=true;await sync();pshDraw();if(first)maybeSetup()}catch(e){signErr(e)}}
 function signErr(e){if(e&&(e.type==='popup_closed'||e.error==='access_denied'))banner('Sign-in was canceled. Your log is still saved on this device.',true);
     else if(e&&e.type==='popup_failed_to_open')banner('Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.',true);

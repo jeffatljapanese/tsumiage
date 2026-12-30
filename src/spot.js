@@ -4,7 +4,7 @@
 //   y <video> <from> <to>                  YouTube       f <size> <from> <to> <file name>  a video file, in seconds
 // <file> is the fingerprint reading places go by, so a renamed copy, or the same file on another device, is found too.
 // [id] is there when the app can get the file again by itself: Google Drive, Aozora or Wikipedia.
-const spId=m=>/^(drv|az|wp):/.test(m.id||'')?' '+m.id:'',spS=t=>Math.round(t*10)/10,spCj=t=>(t.match(CJ)||[]).length;
+const spId=m=>/^(drv|az|wp|tdk):/.test(m.id||'')?' '+m.id:'',spS=t=>Math.round(t*10)/10,spCj=t=>(t.match(CJ)||[]).length;
 // For text on screen: a function that gives the spot of its character i, or null. A subtitle line's times are read right away, before the next one comes.
 function snSpot(el){try{if(!el||!el.closest)return null;let b,p;
   if(rd&&rd.meta.fp&&(b=el.closest('#rTxt [data-c]'))){const h=`b ${rd.meta.fp} `,c=+b.dataset.c,t=b===el?mnText(el).t:'',id=spId(rd.meta);return i=>h+(c+spCj(t.slice(0,i)))+id}
@@ -76,6 +76,7 @@ async function vsGo(p,src,s){const sp=spRead(p);if(!sp||vsBusy||rd||mg||sc||yt)r
     const get=async()=>(await(sp.k==='b'?rMetaAll():mMetaAll()).catch(()=>[])),open=id=>sp.k==='b'?rOpen(id,sp):mOpen(id,sp),l=await get(),m=l.find(m=>m.fp===sp.fp)||sp.id&&l.find(m=>m.id===sp.id);
     if(m&&!/^(az|wp):/.test(m.id))return open(m.id);
     const w=/^(az|wp):(.+)$/.exec(sp.id);if(w){vsWant={id:sp.id,sp};if(w[1]==='az'&&!imFind(w[2])){vsWant=null;return say("This story isn't in Tsumiage's list anymore.")}await(w[1]==='az'?azOpen(w[2]):wpOpen(w[2]));vsWant=null;return}
+    if(/^tdk:/.test(sp.id)){const x=IMM.read.find(x=>x.k==='tdk'&&'tdk:'+x.pid===sp.id);if(x)return await tdkRead(x.id,sp)}
     const e=drvList().find(e=>e.f===sp.fp||'drv:'+e.i===sp.id);
     if(!e)return say(/^drv:.+#/.test(sp.id)?"This volume isn't on this device. Tap Read on its card in Titles to download it, then tap the source again.":"This file isn't on this device. Add it on the Titles tab, then tap the source again.");
     const sh=say("It's in your Google Drive, and not on this device yet.",`<div class="rdrow vsdl"><div class="afbtns"><button type="button" class="prim" data-vs data-rd="d:${esc(e.i)}">Download${e.z?' '+mb(e.z):''}</button></div></div>`);
