@@ -967,7 +967,7 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
     const kv=R.kana,ja=kv?`<span lang="ja">${esc(kv)}</span>`:'',p=document.createElement('p');p.className='mute small dlrom';
     if(!page.length){p.innerHTML=`No match${kv?' for '+ja:''}. Try Japanese, romaji or an English word.`;out.replaceChildren(p);return}
     p.innerHTML=kv?`Looking up ${ja} `:'';p.hidden=!kv;out.replaceChildren(p);dfList(out,R,page);
-    Promise.resolve(R.alt).then(a=>{if(!a||!p.isConnected)return;const b=document.createElement('button');b.type='button';b.className='lnk';b.textContent=a.t;b.onclick=()=>{const s=$('srsQ');s.value=a.q;s.dispatchEvent(new Event('input'))};p.append(b);p.hidden=false});return R};
+    Promise.resolve(R.alt||dvAlt(q)).then(a=>{if(!a||!p.isConnected)return;const b=document.createElement('button');b.type='button';b.className='lnk';b.textContent=a.t;b.onclick=()=>{const s=$('srsQ');s.value=a.q;s.dispatchEvent(new Event('input'))};p.append(b);p.hidden=false});return R};
   wrow.onclick=e=>{const b=e.target.closest('[data-dw]');if(!b)return;wrow.querySelectorAll('[data-dw]').forEach(x=>x.classList.toggle('on',x===b));boxShow(b.dataset.dw,ln,b.dataset.nk?jnAs(b.dataset.dw,+b.dataset.nk,b.dataset.nr):null)};
   // Tapping back into the box selects what's in it, so the next word types over it. A second tap, once the box is in
   // use, places the cursor as usual. Done after the tap ends, since phones move the cursor on the tap itself.

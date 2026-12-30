@@ -753,7 +753,7 @@ html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun
 .wcrow>b{font-size:19px;text-align:right;font-variant-numeric:tabular-nums}.wcrow div{min-width:0}.wcrow div b{display:block;font-size:15px}.wcrow div span{display:block;font-size:13px;color:var(--mute);line-height:1.4}
 #wcToday{margin:10px 0 0}#wcToday:empty{display:none}#srsToday:empty{display:none}
 .dictov{z-index:98;place-items:start center;padding:max(16px,env(safe-area-inset-top)) 12px 16px}.dictcard{max-width:560px;max-height:calc(100dvh - 32px);overflow:auto;padding:16px 18px 20px}
-.dictcard #srsQ{width:100%;font-size:18px}.dictcard .shead{margin-bottom:10px}
+.dqrow{display:flex;gap:8px}.dictcard #srsQ{flex:1;min-width:0;font-size:18px}#dvB{flex:none;width:48px;min-height:44px;padding:0}#dvB svg{display:block;margin:auto}#dvB.on{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}#dvB:disabled{opacity:.5}#dvS{margin:8px 0 0}.dictcard .shead{margin-bottom:10px}
 
 .dkrow{padding:12px 0;border-bottom:1px solid var(--line)}.dkrow:last-child{border-bottom:0}.dkrow.off .dkn{color:var(--mute)}
 .dkt{display:flex;align-items:center;gap:10px;min-height:40px}.dkt .dkn{flex:1;min-width:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
@@ -1582,7 +1582,8 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
 <div class="welcome dictov" id="dictOv" hidden role="dialog" aria-modal="true" aria-labelledby="dictTitle">
   <div class="wcard dictcard">
     <div class="shead"><h2><button type="button" class="kjback" id="dictBk" aria-label="Back" hidden>‹</button><span id="dictTitle">Dictionary <span class="jp">辞書</span></span></h2><button type="button" class="x" id="dictClose" aria-label="Close dictionary">×</button></div>
-    <input id="srsQ" type="search" lang="ja" placeholder="食べた, taberu, to eat" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Look up a word">
+    <div class="dqrow"><input id="srsQ" type="search" lang="ja" placeholder="食べた, taberu, to eat" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Look up a word"><button type="button" id="dvB" aria-label="Search by voice" title="Search by voice"></button></div>
+    <p id="dvS" class="mute small" role="status" hidden></p>
     <div id="srsWords" class="dwords" lang="ja" hidden></div>
     <div id="srsTr" class="dtr" hidden><button type="button" class="lnk" id="srsTrGo">Translate</button><div id="srsTrOut" role="status" aria-live="polite"></div></div>
     <div id="srsRes"></div>
@@ -1910,7 +1911,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 564</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 565</p>
     </section>
   </div>
 </div>
@@ -5645,7 +5646,7 @@ function dSentence(p,len,max){const b=p.before,a=p.txt,s=b.search(/[^。！？!?
 // (Cloudflare Workers AI), signed in with Google like the shadowing check. Answers are kept for this visit.
 const trMem=new Map();
 // Why it can't be asked right now, or ''.
-const trStop=()=>!navigator.onLine?'Translate needs an internet connection.':!tokenOk()?(everSigned()?'Reconnect to Google in Settings, under Account and data, to translate.':'Sign in with Google in Settings, under Account and data, to translate.'):'';
+const trStop=(n='Translate',to='translate')=>!navigator.onLine?n+' needs an internet connection.':!tokenOk()?(everSigned()?'Reconnect to':'Sign in with')+` Google in Settings, under Account and data, to ${to}.`:'';
 const trHtml=r=>r.en?`<p class="dtren" lang="en">${esc(r.en)}</p><p class="mute small">Machine translation. It can be wrong.</p>`:`<p class="mute small">${esc(r.msg)}</p>`;
 async function trAsk(v){const m=trMem.get(v);if(m)return{en:m};const no=trStop();if(no)return{msg:no};
   try{const r=await fetch(sttBase()+'/tr',{method:'POST',headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'},body:JSON.stringify({text:v})});let j={};try{j=await r.json()}catch(e){}
@@ -7157,7 +7158,7 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
     const kv=R.kana,ja=kv?`<span lang="ja">${esc(kv)}</span>`:'',p=document.createElement('p');p.className='mute small dlrom';
     if(!page.length){p.innerHTML=`No match${kv?' for '+ja:''}. Try Japanese, romaji or an English word.`;out.replaceChildren(p);return}
     p.innerHTML=kv?`Looking up ${ja} `:'';p.hidden=!kv;out.replaceChildren(p);dfList(out,R,page);
-    Promise.resolve(R.alt).then(a=>{if(!a||!p.isConnected)return;const b=document.createElement('button');b.type='button';b.className='lnk';b.textContent=a.t;b.onclick=()=>{const s=$('srsQ');s.value=a.q;s.dispatchEvent(new Event('input'))};p.append(b);p.hidden=false});return R};
+    Promise.resolve(R.alt||dvAlt(q)).then(a=>{if(!a||!p.isConnected)return;const b=document.createElement('button');b.type='button';b.className='lnk';b.textContent=a.t;b.onclick=()=>{const s=$('srsQ');s.value=a.q;s.dispatchEvent(new Event('input'))};p.append(b);p.hidden=false});return R};
   wrow.onclick=e=>{const b=e.target.closest('[data-dw]');if(!b)return;wrow.querySelectorAll('[data-dw]').forEach(x=>x.classList.toggle('on',x===b));boxShow(b.dataset.dw,ln,b.dataset.nk?jnAs(b.dataset.dw,+b.dataset.nk,b.dataset.nr):null)};
   // Tapping back into the box selects what's in it, so the next word types over it. A second tap, once the box is in
   // use, places the cursor as usual. Done after the tap ends, since phones move the cursor on the tap itself.
@@ -9903,14 +9904,14 @@ async function shListen(){if(!sh)return;const it=sh.items[sh.i];if(!it)return;sh
 function shBeep(){try{const x=shAc(),o=x.createOscillator(),g=x.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,x.currentTime);g.gain.exponentialRampToValueAtTime(.15,x.currentTime+.02);
   g.gain.exponentialRampToValueAtTime(.0001,x.currentTime+.14);o.connect(g).connect(x.destination);o.start();o.stop(x.currentTime+.16)}catch(e){}}
 // The microphone opens only while you speak: phones play sound quietly while it is open, so it is closed again before anything plays.
-async function shMic(){const md=navigator.mediaDevices;
+async function shMic(say=shMsg,b='Record'){const md=navigator.mediaDevices;
   try{return await md.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
   catch(e){let er=e;if(er&&(er.name==='OverconstrainedError'||er.name==='TypeError'))try{return await md.getUserMedia({audio:true})}catch(e2){er=e2}
     const n=er&&er.name||'';
-    shMsg(n==='NotAllowedError'||n==='SecurityError'?'Tsumiage isn\'t allowed to use the microphone. Allow it for this site in your browser\'s settings, then tap Record again.'
+    say(n==='NotAllowedError'||n==='SecurityError'?'Tsumiage isn\'t allowed to use the microphone. Allow it for this site in your browser\'s settings, then tap '+b+' again.'
       :n==='NotFoundError'?'No microphone was found. Connect one, or pick one in your device\'s sound settings.'
-      :n==='NotReadableError'||n==='AbortError'?'Another app or tab is using the microphone. Close it there, then tap Record again.'
-      :`The microphone didn't start (${n||'unknown error'}). Tap Record to try again.`);return null}}
+      :n==='NotReadableError'||n==='AbortError'?'Another app or tab is using the microphone. Close it there, then tap '+b+' again.'
+      :`The microphone didn't start (${n||'unknown error'}). Tap ${b} to try again.`);return null}}
 // Record only records: Listen plays the original. The last take's marks go first, and it stops on its own (15 seconds at most).
 async function shRec(){if(!sh)return;if(sh.rec){shRecEnd();return}if(sh.wait)return;const i=sh.i,it=sh.items[i];if(!it)return;shStopAll();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){shMsg("This browser can't record. Try Chrome, Edge, Firefox or Safari.");return}
@@ -10039,6 +10040,51 @@ function sttDraw(){if(!sh)return;if(sh.kind==='p'){siHeard();return}const box=$(
   if(h.wait||h.err){box.innerHTML=p(h.wait?'Checking…':esc(h.err));return}
   if(!h.text||!h.ms){box.innerHTML=p("Couldn't make out words in that recording. Try again a little closer to the microphone.");return}
   const all=h.ok>=h.n;box.innerHTML=(all?p('It all matched.'):'')+(all&&!h.extra?'':p(`Heard: <span lang="ja">${esc(h.text)}</span>`));if($('shJ'))$('shJ').scrollIntoView({block:'nearest'})}
+// ----- Search by voice: the microphone beside the Dictionary box -----
+// Say a word or a sentence in Japanese. It's written out by the same service as Speaking's check (sttWav and STT_URL in shadow.js),
+// goes in the box, and is searched like typed text. It stops when you go quiet, or on a second tap. 15 seconds at most.
+let dv=null,dvSaid='';
+const DV_STOP='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
+function dvMsg(t){const p=$('dvS');t=t||'';if(p.textContent!==t)p.textContent=t;p.hidden=!t}
+function dvUi(){const b=$('dvB'),on=!!(dv&&dv.mr),l=on?'Stop':'Search by voice';b.innerHTML=on?DV_STOP:SH_MIC.replaceAll('"18"','"22"');b.classList.toggle('on',on);b.disabled=!!dv&&!on;b.setAttribute('aria-label',l);b.title=l}
+// Lets go of the microphone. Nothing is sent when it was dropped.
+function dvOff(r){clearInterval(r.iv);try{if(r.mr&&r.mr.state!=='inactive')r.mr.stop()}catch(e){}if(r.stream)r.stream.getTracks().forEach(t=>t.stop())}
+function dvDrop(){const r=dv;if(!r)return;dv=null;r.drop=1;dvOff(r);try{r.ac.close()}catch(e){}dvUi();dvMsg()}
+async function dvGo(){if(dv){if(dv.mr)dvOff(dv);return}
+  const no=trStop('The microphone','search by voice');if(no)return dvMsg(no);
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return dvMsg("This browser can't record. Try Chrome, Edge, Firefox or Safari.");
+  // The audio context is made during the tap, so phones let it run.
+  const r=dv={q:$('srsQ').value,parts:[],spoke:0,quiet:0,floor:0,n:0,zero:0};try{r.ac=new(window.AudioContext||window.webkitAudioContext)();r.ac.resume().catch(()=>{})}catch(e){}
+  const end=t=>{if(dv!==r)return;dvDrop();dvMsg(t)};
+  dvMsg();dvUi();const stream=await shMic(t=>{if(dv===r)end(t)},'the microphone');if(!stream)return;
+  if(dv!==r){stream.getTracks().forEach(t=>t.stop());return}
+  r.stream=stream;let mr;try{mr=new MediaRecorder(stream);mr.ondataavailable=e=>{if(e.data&&e.data.size)r.parts.push(e.data)};mr.onstop=()=>{dvOff(r);if(!r.drop)dvSend(r,mr,end)};mr.start(250)}catch(e){return end("This browser can't record.")}
+  r.mr=mr;r.t0=Date.now();dvUi();dvMsg('Listening. Say a word or a sentence in Japanese.');
+  let an=null,buf=null;try{const src=r.ac.createMediaStreamSource(stream);an=r.ac.createAnalyser();an.fftSize=1024;src.connect(an);buf=new Float32Array(an.fftSize)}catch(e){an=null}
+  // Quiet is measured as in Speaking. A level of exactly 0 means it can't be read (yet), and then a second tap ends it.
+  let prev=Date.now();r.iv=setInterval(()=>{const now=Date.now(),dt=now-prev;prev=now;if(dv!==r)return;if($('dictOv').hidden||document.hidden)return dvDrop();
+    if(now-r.t0>15e3)return dvOff(r);if(!an)return;
+    an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;const lvl=Math.sqrt(s/buf.length);
+    if(!lvl&&!r.spoke){r.zero+=dt;if(r.zero>2500)dvMsg("Listening. Tap ■ when you're done.");return}
+    if(++r.n<=6)r.floor=Math.max(r.floor,Math.min(lvl,.03));
+    if(lvl>Math.max(.02,r.floor*2.5)){r.spoke+=dt;r.quiet=0}else if(r.spoke>150){r.quiet+=dt;if(r.quiet>1200)dvOff(r)}else if(now-r.t0>7e3)end("I didn't hear anything. Tap the microphone to try again.")},50)}
+const DV_ERR="That didn't go through. Tap the microphone to try again.";
+async function dvSend(r,mr,end){if(dv!==r)return;r.mr=null;dvUi();dvMsg('Writing it down…');let text='';
+  try{const ab=await new Blob(r.parts,{type:mr.mimeType||'audio/webm'}).arrayBuffer(),au=await new Promise((ok,no)=>{const p=r.ac.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no)});if(dv!==r)return;
+    const c=new AbortController(),to=setTimeout(()=>c.abort(),20e3);let x,j={};
+    try{x=await fetch(sttBase()+'/stt',{method:'POST',headers:{Authorization:'Bearer '+tok.t,'Content-Type':'audio/wav'},body:sttWav(au),signal:c.signal});try{j=await x.json()}catch(e){}}finally{clearTimeout(to)}
+    if(x.status!==200||typeof j.text!=='string')return end(x.status===401?'Reconnect to Google in Settings, under Account and data, to search by voice.':j.err==='cap'?"You've used today's recordings, here and in Speaking. They come back tomorrow.":j.err==='day'?'Voice search is full for today. It comes back tomorrow.':DV_ERR);
+    text=j.text.replace(/\s+/g,dJa.test(j.text)?'':' ').replace(/[。．.、,\s]+$/,'').trim()}
+  catch(e){return end(DV_ERR)}
+  const q=$('srsQ');if(dv!==r)return;if(q.value!==r.q||$('dictOv').hidden)return dvDrop();
+  if(!text)return end("I couldn't make out any words. Tap the microphone to try again.");
+  dvDrop();dvSaid=q.value=text;q.dispatchEvent(new Event('input'))}
+// Speech can't tell 橋 from 箸, so a word that was said gets a link to every word with the same sounds, when there are others.
+async function dvAlt(q){if(!q||q!==dvSaid||!STT_KJ.test(q)||q.length>12)return null;
+  try{const k=(await sttSegs([q]))[0].map(x=>x.k).join('');if(!k||STT_KJ.test(k))return null;
+    const n=new Set((await dfJa(k)).full.map(x=>x.e[0]));return n.size>1?{q:k,t:`More words that sound like ${k}`}:null}catch(e){return null}}
+$('dvB').onclick=dvGo;dvUi();$('srsQ').addEventListener('input',()=>{if(dv)dvDrop();else dvMsg()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)dvDrop()});
 // ---------- Phrases (named Say it before): read the English and the situation, say it in Japanese from memory, then check ----------
 // The second part of Speaking: an SRS of its own, apart from the cards. The phrases (dict/say.json) are 5 for each Genki and Quartet lesson, in words
 // and grammar the student has by then. A phrase opens once its lesson's grammar is done and its words are known (cvKnown), so the first ones open a

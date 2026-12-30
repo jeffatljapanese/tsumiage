@@ -224,7 +224,7 @@ function dSentence(p,len,max){const b=p.before,a=p.txt,s=b.search(/[^。！？!?
 // (Cloudflare Workers AI), signed in with Google like the shadowing check. Answers are kept for this visit.
 const trMem=new Map();
 // Why it can't be asked right now, or ''.
-const trStop=()=>!navigator.onLine?'Translate needs an internet connection.':!tokenOk()?(everSigned()?'Reconnect to Google in Settings, under Account and data, to translate.':'Sign in with Google in Settings, under Account and data, to translate.'):'';
+const trStop=(n='Translate',to='translate')=>!navigator.onLine?n+' needs an internet connection.':!tokenOk()?(everSigned()?'Reconnect to':'Sign in with')+` Google in Settings, under Account and data, to ${to}.`:'';
 const trHtml=r=>r.en?`<p class="dtren" lang="en">${esc(r.en)}</p><p class="mute small">Machine translation. It can be wrong.</p>`:`<p class="mute small">${esc(r.msg)}</p>`;
 async function trAsk(v){const m=trMem.get(v);if(m)return{en:m};const no=trStop();if(no)return{msg:no};
   try{const r=await fetch(sttBase()+'/tr',{method:'POST',headers:{Authorization:'Bearer '+tok.t,'Content-Type':'application/json'},body:JSON.stringify({text:v})});let j={};try{j=await r.json()}catch(e){}

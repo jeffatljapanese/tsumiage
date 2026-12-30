@@ -180,14 +180,14 @@ async function shListen(){if(!sh)return;const it=sh.items[sh.i];if(!it)return;sh
 function shBeep(){try{const x=shAc(),o=x.createOscillator(),g=x.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,x.currentTime);g.gain.exponentialRampToValueAtTime(.15,x.currentTime+.02);
   g.gain.exponentialRampToValueAtTime(.0001,x.currentTime+.14);o.connect(g).connect(x.destination);o.start();o.stop(x.currentTime+.16)}catch(e){}}
 // The microphone opens only while you speak: phones play sound quietly while it is open, so it is closed again before anything plays.
-async function shMic(){const md=navigator.mediaDevices;
+async function shMic(say=shMsg,b='Record'){const md=navigator.mediaDevices;
   try{return await md.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
   catch(e){let er=e;if(er&&(er.name==='OverconstrainedError'||er.name==='TypeError'))try{return await md.getUserMedia({audio:true})}catch(e2){er=e2}
     const n=er&&er.name||'';
-    shMsg(n==='NotAllowedError'||n==='SecurityError'?'Tsumiage isn\'t allowed to use the microphone. Allow it for this site in your browser\'s settings, then tap Record again.'
+    say(n==='NotAllowedError'||n==='SecurityError'?'Tsumiage isn\'t allowed to use the microphone. Allow it for this site in your browser\'s settings, then tap '+b+' again.'
       :n==='NotFoundError'?'No microphone was found. Connect one, or pick one in your device\'s sound settings.'
-      :n==='NotReadableError'||n==='AbortError'?'Another app or tab is using the microphone. Close it there, then tap Record again.'
-      :`The microphone didn't start (${n||'unknown error'}). Tap Record to try again.`);return null}}
+      :n==='NotReadableError'||n==='AbortError'?'Another app or tab is using the microphone. Close it there, then tap '+b+' again.'
+      :`The microphone didn't start (${n||'unknown error'}). Tap ${b} to try again.`);return null}}
 // Record only records: Listen plays the original. The last take's marks go first, and it stops on its own (15 seconds at most).
 async function shRec(){if(!sh)return;if(sh.rec){shRecEnd();return}if(sh.wait)return;const i=sh.i,it=sh.items[i];if(!it)return;shStopAll();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){shMsg("This browser can't record. Try Chrome, Edge, Firefox or Safari.");return}
