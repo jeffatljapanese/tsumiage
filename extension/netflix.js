@@ -223,8 +223,8 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   // A subtitle file the student adds, on the other players.
   const F = P && tsFile({ root, can: onWatch, note, changed() { V.shown = null; cols.clear(); tick(); fileDraw(); } });
   if (F) for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend']) F.el.addEventListener(t, e => e.stopPropagation());
-  // The button shows when the mouse moves, and not while the site's own Japanese is on.
-  function fileDraw() { if (F) F.draw(S.look && onWatch() && (F.open || ((F.cues.length || !V.ja) && Date.now() - V.moveT < 3000))); }
+  // The button shows when the mouse moves and while the video is paused, and not while the site's own Japanese is on.
+  function fileDraw() { const v = F && video(); if (F) F.draw(S.look && onWatch() && (F.open || ((F.cues.length || !V.ja) && (Date.now() - V.moveT < 3000 || !!(v && v.paused))))); }
 
   function setHide(on) {
     if (P) return P.hide(on);
@@ -390,7 +390,8 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   }, true);
   // over: the mouse rests on the subtitles, also in the pause between two lines.
   let over = false;
-  document.addEventListener('mousemove', e => { V.moveT = Date.now(); over = e.target === host; });
+  // On window and before the page: some players keep the mouse's moves to themselves.
+  for (const t of ['pointermove', 'mousemove']) window.addEventListener(t, e => { V.moveT = Date.now(); over = e.target === host; }, true);
   document.addEventListener('play', e => { if (e.target.localName === 'video' && pop.busy && !V.wePaused) closePop(false); }, true);
 
   // ---------- following the video ----------

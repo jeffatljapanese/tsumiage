@@ -50,7 +50,7 @@ self.tsPlayer = (() => {
     }
   } : site('hbomax.com') ? {
     id: 'hb', name: 'HBO Max',
-    on: () => /\/watch\//.test(location.pathname), vid: /\/watch\/([\w/-]+)/,
+    on: () => /\/(watch|play|player)(\/|$)/.test(location.pathname), vid: /\/(?:watch|play|player)\/([\w/-]+)/,
     lines: '[class*="CaptionWindow"]', hide: '[class*="CaptionWindow"]',
     show: () => ({ title: page(/\s*[|•-]\s*(?:HBO\s*)?Max.*$|^(?:HBO\s*)?Max\s*[|•-]\s*|^(?:HBO\s*)?Max$/i), ep: '' })
   } : null;
