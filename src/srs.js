@@ -447,10 +447,18 @@ function sSwipe(el){let x0=0,y0=0,dx=0,on=false,drag=false,pid=null;const W=()=>
   el.addEventListener('pointermove',e=>{if(!on||e.pointerId!==pid)return;const ddx=e.clientX-x0,ddy=e.clientY-y0;
     if(!drag){if(!sv.show||Math.abs(ddx)<12||Math.abs(ddx)<Math.abs(ddy)*1.4){if(Math.abs(ddy)>12)on=false;return}drag=true;try{el.setPointerCapture(pid)}catch(_){}el.classList.add('drag')}
     dx=ddx;el.style.transform=`translateX(${dx}px) rotate(${dx/40}deg)`;el.classList.toggle('to1',dx<-W());el.classList.toggle('to3',dx>W())});
-  const end=e=>{if(!on||e.pointerId!==pid)return;on=false;const was=drag;drag=false;el.classList.remove('drag','to1','to3');el.style.transform='';
-    if(was){if(sv&&sv.show&&Math.abs(dx)>W())sGrade(dx<0?1:3);return}
+  const end=e=>{if(!on||e.pointerId!==pid)return;on=false;const was=drag,go=was&&sv&&sv.show&&!(Date.now()<sv.hold)&&Math.abs(dx)>W();drag=false;if(go)sFly(el,dx);el.classList.remove('drag','to1','to3');el.style.transform='';
+    if(was){if(go)sGrade(dx<0?1:3);return}
     if(e.type==='pointerup'&&sv&&sv.card&&!sv.show&&!dPop&&!skip(e.target)&&!(window.getSelection&&String(getSelection()).length)){sShow();sEatClick()}};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
+// A swiped card keeps going off its side on a sheet of its own, over the next card, which is in the middle and ready right away.
+function sFly(el,dx){const w=document.createElement('div'),g=el.cloneNode(false),st=el.scrollTop,r=dx/40;w.className='srvfly';w.setAttribute('aria-hidden','true');
+  w.style.cssText=`left:${el.offsetLeft}px;top:${el.offsetTop}px;width:${el.offsetWidth}px;height:${el.offsetHeight}px`;g.removeAttribute('id');g.classList.remove('to1','to3');
+  g.append(...el.childNodes);for(const x of g.querySelectorAll('[id]'))x.removeAttribute('id');w.append(g);el.after(w);g.scrollTop=st;
+  // The empty card is put back in the middle without its slide.
+  el.style.transition='none';el.style.transform='';void el.offsetWidth;el.style.transition='';
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){w.remove();return}
+  g.animate([{transform:g.style.transform},{transform:`translateX(${dx<0?-110:110}%) rotate(${r}deg)`}],{duration:180,easing:'ease-out',fill:'forwards'});setTimeout(()=>w.remove(),200)}
 // The tap that turns a card over also sends a click once the finger lifts, and by then the back of the card is under it.
 // That click would land on the example sentence and open the dictionary, so the one click right after a flip is dropped.
 function sEatClick(){const t0=Date.now(),f=e=>{document.removeEventListener('click',f,true);if(Date.now()-t0<600){e.stopPropagation();e.preventDefault()}};
