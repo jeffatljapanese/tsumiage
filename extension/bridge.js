@@ -7,14 +7,14 @@
   window.__tsumiageBridge = chrome.runtime;
   const bg = m => { try { return chrome.runtime.sendMessage(m).catch(() => null); } catch (e) { return Promise.resolve(null); } };
   const post = o => window.postMessage(Object.assign({ from: 'tsumiage-ext' }, o), location.origin);
-  let ready = false, busy = false, again = false, both = false, had = false, rowsAt = 0, chain = Promise.resolve();
+  let ready = false, busy = false, again = false, both = false, reads = false, had = false, rowsAt = 0, chain = Promise.resolve();
 
   async function deliver() {
     if (!ready) return;
     if (busy) { again = true; return; }
     busy = true; again = false;
     try {
-      const q = await bg({ k: 'take' });
+      const q = await bg({ k: 'take', rd: reads });
       if (q && q.tok) post({ type: 'items', tok: q.tok, w: q.w, t: q.t, s: q.s || [] });
       if (both) await rows();
     } finally { busy = false; }
@@ -32,9 +32,10 @@
     if (e.source !== window || e.origin !== location.origin) return;
     const m = e.data;
     if (!m || m.from !== 'tsumiage-app') return;
-    if (m.type === 'hello') { ready = true; both = m.v >= 2; deliver(); }
+    if (m.type === 'hello') { ready = true; both = m.v >= 2; reads = m.v >= 3; deliver(); }
     else if (m.type === 'ack' && typeof m.tok === 'string') bg({ k: 'ack', tok: m.tok }).then(() => deliver());
     else if (m.type === 'rowsOk') bg({ k: 'rowsDone', keys: m.keys, gone: m.gone }).then(() => { rowsAt = 0; deliver(); });
+    else if (m.type === 'timer') bg({ k: 'timer', on: !!m.on });
     else if (m.type === 'copy') chain = chain.then(() => bg({ k: 'copy', c: m.c, del: m.del, r: m.r, pref: m.pref, big: m.big, last: m.last }));
   });
 

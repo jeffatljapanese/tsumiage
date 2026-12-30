@@ -25,7 +25,7 @@ const NHK='https://news.web.nhk/news/easy/a/a.html',OTH='https://www.asahi.com/a
 (async()=>{
   // ---- the menu, by page ----
   let W=world(NHK,{copyAt:1}),p=await popup(W);
-  ok(p.rows().join('|')==='Tap words to look them up|Count video as Listening'&&p.$('here').textContent==='news.web.nhk','NHK: two switches');
+  ok(p.rows().join('|')==='Tap words to look them up|Count video as Listening|Count reading time'&&p.$('read').checked&&p.$('here').textContent==='news.web.nhk','NHK: its three switches');
   ok(p.$('lkHere').checked&&!p.$('ctHere').checked&&p.$('wait').hidden,'an Immersion website: lookups on from the start, nothing waiting');
   await p.flip('lkHere',false);ok(W.store.lookOff[0]==='news.web.nhk'&&!p.$('lkHere').checked,'and it can be turned off');await p.flip('lkHere',true);ok(!W.store.lookOff.length&&!W.perms.size,'and on again, with no question from the browser');
   p=await popup(world('https://ncode.syosetu.com/n4185ci/'));ok(p.$('lkHere').checked,'a page under a listed site too');
@@ -33,10 +33,10 @@ const NHK='https://news.web.nhk/news/easy/a/a.html',OTH='https://www.asahi.com/a
   W=world(NHK,{looks:[{host:'news.web.nhk',origin:'https://news.web.nhk'}]});W.update();await nap(30);ok(!W.store.looks.length,'turned on by hand before: the update moves it to the list');
   W=world(NHK);p=await popup(W);ok(!p.$('wait').hidden&&/cards aren't here yet/.test(p.$('wait').textContent)&&p.$('open'),'no copy of the cards yet: the menu says so');
   W=world(NHK);W.app=1;W.update();await nap(30);ok(W.into===9&&W.inj.join()==='bridge.js','Tsumiage open during the update: its page gets the bridge');
-  W=world(OTH);p=await popup(W);ok(!p.$('lkHere').checked,'any other site starts off');
+  W=world(OTH);p=await popup(W);ok(!p.$('lkHere').checked&&p.$('rdRow').hidden,'any other site starts off');
   // ---- turning lookups on ----
   W.ask=async(o,yes)=>{yes();return true};await p.flip('lkHere',true);
-  ok(W.reg['look-www.asahi.com']&&W.store.looks.length===1&&W.inj.length===1&&p.$('lkHere').checked&&p.$('tip').hidden,'allowed with the popup open: on, put in the page once');
+  ok(W.reg['look-www.asahi.com']&&W.store.looks.length===1&&W.inj.length===1&&p.$('lkHere').checked&&!p.$('rdRow').hidden&&p.$('tip').hidden,'allowed with the popup open: on, put in the page once');
   await p.flip('lkHere',false);ok(!W.store.looks.length&&!W.reg['look-www.asahi.com']&&!W.perms.size,'off: gone, and the permission is given back');
   W=world(OTH);p=await popup(W);W.ask=(o,yes)=>{setTimeout(yes,20);return new Promise(()=>{})};await p.flip('lkHere',true);await nap(60);
   ok(W.reg['look-www.asahi.com']&&W.store.looks.length===1&&W.inj.length===1&&!W.store.ask,'the browser closes the popup while it asks: still on');

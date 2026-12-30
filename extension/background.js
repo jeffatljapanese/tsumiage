@@ -7,7 +7,7 @@ if (typeof XC === 'undefined') importScripts('cards.js'); // Firefox loads it fr
 
 // ---- queue ----
 // q.w: words saved before 1.5.0, not yet in the app (words are kept in cards.js now). q.t: watch seconds by "date|title" (older versions), not yet in the app.
-// q.s: watch sessions by id {sid, d, start, end, sec, src, ch, t, bg}: seconds not yet in the app.
+// q.s: sessions by id {sid, d, start, end, sec, src, ch, t, cat}: seconds not yet in the app. cat 2 is reading time (read.js), and no cat is video.
 // q.p: seconds waiting on an answer to "Is this channel in Japanese?", by channel. q.r: seconds under a minute
 // left over from a finished session, by day, site, channel and front/background, added to the next one.
 // While the app is adding a batch, it sits in q.out under a token; if no answer comes in 60 seconds it goes back.
@@ -61,7 +61,7 @@ function clean(p) {
   if (!/^\d{4}-\d\d-\d\d$/.test(d) || !(sec > 0 && sec <= 3600)) return null;
   return {
     sid: cut(p.sid, 30) || Date.now().toString(36), d, start: +p.start || 0, end: +p.end || Date.now(), sec,
-    src: cut(p.src, 60), ch: cut(p.ch, 120), name: cut(p.name, 120), t: cut(p.t, 120), lang: cut(p.lang, 12)
+    src: cut(p.src, 60), ch: cut(p.ch, 120), name: cut(p.name, 120), t: cut(p.t, 120), lang: cut(p.lang, 12), ...(p.cat === 2 ? { cat: 2 } : {})
   };
 }
 async function answers() { return (await chrome.storage.local.get('ans')).ans || {}; }
@@ -77,7 +77,7 @@ function askTab(sender, a) {
 // The popup asks the browser for the site, and the browser can close the popup while it asks. So the popup first
 // leaves a note here of what was asked for (siteAsk), and onAdded finishes the job if the popup is gone.
 const KIND = {
-  look: { list: 'looks', id: 'look-', js: ['place.js', 'pop-host.js', 'look.js'], flag: '__tsumiageLook', all: false },
+  look: { list: 'looks', id: 'look-', js: ['place.js', 'pop-host.js', 'look.js', 'read.js'], flag: '__tsumiageLook', all: false },
   site: { list: 'sites', id: 'site-', js: ['watch.js'], flag: '__tsumiageWatch', all: true }
 };
 let siteChain = Promise.resolve();
@@ -146,6 +146,8 @@ const handlers = {
   // The bridge on the Tsumiage page asks for these. Words and reviews from the popup go to the app first, then the app's cards come here.
   async rows() { return XC.out(); },
   async rowsDone(m) { await XC.done(m.keys, m.gone); if ((m.gone || []).length) tell('y', m.gone); return { ok: true }; },
+  // Tsumiage's own timer is in use (read.js doesn't count meanwhile). The app says so again every minute.
+  async timer(m) { await chrome.storage.local.set({ tm: m.on ? Date.now() : 0 }); return { ok: true }; },
   async have() { return { have: await XC.have() }; },
   async copy(m) {
     await XC.copy(m);
@@ -187,6 +189,8 @@ const handlers = {
       while (tot > 6 * 3600 && a.length > 1) tot -= a.shift().sec;
       return { ask: true };
     });
+    // Where a reading sitting stands, so the clock goes on from page to page.
+    if (p.cat === 2 && m.rd) await chrome.storage.local.set({ rd: { name: cut(m.rd.name, 120), sid: p.sid, d: p.d, start: p.start, last: p.end, total: Math.max(0, +m.rd.total || 0) } });
     if (res.ask) askTab(sender || {}, { key, name: p.name || p.t, src: p.src });
     return res;
   },
@@ -215,20 +219,22 @@ const handlers = {
   },
   // The toolbar popup lists the answers, so a wrong one can be changed.
   async chans() { return { ans: await answers() }; },
-  take() {
+  // rd: this version of the app knows reading time. An older one would add it as Listening, so it waits.
+  take(m) {
     return withQ(q => {
       giveBack(q);
       const w = q.w.splice(0, 200), t = [], ss = [], now = Date.now();
       // Whole minutes go to the app. A session over for 6 minutes rounds 30 seconds or more up to a minute;
       // less carries over to the next session on the same day, site and channel.
       for (const [sid, p] of Object.entries(q.s)) {
-        const g = [p.d, p.src, p.ch].join('|');
+        if (p.cat === 2 && !m.rd) continue;
+        const g = [p.d, p.src, p.ch].join('|') + (p.cat === 2 ? '|r' : '');
         let sec = p.sec + (q.r[g] || 0);
         delete q.r[g];
         let mins = Math.floor(sec / 60), rem = sec - mins * 60;
         const done = now - p.end > 6 * 60e3;
         if (done && rem >= 30) { mins++; rem = 0; }
-        if (mins >= 1) ss.push({ sid, d: p.d, start: p.start, end: p.end, m: mins, src: p.src, t: p.t || p.name });
+        if (mins >= 1) ss.push({ sid, d: p.d, start: p.start, end: p.end, m: mins, src: p.src, t: p.t || p.name, ...(p.cat === 2 ? { cat: 2 } : {}) });
         if (done) { delete q.s[sid]; if (rem > 0) q.r[g] = rem; }
         else p.sec = rem;
       }

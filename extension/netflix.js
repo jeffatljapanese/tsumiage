@@ -178,7 +178,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
 .en[hidden]{display:none}
 .en span{display:inline-block;pointer-events:auto;cursor:default;padding:0 .4em;color:transparent;text-shadow:0 0 .4em rgba(255,255,255,.85)}
 .en span:hover{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 2px 4px #000}
-.pill{position:fixed;top:14px;left:50%;transform:translateX(-50%);pointer-events:none;font:500 13px/1.2 system-ui,sans-serif;
+.pill{position:fixed;top:14px;left:50%;transform:translateX(-50%);pointer-events:none;font:500 13px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;
   color:#f3f0ea;background:rgba(20,20,28,.78);padding:6px 12px;border-radius:999px;transition:opacity .4s}
 .pill b{font-family:"Noto Sans JP","Hiragino Sans",sans-serif;margin-right:6px;color:#f7c873}
 .c[data-k=nc]{color:#c8a2ff}.c[data-k=new]{color:#7fb6ff}.c[data-k=lrn]{color:#f6b24f}.c[data-k=due]{color:#ff8a80}
@@ -293,16 +293,17 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     if (EN.cues.length) enDraw(); else note(r.error === 'no-url' ? "Netflix didn't give the English subtitles for this one." : "The English subtitles didn't load.");
   }
 
+  const clock = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), z = n => String(n).padStart(2, '0'); return (h ? h + ':' + z(m) : m) + ':' + z(s % 60); };
   function pillDraw() {
     const now = Date.now();
     const noteOn = V.note && now - V.noteT < 7000;
-    const counting = S.log && V.total >= 60;
+    const counting = S.log && V.total > 0;
     const show = noteOn || (onWatch() && (now - V.moveT < 3000 || pop.open) && (counting || V.words));
     if (!show) { pill.hidden = true; return; }
     const parts = [];
     if (noteOn) parts.push(esc(V.note));
     else {
-      if (counting) parts.push(Math.floor(V.total / 60) + ' min');
+      if (counting) { parts.push('Listening ' + clock(V.total)); if (V.title) parts.push(esc(V.title)); }
       if (V.words) parts.push(V.words + (V.words === 1 ? ' word' : ' words'));
     }
     pill.innerHTML = `<b>積</b>${parts.join(' · ')}`;
@@ -395,7 +396,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
 
   async function poll() {
     if (!alive()) return stop();
-    if (!onWatch()) { if (V.key) { flush(); V.key = ''; V.mode = 'off'; V.total = 0; V.words = 0; } return; }
+    if (!onWatch()) { if (V.key) { flush(); V.key = ''; V.mode = 'off'; V.words = 0; } return; }
     place();
     const info = await ask('info');
     if (!info.ok) {
@@ -407,7 +408,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     if (Number.isFinite(info.offset) && Math.abs(info.offset) < 86400) V.offset = info.offset;
     V.audio = info.audio || '';
     const key = info.movie + '|' + (info.sub ? info.sub.id : '');
-    if (info.movie !== (V.key || '').split('|')[0]) { flush(); V.total = 0; V.words = 0; }
+    if (info.movie !== (V.key || '').split('|')[0]) { flush(); V.words = 0; }
     V.title = info.title || V.title;
     V.ep = info.ep || '';
     if (key !== V.key) { V.key = key; V.shown = null; loadTrack(info, key); }
@@ -459,6 +460,8 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     if (!alive()) return stop();
     if (counting()) {
       const now = Date.now(), d = dateKey(new Date(now)), t = V.title || 'Netflix';
+      // The clock goes on through the next episode of the same show.
+      if (V.sT !== t || now - V.sLast > 30 * 60e3) V.total = 0;
       if (!V.sid || V.sT !== t || V.sd !== d || now - V.sLast > 30 * 60e3) { flush(); V.sid = now.toString(36) + Math.random().toString(36).slice(2, 6); V.sT = t; V.sd = d; V.sStart = now - 1000; }
       V.sLast = now; V.sec++; V.total++;
     }

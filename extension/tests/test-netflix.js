@@ -52,7 +52,7 @@ const W=world(),store=W.store,storage=W.worker.chrome.storage;
   time(5.5);await sleep(300);const l2=[...SR.querySelectorAll('.box .ln')].map(l=>l.textContent);console.log('  at 5.5 s:',JSON.stringify(l2));ok(l2[0]==='もう勉強べんきょうした？','second cue shows');
   time(8);await sleep(300);ok(q('.box').hidden,'nothing shows between cues');
   // Watch time: playing with Japanese audio counts.
-  time(2);await sleep(3200);
+  time(2);await sleep(3200);w.document.dispatchEvent(new w.MouseEvent('mousemove',{bubbles:true}));await sleep(1100);const pl=q('.pill').textContent;console.log('  clock:',pl);ok(/^積Listening \d:\d\d · Midnight Diner/.test(pl),'the clock: time and show');
   w.document.dispatchEvent(new w.Event('visibilitychange'));Object.defineProperty(w.document,'hidden',{get:()=>true,configurable:true});w.dispatchEvent(new w.Event('pagehide'));await sleep(200);
   console.log('  sessions:',JSON.stringify(store.q.s));const ps=Object.values(store.q.s||{}),secs=ps.reduce((a,b)=>a+b.sec,0);
   ok(secs>=3&&ps.length===1&&ps[0].t==='Midnight Diner'&&ps[0].src==='Netflix'&&ps[0].start>0,'watch seconds are kept as a session for the show, with its start time');

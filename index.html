@@ -1904,7 +1904,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
       </section>
     <section class="sset" id="extSet">
       <h4 class="ssub">Browser extension</h4>
-      <p class="mute small" style="margin:0 0 10px">Counts your time on Netflix, YouTube, Crunchyroll and Twitch as Listening. On Netflix, NHK Easy and the other websites in Immersion, words have the same colors and popup as in the reader. On Tadoku's book pages, it reads the text in a box you draw so you can look words up. For Chrome or Edge on a computer. Phones can't use it.</p>
+      <p class="mute small" style="margin:0 0 10px">Counts your time on Netflix, YouTube, Crunchyroll and Twitch as Listening, and on NHK Easy and the other reading websites in Immersion as Reading. On Netflix, NHK Easy and the other websites in Immersion, words have the same colors and popup as in the reader. On Tadoku's book pages, it reads the text in a box you draw so you can look words up. For Chrome or Edge on a computer. Phones can't use it.</p>
       <a class="btnlink" id="extDl" href="extension/tsumiage-for-netflix.zip" download>Download</a>
       <p class="mute small" id="extOn" hidden style="margin:8px 0 0">The extension is on in this browser. Download again to update it.</p>
       <details class="how mute small" style="margin-top:10px"><summary>How to install</summary><ol style="margin:6px 0 0;padding-left:20px">
@@ -1928,7 +1928,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 579</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 580</p>
     </section>
   </div>
 </div>
@@ -7867,20 +7867,21 @@ function extSeen(tok){try{const a=JSON.parse(localStorage.getItem(EXT_SEEN)||'[]
 const extNorm=s=>String(s||'').toLowerCase().replace(/[\s:：・'’!！?？.,、。\-–—]/g,'');
 async function extTake(m){await SR.ready;const tok=String(m.tok||'').slice(0,40);if(!tok)return;
   if(extSeen(tok)){extPost({type:'ack',tok,cards:extCards()});return}
-  const cut=(s,n)=>String(s==null?'':s).slice(0,n),now=Date.now(),added=[];let mins=0;
+  const cut=(s,n)=>String(s==null?'':s).slice(0,n),now=Date.now(),added=[];let mins=0,rds=0;
   for(const o of (Array.isArray(m.w)?m.w:[]).slice(0,200)){if(!o||typeof o.w!=='string'||!o.w)continue;const w=cut(o.w,40),r=cut(o.r,40);if(srsFind(w,r))continue;
     const c={id:sId('c'),t:'',w,r,m:cut(o.m,500),s:cut(o.s,200),f:cut(o.f,40),src:cut(o.src,120),n:'',seq:+o.seq||0,a:now+added.length,u:now,q:sQ0(),sus:0,x:0};SR.cards.set(c.id,c);added.push(c)}
   if(added.length){await sPutCards(added);if(sPref().kf){try{await srsKanjiFor(added)}catch(e){}}}
-  // Watch time counts as Listening, as a session, and toward a title on the Titles tab when the names match.
+  // Watch time counts as Listening and time on the reading websites (cat 2) as Reading, as a session, and toward a title on the Titles tab when the names match.
   // Older extension versions send minutes by day and show (m.t); newer ones send sessions (m.s).
   const match=t=>{const b=t&&st.bc.find(x=>!x.st&&extNorm(x.t)===extNorm(t));return b?b.t:''};
   for(const o of (Array.isArray(m.t)?m.t:[]).slice(0,400)){if(!o||!/^\d{4}-\d\d-\d\d$/.test(o.d))continue;const n=Math.round(+o.m||0);if(!(n>0&&n<=1440))continue;
     ssLog(1,n,{d:o.d,t:cut(o.t,120),src:'Netflix',link:match(o.t),past:o.d!==key(today())});mins+=n}
   for(const o of (Array.isArray(m.s)?m.s:[]).slice(0,400)){if(!o||!/^\d{4}-\d\d-\d\d$/.test(o.d))continue;const n=Math.round(+o.m||0);if(!(n>0&&n<=1440))continue;
     const start=+o.start||0,end=+o.end||0,okT=start>0&&end>=start&&end-start<2*864e5;
-    ssLog(1,n,{d:o.d,id:cut(o.sid,30)||undefined,t:cut(o.t,120),src:cut(o.src,60),link:match(o.t),start:okT?start:0,end:okT?end:0,past:!okT});mins+=n}
-  if(mins)refresh();const wd=added.length?added.length+(added.length===1?' word':' words'):'';
-  if(added.length||mins)srsChanged();if(mins)savedNote({m:mins,cat:1,from:'the extension',more:wd?`Also ${wd} to review.`:''});else if(wd)banner(`From the extension: ${wd}.`)
+    const rd=o.cat===2;ssLog(rd?2:1,n,{d:o.d,id:cut(o.sid,30)||undefined,t:cut(o.t,120),src:cut(o.src,60),link:match(o.t),start:okT?start:0,end:okT?end:0,past:!okT});if(rd)rds+=n;else mins+=n}
+  if(mins||rds)refresh();const wd=added.length?added.length+(added.length===1?' word':' words'):'';
+  const also=[mins&&rds?`${rds} min of Reading`:'',wd?`${wd} to review`:''].filter(Boolean).join(' and ');
+  if(added.length||mins||rds)srsChanged();if(mins||rds)savedNote({m:mins||rds,cat:mins?1:2,from:'the extension',more:also?`Also ${also}.`:''});else if(wd)banner(`From the extension: ${wd}.`)
   extPost({type:'ack',tok,cards:extCards()})}
 // Since 1.5.0 the extension's popup is the reader popup, so it goes by a copy of the cards. While this app is open it sends what changed (extCopy), and
 // takes what was done in the popup (extRows): cards added, reviews, Acquire and Blacklist, reviews taken back, and the shadowing list. They come
@@ -7897,7 +7898,9 @@ async function extCopy(){if(!EX.h||EX.busy)return;EX.busy=1;try{await SR.ready;a
   for(const x of SR.revs.values())if(x.t>=t0&&!x.undone&&!x.jt&&!EX.r.has(x.id)){EX.r.add(x.id);r.push(x)}
   const np=ps!==EX.p;EX.g=sGen;EX.p=ps;if(!first&&!np&&!c.length&&!del.length&&!r.length)return;
   const N=2000,big=c.length>N;let i=0;do{const last=i+N>=c.length;extPost({type:'copy',c:c.slice(i,i+N),big,last,...(last?{del,r,...(np?{pref:p}:{})}:{})});i+=N}while(i<c.length)}finally{EX.busy=0}}
-setInterval(()=>{extCopy().catch(()=>{})},4000);document.addEventListener('visibilitychange',()=>{if(document.hidden)extCopy().catch(()=>{})});
+// Whether the app's own timer is in use, running or paused. The extension doesn't count reading time meanwhile, so nothing counts twice.
+function extTimer(){const on=outOn()?1:0,now=Date.now();if(on===EX.tm&&!(on&&now-EX.tmAt>6e4))return;EX.tm=on;EX.tmAt=now;extPost({type:'timer',on:!!on})}
+setInterval(()=>{extCopy().catch(()=>{});extTimer()},4000);document.addEventListener('visibilitychange',()=>{if(document.hidden){extCopy().catch(()=>{});extTimer()}});
 const extNum=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d;
 const extQ=q=>Object.assign(sQ0(),Object.fromEntries(Object.entries(q||{}).filter(([k,v])=>/^[A-Za-z]{1,5}$/.test(k)&&(typeof v==='number'&&isFinite(v)||k==='o'&&Array.isArray(v)&&v.every(x=>typeof x==='number')))));
 async function extRows(m){await SR.ready;const L=k=>Array.isArray(m[k])?m[k]:[],cs=L('c').filter(c=>c&&typeof c.id==='string'&&c.id&&c.id.length<=80&&typeof c.w==='string'&&c.w);
@@ -7927,10 +7930,10 @@ async function extRows(m){await SR.ready;const L=k=>Array.isArray(m[k])?m[k]:[],
   extPost({type:'rowsOk',keys:m.k&&typeof m.k==='object'?m.k:{},gone})}
 window.addEventListener('message',e=>{if(e.source!==window||e.origin!==location.origin)return;const m=e.data;if(!m||m.from!=='tsumiage-ext')return;
   if(m.type==='ping'){$('extOn').hidden=false;$('extDl').textContent='Download again';EX.v=+m.v||1}
-  if(m.type==='ping')SR.ready.then(()=>extPost({type:'hello',v:2,cards:EX.v>1?[]:extCards()}));else if(m.type==='items')extTake(m).catch(()=>{});
+  if(m.type==='ping'){SR.ready.then(()=>extPost({type:'hello',v:3,cards:EX.v>1?[]:extCards()}));EX.tm=-1;extTimer()}else if(m.type==='items')extTake(m).catch(()=>{});
   else if(m.type==='rows')EX.q=(EX.q||Promise.resolve()).then(()=>extRows(m)).catch(()=>{});
   else if(m.type==='have'&&m.have&&typeof m.have==='object'){EX.h=new Map(Object.entries(m.have));EX.r.clear();EX.p='';extCopy().catch(()=>{})}});
-SR.ready.then(()=>extPost({type:'hello',v:2,cards:extCards()}));
+SR.ready.then(()=>extPost({type:'hello',v:3,cards:extCards()}));
 
 // Phones and tablets can't load the extension, so Settings shows it only on computers.
 if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent)))$('extSet').hidden=true;

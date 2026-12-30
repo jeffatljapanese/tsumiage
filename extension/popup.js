@@ -1,6 +1,6 @@
 // Tsumiage extension: the toolbar popup. It shows what applies to the page the student is on. The rest is under
 // All settings. What's waiting to go into the app shows only when something is.
-const D = { look: true, log: true, furi: true, pause: true, yt: true, cr: true, tw: true };
+const D = { look: true, log: true, furi: true, pause: true, yt: true, cr: true, tw: true, read: true };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const bare = h => h.replace(/^www\./, '');
@@ -12,6 +12,7 @@ const VIDEO = [[/(^|\.)netflix\.com$/, 'log', 'Netflix'], [/(^|\.)youtube(-nocoo
 const APP = /(^|\.)(atljapanese\.com|github\.io)$/;
 // The websites in the app's Immersion tab, with lookups on from the start. The list is in manifest.json.
 const LISTED = chrome.runtime.getManifest().content_scripts.find(c => c.js.includes('look.js')).matches.map(m => m.replace(/^https:\/\/(\*\.)?/, '').replace(/\/.*$/, ''));
+const READS = chrome.runtime.getManifest().content_scripts.find(c => c.js.includes('read.js')).matches.map(m => m.replace(/^https:\/\/(\*\.)?/, '').replace(/\/.*$/, ''));
 const listed = h => LISTED.find(d => h === d || h.endsWith('.' + d));
 const NETFLIX = /(^|\.)netflix\.com$/, TADOKU = /(^|\.)tadoku\.org$/;
 
@@ -36,6 +37,8 @@ async function draw() {
   if (!u) return;
   const L = listed(u.hostname);
   $('lkHere').checked = L ? !(await get('lookOff', [])).includes(L) : looks.some(x => x.host === u.hostname);
+  // On the reading websites, and on a site that lookups were turned on for.
+  $('rdRow').hidden = !(READS.some(d => u.hostname === d || u.hostname.endsWith('.' + d)) || looks.some(x => x.host === u.hostname));
   $('ctHere').checked = own ? !!s[own[1]] : sites.some(x => x.host === u.hostname);
 }
 async function put(k, v) { await chrome.storage.local.set({ set: Object.assign({}, D, await get('set', {}), { [k]: v }) }); draw(); }
