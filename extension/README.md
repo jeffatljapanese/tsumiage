@@ -1,6 +1,6 @@
 # Tsumiage extension
 
-A Chrome extension that works with Tsumiage. (It was called Tsumiage for Netflix; the download keeps that file name.)
+A Chrome extension that works with Tsumiage. (It was called Tsumiage for Netflix at first.)
 
 - **Listening time:** minutes of Japanese video on Netflix, YouTube (also Shorts and YouTube videos embedded on other sites), Crunchyroll, Twitch and sites you add go to Listening for that day as sessions you can see and fix in Stats > History, and to a title on the Titles tab if its name matches. Time counts only while a video plays with sound, and not during YouTube or Twitch ads.
 - **Language:** YouTube's automatic captions or the audio track playing say whether a video is in Japanese, Twitch's 日本語 tag does on Twitch, and a "Dub" in the title rules a Crunchyroll episode out. When a site doesn't say, the extension asks once per channel or series and remembers. The toolbar button lists the answers under **All settings** so a wrong one can be changed.
@@ -29,10 +29,10 @@ It works in Chrome, Edge and Brave on a computer. A Firefox version (tsumiage-fi
 
 ## Install
 
-1. Download [tsumiage-for-netflix.zip](https://tsumiage.atljapanese.com/extension/tsumiage-for-netflix.zip) and unzip it.
+1. Download [tsumiage-extension.zip](https://tsumiage.atljapanese.com/extension/tsumiage-extension.zip) and unzip it.
 2. In Chrome, open `chrome://extensions`.
 3. Turn on **Developer mode** (top right).
-4. Click **Load unpacked** and pick the `tsumiage-for-netflix` folder.
+4. Click **Load unpacked** and pick the `tsumiage-extension` folder.
 5. A page opens that says what the extension reads. Press **Agree and turn on**. Until then it's off everywhere.
 6. Click the puzzle piece in the toolbar and pin **Tsumiage**.
 

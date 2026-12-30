@@ -1,4 +1,4 @@
-Tsumiage for Netflix
+Tsumiage extension
 Made by ATLJapanese for Tsumiage (https://tsumiage.atljapanese.com).
 
 Dictionary: the word lookups use JMdict, the property of the Electronic Dictionary Research and Development Group

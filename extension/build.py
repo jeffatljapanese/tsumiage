@@ -10,7 +10,7 @@ core.place(os.path.join(here, 'place.js'))
 core.css(os.path.join(here, 'pop.css'))
 print('extension/core.js, place.js and pop.css made from src/')
 
-# The download students install from: tsumiage.atljapanese.com/extension/tsumiage-for-netflix.zip
+# The download students install from: tsumiage.atljapanese.com/extension/tsumiage-extension.zip
 import json, re, zipfile
 # Every site in scripts.js needs its address in manifest.json, or Chrome refuses the script there.
 hosts = json.load(open(os.path.join(here, 'manifest.json')))['host_permissions']
@@ -19,13 +19,13 @@ for u in set(re.findall(r"'(https://[^']+?)/[^']*'", open(os.path.join(here, 'sc
         sys.exit('manifest.json: host_permissions is missing ' + u + '/*')
 files = ['manifest.json', 'scripts.js', 'welcome.html', 'welcome.js', 'background.js', 'page.js', 'cards.js', 'pop.html', 'pop.css', 'pop.js', 'core.js', 'place.js', 'pop-host.js', 'netflix.js', 'youtube.js', 'watch.js', 'ytpage.js', 'bridge.js', 'tadoku.js', 'look.js', 'read.js', 'ocr.html', 'ocr.js', 'ort/ort.wasm.min.js', 'ort/ort-wasm-simd-threaded.mjs', 'ort/ort-wasm-simd-threaded.wasm', 'ort/LICENSE.txt', 'popup.html', 'popup.js',
          'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png', 'LICENSE.txt']
-with zipfile.ZipFile(os.path.join(here, 'tsumiage-for-netflix.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(os.path.join(here, 'tsumiage-extension.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
     for f in files:
-        info = zipfile.ZipInfo('tsumiage-for-netflix/' + f, date_time=(2026, 1, 1, 0, 0, 0))
+        info = zipfile.ZipInfo('tsumiage-extension/' + f, date_time=(2026, 1, 1, 0, 0, 0))
         info.compress_type = zipfile.ZIP_DEFLATED
         info.external_attr = 0o644 << 16
         z.writestr(info, open(os.path.join(here, f), 'rb').read())
-print('extension/tsumiage-for-netflix.zip built')
+print('extension/tsumiage-extension.zip built')
 
 # Firefox (computer and Android): the same extension without the Tadoku text reader, since Firefox has no offscreen
 # pages for it. Mozilla's add-on site wants manifest.json at the top of the zip. Made from manifest.json so the two match.
