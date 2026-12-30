@@ -7,7 +7,7 @@
 | tsumiage-tatoeba | Copies of Tatoeba sentences and recordings | KV namespace TB (tsumiage-tatoeba) |
 | tsumiage-signin | Renews people's Google sign-in, so they aren't asked every hour. Stores nothing | None. Secrets GOOGLE_CLIENT_SECRET and SEAL_KEY |
 | tsumiage-steam | Adds up time played in the Steam games people tick (Settings > Account and data), as they play. Runs every minute | D1 database DB (tsumiage). Secret STEAM_KEY |
-| tsumiage-voices | Word recordings in the extra voices | R2 bucket VOICES (tsumiage-voices) |
+| tsumiage-voices | Word recordings in the extra voices, and the Tadoku books | R2 bucket VOICES (tsumiage-voices) |
 
 .github/workflows/workers.yml deploys all six when a file here changes on main. tools/workers_config.py writes their configs.
 Variables and secrets set in the dashboard stay as they are.
