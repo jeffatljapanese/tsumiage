@@ -1661,7 +1661,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
       <label class="chkrow"><input type="checkbox" id="bSet"><span>Badge alerts</span></label>
       <p class="mute small" style="margin:2px 0 12px">When this is off, badges still collect on the Stats tab.</p>
       <label class="chkrow"><input type="checkbox" id="gAnim"><span>Animations</span></label>
-      <p class="mute small" style="margin:2px 0 0">Confetti and small effects for a right answer, your daily goal or something finished. Menus and windows slide open, and tabs fade in.</p>
+      <p class="mute small" style="margin:2px 0 0">Confetti and small effects for a right answer, your daily goal or something finished. Menus and windows slide open, tabs fade in, and graded cards slide off.</p>
     </section>
     </details>
     <details class="setfold sarea" id="sfKana"><summary><span><h3>Kana and grammar</h3><small class="sval"></small></span></summary>
@@ -1932,7 +1932,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 583</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 584</p>
     </section>
   </div>
 </div>
@@ -6758,7 +6758,7 @@ function sSwipe(el){let x0=0,y0=0,dx=0,on=false,drag=false,pid=null;const W=()=>
     if(!drag){if(!sv.show||Math.abs(ddx)<12||Math.abs(ddx)<Math.abs(ddy)*1.4){if(Math.abs(ddy)>12)on=false;return}drag=true;try{el.setPointerCapture(pid)}catch(_){}el.classList.add('drag')}
     dx=ddx;el.style.transform=`translateX(${dx}px) rotate(${dx/40}deg)`;el.classList.toggle('to1',dx<-W());el.classList.toggle('to3',dx>W())});
   const end=e=>{if(!on||e.pointerId!==pid)return;on=false;const was=drag,go=was&&sv&&sv.show&&!(Date.now()<sv.hold)&&Math.abs(dx)>W();drag=false;if(go)sFly(el,dx);el.classList.remove('drag','to1','to3');el.style.transform='';
-    if(was){if(go)sGrade(dx<0?1:3);return}
+    if(was){if(go)sGrade(dx<0?1:3,true);return}
     if(e.type==='pointerup'&&sv&&sv.card&&!sv.show&&!dPop&&!skip(e.target)&&!(window.getSelection&&String(getSelection()).length)){sShow();sEatClick()}};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
 // A swiped card keeps going off its side on a sheet of its own, over the next card, which is in the middle and ready right away.
@@ -6768,7 +6768,9 @@ function sFly(el,dx){const w=document.createElement('div'),g=el.cloneNode(false)
   // The empty card is put back in the middle without its slide.
   el.style.transition='none';el.style.transform='';void el.offsetWidth;el.style.transition='';
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){w.remove();return}
-  g.animate([{transform:g.style.transform},{transform:`translateX(${dx<0?-110:110}%) rotate(${r}deg)`}],{duration:180,easing:'ease-out',fill:'forwards'});setTimeout(()=>w.remove(),200)}
+  g.animate([{transform:g.style.transform||'none'},{transform:`translateX(${dx<0?-110:110}%) rotate(${r}deg)`}],{duration:180,easing:'ease-out',fill:'forwards'});setTimeout(()=>w.remove(),200)}
+// A card graded with a button or a key goes off the same way, just before the next one is drawn: Again to the left, the others to the right.
+function sOff(g){const el=$('srvC');if(el&&gWinOn('anim')&&!matchMedia('(prefers-reduced-motion:reduce)').matches)sFly(el,g===1?-60:60)}
 // The tap that turns a card over also sends a click once the finger lifts, and by then the back of the card is under it.
 // That click would land on the example sentence and open the dictionary, so the one click right after a flip is dropped.
 function sEatClick(){const t0=Date.now(),f=e=>{document.removeEventListener('click',f,true);if(Date.now()-t0<600){e.stopPropagation();e.preventDefault()}};
@@ -6776,7 +6778,9 @@ function sEatClick(){const t0=Date.now(),f=e=>{document.removeEventListener('cli
 // Review ahead (sv.pq) answers count like any review, as in Anki: the card's schedule moves (an early review grows its
 // interval a little less, since less time has passed) and the answer goes in the review log, so Stats and sync see it.
 // It's marked ah, so it doesn't use up Reviews a day, which is for cards that are due. A miss comes back at the end of the set.
-async function sGrade(g){if(!sv||!sv.card||!sv.show||Date.now()<sv.hold)return;const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));if(!sv.pq){seSeen(c);if(sv.left<3)jWake('reviews');else if(c.q.st===0)jWake('lesson')}
+// While a grade is being saved (sv.gr), sv.card is still the card just graded. Another grade in that moment does nothing, and Undo waits for the next card (sv.un).
+// off: a swipe has already taken the card away.
+async function sGrade(g,off){if(!sv||!sv.card||!sv.show||sv.gr||Date.now()<sv.hold)return;const S=sv;S.gr=true;const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));if(!sv.pq){seSeen(c);if(sv.left<3)jWake('reviews');else if(c.q.st===0)jWake('lesson')}
   const r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:Math.min(120,Math.round((now-sv.seen)/1000)),sent:0};if(sv.pq)r.ah=1;
   c.q=fNext(c.q,g,now,sv.fz);if(sv.sx&&!sv.sx.tb&&c.t!=='k')c.sn=snKey(sv.sx);c.u=now;SR.revs.set(r.id,r);sv.n++;sv.rv.push(r);$('srvU').disabled=false;$('srvF').onclick=null;
   // A note stays up at least 6 seconds, so answering the next card quickly doesn't take it away unread.
@@ -6784,8 +6788,10 @@ async function sGrade(g){if(!sv||!sv.card||!sv.show||Date.now()<sv.hold)return;c
   if(sLeechNow(c,before.q)){c.sus=1;note(`You've forgotten ${c.w} ${c.q.lap} times, so it's suspended for now. It's under Leeches in Your cards, where you can edit it and bring it back.`)}
   else if(g===1){const n=sMissBury(c,now);if(n)note(sBurNote(c,n))}
   const co=coGrade(c,g,before.q,r);sv.undo={before,r,co,again:!!(sv.pq&&g===1&&ycOn(c,now))};if(sv.undo.again)sv.pq.push(c);
-  await sPutCards([c]);await sPutRevs([r]);srsChanged();const nx=sv&&(sv.pq?sv.pq[0]:srsNextCard(Date.now(),true));if(nx&&!snGot(nx))await snOf(nx).catch(()=>{});sNext()}
-async function sUndo(){if(!sv||!sv.undo)return;dHush();jHush();coUndo(sv.undo.co);sv.full=false;const {before,r,known,again}=sv.undo;sv.undo=null;$('srvU').disabled=true;$('srvM').hidden=true;before.u=Date.now();SR.cards.set(before.id,before);
+  try{await sPutCards([c]);await sPutRevs([r])}catch(e){S.gr=false;throw e}srsChanged();const nx=sv&&(sv.pq?sv.pq[0]:srsNextCard(Date.now(),true));if(nx&&!snGot(nx))await snOf(nx).catch(()=>{});
+  if(sv!==S)return;S.gr=false;if(!off)sOff(g);sNext();if(S.un){S.un=false;sUndo()}}
+async function sUndo(){if(!sv||!sv.undo)return;if(sv.gr){sv.un=true;return}const S=sv;S.gr=true;try{await sUndo1()}finally{S.gr=false}}
+async function sUndo1(){sv.el.querySelectorAll('.srvfly').forEach(w=>w.remove());dHush();jHush();coUndo(sv.undo.co);sv.full=false;const {before,r,known,again}=sv.undo;sv.undo=null;$('srvU').disabled=true;$('srvM').hidden=true;before.u=Date.now();SR.cards.set(before.id,before);
   if(known){if(sv.pq&&sv.card)sv.pq.unshift(sv.card);await sPutCards([before]);sv.kn=Math.max(0,sv.kn-1);srsChanged();
     sv.card=before;sv.show=false;sv.seen=Date.now();sHead(srsCounts());sFront(before);return}
   // In Review ahead, the card already showing goes back to the front of the set, and a miss's repeat comes off the end.
