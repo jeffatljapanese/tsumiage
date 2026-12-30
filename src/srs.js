@@ -335,20 +335,27 @@ function sTmGo(c){sTmOff();sv.sg=0;if(!sPref().tm||c.q.st===0)return;$('srvF').f
   sv.tm={t:0,at:performance.now(),on:true,rm:matchMedia('(prefers-reduced-motion:reduce)').matches,i:setInterval(()=>{if(!sv||!sv.tm)return;sTmAdd();if(sv.tm.t<STMX){sTmDraw();return}
     // A tap or key meant for Show answer can land just after the card flips by itself, so grades wait a moment.
     sv.hold=Date.now()+700;sShow()},100)};sTmDraw()}
-// The card's sentence with its play button under it. On the front the button's room is kept but it isn't shown (playing it
-// would give the reading away), so nothing moves when the card turns over. Also used by the card's info in Your cards.
+// The card's sentence. On the answer side it's in a box with its play button at the right (sBack). On the front, where it's under the word, the button's room is kept but it isn't shown (playing it
+// would give the reading away), so it's laid out the same while a card is on its front. Also used by the card's info in Your cards.
 // x: which of the card's sentences (snNext in sents.js). Its source goes right under it, on both sides, with the play button beside it.
 const sSay=(c,x)=>c.t==='k'?'':`<button type="button" class="dlsay srvsp" data-say="${esc(x.s)}"${x.au?` data-au="${esc(x.au)}"`:''} aria-label="Play the sentence" title="${x.au?'Play the line from the video':'Play the sentence'}">▶</button>`;
 // Translate sits on the other side of the source, or right beside the play button when there's no source. Like the play button it keeps its room on the
 // front without being shown. The English goes under the sentence and is gone on the next card. What's sent is the sentence as it's shown here.
 const sTr=x=>`<button type="button" class="lnk sntr" lang="en" data-tx="${esc(x.s)}" title="Translate the sentence">Translate</button>`;
-const sSentBox=(c,x)=>x?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src||'')}"${x.p?` data-p="${esc(x.p)}"`:''}><span class="srvst0">${sHl(x.s,x.f,c.w)}</span></div><div class="snline${x.src?'':' ns'}">${sTr(x)}${snSrc(x)}${sSay(c,x)}</div><div class="sntro" role="status"></div></div>`:'';
+// The Tatoeba one (x.tb) is only ever here on the front: the back has it in the Tatoeba box.
+const sSentBox=(c,x)=>x&&x.tb?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src)}"><span class="srvst0">${sHl(x.s,x.f,c.w)}</span></div><div class="snline ns"><div class="snsrc mute small">Tatoeba example</div></div></div>`:x?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src||'')}"${x.p?` data-p="${esc(x.p)}"`:''}><span class="srvst0">${sHl(x.s,x.f,c.w)}</span></div><div class="snline${x.src?'':' ns'}">${sTr(x)}${snSrc(x)}${sSay(c,x)}</div><div class="sntro" role="status"></div></div>`:'';
 async function sTrGo(b,key){if(b.getAttribute('aria-disabled'))return;const o=b.closest('.snbox').querySelector('.sntro'),v=b.dataset.tx,put=r=>{o.innerHTML=trHtml(r);if(o.scrollIntoView)o.scrollIntoView({block:'nearest'})};
   // A click leaves the keyboard with the card, so Space still grades it. From the keyboard, a key held on the link doesn't grade the card once the link is gone.
   if(!key)b.blur();if(!trMem.has(v)&&!trStop()){b.setAttribute('aria-disabled','true');put({msg:'Translating…'})}
   const r=await trAsk(v);if(!o.isConnected)return;b.removeAttribute('aria-disabled');b.classList.toggle('done',!!r.en);if(r.en&&key&&sv)sv.hold=Date.now()+700;put(r)}
 // A card's sentences are nearly always here already (sUpcoming's are fetched ahead). When they aren't, the card waits for them a moment.
-function sFront(c){const go=l=>{const w=sv.wait;sv.wait=0;sv.sx=snNext(c,l);sFront1(c);if(w===2)sShow()},l=snGot(c);if(l)return go(l);sv.wait=1;$('srvF').inert=true;const me=sv,ok=l=>{if(sv===me&&sv.card===c&&sv.wait)go(l)};snOf(c).then(ok,()=>ok(c.s?[{s:c.s,f:c.f,src:sMined(c)?c.src:'',t:0,ids:[]}]:[]))}
+// A word card with no sentence of its own gets the Tatoeba one it shows on the back, when that's i+1 (every other word in it is one you know) and it's here
+// already. One that comes later stays on the back, so nothing shows up on the front while you're thinking. Only the first card of a session, which nothing was
+// fetched ahead for, waits for it, a second at most.
+const sTbTop=c=>{const s=c.t!=='k'&&sPref().tb&&(tbRk.get(c.w+'|'+(c.r||''))||[])[0];return s&&s.u===0?{s:s.text,f:s.text.substr(...s.at),src:'Tatoeba #'+s.id,tb:s,ids:[]}:null};
+function sFront(c){const go=(l,late)=>{const x=snNext(c,l);if(!x&&!late&&!sv.tw&&!(sv.n+sv.kn)&&c.t!=='k'&&sPref().tb&&!tbRk.has(c.w+'|'+(c.r||''))&&navigator.onLine!==false){sv.tw=1;sv.wait=sv.wait||1;$('srvF').inert=true;const me=sv;if(sPref().au)vvAhead([c.r||c.w]);
+      Promise.race([tbReady(c,4000).catch(()=>{}),new Promise(r=>setTimeout(r,1000))]).then(()=>{if(sv===me&&sv.card===c&&sv.wait)go(l,1)});return}
+    const w=sv.wait;sv.wait=0;sv.tw=1;sv.sx=x||sTbTop(c);sFront1(c);if(w===2)sShow()},l=snGot(c);if(l)return go(l);sv.wait=1;$('srvF').inert=true;const me=sv,ok=l=>{if(sv===me&&sv.card===c&&sv.wait)go(l)};snOf(c).then(ok,()=>ok(c.s?[{s:c.s,f:c.f,src:sMined(c)?c.src:'',t:0,ids:[]}]:[]))}
 // The word on a card. On the answer side its reading is furigana, over the kanji it belongs to. When it can be split in more than one way (物の怪) or can't
 // be split (大人 is one piece anyway, １人), it goes over the whole word. The front has the same empty space over the kanji, so the word stays where it is when
 // the answer shows. A reading that isn't plain kana (two readings, or a note typed there) and a long word that can't be split keep their line under the word.
@@ -365,6 +372,8 @@ function sFront1(c){const x=sv.sx;$('srvF').inert=!!sv.pz;sv.el.classList.remove
 // The card's sentence, redrawn once its words have been looked up: furigana over the kanji, and the i+1 tag.
 // On the front the card's own word has no furigana, so it doesn't give the answer away; it gets it when the answer shows.
 async function sSent(c,x,show){let html=null,y=false;const v=Object.assign({},c,{s:x.s,f:x.f});try{[html,y]=await Promise.all([sFuri(v,show).catch(()=>null),sI1(v).catch(()=>false)])}catch(e){}
+  // The Tatoeba box takes its text with furigana from here (tbBox), so it's the same as on the front.
+  if(x.tb&&!show)sFuri(v,true).then(h=>{x.h=h}).catch(()=>{});
   const el=sv&&sv.card===c&&sv.sx===x&&$('srvC').querySelector('.srvst0');if(!el)return;if(html)el.innerHTML=html;
   if(y&&!el.querySelector('.srvi1'))el.insertAdjacentHTML('beforeend',' <span class="srvi1" lang="en" title="Every other word in this sentence is one you know">i+1</span>')}
 // Furigana: the sentence is split into words the same way as in mining, and each word's kanji get the reading of the
@@ -420,7 +429,7 @@ function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>
   const r=k.rev?sRevOrder(cs.filter(c=>c.q.st===2&&c.q.due<=now),now,k).slice(0,k.rev):[];
   return [...l,...r,...k.nwOpen.slice(0,k.nw)].filter(c=>c.t!=='k').slice(0,n)}
 function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;return}if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}coOff();if(!quiet)jHush();sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
-  b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);$('srvC').querySelector('.srvw').innerHTML=sWd(c,true);sBackWire(b,c,true);if(sv.sx&&c.t!=='k')sSent(c,sv.sx,true);
+  b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);const o=$('srvC').querySelector(':scope>.snbox'),h=b.querySelector('.snbox');if(o){if(h)h.replaceWith(o);else o.remove()}$('srvC').querySelector('.srvw').innerHTML=sWd(c,true);sBackWire(b,c,true);if(sv.sx&&!sv.sx.tb&&c.t!=='k')sSent(c,sv.sx,true);
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
   $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}${sv.sg===i+1?' sug':''}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${sv.sg===i+1?'<span class="sr-only">suggested</span>':''}${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
   $('srvF').onclick=e=>{if(e.target.closest('#srvK')){sKnown();return}if(e.target.closest('#srvBl')){sBlack();return}const x=e.target.closest('[data-g]');if(x)sGrade(+x.dataset.g)};
@@ -473,7 +482,7 @@ function sEatClick(){const t0=Date.now(),f=e=>{document.removeEventListener('cli
 // It's marked ah, so it doesn't use up Reviews a day, which is for cards that are due. A miss comes back at the end of the set.
 async function sGrade(g){if(!sv||!sv.card||!sv.show||Date.now()<sv.hold)return;const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));if(!sv.pq){seSeen(c);if(sv.left<3)jWake('reviews');else if(c.q.st===0)jWake('lesson')}
   const r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:Math.min(120,Math.round((now-sv.seen)/1000)),sent:0};if(sv.pq)r.ah=1;
-  c.q=fNext(c.q,g,now,sv.fz);if(sv.sx&&c.t!=='k')c.sn=snKey(sv.sx);c.u=now;SR.revs.set(r.id,r);sv.n++;sv.rv.push(r);$('srvU').disabled=false;$('srvF').onclick=null;
+  c.q=fNext(c.q,g,now,sv.fz);if(sv.sx&&!sv.sx.tb&&c.t!=='k')c.sn=snKey(sv.sx);c.u=now;SR.revs.set(r.id,r);sv.n++;sv.rv.push(r);$('srvU').disabled=false;$('srvF').onclick=null;
   // A note stays up at least 6 seconds, so answering the next card quickly doesn't take it away unread.
   const m=$('srvM'),note=t=>{m.textContent=t;m.hidden=false;sv.mt=now};if(!(now-sv.mt<6e3))m.hidden=true;
   if(sLeechNow(c,before.q)){c.sus=1;note(`You've forgotten ${c.w} ${c.q.lap} times, so it's suspended for now. It's under Leeches in Your cards, where you can edit it and bring it back.`)}
@@ -504,21 +513,27 @@ async function sAnAdd(btn,an){const [w,r,g]=an;if(!w||sAnHas(w))return;btn.disab
 function sKjRd(r){const ps=String(r||'').trim().split(/\s*、\s*/).map(x=>x.split(/\s+/).filter(Boolean)),on=a=>a.length&&a.every(x=>/^-?[ァ-ヺー]+$/.test(x)),kun=a=>a.some(x=>/[ぁ-ゖ]/.test(x))&&a.every(x=>/^[ぁ-ゖァ-ヺー]+(\([ぁ-ゖー]+\))?$/.test(x));
   const [a,b]=ps,rows=ps.length===2&&on(a)&&kun(b)?[['On',a],['Kun',b]]:ps.length===1&&on(a)?[['On',a]]:ps.length===1&&kun(a)?[['Kun',a]]:null;
   return rows?`<div class="kjrd kjrl">${rows.map(([t,l])=>`<div><span class="kjrt">${t}</span> ${l.map(x=>`<span class="kjr1" lang="ja">${esc(x)}</span>`).join(' ')}</div>`).join('')}</div>`:`<div class="srvr kjrd" lang="ja">${esc(r)}</div>`}
-// The answer side, shared by reviews and the edit sheet.
-function sBack(c,x){const pr=sPref();
+// The answer side, shared by reviews and a card's info in Your cards. Everything under the line starts on one left edge (.srvbk). The card's own sentence
+// has the place of the Tatoeba one, which is then under More.
+function sBack(c,x){const pr=sPref();if(x&&x.tb)x=null;
   if(c.t==='k'){const an=(c.an||'').split('|'),parts=[...(c.p||'')];
-    return `<div class="srvm">${esc(c.m)}</div>${sKjRd(c.r)}
+    return `<div class="srvbk"><div class="srvm">${esc(c.m)}</div>${sKjRd(c.r)}${sSentBox(c,x)}
       ${pr.an&&an[0]?`<div class="srvan"><span class="mute small">Anchor word</span> <span class="tslook" lang="ja"><b>${esc(an[0])}</b></span>${an[1]&&an[1]!==an[0]?` <span lang="ja">${esc(an[1])}</span>`:''} <button type="button" class="dlsay" data-say="${esc(an[1]||an[0])}" aria-label="Say it" title="Play (R)">▶</button><span class="mute"> ${esc(an[2]||'')}</span>${sAnBtn(an)}</div>`:''}
       ${parts.length?`<div class="srvkj"><span class="mute small">Parts</span> ${kjChips(parts)}</div>`:''}
       ${kjCwBack(c.w,pr.an?an[0]:"")}
       ${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
-      <div class="srvsrc mute small"><button type="button" class="lnk" data-kj="${esc(c.w)}">Stroke order and more</button> · <button type="button" class="lnk" data-ed>Edit card</button></div>`}
+      <div class="srvsrc mute small"><button type="button" class="lnk" data-kj="${esc(c.w)}">Stroke order and more</button> · <button type="button" class="lnk" data-ed>Edit card</button></div></div>`}
   const ks=[...new Set([...c.w])].filter(ch=>/[\u3400-\u4dbf\u4e00-\u9fff]/.test(ch));
-  return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w&&!sRuns(c)?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
+  const rd=c.r&&c.r!==c.w&&!sRuns(c)?c.r:'';
+  return `<div class="srvr" lang="ja">${rd?`<span class="srvrd">${esc(rd)}</span>`:''}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvbk"><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
+    ${x?sSentBox(c,x):pr.tb?'<div class="srvtb"></div>':''}
     ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div><div class="srvmn" data-mn="${esc(ks.join(''))}">${sMnHtml(ks)}</div>`:''}
-    ${pr.tb&&!x?'<div class="srvtb"></div>':''}
     <details class="srvmo"${pr.mo?' open':''}${pr.tb&&x?'':' hidden'}><summary>More</summary><div class="srvcmp" hidden></div><div class="srvcmp srvuse" hidden></div>${pr.tb&&x?'<div class="srvtb"></div>':''}<div class="srvseen" hidden></div></details>
-    <div class="srvsrc mute small">${sMined(c)&&!x?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
+    <div class="srvsrc mute small">${sMined(c)&&!x?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div></div>`}
+// ▶ and the mic go beside the word when it leaves room for them inside the column, else under it. The word itself stays in the middle, so it doesn't move when
+// the card turns over. On a phone they're always under it (head.html), so they're in the same spot on every card.
+function sBeside(b){const w=b.parentElement&&b.parentElement.querySelector('.srvw'),r=b.querySelector('.srvr');if(!w||!r||r.querySelector('.srvrd'))return;const l=r.lastElementChild.getBoundingClientRect().right-r.firstElementChild.getBoundingClientRect().left,n=w.getBoundingClientRect().width;
+  if(b.clientWidth/2-n/2<l+16)return;r.style.setProperty('--ww',n/parseFloat(getComputedStyle(w).fontSize)+'em');r.classList.add('sd')}
 // The kanji in a word card, each with its meaning, JLPT level and strokes (KANJIDIC2; levels from Kanjium, unofficial).
 // Plain buttons until the kanji data has loaded; a tap opens the kanji's page either way.
 function sKjRows(ks){if(!KJD)return kjChips(ks);return ks.map(k=>{const x=KJD[k];if(!x)return kjChips([k]);const m=String(x[7]||'').split('; ').slice(0,2).join('; ');
@@ -530,7 +545,7 @@ function sMnHtml(ks,open){const l=ks.map(k=>[k,((sFindK(k)||{}).n||'').trim()]).
 function sMnTog(b){const l=b.nextElementSibling,o=l.hidden;l.hidden=!o;b.setAttribute('aria-expanded',o);if(o)l.scrollIntoView({block:'nearest'})}
 // A kanji card edited from the review screen: the word card behind it shows the note as it is now.
 function sMnRe(){const m=sv&&sv.el.querySelector('.srvmn'),b=m&&m.querySelector('[data-mnb]');if(m)m.innerHTML=sMnHtml([...m.dataset.mn],b&&b.getAttribute('aria-expanded')==='true')}
-function sBackWire(b,c,inReview){const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp){const au=sp.dataset.au;if(au)clipGet(au);sp.onclick=e=>{e.stopPropagation();au?clPlay(au,sp.dataset.say):dSay(sp.dataset.say)}}
+function sBackWire(b,c,inReview){sBeside(b);const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp){const au=sp.dataset.au;if(au)clipGet(au);sp.onclick=e=>{e.stopPropagation();au?clPlay(au,sp.dataset.say):dSay(sp.dataset.say)}}
   const tr=b.parentElement&&b.parentElement.querySelector('.sntr');if(tr)tr.onclick=e=>{e.stopPropagation();sTrGo(tr,!e.detail)};
   b.onclick=e=>{const mb=e.target.closest('[data-mnb]');if(mb){sMnTog(mb);return}const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
     if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k'){sFill(b,c);const kj=b.querySelector('.srvkj');if(kj&&!KJD)kjLoad().then(()=>{if(!kj.isConnected)return;const ks=[...kj.querySelectorAll('[data-kj]')].map(x=>x.dataset.kj);kj.innerHTML='<span class="mute small">Kanji</span> '+sKjRows(ks)}).catch(()=>{})}
@@ -685,9 +700,9 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
   // The meanings as a numbered list with their tags, when the card's meaning is still the dictionary's own text.
   // A meaning you wrote or edited stays as you wrote it.
   const mEl=b.querySelector('.srvm'),n=x=>String(x||'').replace(/\s+/g,' ').trim();
-  if(mEl&&v.senses.length&&(!c.m||[dMeaning(v),dMeaning({senses:e[3]})].some(x=>n(x)===n(c.m)))){let last=v.senses[0][0];
-    mEl.innerHTML=`<ol class="srvsn${v.senses.length===1?' one':''}">${v.senses.slice(0,5).map(s=>{const pt=s[0]!==last?dPosTxt(s[0]):'';last=s[0];
-      const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}${sa(s)}</li>`}).join('')}</ol>`;mEl.classList.add('msl')}
+  if(mEl&&v.senses.length&&(!c.m||[dMeaning(v),dMeaning({senses:e[3]})].some(x=>n(x)===n(c.m)))){// The first meaning's types are at the top. A later meaning gets a line with its own only when one of them hasn't been named yet.
+    const had=new Set(pos.split(', '));mEl.innerHTML=`<ol class="srvsn${v.senses.length===1?' one':''}">${v.senses.slice(0,5).map((s,i)=>{const q=dPosTxt(s[0]),l=q.split(', '),pt=l.some(y=>!had.has(y))?q:'';l.forEach(y=>had.add(y));
+      const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `${pt?`<li class="srvpt"><span>${esc(pt)}</span></li>`:''}<li value="${i+1}">${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}${sa(s)}</li>`}).join('')}</ol>`;mEl.classList.add('msl')}
   // A meaning you wrote keeps its text, with the entry's links on one line under it.
   // Only the links of the senses it says, or of the first one, so 犬 (dog) doesn't get the links of its "informer" sense.
   else if(mEl&&X){const w=x=>String(x||'').toLowerCase().replace(/\([^)]*\)/g,'').split(/[;,/]/).map(y=>y.trim().replace(/^(?:to|an?|the) /,'')).filter(Boolean),m=new Set(w(c.m)),k=e[3].map((s,i)=>i).filter(i=>w(e[3][i][2]).some(y=>m.has(y))),l=X.filter(x=>(k.length?k:[0]).includes(x[0]));
@@ -719,7 +734,7 @@ function sHist(c,bare){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.val
     ${rs.length?`<table class="sehtab"><tr><th>Date</th><th>Answer</th><th>Time</th></tr>${rs.slice(0,100).map(r=>`<tr><td>${dt(r.t)}</td><td class="g${r.g}">${L[r.g-1]||''}</td><td>${r.d?r.d+'s':''}${r.jt?` <span class="mute small">${r.jp?'JPDB':'Jiten'}</span>`:''}</td></tr>`).join('')}</table>${rs.length>100?`<p class="mute small">Showing the latest 100 of ${rs.length}.</p>`:''}`:'<p class="mute small">No reviews here yet.</p>'}${jt}</details>`}
 
 // After Edit card, the review screen keeps the sentence it was showing, or the next one if that's gone.
-async function sSentAgain(c){const l=await snOf(c);if(!sv||sv.card!==c)return;const o=sv.sx,x=o&&l.find(y=>y.ids.some(i=>o.ids.some(j=>j[0]===i[0])))||snNext(c,l),b=$('srvC').querySelector('.snbox');if(b)b.remove();sv.sx=x;
+async function sSentAgain(c){const l=await snOf(c);if(!sv||sv.card!==c)return;const o=sv.sx,x=o&&l.find(y=>y.ids.some(i=>o.ids.some(j=>j[0]===i[0])))||snNext(c,l)||sTbTop(c),b=$('srvC').querySelector('.snbox');if(b)b.remove();sv.sx=x;
   const h=sSentBox(c,x);if(h)$('srvB').insertAdjacentHTML('beforebegin',h)}
 // Edit a card.
 // after: runs once it closes, whichever way, to show what it was opened from again.

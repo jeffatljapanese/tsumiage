@@ -176,7 +176,7 @@ async function ycInfo(id){const c=SR.cards.get(id);if(!c)return;const sx=snNext(
     ['Difficulty',q.D?r1(q.D)+' of 10':''],['Recall now',rt],['Reviews',String(q.reps||0)],['Times forgotten',String(q.lap||0)],['Added',dt(c.a)],['First studied',dt(q.first)],['Last review',dt(q.last)],
     ['Tags',ycTags(c).join(', ')]].filter(x=>x[1]);
   const sh=ycSheet(`<h3>${c.t==='k'?'Kanji card':'Card'}<button class="x" data-close aria-label="Close">×</button></h3>
-    <div class="ycprev"><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${sWd(c,true)}</div>${sSentBox(c,sx)}<div class="ycback" id="ycBack">${sBack(c,sx)}</div></div>
+    <div class="ycprev"><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${sWd(c,true)}</div><div class="ycback" id="ycBack">${sBack(c,sx)}</div></div>
     ${fx([['Deck',sDeckName(sDeckOfC(c))],['Next review',ycNext(c,dt,now)]])}
     ${sLeech(c)?'<p class="mute small">This card is a leech: you have forgotten it many times.</p>':''}
     <div class="srsrow ycinfoacts"><button type="button" class="prim" data-yi="edit">Edit</button><button type="button" data-yi="sus">${c.sus===1?'Unsuspend':'Suspend'}</button><button type="button" data-yi="acq">${c.sus===2?'Unacquire':'Acquire'}</button><button type="button" data-yi="more" aria-label="More actions">More</button></div>

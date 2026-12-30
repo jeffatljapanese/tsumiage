@@ -688,7 +688,18 @@ details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{displ
 .srvc{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:clamp(20px,6vh,64px) max(5vw,16px) 20px;text-align:center;gap:14px}
 .srvtag{font-size:12px;border-radius:999px;padding:1px 10px;border:1px solid}.srvtag.b{color:var(--pur);border-color:var(--pur)}.srvtag.r{color:var(--red);border-color:var(--red)}
 .srvw{font-size:clamp(40px,9vw,64px);font-weight:700;line-height:1.2}.srvw rt{font-size:max(18px,.4em);font-weight:500;line-height:1.3;color:var(--pur)}.srvs{font-size:clamp(18px,3.6vw,22px);max-width:720px;line-height:1.7}.srvs b{color:var(--pur)}
-.srvback{border-top:1px solid var(--line);padding-top:14px;width:min(720px,100%);display:flex;flex-direction:column;gap:8px;align-items:center}
+.srvback{position:relative;width:min(520px,100%)}
+/* The answer side: one left edge for everything under the line. ▶ and the mic are beside the word (.sd), or under it when it's long and on phones. */
+.srvbk{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px;align-items:stretch;text-align:left}.srvbk>*{min-width:0}
+.srvr{justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+@media(min-width:641px){.srvr.sd{position:absolute;margin:0;left:calc(50% + var(--ww)/2 + 16px);bottom:calc(100% + 14px + .6em - 22px);font-size:clamp(40px,9vw,64px);flex-wrap:nowrap}.ycback .srvr.sd{font-size:34px;bottom:calc(100% + 12px + .65em - 17px)}}
+.srvbk :is(.srvkj,.srvcmp,.srvcps,.srvseen,.srvsts,.srvkj:has(.srvkjr)){justify-content:flex-start}.srvbk .srvkj{margin-top:4px}.srvbk .srvkjr{margin:2px 14px 2px 0}.srvbk .srvmeta{justify-content:space-between}:is(#srvC,.ycprev) .srvw rt{position:relative;top:-4px}.srvbk .srvm.msl{max-width:100%;width:auto}.srvback .srvbk .srvsn.one,.srvbk .kjrl{text-align:left}.srvbk .srvsn{padding-left:1.05em}.srvbk .srvsn li{padding-left:0}.srvbk .srvsn.one{padding-left:0}
+.srvbk .srvpt{list-style:none;margin:6px 0 0 -1.05em;color:var(--mute)}.srvpt span{font-size:13px}.srvbk .srvmo>summary{justify-content:flex-start}.srvbk .srvmnb{margin:0;padding:0}.srvbk .srvmnl{margin:2px 0 8px}.srvbk .srvcw .kjcws{margin:4px 0 0}.srvbk .kjr1:first-of-type{margin-left:0}
+.srvbk .tbr{display:flex;align-items:center;gap:10px}.srvbk .tbj{flex:1;min-width:0}.srvbk .tbr .dlsay{flex:none}.srvbk .srvtb{margin-top:4px}.srvbk .tbj:has(rt){line-height:2.1}.srvbk .tbj rt{font-size:.5em;color:var(--mute)}.srvbk .tbj b rt{color:var(--pur)}.srvbk .tbx{margin-top:0}
+/* The card's own sentence in the same box as the Tatoeba one: source, sentence and ▶, then the English. */
+.srvbk .snbox{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:0;align-items:center;justify-items:start;background:var(--card2);border-radius:10px;padding:10px 12px;margin-top:4px}.srvbk .snbox>.snline{display:contents}.ycback :is(.tbx,.snbox){padding-left:0;padding-right:0}
+.srvbk .snbox :is(.snsrc,.sngo){grid-area:1/1/2/3;text-align:left;font-size:12px}.srvbk .snbox>.snline>.snsrc{margin-bottom:4px}.srvbk .snbox .srvs{grid-area:2/1;font-size:18px;max-width:none;margin:0}#srvC .srvbk .srvs:not(:has(ruby)){line-height:1.7}.srvbk .snbox .srvsp{grid-area:2/2;flex:none}
+.srvbk .snbox .sntr{grid-area:3/1/4/3;justify-self:start;padding:0;margin:-6px 0 -8px}.srvbk .snbox .sntro{grid-area:4/1/5/3;max-width:none}.srvbk .snbox :is(.sntr.done,.sntro:empty){display:none}.srvbk .snbox .sntr[aria-disabled]:not(.done){position:absolute;opacity:0}
 .srvr{font-size:22px;display:flex;align-items:center;gap:10px}.srvm{font-size:18px;max-width:640px}.srvnote{font-size:15px;color:var(--mute);white-space:pre-wrap}
 .lnk{border:0;background:none;color:var(--pur);min-height:0;padding:0;font-size:inherit;text-decoration:underline}
 .srvf{padding:12px max(4vw,12px) calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.srvf .srvshow,.srvf #srvEnd{width:100%;min-height:54px;font-size:17px}
@@ -1160,7 +1171,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 .ycpick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.ycpick button{min-height:40px}
 .ycacts{display:flex;flex-direction:column;gap:8px}.ycacts button{min-height:48px;text-align:left;padding:0 14px}
 .ycprev{background:var(--card2);border-radius:10px;padding:14px;margin:4px 0 12px;text-align:center}.ycprev .srvw{font-size:34px;line-height:1.3}.ycprev .srvs{font-size:16px;margin-top:6px}
-.ycback{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.ycback .srvm{font-size:15px}
+.ycback{position:relative;margin-top:12px}.ycprev .srvw{width:fit-content;margin:0 auto}.ycback .srvm{font-size:15px}
 .ycfacts{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:0 0 10px}.ycfacts div{display:flex;flex-direction:column;min-width:0}.ycfacts span{font-size:12px;color:var(--mute)}.ycfacts b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .ycinfoacts{margin:14px 0 4px}@media(max-width:560px){.ycinfoacts{gap:6px}.ycinfoacts button{flex:1 1 calc(25% - 6px);min-width:max-content;padding:0 6px;font-size:14px}}.ycfg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;align-items:end;margin-top:12px}.ycfg select{width:100%}.ycbb button:disabled{opacity:.45}.ycdet .ycfacts{margin:8px 0 10px}body.ycbulking .ycundo{bottom:calc(92px + var(--ycb,108px) + env(safe-area-inset-bottom))}@media(min-width:760px){body.ycbulking .ycundo{bottom:calc(24px + var(--ycb,108px))}}.ycwhy{margin:8px 0 0}.ycstick{position:sticky;bottom:0;background:var(--card);padding:10px 0 18px;margin-bottom:-18px;z-index:1}.ycmenu button{padding:10px 14px}.ycmenu b,.ycmenu small{display:block}.ycmenu small{font-weight:400;font-size:13px;color:var(--mute);margin-top:2px}
 .ycfh{font-size:13px;color:var(--mute);margin:12px 0 6px;font-weight:600}.ycfs{display:flex;flex-wrap:wrap;gap:6px}
@@ -1172,7 +1183,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 #srsZero .srsz{font-size:18px}div.srsmore[hidden]{display:none}div.srsmore:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>button{flex:1 1 40%;min-height:44px;font-size:15px}
 #srvU:disabled{opacity:.4;cursor:default}
 .srv:not(.back) :is(.srvsp,.sntr),.sntr.done{visibility:hidden}.sntr{font-size:13px;min-height:44px;padding:0 4px;line-height:1.4}.snline.ns{display:flex;justify-content:center}.snline .sntr{justify-self:end}.sntr[aria-disabled]{opacity:.5}.sntro{max-width:640px}.sntro:empty{margin-top:-2px}.sntro p{margin:0}.sntro .small{font-size:12px;margin-top:2px}.srv :is(.srvback,.srvs) .dlsay{min-width:44px;min-height:44px}
-@media(max-width:640px){#srvC>.srvw:not(:has(rt)){padding-top:16px}.srvc{padding-top:24px;gap:10px}.srvkj:has(.srvkjr){display:grid;grid-template-columns:auto auto;justify-content:center;gap:4px 10px}.srvkj:has(.srvkjr)>.mute:first-child{grid-column:1/-1;text-align:center}.srvkjr{margin:2px 0}.srvkjt .mute{white-space:nowrap}.ycprev .srvkj:has(.srvkjr){grid-template-columns:auto}}
+@media(max-width:640px){#srvC>.srvw:not(:has(rt)){padding-top:16px}.srvc{padding-top:24px;gap:10px}.srvkj:has(.srvkjr){display:grid;grid-template-columns:auto auto;justify-content:center;gap:4px 10px}.srvkj:has(.srvkjr)>.mute:first-child{grid-column:1/-1;text-align:center}.srvkjr{margin:2px 0}.srvkjt .mute{white-space:nowrap}.srvbk .srvkj:has(.srvkjr){grid-template-columns:repeat(2,minmax(0,auto));justify-content:start;gap:4px 12px}.srvbk .srvkj:has(.srvkjr)>.mute:first-child{text-align:left}.srvbk .srvkjr{margin:2px 0;min-width:0}.srvbk .srvkjt .mute{white-space:normal}.ycprev .srvkj:has(.srvkjr){grid-template-columns:auto}}
 .srvmeta{display:flex;align-items:baseline;justify-content:center;gap:12px;font-size:13px;color:var(--mute)}.srvfq{font-variant-numeric:tabular-nums}
 .srvm.msl{width:fit-content;max-width:min(560px,100%);text-align:left}.srvsn{margin:0;padding-left:26px}.srvsn.one{list-style:none;padding-left:0}.srvback .srvsn.one{text-align:center}.srvsn li{margin:3px 0;line-height:1.45}.srvsn li::marker{color:var(--mute)}.srvsn i{color:var(--mute);font-size:13px;font-style:normal}
 .srvtg{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--card2);color:var(--mute);vertical-align:2px}
@@ -1620,7 +1631,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
       <label class="chkrow"><input type="checkbox" id="srsO-kf"><span>Learn kanji first: a new word waits 3 days after you start its kanji</span></label>
       <p class="mute small">A kanji unlocks its words 3 days after you first study it, as long as it's out of learning by then. If you forget it later, its new words wait until you get it right again. Kanji you already know from your words can be marked known when you bring in cards from Jiten.</p>
       <label class="chkrow"><input type="checkbox" id="srsO-an"><span>Show an anchor word on kanji cards</span></label>
-      <label class="chkrow"><input type="checkbox" id="srsO-tb"><span>Show a Tatoeba example sentence on word cards (folded away when the card has your own sentence)</span></label>
+      <label class="chkrow"><input type="checkbox" id="srsO-tb"><span>Show a Tatoeba example sentence on word cards, on the front too when you know every other word in it (folded away when the card has your own sentence)</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-kp"><span>Show the kanji in word cards, with meaning, strokes and JLPT level</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-au"><span>Play the word when the answer shows</span></label>
       </details>
@@ -1917,7 +1928,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 575</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 576</p>
     </section>
   </div>
 </div>
@@ -6154,9 +6165,9 @@ function tbSay(host,s){const n=host.querySelector('.tbnote'),say=m=>{if(n){n.tex
   if(!tbA)tbA=new Audio();
   tbStop=tbAuPlay(tbA,tbAuUrls(s.audio,s.id),{fail:()=>{if(v()){dDevSay(s.text);say("Tatoeba's recording didn't play, so your device read it.")}else say("Tatoeba's recording didn't play. Try again later.")}})}
 function tbBox(host,c){const w=c.w;host.innerHTML='<div class="tbx"><div class="tbl">Tatoeba example</div><div class="mute small">Loading…</div></div>';let i=-1,list=[];
-  const one=()=>{const s=list[i%list.length],[p,n]=s.at,jp=esc(s.text.slice(0,p))+'<b>'+esc(s.text.substr(p,n))+'</b>'+esc(s.text.slice(p+n));
+  const one=()=>{const s=list[i%list.length],[p,n]=s.at,fr=sv&&sv.sx&&sv.sx.tb===s&&sv.sx.h,jp=fr||esc(s.text.slice(0,p))+'<b>'+esc(s.text.substr(p,n))+'</b>'+esc(s.text.slice(p+n));
     host.innerHTML=`<div class="tbx"><div class="tbl">Tatoeba example${list.length>1?' <button type="button" class="lnk" data-tb="next">Another</button>':''}</div>
-      <div class="tbj tslook" lang="ja">${jp} <button type="button" class="dlsay" data-tb="play" aria-label="${s.audio?'Play recording':"Play with your device's voice"}" title="${s.audio?'Play recording':"Play with your device's voice"}">▶</button>${s.audio?`<button type="button" class="dlsay shbtn" data-tb="sh" aria-pressed="${shHasS(s.id)}" aria-label="${shHasS(s.id)?'In shadowing. Tap to remove':'Add to shadowing'}" title="${shHasS(s.id)?'In shadowing (tap to remove)':'Add to shadowing'}">${SH_MIC}</button>`:''}</div>
+      <div class="tbr"><div class="tbj tslook" lang="ja">${jp}</div><button type="button" class="dlsay" data-tb="play" aria-label="${s.audio?'Play recording':"Play with your device's voice"}" title="${s.audio?'Play recording':"Play with your device's voice"}">▶</button>${s.audio?`<button type="button" class="dlsay shbtn" data-tb="sh" aria-pressed="${shHasS(s.id)}" aria-label="${shHasS(s.id)?'In shadowing. Tap to remove':'Add to shadowing'}" title="${shHasS(s.id)?'In shadowing (tap to remove)':'Add to shadowing'}">${SH_MIC}</button>`:''}</div>
       <div class="tbnote mute small" role="status" hidden></div>
       <div class="tbe" tabindex="0" title="Point at it or tap to show the English">${esc(s.en)}</div>
       <div class="tbm mute"><a href="https://tatoeba.org/en/sentences/show/${encodeURIComponent(s.id)}" target="_blank" rel="noopener">Tatoeba #${esc(String(s.id))}</a> · CC BY 2.0 FR${s.audio&&s.by?` · recording by ${esc(s.by)}${s.lic?' ('+esc(s.lic)+')':''}`:''}</div></div>`};
@@ -6582,20 +6593,27 @@ function sTmGo(c){sTmOff();sv.sg=0;if(!sPref().tm||c.q.st===0)return;$('srvF').f
   sv.tm={t:0,at:performance.now(),on:true,rm:matchMedia('(prefers-reduced-motion:reduce)').matches,i:setInterval(()=>{if(!sv||!sv.tm)return;sTmAdd();if(sv.tm.t<STMX){sTmDraw();return}
     // A tap or key meant for Show answer can land just after the card flips by itself, so grades wait a moment.
     sv.hold=Date.now()+700;sShow()},100)};sTmDraw()}
-// The card's sentence with its play button under it. On the front the button's room is kept but it isn't shown (playing it
-// would give the reading away), so nothing moves when the card turns over. Also used by the card's info in Your cards.
+// The card's sentence. On the answer side it's in a box with its play button at the right (sBack). On the front, where it's under the word, the button's room is kept but it isn't shown (playing it
+// would give the reading away), so it's laid out the same while a card is on its front. Also used by the card's info in Your cards.
 // x: which of the card's sentences (snNext in sents.js). Its source goes right under it, on both sides, with the play button beside it.
 const sSay=(c,x)=>c.t==='k'?'':`<button type="button" class="dlsay srvsp" data-say="${esc(x.s)}"${x.au?` data-au="${esc(x.au)}"`:''} aria-label="Play the sentence" title="${x.au?'Play the line from the video':'Play the sentence'}">▶</button>`;
 // Translate sits on the other side of the source, or right beside the play button when there's no source. Like the play button it keeps its room on the
 // front without being shown. The English goes under the sentence and is gone on the next card. What's sent is the sentence as it's shown here.
 const sTr=x=>`<button type="button" class="lnk sntr" lang="en" data-tx="${esc(x.s)}" title="Translate the sentence">Translate</button>`;
-const sSentBox=(c,x)=>x?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src||'')}"${x.p?` data-p="${esc(x.p)}"`:''}><span class="srvst0">${sHl(x.s,x.f,c.w)}</span></div><div class="snline${x.src?'':' ns'}">${sTr(x)}${snSrc(x)}${sSay(c,x)}</div><div class="sntro" role="status"></div></div>`:'';
+// The Tatoeba one (x.tb) is only ever here on the front: the back has it in the Tatoeba box.
+const sSentBox=(c,x)=>x&&x.tb?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src)}"><span class="srvst0">${sHl(x.s,x.f,c.w)}</span></div><div class="snline ns"><div class="snsrc mute small">Tatoeba example</div></div></div>`:x?`<div class="snbox"><div class="srvs" lang="ja" data-src="${esc(x.src||'')}"${x.p?` data-p="${esc(x.p)}"`:''}><span class="srvst0">${sHl(x.s,x.f,c.w)}</span></div><div class="snline${x.src?'':' ns'}">${sTr(x)}${snSrc(x)}${sSay(c,x)}</div><div class="sntro" role="status"></div></div>`:'';
 async function sTrGo(b,key){if(b.getAttribute('aria-disabled'))return;const o=b.closest('.snbox').querySelector('.sntro'),v=b.dataset.tx,put=r=>{o.innerHTML=trHtml(r);if(o.scrollIntoView)o.scrollIntoView({block:'nearest'})};
   // A click leaves the keyboard with the card, so Space still grades it. From the keyboard, a key held on the link doesn't grade the card once the link is gone.
   if(!key)b.blur();if(!trMem.has(v)&&!trStop()){b.setAttribute('aria-disabled','true');put({msg:'Translating…'})}
   const r=await trAsk(v);if(!o.isConnected)return;b.removeAttribute('aria-disabled');b.classList.toggle('done',!!r.en);if(r.en&&key&&sv)sv.hold=Date.now()+700;put(r)}
 // A card's sentences are nearly always here already (sUpcoming's are fetched ahead). When they aren't, the card waits for them a moment.
-function sFront(c){const go=l=>{const w=sv.wait;sv.wait=0;sv.sx=snNext(c,l);sFront1(c);if(w===2)sShow()},l=snGot(c);if(l)return go(l);sv.wait=1;$('srvF').inert=true;const me=sv,ok=l=>{if(sv===me&&sv.card===c&&sv.wait)go(l)};snOf(c).then(ok,()=>ok(c.s?[{s:c.s,f:c.f,src:sMined(c)?c.src:'',t:0,ids:[]}]:[]))}
+// A word card with no sentence of its own gets the Tatoeba one it shows on the back, when that's i+1 (every other word in it is one you know) and it's here
+// already. One that comes later stays on the back, so nothing shows up on the front while you're thinking. Only the first card of a session, which nothing was
+// fetched ahead for, waits for it, a second at most.
+const sTbTop=c=>{const s=c.t!=='k'&&sPref().tb&&(tbRk.get(c.w+'|'+(c.r||''))||[])[0];return s&&s.u===0?{s:s.text,f:s.text.substr(...s.at),src:'Tatoeba #'+s.id,tb:s,ids:[]}:null};
+function sFront(c){const go=(l,late)=>{const x=snNext(c,l);if(!x&&!late&&!sv.tw&&!(sv.n+sv.kn)&&c.t!=='k'&&sPref().tb&&!tbRk.has(c.w+'|'+(c.r||''))&&navigator.onLine!==false){sv.tw=1;sv.wait=sv.wait||1;$('srvF').inert=true;const me=sv;if(sPref().au)vvAhead([c.r||c.w]);
+      Promise.race([tbReady(c,4000).catch(()=>{}),new Promise(r=>setTimeout(r,1000))]).then(()=>{if(sv===me&&sv.card===c&&sv.wait)go(l,1)});return}
+    const w=sv.wait;sv.wait=0;sv.tw=1;sv.sx=x||sTbTop(c);sFront1(c);if(w===2)sShow()},l=snGot(c);if(l)return go(l);sv.wait=1;$('srvF').inert=true;const me=sv,ok=l=>{if(sv===me&&sv.card===c&&sv.wait)go(l)};snOf(c).then(ok,()=>ok(c.s?[{s:c.s,f:c.f,src:sMined(c)?c.src:'',t:0,ids:[]}]:[]))}
 // The word on a card. On the answer side its reading is furigana, over the kanji it belongs to. When it can be split in more than one way (物の怪) or can't
 // be split (大人 is one piece anyway, １人), it goes over the whole word. The front has the same empty space over the kanji, so the word stays where it is when
 // the answer shows. A reading that isn't plain kana (two readings, or a note typed there) and a long word that can't be split keep their line under the word.
@@ -6612,6 +6630,8 @@ function sFront1(c){const x=sv.sx;$('srvF').inert=!!sv.pz;sv.el.classList.remove
 // The card's sentence, redrawn once its words have been looked up: furigana over the kanji, and the i+1 tag.
 // On the front the card's own word has no furigana, so it doesn't give the answer away; it gets it when the answer shows.
 async function sSent(c,x,show){let html=null,y=false;const v=Object.assign({},c,{s:x.s,f:x.f});try{[html,y]=await Promise.all([sFuri(v,show).catch(()=>null),sI1(v).catch(()=>false)])}catch(e){}
+  // The Tatoeba box takes its text with furigana from here (tbBox), so it's the same as on the front.
+  if(x.tb&&!show)sFuri(v,true).then(h=>{x.h=h}).catch(()=>{});
   const el=sv&&sv.card===c&&sv.sx===x&&$('srvC').querySelector('.srvst0');if(!el)return;if(html)el.innerHTML=html;
   if(y&&!el.querySelector('.srvi1'))el.insertAdjacentHTML('beforeend',' <span class="srvi1" lang="en" title="Every other word in this sentence is one you know">i+1</span>')}
 // Furigana: the sentence is split into words the same way as in mining, and each word's kanji get the reading of the
@@ -6667,7 +6687,7 @@ function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>
   const r=k.rev?sRevOrder(cs.filter(c=>c.q.st===2&&c.q.due<=now),now,k).slice(0,k.rev):[];
   return [...l,...r,...k.nwOpen.slice(0,k.nw)].filter(c=>c.t!=='k').slice(0,n)}
 function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;return}if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}coOff();if(!quiet)jHush();sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
-  b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);$('srvC').querySelector('.srvw').innerHTML=sWd(c,true);sBackWire(b,c,true);if(sv.sx&&c.t!=='k')sSent(c,sv.sx,true);
+  b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);const o=$('srvC').querySelector(':scope>.snbox'),h=b.querySelector('.snbox');if(o){if(h)h.replaceWith(o);else o.remove()}$('srvC').querySelector('.srvw').innerHTML=sWd(c,true);sBackWire(b,c,true);if(sv.sx&&!sv.sx.tb&&c.t!=='k')sSent(c,sv.sx,true);
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
   $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}${sv.sg===i+1?' sug':''}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${sv.sg===i+1?'<span class="sr-only">suggested</span>':''}${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
   $('srvF').onclick=e=>{if(e.target.closest('#srvK')){sKnown();return}if(e.target.closest('#srvBl')){sBlack();return}const x=e.target.closest('[data-g]');if(x)sGrade(+x.dataset.g)};
@@ -6720,7 +6740,7 @@ function sEatClick(){const t0=Date.now(),f=e=>{document.removeEventListener('cli
 // It's marked ah, so it doesn't use up Reviews a day, which is for cards that are due. A miss comes back at the end of the set.
 async function sGrade(g){if(!sv||!sv.card||!sv.show||Date.now()<sv.hold)return;const c=sv.card,now=Date.now(),before=JSON.parse(JSON.stringify(c));if(!sv.pq){seSeen(c);if(sv.left<3)jWake('reviews');else if(c.q.st===0)jWake('lesson')}
   const r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:Math.min(120,Math.round((now-sv.seen)/1000)),sent:0};if(sv.pq)r.ah=1;
-  c.q=fNext(c.q,g,now,sv.fz);if(sv.sx&&c.t!=='k')c.sn=snKey(sv.sx);c.u=now;SR.revs.set(r.id,r);sv.n++;sv.rv.push(r);$('srvU').disabled=false;$('srvF').onclick=null;
+  c.q=fNext(c.q,g,now,sv.fz);if(sv.sx&&!sv.sx.tb&&c.t!=='k')c.sn=snKey(sv.sx);c.u=now;SR.revs.set(r.id,r);sv.n++;sv.rv.push(r);$('srvU').disabled=false;$('srvF').onclick=null;
   // A note stays up at least 6 seconds, so answering the next card quickly doesn't take it away unread.
   const m=$('srvM'),note=t=>{m.textContent=t;m.hidden=false;sv.mt=now};if(!(now-sv.mt<6e3))m.hidden=true;
   if(sLeechNow(c,before.q)){c.sus=1;note(`You've forgotten ${c.w} ${c.q.lap} times, so it's suspended for now. It's under Leeches in Your cards, where you can edit it and bring it back.`)}
@@ -6751,21 +6771,27 @@ async function sAnAdd(btn,an){const [w,r,g]=an;if(!w||sAnHas(w))return;btn.disab
 function sKjRd(r){const ps=String(r||'').trim().split(/\s*、\s*/).map(x=>x.split(/\s+/).filter(Boolean)),on=a=>a.length&&a.every(x=>/^-?[ァ-ヺー]+$/.test(x)),kun=a=>a.some(x=>/[ぁ-ゖ]/.test(x))&&a.every(x=>/^[ぁ-ゖァ-ヺー]+(\([ぁ-ゖー]+\))?$/.test(x));
   const [a,b]=ps,rows=ps.length===2&&on(a)&&kun(b)?[['On',a],['Kun',b]]:ps.length===1&&on(a)?[['On',a]]:ps.length===1&&kun(a)?[['Kun',a]]:null;
   return rows?`<div class="kjrd kjrl">${rows.map(([t,l])=>`<div><span class="kjrt">${t}</span> ${l.map(x=>`<span class="kjr1" lang="ja">${esc(x)}</span>`).join(' ')}</div>`).join('')}</div>`:`<div class="srvr kjrd" lang="ja">${esc(r)}</div>`}
-// The answer side, shared by reviews and the edit sheet.
-function sBack(c,x){const pr=sPref();
+// The answer side, shared by reviews and a card's info in Your cards. Everything under the line starts on one left edge (.srvbk). The card's own sentence
+// has the place of the Tatoeba one, which is then under More.
+function sBack(c,x){const pr=sPref();if(x&&x.tb)x=null;
   if(c.t==='k'){const an=(c.an||'').split('|'),parts=[...(c.p||'')];
-    return `<div class="srvm">${esc(c.m)}</div>${sKjRd(c.r)}
+    return `<div class="srvbk"><div class="srvm">${esc(c.m)}</div>${sKjRd(c.r)}${sSentBox(c,x)}
       ${pr.an&&an[0]?`<div class="srvan"><span class="mute small">Anchor word</span> <span class="tslook" lang="ja"><b>${esc(an[0])}</b></span>${an[1]&&an[1]!==an[0]?` <span lang="ja">${esc(an[1])}</span>`:''} <button type="button" class="dlsay" data-say="${esc(an[1]||an[0])}" aria-label="Say it" title="Play (R)">▶</button><span class="mute"> ${esc(an[2]||'')}</span>${sAnBtn(an)}</div>`:''}
       ${parts.length?`<div class="srvkj"><span class="mute small">Parts</span> ${kjChips(parts)}</div>`:''}
       ${kjCwBack(c.w,pr.an?an[0]:"")}
       ${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
-      <div class="srvsrc mute small"><button type="button" class="lnk" data-kj="${esc(c.w)}">Stroke order and more</button> · <button type="button" class="lnk" data-ed>Edit card</button></div>`}
+      <div class="srvsrc mute small"><button type="button" class="lnk" data-kj="${esc(c.w)}">Stroke order and more</button> · <button type="button" class="lnk" data-ed>Edit card</button></div></div>`}
   const ks=[...new Set([...c.w])].filter(ch=>/[\u3400-\u4dbf\u4e00-\u9fff]/.test(ch));
-  return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w&&!sRuns(c)?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
+  const rd=c.r&&c.r!==c.w&&!sRuns(c)?c.r:'';
+  return `<div class="srvr" lang="ja">${rd?`<span class="srvrd">${esc(rd)}</span>`:''}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvbk"><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
+    ${x?sSentBox(c,x):pr.tb?'<div class="srvtb"></div>':''}
     ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div><div class="srvmn" data-mn="${esc(ks.join(''))}">${sMnHtml(ks)}</div>`:''}
-    ${pr.tb&&!x?'<div class="srvtb"></div>':''}
     <details class="srvmo"${pr.mo?' open':''}${pr.tb&&x?'':' hidden'}><summary>More</summary><div class="srvcmp" hidden></div><div class="srvcmp srvuse" hidden></div>${pr.tb&&x?'<div class="srvtb"></div>':''}<div class="srvseen" hidden></div></details>
-    <div class="srvsrc mute small">${sMined(c)&&!x?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div>`}
+    <div class="srvsrc mute small">${sMined(c)&&!x?'Mined from '+esc(c.src)+' · ':''}<button type="button" class="lnk" data-ed>Edit card</button></div></div>`}
+// ▶ and the mic go beside the word when it leaves room for them inside the column, else under it. The word itself stays in the middle, so it doesn't move when
+// the card turns over. On a phone they're always under it (head.html), so they're in the same spot on every card.
+function sBeside(b){const w=b.parentElement&&b.parentElement.querySelector('.srvw'),r=b.querySelector('.srvr');if(!w||!r||r.querySelector('.srvrd'))return;const l=r.lastElementChild.getBoundingClientRect().right-r.firstElementChild.getBoundingClientRect().left,n=w.getBoundingClientRect().width;
+  if(b.clientWidth/2-n/2<l+16)return;r.style.setProperty('--ww',n/parseFloat(getComputedStyle(w).fontSize)+'em');r.classList.add('sd')}
 // The kanji in a word card, each with its meaning, JLPT level and strokes (KANJIDIC2; levels from Kanjium, unofficial).
 // Plain buttons until the kanji data has loaded; a tap opens the kanji's page either way.
 function sKjRows(ks){if(!KJD)return kjChips(ks);return ks.map(k=>{const x=KJD[k];if(!x)return kjChips([k]);const m=String(x[7]||'').split('; ').slice(0,2).join('; ');
@@ -6777,7 +6803,7 @@ function sMnHtml(ks,open){const l=ks.map(k=>[k,((sFindK(k)||{}).n||'').trim()]).
 function sMnTog(b){const l=b.nextElementSibling,o=l.hidden;l.hidden=!o;b.setAttribute('aria-expanded',o);if(o)l.scrollIntoView({block:'nearest'})}
 // A kanji card edited from the review screen: the word card behind it shows the note as it is now.
 function sMnRe(){const m=sv&&sv.el.querySelector('.srvmn'),b=m&&m.querySelector('[data-mnb]');if(m)m.innerHTML=sMnHtml([...m.dataset.mn],b&&b.getAttribute('aria-expanded')==='true')}
-function sBackWire(b,c,inReview){const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp){const au=sp.dataset.au;if(au)clipGet(au);sp.onclick=e=>{e.stopPropagation();au?clPlay(au,sp.dataset.say):dSay(sp.dataset.say)}}
+function sBackWire(b,c,inReview){sBeside(b);const sp=b.parentElement&&b.parentElement.querySelector('.srvsp');if(sp){const au=sp.dataset.au;if(au)clipGet(au);sp.onclick=e=>{e.stopPropagation();au?clPlay(au,sp.dataset.say):dSay(sp.dataset.say)}}
   const tr=b.parentElement&&b.parentElement.querySelector('.sntr');if(tr)tr.onclick=e=>{e.stopPropagation();sTrGo(tr,!e.detail)};
   b.onclick=e=>{const mb=e.target.closest('[data-mnb]');if(mb){sMnTog(mb);return}const ad=e.target.closest('[data-anadd]');if(ad){sAnAdd(ad,(c.an||'').split('|'));return}const s=e.target.closest('[data-say]');if(s){dSay(s.dataset.say);return}const sw=e.target.closest('[data-shw]');if(sw){shWBtnSet(sw,shToggleW({w:c.w,r:c.r,m:c.m,seq:c.seq}));return}const k=e.target.closest('[data-kj]');if(k){kjOpen(k.dataset.kj);return}
     if(e.target.closest('[data-ed]'))srsEdit(c.id,inReview)};if(c.t!=='k'){sFill(b,c);const kj=b.querySelector('.srvkj');if(kj&&!KJD)kjLoad().then(()=>{if(!kj.isConnected)return;const ks=[...kj.querySelectorAll('[data-kj]')].map(x=>x.dataset.kj);kj.innerHTML='<span class="mute small">Kanji</span> '+sKjRows(ks)}).catch(()=>{})}
@@ -6932,9 +6958,9 @@ async function sFill(b,c){const e=await sEntry(c);if(!e||!b.isConnected)return;t
   // The meanings as a numbered list with their tags, when the card's meaning is still the dictionary's own text.
   // A meaning you wrote or edited stays as you wrote it.
   const mEl=b.querySelector('.srvm'),n=x=>String(x||'').replace(/\s+/g,' ').trim();
-  if(mEl&&v.senses.length&&(!c.m||[dMeaning(v),dMeaning({senses:e[3]})].some(x=>n(x)===n(c.m)))){let last=v.senses[0][0];
-    mEl.innerHTML=`<ol class="srvsn${v.senses.length===1?' one':''}">${v.senses.slice(0,5).map(s=>{const pt=s[0]!==last?dPosTxt(s[0]):'';last=s[0];
-      const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `<li>${pt?`<i>${esc(pt)}</i> `:''}${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}${sa(s)}</li>`}).join('')}</ol>`;mEl.classList.add('msl')}
+  if(mEl&&v.senses.length&&(!c.m||[dMeaning(v),dMeaning({senses:e[3]})].some(x=>n(x)===n(c.m)))){// The first meaning's types are at the top. A later meaning gets a line with its own only when one of them hasn't been named yet.
+    const had=new Set(pos.split(', '));mEl.innerHTML=`<ol class="srvsn${v.senses.length===1?' one':''}">${v.senses.slice(0,5).map((s,i)=>{const q=dPosTxt(s[0]),l=q.split(', '),pt=l.some(y=>!had.has(y))?q:'';l.forEach(y=>had.add(y));
+      const tg=s[1].split(',').map(x=>DMISC[x]).filter(Boolean);return `${pt?`<li class="srvpt"><span>${esc(pt)}</span></li>`:''}<li value="${i+1}">${esc(s[2])}${tg.map(t=>` <span class="srvtg">${esc(t)}</span>`).join('')}${sa(s)}</li>`}).join('')}</ol>`;mEl.classList.add('msl')}
   // A meaning you wrote keeps its text, with the entry's links on one line under it.
   // Only the links of the senses it says, or of the first one, so 犬 (dog) doesn't get the links of its "informer" sense.
   else if(mEl&&X){const w=x=>String(x||'').toLowerCase().replace(/\([^)]*\)/g,'').split(/[;,/]/).map(y=>y.trim().replace(/^(?:to|an?|the) /,'')).filter(Boolean),m=new Set(w(c.m)),k=e[3].map((s,i)=>i).filter(i=>w(e[3][i][2]).some(y=>m.has(y))),l=X.filter(x=>(k.length?k:[0]).includes(x[0]));
@@ -6966,7 +6992,7 @@ function sHist(c,bare){const L=['Again','Hard','Good','Easy'],rs=[...SR.revs.val
     ${rs.length?`<table class="sehtab"><tr><th>Date</th><th>Answer</th><th>Time</th></tr>${rs.slice(0,100).map(r=>`<tr><td>${dt(r.t)}</td><td class="g${r.g}">${L[r.g-1]||''}</td><td>${r.d?r.d+'s':''}${r.jt?` <span class="mute small">${r.jp?'JPDB':'Jiten'}</span>`:''}</td></tr>`).join('')}</table>${rs.length>100?`<p class="mute small">Showing the latest 100 of ${rs.length}.</p>`:''}`:'<p class="mute small">No reviews here yet.</p>'}${jt}</details>`}
 
 // After Edit card, the review screen keeps the sentence it was showing, or the next one if that's gone.
-async function sSentAgain(c){const l=await snOf(c);if(!sv||sv.card!==c)return;const o=sv.sx,x=o&&l.find(y=>y.ids.some(i=>o.ids.some(j=>j[0]===i[0])))||snNext(c,l),b=$('srvC').querySelector('.snbox');if(b)b.remove();sv.sx=x;
+async function sSentAgain(c){const l=await snOf(c);if(!sv||sv.card!==c)return;const o=sv.sx,x=o&&l.find(y=>y.ids.some(i=>o.ids.some(j=>j[0]===i[0])))||snNext(c,l)||sTbTop(c),b=$('srvC').querySelector('.snbox');if(b)b.remove();sv.sx=x;
   const h=sSentBox(c,x);if(h)$('srvB').insertAdjacentHTML('beforebegin',h)}
 // Edit a card.
 // after: runs once it closes, whichever way, to show what it was opened from again.
@@ -7506,7 +7532,7 @@ async function ycInfo(id){const c=SR.cards.get(id);if(!c)return;const sx=snNext(
     ['Difficulty',q.D?r1(q.D)+' of 10':''],['Recall now',rt],['Reviews',String(q.reps||0)],['Times forgotten',String(q.lap||0)],['Added',dt(c.a)],['First studied',dt(q.first)],['Last review',dt(q.last)],
     ['Tags',ycTags(c).join(', ')]].filter(x=>x[1]);
   const sh=ycSheet(`<h3>${c.t==='k'?'Kanji card':'Card'}<button class="x" data-close aria-label="Close">×</button></h3>
-    <div class="ycprev"><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${sWd(c,true)}</div>${sSentBox(c,sx)}<div class="ycback" id="ycBack">${sBack(c,sx)}</div></div>
+    <div class="ycprev"><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${sWd(c,true)}</div><div class="ycback" id="ycBack">${sBack(c,sx)}</div></div>
     ${fx([['Deck',sDeckName(sDeckOfC(c))],['Next review',ycNext(c,dt,now)]])}
     ${sLeech(c)?'<p class="mute small">This card is a leech: you have forgotten it many times.</p>':''}
     <div class="srsrow ycinfoacts"><button type="button" class="prim" data-yi="edit">Edit</button><button type="button" data-yi="sus">${c.sus===1?'Unsuspend':'Suspend'}</button><button type="button" data-yi="acq">${c.sus===2?'Unacquire':'Acquire'}</button><button type="button" data-yi="more" aria-label="More actions">More</button></div>
