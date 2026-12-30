@@ -51,6 +51,16 @@
     image: !!t.isImageBased, none: !!t.isNoneTrack, forced: !!t.isForcedNarrative, cc: t.rawTrackType === 'CLOSEDCAPTIONS'
   };
 
+  // Netflix's own English subtitles for this video, if it has any that are text. Plain subtitles come before captions, which also describe sounds.
+  function english(p) {
+    const l = call(p, 'getTimedTextTrackList');
+    if (!Array.isArray(l)) return null;
+    const en = l.filter(t => { const k = track(t); return k && k.id && /^en\b/.test(k.lang) && !k.image && !k.none && !k.forced; });
+    return en.find(t => String(t.rawTrackType || '').toUpperCase() !== 'CLOSEDCAPTIONS') || en[0] || null;
+  }
+  // While the English is being fetched, the track the student picked.
+  let held = null;
+
   function info() {
     const p = player();
     const movie = call(p, 'getMovieId');
@@ -71,7 +81,7 @@
     return {
       ok: true, movie: String(movie), title: typeof title === 'string' ? title : '', ep,
       audio: at && at.bcp47 ? String(at.bcp47).toLowerCase() : '',
-      sub: track(call(p, 'getTimedTextTrack')),
+      sub: held || track(call(p, 'getTimedTextTrack')), en: !!english(p),
       // Netflix's time and the video element's time, read together, so the extension can line them up.
       offset: typeof ms === 'number' && vid ? ms / 1000 - vid.currentTime : 0
     };
@@ -100,6 +110,28 @@
         } catch (x) {
           return reply(m.id, { error: 'fetch', url });
         }
+      }
+      if (m.q === 'en') {
+        const p = player(), en = english(p), id = en && String(en.trackId);
+        if (!en) return reply(m.id, { error: 'none' });
+        let url = subUrls()[id] || '';
+        // Netflix may only look up a file's address once its track is picked. So the English is picked for a moment, and then the student's own again.
+        const was = call(p, 'getTimedTextTrack');
+        if (!url && m.swap && was && !held) {
+          const nap = ms => new Promise(r => setTimeout(r, ms)), cur = () => (track(call(p, 'getTimedTextTrack')) || {}).id;
+          held = track(was);
+          try {
+            await call(p, 'setTimedTextTrack', en);
+            for (let i = 0; i < 32 && !url; i++) { await nap(250); url = subUrls()[id] || ''; }
+          } catch (x) {} finally {
+            try { if (cur() === id) await call(p, 'setTimedTextTrack', was); } catch (x) {}
+            for (let i = 0; i < 8 && cur() === id; i++) await nap(250);
+            held = null;
+          }
+        }
+        if (!url) return reply(m.id, { error: 'no-url' });
+        try { const r = await fetch(url); return reply(m.id, r.ok ? { text: await r.text(), url } : { error: 'http-' + r.status, url }); }
+        catch (x) { return reply(m.id, { error: 'fetch', url }); }
       }
       if (m.q === 'pause' || m.q === 'play') {
         const p = player();

@@ -174,6 +174,10 @@
 .c:hover{background:rgba(255,255,255,.18)}
 .c.hl{background:rgba(157,178,255,.35)}
 rt{font-size:.48em;font-weight:500;opacity:.92}
+.en{position:absolute;left:0;right:0;top:100%;pointer-events:none;font-family:system-ui,sans-serif;font-size:.56em;font-weight:500;line-height:1.35;padding-top:.3em}
+.en[hidden]{display:none}
+.en span{display:inline-block;pointer-events:auto;cursor:default;padding:0 .4em;filter:blur(.32em);opacity:.75;transition:filter .15s,opacity .15s}
+.en span:hover{filter:none;opacity:1}
 .pill{position:fixed;top:14px;left:50%;transform:translateX(-50%);pointer-events:none;font:500 13px/1.2 system-ui,sans-serif;
   color:#f3f0ea;background:rgba(20,20,28,.78);padding:6px 12px;border-radius:999px;transition:opacity .4s}
 .pill b{font-family:"Noto Sans JP","Hiragino Sans",sans-serif;margin-right:6px;color:#f7c873}
@@ -185,6 +189,9 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   const root = host.attachShadow({ mode: 'closed' });
   root.innerHTML = `<style>${CSS}</style><div class="box" hidden lang="ja"></div><div class="pill" hidden></div>`;
   const box = root.querySelector('.box'), pill = root.querySelector('.pill');
+  // The line in English, under the Japanese, which stays where it is. It's blurred until the mouse is over it.
+  const en = document.createElement('div');
+  en.className = 'en'; en.lang = 'en'; en.hidden = true;
   const hide = document.createElement('style');
   hide.textContent = '.player-timedtext{opacity:0!important}';
   function place() {
@@ -225,6 +232,8 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
         return `<div class="ln">${html}</div>`;
       }).join('') + `</div>`;
     }).join('');
+    box.append(en);
+    enDraw();
     box.hidden = false;
     color();
   }
@@ -251,6 +260,36 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
       for (const [i, len, k] of want(c).list) for (let j = i; j < i + len; j++) by.set(j, k);
       root.querySelectorAll(`.c[data-c="${ci}"]`).forEach(s => { const k = by.get(+s.dataset.i); if (k) s.dataset.k = k; else delete s.dataset.k; });
     });
+  }
+
+  // ---------- the line in English ----------
+  // Netflix's own English subtitles, fetched once for each video.
+  const EN = { movie: '', cues: [] };
+  const movieOf = () => V.key.split('|')[0];
+  // The English lines that share enough time with the Japanese ones. The two are never cut in exactly the same places.
+  function enOf(act) {
+    const v = video(), t = (v ? v.currentTime : 0) + V.offset, timed = act.filter(c => c.b != null);
+    const b = timed.length ? Math.min(...timed.map(c => c.b)) : t, e = timed.length ? Math.max(...timed.map(c => c.e)) : t;
+    const by = c => Math.min(c.e, e) - Math.max(c.b, b);
+    let l = EN.cues.filter(c => by(c) >= Math.min(.5, (c.e - c.b) / 2, (e - b) / 2));
+    if (!l.length) l = EN.cues.filter(c => by(c) > (timed.length ? 0 : -1)).sort((x, y) => by(y) - by(x)).slice(0, 1);
+    return [...new Set(l.flatMap(c => c.plain.split('\n')))];
+  }
+  function enDraw() {
+    const l = EN.cues.length && EN.movie === movieOf() && V.act.length ? enOf(V.act) : [];
+    en.innerHTML = l.length ? `<span>${l.map(esc).join('<br>')}</span>` : '';
+    en.hidden = !l.length;
+  }
+  async function enLoad() {
+    const movie = EN.movie = movieOf();
+    EN.cues = [];
+    const r = await ask('en', { swap: V.mode === 'ttml' }, 20000);
+    let text = r.text;
+    if (!text && r.url) { const b = await bg({ k: 'fetchSub', url: r.url }); text = b && b.text; }
+    if (movie !== movieOf()) return;
+    // Captions also describe sounds in brackets. Only what's said is kept.
+    EN.cues = (text ? parseTTML(text) : []).map(c => ({ b: c.b, e: c.e, plain: c.plain.split('\n').map(l => l.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim()).filter(l => /[^\s\-–:]/.test(l)).join('\n') })).filter(c => c.plain);
+    if (EN.cues.length) enDraw(); else note("The English subtitles didn't load.");
   }
 
   function pillDraw() {
@@ -285,8 +324,8 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
       if (v && !v.paused) { V.wePaused = true; ask('pause'); }
     }
     // Clear of all the lines: above them, or wherever there's more room, as over the app's own subtitles.
-    const b = box.getBoundingClientRect(), x = span.getBoundingClientRect().left;
-    pop.look(segOf(cue), i, srcOf(), { x, y: b.top, avoid: { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width, x } }, sentenceOf(cue));
+    const b = box.getBoundingClientRect(), low = Math.max(b.bottom, en.hidden ? 0 : en.getBoundingClientRect().bottom), x = span.getBoundingClientRect().left;
+    pop.look(segOf(cue), i, srcOf(), { x, y: b.top, avoid: { left: b.left, right: b.right, top: b.top, bottom: low, width: b.width, x } }, sentenceOf(cue));
     pillDraw();
   }
   function marked(i, len) { plainHl(); root.querySelectorAll(`.c[data-c="${at}"]`).forEach(x => { const k = +x.dataset.i; if (k >= i && k < i + len) x.classList.add('hl'); }); }
@@ -327,7 +366,9 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && pop.busy) { e.stopImmediatePropagation(); e.preventDefault(); closePop(true); }
   }, true);
-  document.addEventListener('mousemove', () => { V.moveT = Date.now(); });
+  // over: the mouse rests on the subtitles, also in the pause between two lines.
+  let over = false;
+  document.addEventListener('mousemove', e => { V.moveT = Date.now(); over = e.target === host; });
   document.addEventListener('play', e => { if (e.target.localName === 'video' && pop.busy && !V.wePaused) closePop(false); }, true);
 
   // ---------- following the video ----------
@@ -369,6 +410,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     V.title = info.title || V.title;
     V.ep = info.ep || '';
     if (key !== V.key) { V.key = key; V.shown = null; loadTrack(info, key); }
+    else if (info.en && S.look && EN.movie !== movieOf() && (V.mode === 'ttml' || V.mode === 'dom')) enLoad();
   }
 
   function tick() {
@@ -391,7 +433,9 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     draw(ours ? act : []);
     if (!ours && pop.busy) closePop(false);
     const lift = Date.now() - V.moveT < 2500 || (v && v.paused);
-    box.style.setProperty('--lift', lift ? '17vh' : '9vh');
+    // Higher when there's English, so it has room under the line. Held while the mouse is over either, so the line doesn't slip away from it.
+    const up = EN.cues.length ? 4 : 0;
+    box.style.setProperty('--lift', (lift || over ? 17 : 9) + up + 'vh');
   }
 
   // ---------- watch time ----------
