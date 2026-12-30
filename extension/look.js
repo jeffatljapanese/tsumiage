@@ -154,7 +154,7 @@
     forget(blk);
     if ((t.match(new RegExp(JA, 'g')) || []).length < 8 || !/[ぁ-ゖ]/.test(t)) return;
     const id = ++bid;
-    known.set(blk, t); blocks.set(blk, id); marks.set(id, { blk, map, on: [] });
+    met.delete(blk); known.set(blk, t); blocks.set(blk, id); marks.set(id, { blk, map, on: [] });
     pop.mark(id, segs(map), title());
   }
   function scan() {
@@ -178,6 +178,19 @@
     }
     scan();
   }
+  // ---------- words met ----------
+  // While the student is reading (read.js says so), the paragraphs on the screen count from the top down, each once it has been there long enough
+  // to read: a second for every 10 characters. One that's scrolled past sooner doesn't count.
+  const met = new WeakMap();
+  setInterval(() => {
+    const busy = window.__tsumiageReading;
+    if (!on || !alive() || !busy || !busy()) return;
+    const l = [...marks].filter(([, m]) => m.blk.isConnected && met.get(m.blk) !== true).map(([id, m]) => [id, m, m.blk.getBoundingClientRect()]).filter(([, , b]) => b.height > 0 && b.bottom > 0 && b.top < innerHeight).sort((a, b) => a[2].top - b[2].top)[0];
+    if (!l) return;
+    const [id, m] = l, n = (met.get(m.blk) || 0) + 10;
+    met.set(m.blk, n >= m.map.length || n);
+    if (n >= m.map.length) pop.met([id]);
+  }, 1000);
   ready = true;
   if (on) colors();
 })();

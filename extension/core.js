@@ -26,7 +26,7 @@ const W={pages:'pages',eps:'episodes',vols:'volumes',vids:'videos',ch:'chapters'
 const meta=f=>f[3]||{};
 function lsheet(html,onclick,onclose){const s=document.createElement('div');s.className='lscrim';s.innerHTML=`<div class="lsheet" role="dialog" aria-modal="true">${html}</div>`;
   const close=()=>{s.remove();document.removeEventListener('keydown',esck);onclose&&onclose()},end=()=>s._all?s._all():close(),esck=e=>{if(e.key!=='Escape')return;const v=[...document.querySelectorAll('.lscrim:not([hidden])')];if(v[v.length-1]===s)end()};document.addEventListener('keydown',esck);
-  s.onclick=e=>{if(bgTap(e,s)||e.target.closest('[data-close]'))return end();if(e.target===s)return;onclick&&onclick(e,close)};s._close=close;fsTop().append(s);dSeeSheet(s);const f=s.querySelector('input,button.prim');if(f&&f.tagName==='INPUT'&&!f.hasAttribute('data-nofocus'))setTimeout(()=>f.focus(),30);return{el:s,close}}
+  s.onclick=e=>{if(e.target===s&&s._up>performance.now())return;if(bgTap(e,s)||e.target.closest('[data-close]'))return end();if(e.target===s)return;onclick&&onclick(e,close)};s._close=close;fsTop().append(s);dSeeSheet(s);const f=s.querySelector('input,button.prim');if(f&&f.tagName==='INPUT'&&!f.hasAttribute('data-nofocus'))setTimeout(()=>f.focus(),30);return{el:s,close}}
 const DN=1024,DDB='tsumiage-dict',DVER='j1',DZONE='#rTxt,#mView .mblk,#ytSub,#srv .srvs,.tslook';
 const dHira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
 const dKey=s=>{s=dHira(s);return s.length>=2?s.slice(0,2):s};

@@ -237,6 +237,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     enDraw();
     box.hidden = false;
     color();
+    if (video() && !video().paused) pop.met(act.map(c => want(c).id));
   }
 
   // ---------- word colors ----------

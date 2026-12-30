@@ -3,6 +3,7 @@
 // cards: the app's cards, without their sentences. A card with app: 1 has been in the app; one without was made here.
 // revs: reviews from the last days, and the ones done here. out: what the app doesn't have yet, by key: c + card id, r + review id,
 // x + the id of a review taken back, s + word for the shadowing list. n is new with each change, so an answer about an older one doesn't clear it.
+// m + day|card: a card's first time met (m) and looked up (l) that day, in minutes, as the app's own Met records (src/met.js).
 // Everything goes to the app as whole rows with their own ids, the way another device's would, so a row sent twice counts once.
 const XC = (() => {
   let P = null;
@@ -49,18 +50,25 @@ const XC = (() => {
       s('out').put({ n: mark(), o, on }, 's' + o.w + '|' + (o.r || ''));
       const m = s('meta'); m.get('pref').onsuccess = e => { const p = e.target.result || {}; p.st = Object.assign({}, p.st, { shd }); m.put(p, 'pref'); };
     }).then(wake),
+    // Words met and looked up. The earlier time of each stays. It wakes nobody: the bridge looks every 15 seconds anyway.
+    met: a => tx(['out'], 'readwrite', s => {
+      const least = (x, y) => x && y ? Math.min(x, y) : x || y || 0;
+      for (const r of a) s('out').get('m' + r.k).onsuccess = e => { const l = e.target.result || {}, v = { n: mark(), m: least(l.m, r.m), l: least(l.l, r.l) }; if (v.m !== l.m || v.l !== l.l) s('out').put(v, 'm' + r.k); };
+    }),
     // ---- to the app ----
-    async out() {
+    // met: this version of the app takes words met. For an older one they wait. They go last, so they never hold up a card or a review.
+    async out(met) {
       const o = await tx(['cards', 'revs', 'out'], 'readonly', s => {
-        const g = { c: [], r: [], x: [], s: [], k: {}, lost: [] }, out = s('out');
+        const g = { c: [], r: [], x: [], s: [], mt: [], k: {}, lost: [] }, out = s('out');
         // Cards first, so a review's card is there before it.
         out.getAllKeys().onsuccess = e => {
-          for (const k of e.target.result.sort().slice(0, 1500)) {
+          const ks = e.target.result.sort(), isM = k => k[0] === 'm';
+          for (const k of ks.filter(k => !isM(k)).concat(met ? ks.filter(isM) : []).slice(0, 1500)) {
             const id = k.slice(1);
             out.get(k).onsuccess = e1 => {
               const v = e1.target.result;
               if (!v) return;
-              if (k[0] === 'x') { g.x.push(id); g.k[k] = v.n; } else if (k[0] === 's') { g.s.push(Object.assign({ on: v.on }, v.o)); g.k[k] = v.n; }
+              if (isM(k)) { g.mt.push([id, v.m, v.l]); g.k[k] = v.n; } else if (k[0] === 'x') { g.x.push(id); g.k[k] = v.n; } else if (k[0] === 's') { g.s.push(Object.assign({ on: v.on }, v.o)); g.k[k] = v.n; }
               else s(k[0] === 'c' ? 'cards' : 'revs').get(id).onsuccess = e2 => { if (e2.target.result) { g[k[0]].push(e2.target.result); g.k[k] = v.n; } else g.lost.push(k); };
             };
           }

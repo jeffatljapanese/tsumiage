@@ -142,9 +142,9 @@ const handlers = {
   siteOn(m) { return inTurn(() => siteOn(m)); },
   siteOff(m) { return inTurn(() => siteOff(m)); },
   // For a popup that may not open this browser's storage itself (a browser set to block it inside other sites).
-  async xc(m) { if (!['load', 'pref', 'put', 'takeBack', 'shadow'].includes(m.f)) return { error: 'no' }; return { v: await XC[m.f](...m.a) }; },
+  async xc(m) { if (!['load', 'pref', 'put', 'takeBack', 'shadow', 'met'].includes(m.f)) return { error: 'no' }; return { v: await XC[m.f](...m.a) }; },
   // The bridge on the Tsumiage page asks for these. Words and reviews from the popup go to the app first, then the app's cards come here.
-  async rows() { return XC.out(); },
+  async rows(m) { return XC.out(!!m.met); },
   async rowsDone(m) { await XC.done(m.keys, m.gone); if ((m.gone || []).length) tell('y', m.gone); return { ok: true }; },
   // Tsumiage's own timer is in use (read.js doesn't count meanwhile). The app says so again every minute.
   async timer(m) { await chrome.storage.local.set({ tm: m.on ? Date.now() : 0 }); return { ok: true }; },

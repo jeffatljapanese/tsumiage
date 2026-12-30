@@ -7,7 +7,7 @@
   window.__tsumiageBridge = chrome.runtime;
   const bg = m => { try { return chrome.runtime.sendMessage(m).catch(() => null); } catch (e) { return Promise.resolve(null); } };
   const post = o => window.postMessage(Object.assign({ from: 'tsumiage-ext' }, o), location.origin);
-  let ready = false, busy = false, again = false, both = false, reads = false, had = false, rowsAt = 0, chain = Promise.resolve();
+  let ready = false, busy = false, again = false, both = false, reads = false, mets = false, had = false, rowsAt = 0, chain = Promise.resolve();
 
   async function deliver() {
     if (!ready) return;
@@ -23,7 +23,7 @@
   // What was done in the popup goes over first, so the app's copy, which comes next, has it in it.
   async function rows() {
     if (Date.now() - rowsAt < 20000) return;
-    const o = await bg({ k: 'rows' });
+    const o = await bg({ k: 'rows', met: mets });
     if (o && o.k && Object.keys(o.k).length) { rowsAt = Date.now(); post(Object.assign({ type: 'rows' }, o)); }
     else if (o && !had) { const h = await bg({ k: 'have' }); if (h && h.have) { had = true; post({ type: 'have', have: h.have }); } }
   }
@@ -32,7 +32,7 @@
     if (e.source !== window || e.origin !== location.origin) return;
     const m = e.data;
     if (!m || m.from !== 'tsumiage-app') return;
-    if (m.type === 'hello') { ready = true; both = m.v >= 2; reads = m.v >= 3; deliver(); }
+    if (m.type === 'hello') { ready = true; both = m.v >= 2; reads = m.v >= 3; mets = m.v >= 4; deliver(); }
     else if (m.type === 'ack' && typeof m.tok === 'string') bg({ k: 'ack', tok: m.tok }).then(() => deliver());
     else if (m.type === 'rowsOk') bg({ k: 'rowsDone', keys: m.keys, gone: m.gone }).then(() => { rowsAt = 0; deliver(); });
     else if (m.type === 'timer') bg({ k: 'timer', on: !!m.on });

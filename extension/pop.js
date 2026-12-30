@@ -13,7 +13,7 @@ const xWide = document.documentElement;
 let xFar = false;
 const xReach = XC.ready().catch(() => {
   xFar = true;
-  for (const f of ['load', 'pref', 'put', 'takeBack', 'shadow']) XC[f] = (...a) => chrome.runtime.sendMessage({ k: 'xc', f, a }).then(r => { if (!r || r.error) throw new Error(r && r.error || 'gone'); return r.v; });
+  for (const f of ['load', 'pref', 'put', 'takeBack', 'shadow', 'met']) XC[f] = (...a) => chrome.runtime.sendMessage({ k: 'xc', f, a }).then(r => { if (!r || r.error) throw new Error(r && r.error || 'gone'); return r.v; });
   chrome.storage.onChanged.addListener((c, a) => { if (a === 'local' && c.copyAt) xLoad().then(srsChanged); });
 });
 function xPref(p) {
@@ -84,6 +84,7 @@ async function xLook(m) {
   res = dPrefer(res, w && !w.no ? w : null);
   xClear();
   dShow(res, { sentence: m.sent || dSentence(p, res.len), src: m.src || '', f: p.txt.slice(0, res.len) });
+  xLooked(res);
   xPost({ k: 'word', n: m.n, i: p.i, len: res.len });
   xSize(true);
 }
@@ -113,7 +114,7 @@ new MutationObserver(() => xSize()).observe(document.documentElement, { childLis
 addEventListener('resize', () => xSize());
 
 // ---------- word colors ----------
-// id: {seg, src, t: [[start, length, JMdict id, word]], k: the colors last sent}
+// id: {seg, src, t: [[start, length, JMdict id, word, a piece of a longer name or word]], k: the colors last sent}
 const xMarks = new Map();
 let xQ = Promise.resolve();
 async function xTokens(m) {
@@ -122,7 +123,7 @@ async function xTokens(m) {
   for (const [at, s] of mnSentences(p.full)) {
     let T = await mnTok(s);
     if (ruby) { jnSee(p.all, at, s, T); T = await mnTok(s); }
-    for (const [i, len, it] of T) { const w = dView(it).w; if (mnClass(it.e, w) !== 'g') out.push([at + i, len, it.e[0], w]); }
+    for (const [j, [i, len, it]] of T.entries()) { const w = dView(it).w; if (mnClass(it.e, w) !== 'g') out.push([at + i, len, it.e[0], w, mnPiece(s, T, j)]); }
   }
   return out;
 }
@@ -138,12 +139,29 @@ function xChanged() { clearTimeout(xCT); xCT = setTimeout(() => { for (const [id
 // Words due later turn due while the page is open.
 setInterval(() => { xTheme(); if (xMarks.size) xChanged(); }, 60000);
 
+// ---------- words met and looked up ----------
+// As in the app (src/met.js): for each day, the cards from the student's reviews that came up in text they read, and the ones they looked up.
+// It goes to the app the next time that's open, and changes no card or review.
+const xHad = new Set();
+function xKeep(cs, look) {
+  const now = Date.now(), d = new Date(now), p2 = n => String(n).padStart(2, '0'), day = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()), t = Math.floor(now / 6e4);
+  const a = [...new Set(cs.filter(c => c && ['lrn', 'due', 'kn'].includes(wcStat(c))).map(c => day + '|' + c.id))].filter(k => look || !xHad.has(k));
+  if (a.length) XC.met(a.map(k => ({ k, m: look ? 0 : t, l: look ? t : 0 }))).then(() => { if (!look) a.forEach(k => xHad.add(k)); }).catch(() => {});
+}
+function xMetIn(id) {
+  const m = xMarks.get(id);
+  if (m) xQ = xQ.then(async () => { await SR.ready; if (!xCopied) return; if (!m.t) { const miss = dMiss, t = await xTokens(m); if (dMiss === miss || t.length) m.t = t; } xKeep((m.t || []).filter(x => !x[4]).map(x => wcCard(x[2], x[3]))); }).catch(() => {});
+}
+// The word the popup opens on.
+function xLooked(res) { try { const it = res.items[0]; if (!it || it.nm) return; const v = (it.sn ? dPartV : dView)(it), c = wcCard(v.seq, v.w) || srsFind(v.w, v.r); if (c && !(c.seq && jnIs(it.e) !== c.seq >= JNQ)) xKeep([c], true); } catch (e) {} }
+
 // ---------- the page's script ----------
 const xDo = {
   look: xLook,
   close() { xLooks++; xClear(); },
   shape(m) { const el = document.querySelector('body>.dlk:last-of-type'); xWide.classList.toggle('tight', !!m.tight); if (el) { el.classList.toggle('tight', !!m.tight); el.classList.toggle('sheet', !!m.sheet); } },
   mark(m) { xMarks.set(m.id, { seg: m.seg, src: m.src, t: null, k: '[]' }); SR.ready.then(() => xRead(m.id)); },
+  met(m) { m.ids.forEach(xMetIn); },
   drop(m) { m.ids.forEach(i => xMarks.delete(i)); }
 };
 chrome.tabs.getCurrent().then(t => {

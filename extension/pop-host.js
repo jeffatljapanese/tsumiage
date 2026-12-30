@@ -1,5 +1,5 @@
 // Tsumiage extension: puts the reader popup (pop.html, in a frame) on a page, next to the word that was tapped. Used by look.js, netflix.js and
-// tadoku.js. tsPop(o) gives {look, close, mark, drop, open, el}.
+// tadoku.js. tsPop(o) gives {look, close, mark, met, drop, open, el}.
 // o.root: the element or shadow root the frame goes in. o.back(): called before it's needed, puts that back if the page dropped it.
 // o.onWord(i, len): the word it found, to mark on the page. o.onNone(err): nothing found, or the dictionary didn't load.
 // o.onClose(): it was closed from inside. o.onAdd(): a word was added. o.onColors(id, [[start, length, kind]]): word colors for a text.
@@ -73,6 +73,8 @@ function tsPop(o) {
     },
     close() { n++; last = null; if (ctx || up) { hide(); send({ k: 'close' }); } },
     mark(id, seg, src) { const m = { k: 'mark', id, seg, src }; marks.set(id, m); start(); send(m); },
+    // The texts that were read or shown: their words count as met.
+    met(ids) { send({ k: 'met', ids }); },
     drop(ids) { ids.forEach(i => marks.delete(i)); send({ k: 'drop', ids }); }
   };
 }

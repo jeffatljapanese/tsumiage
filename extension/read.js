@@ -45,7 +45,10 @@
   }
   const playing = () => [...document.querySelectorAll('video')].some(v => !v.paused && !v.ended && !v.muted && v.readyState > 2);
   const free = () => !busyAt || Date.now() - busyAt > TIMER;
-  const counting = () => on && R && ja && !document.hidden && document.hasFocus() && Date.now() - act < IDLE && free() && !playing();
+  const reading = () => ja && !document.hidden && document.hasFocus() && Date.now() - act < IDLE && !playing();
+  // For look.js, which keeps the words met. They count with Tsumiage's own timer running too.
+  window.__tsumiageReading = reading;
+  const counting = () => on && R && free() && reading();
   function draw() {
     const show = on && R && ja && free() && R.total > 0 && Date.now() - moved < 3000;
     pill.hidden = !show;
