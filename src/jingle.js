@@ -6,7 +6,7 @@
 //   jWake(name)         phones only let a page make sound from a tap: call it in a tap that comes before the jingle, and the file is read ahead too.
 //   jHush()             fades out the one that's playing, or cancels one that's still waiting.
 // To change which sound a moment gets, change its file here. The files are all equally loud (-18 LUFS), and the number is how loud each one plays.
-const JING={right:['level-up-02',.4],badge:['win-01',.8],reviews:['success-02',.9],lesson:['win-02',.9],book:['win-02',.9],kana:['intro-01',.9],wrapped:['intro-01',.9]},JORD=Object.keys(JING);
+const JING={mark:['level-up-02',.18],run:['level-up-02',.4],run10:['win-01',.55],revenge:['success-02',.55],right:['level-up-02',.4],badge:['win-01',.8],best:['win-02',.8],reviews:['success-02',.9],lesson:['win-02',.9],book:['win-02',.9],kana:['intro-01',.9],wrapped:['intro-01',.9]},JORD=Object.keys(JING);
 // The one place that looks at Settings: Jingles, kept on this device.
 const jOn=()=>gWinOn('jing');
 let jAC=null,jCur=null,jNow='',jTok=0;const jBuf={};

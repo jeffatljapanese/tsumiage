@@ -14,7 +14,7 @@ const seRuby=c=>{const a=sAlign(c.w,c.r||'');return a?a.map(x=>x.r?`<ruby>${esc(
 function sePct(){const d=sv.rv.filter(r=>r.st===2);return d.length>=5?`You remembered ${Math.round(d.filter(r=>r.g>1).length/d.length*100)}% of due cards.`:''}
 function sEnd(msg,left){const n=sv.n,ms=sv.ms,ups=seUps(),k=ups.length,day=key(today()),was=(()=>{try{return localStorage.getItem(FANK)}catch(e){return null}})();
   const fan=!left&&(sv.fan||was!==day);if(fan&&!sv.fan){sv.fan=true;try{localStorage.setItem(FANK,day)}catch(e){}}
-  const sec=ms<SMIN,t=sec?Math.max(1,Math.round(ms/1000)):Math.round(ms/SMIN),what=ups.every(c=>c.t!=='k')?'word':ups.every(c=>c.t==='k')?'kanji':'card',pl=(w,x)=>w==='kanji'||x===1?w:w+'s',pc=sePct();
+  const sec=ms<SMIN,t=sec?Math.max(1,Math.round(ms/1000)):Math.round(ms/SMIN),what=ups.every(c=>c.t!=='k')?'word':ups.every(c=>c.t==='k')?'kanji':'card',pl=(w,x)=>w==='kanji'||x===1?w:w+'s',pc=sePct(),rn=runSay();
   // The minutes go in now, so a badge they earn, or the words above, is on this screen and not on one of its own.
   // With a lesson's words done too, its jingle plays in place of this one (jingle.js: the bigger one).
   lpDone(calm?0:1.2);srsCommit(true);badges();save();const bdg=bdRow(!(fan&&gWinOn('jing')));
@@ -23,7 +23,7 @@ function sEnd(msg,left){const n=sv.n,ms=sv.ms,ups=seUps(),k=ups.length,day=key(t
     <div class="sen"><div><b id="seA">${n.toLocaleString()}</b><span>${pl('card',n)}</span></div><div><b id="seB">${t.toLocaleString()}</b><span>${pl(sec?'second':'minute',t)}</span></div></div>
     ${k?`<div class="seup"><h3>${k} ${pl(what,k)} leveled up</h3><p class="mute">Now 3+ weeks until ${k===1?'it comes':'they come'} up again.</p><ul>${ups.slice(0,SE_MAX).map((c,i)=>`<li lang="ja" style="--i:${i}">${seRuby(c)}</li>`).join('')}${k>SE_MAX?`<li class="mute small" style="--i:${SE_MAX}">and ${k-SE_MAX} more</li>`:''}</ul></div>`:''}
     ${bdg}
-    ${pc||msg?`<p class="mute seend">${[pc,esc(msg)].filter(Boolean).join('<br>')}</p>`:''}</div>`;
+    ${pc||rn||msg?`<p class="mute seend">${[pc,rn,esc(msg)].filter(Boolean).join('<br>')}</p>`:''}</div>`;
   if(fan)jingle('reviews',calm?0:1.2);
   if(calm)return;
   // The numbers count up. A tap anywhere on the results skips to the end.

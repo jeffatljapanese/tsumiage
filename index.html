@@ -718,6 +718,10 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .srvseen{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 12px;margin-top:10px;font-size:13px}.srvsts{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px}.srvst{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .srvp{height:3px;background:var(--line)}
 .srvp i{display:block;height:100%;width:0;background:var(--grn);transition:width .3s}
+.srvp{position:relative;z-index:1}.srvp u{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;box-sizing:border-box;border-radius:50%;background:var(--bg);border:2px solid var(--line)}.srvp u.on{background:var(--grn);border-color:var(--grn)}
+.srvcoa{position:relative;z-index:2;height:0;pointer-events:none}.srvco{position:absolute;top:4px;left:50%;transform:translateX(-50%);display:flex;align-items:baseline;gap:8px;max-width:calc(100% - 24px);padding:0 14px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:14px;line-height:27px;white-space:nowrap;overflow:hidden}.srvco[hidden]{display:none}.srvco b{font:800 17px/27px var(--serif)}
+.srvco.l2{background:var(--grn)}.srvco.l3,.srvco.rv{background:var(--red)}
+@media(prefers-reduced-motion:no-preference){.srvco{animation:coin 1.5s ease-out both}.srvp u.nw{animation:mkin .45s ease-out}}@keyframes coin{0%{opacity:0;transform:translateX(-50%) scale(.7)}10%{opacity:1;transform:translateX(-50%) scale(1.08)}17%,84%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-6px)}}@keyframes mkin{40%{transform:scale(2)}}
 .srvc{touch-action:pan-y;transition:transform .2s}
 /* Paused, the cover lies over everything but the bar. On a phone the pill shows ❚❚ and ▶, as in the readers on a small one. */
 .srvbar .rrec{flex:none}.srvbar .rrec:disabled{cursor:default}.srvbar .rrec:disabled .rrk{display:none}
@@ -1168,7 +1172,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 #srsZero .srsz{font-size:18px}div.srsmore[hidden]{display:none}div.srsmore:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}div.srsmore>button{flex:1 1 40%;min-height:44px;font-size:15px}
 #srvU:disabled{opacity:.4;cursor:default}
 .srv:not(.back) :is(.srvsp,.sntr),.sntr.done{visibility:hidden}.sntr{font-size:13px;min-height:44px;padding:0 4px;line-height:1.4}.snline.ns{display:flex;justify-content:center}.snline .sntr{justify-self:end}.sntr[aria-disabled]{opacity:.5}.sntro{max-width:640px}.sntro:empty{margin-top:-2px}.sntro p{margin:0}.sntro .small{font-size:12px;margin-top:2px}.srv :is(.srvback,.srvs) .dlsay{min-width:44px;min-height:44px}
-@media(max-width:640px){.srvc{padding-top:24px;gap:10px}.srvkj:has(.srvkjr){display:grid;grid-template-columns:auto auto;justify-content:center;gap:4px 10px}.srvkj:has(.srvkjr)>.mute:first-child{grid-column:1/-1;text-align:center}.srvkjr{margin:2px 0}.srvkjt .mute{white-space:nowrap}.ycprev .srvkj:has(.srvkjr){grid-template-columns:auto}}
+@media(max-width:640px){#srvC>.srvw:not(:has(rt)){padding-top:16px}.srvc{padding-top:24px;gap:10px}.srvkj:has(.srvkjr){display:grid;grid-template-columns:auto auto;justify-content:center;gap:4px 10px}.srvkj:has(.srvkjr)>.mute:first-child{grid-column:1/-1;text-align:center}.srvkjr{margin:2px 0}.srvkjt .mute{white-space:nowrap}.ycprev .srvkj:has(.srvkjr){grid-template-columns:auto}}
 .srvmeta{display:flex;align-items:baseline;justify-content:center;gap:12px;font-size:13px;color:var(--mute)}.srvfq{font-variant-numeric:tabular-nums}
 .srvm.msl{width:fit-content;max-width:min(560px,100%);text-align:left}.srvsn{margin:0;padding-left:26px}.srvsn.one{list-style:none;padding-left:0}.srvback .srvsn.one{text-align:center}.srvsn li{margin:3px 0;line-height:1.45}.srvsn li::marker{color:var(--mute)}.srvsn i{color:var(--mute);font-size:13px;font-style:normal}
 .srvtg{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:999px;background:var(--card2);color:var(--mute);vertical-align:2px}
@@ -1603,6 +1607,8 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
       <button type="button" id="srsRs" hidden>Reschedule all cards</button><p class="mute small" id="srsRsSt" role="status" style="margin:6px 0 12px"></p>
       <label class="chkrow"><input type="checkbox" id="srsO-tm"><span>Timer on the front of review cards</span></label>
       <p class="mute small" style="margin:0 0 12px">Good up to 5 seconds, Hard up to 8, then the card flips and suggests Again. Space picks the suggested grade, and you can still pick any other. New cards have no timer.</p>
+      <label class="srsl">Callouts in reviews<select id="srsCo"><option value="2">With sound</option><option value="1">Without sound</option><option value="0">Off</option></select></label>
+      <p class="mute small" style="margin:-4px 0 12px">At 5, 10 and 20 in a row, and when you remember a word you’ve forgotten 3 or more times. The sounds also need Jingles on, under Theme and sound.</p>
       <div id="wvRow" hidden><div class="knvset"><label class="srsl">Word audio<select id="wvSet" aria-label="Voice for word audio"></select></label><button type="button" id="wvTry" aria-label="Play a test word">▶</button></div>
       <p class="mute small" style="margin:6px 0 12px">Mix plays Woman 1, Woman 2, Man 1 or Man 2 at random each time.</p></div>
       <div id="kvRow" hidden><div class="knvset"><label class="srsl">Japanese voice<select id="kanaVoiceSet" aria-label="Japanese voice for kana and word audio"></select></label><button type="button" id="kanaVoiceTry" aria-label="Play a test sentence">▶</button></div>
@@ -1637,7 +1643,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     <section class="sset">
       <h4 class="ssub">Sound, badges and animations</h4>
       <label class="chkrow"><input type="checkbox" id="jSet"><span>Jingles</span></label>
-      <p class="mute small" style="margin:2px 0 12px">For a right answer, the end of reviews, a finished Genki or Quartet lesson, a finished book or volume, all kana learned, a new badge and your monthly recap.</p>
+      <p class="mute small" style="margin:2px 0 12px">For a right answer, a callout in reviews, the end of reviews, a finished Genki or Quartet lesson, a finished book or volume, all kana learned, a new badge and your monthly recap.</p>
       <label class="chkrow"><input type="checkbox" id="bSet"><span>Badge alerts</span></label>
       <p class="mute small" style="margin:2px 0 12px">When this is off, badges still collect on the Stats tab.</p>
       <label class="chkrow"><input type="checkbox" id="gAnim"><span>Animations</span></label>
@@ -1911,7 +1917,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 567</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 568</p>
     </section>
   </div>
 </div>
@@ -6221,7 +6227,7 @@ const SLS=[1,10],SRS_RL=[10];
 // kf: kanji and their parts before the words that use them. an: anchor words on kanji cards. tb: Tatoeba sentences. kp: kanji buttons on word cards.
 // tm: the timer on the front of review cards.
 // no: where new cards come in a session: after reviews, mixed in, or before. w: FSRS parameters fitted to your reviews (srsplus.js).
-const sPref=()=>{sApplyW();return Object.assign({nw:10,ret:.9,kf:1,an:1,tb:1,kp:1,au:1,tm:1,mx:0,lc:8,no:'after'},st.srs||{})};
+const sPref=()=>{sApplyW();return Object.assign({nw:10,ret:.9,kf:1,an:1,tb:1,kp:1,au:1,tm:1,co:2,mx:0,lc:8,no:'after'},st.srs||{})};
 // Decks: each word card belongs to one deck, from where it came: a word list, Jiten, mined from reading or watching, or added by hand.
 // Decks only decide which new cards come up and in what order; every card you've started stays in your reviews.
 // Cards brought in from another flashcard app.
@@ -6459,14 +6465,14 @@ let sv=null;
 function sHl(s,f,w){const e=esc(s);for(const x of [f,w])if(x&&s.includes(x)){const i=s.indexOf(x);return esc(s.slice(0,i))+'<b>'+esc(x)+'</b>'+esc(s.slice(i+x.length))}return e}
 function srsCommit(final){if(!sv)return;const left=sv.ms-sv.done*SMIN,m=Math.floor(left/SMIN)+(final&&left%SMIN>=30e3?1:0);if(m<1)return;sv.done+=m;
   ssLog(0,m,{src:'Word reviews'});refresh()}
-function srsClose(){if(!sv)return;dHush();jHush();vvG.clear();lpDone(0);srsCommit(true);clearInterval(sv.tick);sTmOff();const sm=sv.done,sd=sv.d0;
+function srsClose(){if(!sv)return;coOff();runSave();dHush();jHush();vvG.clear();lpDone(0);srsCommit(true);clearInterval(sv.tick);sTmOff();const sm=sv.done,sd=sv.d0;
   // Like the other timers: on close, say how much time went to SRS and Grammar this session. Undo only while it's still the same day.
   savedNote({m:sm,cat:0,undo:sd===key(today())?()=>ssBack(sd,0,sm,''):null});document.removeEventListener('keydown',sv.kd,true);sv.el.remove();sv=null;dClose();srsChanged();fwReach().catch(()=>{})}
 // lim: how many cards this set holds (sBackSet), or 0 for everything due.
 function srsReview(pq,lim){if(sv)return;const el=document.createElement('div');el.id='srv';el.className='srv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Review');
   el.innerHTML=`<div class="srvbar"><button type="button" class="srvx" aria-label="Close reviews">×</button><span class="srvn" id="srvN"></span><span class="srvix" id="srvI" aria-label="Card position"></span><button type="button" class="rrec" id="srvPz"></button><button type="button" id="srvU" disabled>Undo</button></div>
-    <div class="srvp" aria-hidden="true"><i id="srvP"></i></div><p class="srvmsg" id="srvM" role="status" hidden></p><div class="srvc" id="srvC"></div><div class="srvf" id="srvF"></div>`;document.body.append(el);
-  sv={el,card:null,show:false,ms:0,done:0,d0:key(today()),last:Date.now(),seen:Date.now(),undo:null,n:0,kn:0,rv:[],was:new Map(),fan:false,pq:Array.isArray(pq)?pq.slice():null,lim:lim||0,ids:new Set()};
+    <div class="srvp" aria-hidden="true"><i id="srvP"></i><span id="srvMk"></span></div><p class="srvmsg" id="srvM" role="status" hidden></p><div class="srvcoa"><div class="srvco" id="srvCo" role="status" hidden></div></div><div class="srvc" id="srvC"></div><div class="srvf" id="srvF"></div>`;document.body.append(el);
+  sv={el,card:null,show:false,ms:0,done:0,d0:key(today()),last:Date.now(),seen:Date.now(),undo:null,n:0,kn:0,rv:[],was:new Map(),fan:false,pq:Array.isArray(pq)?pq.slice():null,lim:lim||0,ids:new Set(),run:0,top:0,rs:0,co:null,cu:0,lit:null,mkd:false};
   sv.tick=setInterval(()=>{if(!sv)return;const now=Date.now();if(document.visibilityState==='visible'&&now-sv.last<SAWAY&&!sv.pz&&!svOver()){sv.ms+=1000;if(sv.ms-sv.done*SMIN>=SMIN*2)srsCommit(false)};srvSay()},1000);
   srvSay();
   const act=()=>{if(!sv)return;const n=Date.now(),aw=n-sv.last>=SAWAY;sv.last=n;if(aw){sv.wk=n;srvSay()}};el.addEventListener('pointerdown',act);
@@ -6494,13 +6500,13 @@ function srvSay(){const aw=!sv.pz&&Date.now()-sv.last>=SAWAY;recPill($('srvPz'),
 function srsPause(on){if(!sv||!!sv.pz===!!on||on&&!sv.card)return;const now=Date.now();if(on&&sv.tm)sTmAdd();
   if(!on)sv.seen+=now-Math.max(sv.pz,sv.seen);sv.last=now;sv.pz=on?now:0;sv.el.classList.toggle('pz',!!on);srvSay();$('srvC').inert=!!on;$('srvF').inert=!!on||!!sv.wait;$('srvU').inert=!!on;
   if(!on){sv.el.querySelector('.srvcv').remove();$('srvPz').blur();return}
-  dHush();jHush();dClose();srsCommit(false);const d=document.createElement('div');d.className='srvcv';d.innerHTML='<b role="status">Paused</b><button type="button" class="prim">Resume</button>';sv.el.append(d);const g=d.querySelector('button');g.onclick=()=>srsPause(false);g.focus({preventScroll:true})}
+  dHush();jHush();coOff();dClose();srsCommit(false);const d=document.createElement('div');d.className='srvcv';d.innerHTML='<b role="status">Paused</b><button type="button" class="prim">Resume</button>';sv.el.append(d);const g=d.querySelector('button');g.onclick=()=>srsPause(false);g.focus({preventScroll:true})}
 // The next card of a set of 20: once 20 different cards have come up, only the ones still in learning come back, then the set ends (sv.full).
 function sSetNext(now){sv.full=false;const c=srsNextCard(now,true);if(!sv.lim||!c)return c;if(!sv.ids.has(c.id)&&sv.ids.size>=sv.lim){
     const l=sSetLeft(now).filter(x=>x.q.due<=now+20*SMIN).sort((a,b)=>a.q.due-b.q.due)[0];if(l)return l;sv.full=true;return null}
   sv.ids.add(c.id);return c}
 const sSetLeft=now=>[...sv.ids].map(i=>SR.cards.get(i)).filter(c=>c&&!c.x&&!c.sus&&!(c.bur>now)&&(c.q.st===1||c.q.st===3));
-function sNext(){if(!sv)return;dHush();jHush();dClose();sTmOff();const now=Date.now(),c=sv.pq?(sv.pq.shift()||null):sSetNext(now),k=srsCounts(now);sv.card=c;sv.show=false;sv.seen=now;sv.fz=Math.random();
+function sNext(){if(!sv)return;dHush();jHush();coOff();dClose();sTmOff();const now=Date.now(),c=sv.pq?(sv.pq.shift()||null):sSetNext(now),k=srsCounts(now);sv.card=c;sv.show=false;sv.seen=now;sv.fz=Math.random();
   sHead(k);if(!c&&(sv.pq||sv.full||!sv.n))lpDone(.2);
   if(!c&&sv.pq){$('srvC').innerHTML=`<div class="srvdone"><b>Done</b><p class="mute">You reviewed ${sv.n} card${sv.n===1?'':'s'} ahead.</p></div>`;
     $('srvF').innerHTML=`<button type="button" class="prim" id="srvEnd">Close</button>`;$('srvEnd').onclick=srsClose;return}
@@ -6512,14 +6518,14 @@ function sNext(){if(!sv)return;dHush();jHush();dClose();sTmOff();const now=Date.
     const msg=later?`A card in learning comes back ${new Date(later.q.due).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`:k.revAll>k.rev?`You've reached today's review limit. ${k.revAll-k.rev} more wait until tomorrow.`:k.nwAll&&!k.nw?"You've reached today's new cards. You can change the number in Review settings.":'';
     if(sv.n)sEnd(msg,!!later);else $('srvC').innerHTML=`<div class="srvdone"><b>Nothing to review</b><p class="mute">${msg}</p></div>`;
     $('srvF').innerHTML=`<button type="button" class="prim" id="srvEnd">Close</button>`;$('srvEnd').onclick=srsClose;return}
-  sFront(c)}
+  sFront(c);coGo()}
 // The timer on the front of a review card (sPref().tm, on unless turned off; never on new cards). The times are the same for everyone, about how long
 // you could think about a word in a conversation before the pause gets awkward: Good up to 5 seconds, Hard up to 8, then the card flips by itself.
 // The grade for the moment it flipped (sv.sg) is marked on the answer side, and Space or Enter picks it. Any other grade can still be picked.
 // Only time you can see the card counts: it waits while the app is hidden or a popup or sheet is open over the card.
 const STMG=5e3,STMX=8e3,STMN=['','Again','Hard','Good'],sTmG=t=>t<STMG?3:t<STMX?2:1;
 function sTmOff(){if(sv&&sv.tm){clearInterval(sv.tm.i);sv.tm=null}}
-function sTmAdd(){const m=sv.tm,n=performance.now(),on=!sv.pz&&document.visibilityState==='visible'&&!dPop&&!svOver()&&!document.querySelector('.lscrim,.shv');if(on&&m.on)m.t+=Math.min(300,n-m.at);m.at=n;m.on=on}
+function sTmAdd(){const m=sv.tm,n=performance.now(),on=!sv.pz&&!(sv.cu>n)&&document.visibilityState==='visible'&&!dPop&&!svOver()&&!document.querySelector('.lscrim,.shv');if(on&&m.on)m.t+=Math.min(300,n-m.at);m.at=n;m.on=on}
 function sTmDraw(){const m=sv.tm,b=$('srvTm');if(!m||!b)return;const g=sTmG(m.t),l=STMX-m.t;b.className='srvtm g'+g;b.firstChild.textContent=STMN[g];
   b.querySelector('i').style.transform=`scaleX(${Math.max(0,m.rm?Math.ceil(l/1e3)*1e3:l)/STMX})`}
 function sTmGo(c){sTmOff();sv.sg=0;if(!sPref().tm||c.q.st===0)return;$('srvF').firstChild.insertAdjacentHTML('afterbegin','<div class="srvtm" id="srvTm" aria-hidden="true"><span></span><div><i></i></div></div>');
@@ -6610,7 +6616,7 @@ function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>
   const l=cs.filter(c=>(c.q.st===1||c.q.st===3)&&c.q.due<=now+5*SMIN).sort((a,b)=>a.q.due-b.q.due);
   const r=k.rev?sRevOrder(cs.filter(c=>c.q.st===2&&c.q.due<=now),now,k).slice(0,k.rev):[];
   return [...l,...r,...k.nwOpen.slice(0,k.nw)].filter(c=>c.t!=='k').slice(0,n)}
-function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;return}if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
+function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;return}if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}coOff();if(!quiet)jHush();sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
   b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);$('srvC').querySelector('.srvw').innerHTML=sWd(c,true);sBackWire(b,c,true);if(sv.sx&&c.t!=='k')sSent(c,sv.sx,true);
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
   $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}${sv.sg===i+1?' sug':''}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${sv.sg===i+1?'<span class="sr-only">suggested</span>':''}${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
@@ -6620,7 +6626,7 @@ function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;ret
 function sSetToGo(){const now=Date.now(),l=new Set(sSetLeft(now).map(c=>c.id));if(sv.card)l.add(sv.card.id);return sv.full?0:sv.lim-sv.ids.size+l.size}
 // Header counts and the thin progress bar. Learning cards that are due count as due. On a phone the counts go on two or three lines, each one whole.
 function sHead(k){$('srvPz').disabled=!sv.card;if(!sv.card)srsPause(false);const set=sv&&sv.lim&&!sv.pq?sSetToGo():0;$('srvN').innerHTML=sv&&(sv.full||set)?'':sv&&sv.pq?`<i>Review ahead ·</i> <i><span class="g">${sv.pq.length+(sv.card?1:0)}</span> left</i>`:`<i><span class="b">${k.nw}</span> new ·</i> ${k.lrnDue?`<i><span class="g">${k.lrnDue}</span> learning ·</i> `:''}<i><span class="g">${k.rev}</span> review${k.rev===1?'':'s'}</i>`;
-  const done=sv.n+sv.kn-(sv.n0||0),left=sv.left=set?set:sv.full?0:sv&&sv.pq?sv.pq.length+(sv.card?1:0):k.nw+k.lrnDue+k.rev,p=done+left?done/(done+left):0;$('srvP').style.width=Math.round(p*1000)/10+'%';
+  const done=sv.n+sv.kn-(sv.n0||0),left=sv.left=set?set:sv.full?0:sv&&sv.pq?sv.pq.length+(sv.card?1:0):k.nw+k.lrnDue+k.rev,p=done+left?done/(done+left):0;$('srvP').style.width=Math.round(p*1000)/10+'%';mkDraw(done,left);
   // Which card this is out of the session so far, like Jiten's 1 / 10. Cards you miss come back, so the total can grow.
   const ix=$('srvI');if(ix){ix.innerHTML=left&&sv.card?`<b>${done+1}</b> / ${done+left}`:'';ix.title=left&&sv.card?`Card ${done+1} of ${done+left} so far`:''}}
 // "Acquired": the student understands the word without study, so it leaves reviews (sus 2, like a Jiten Mastered word).
@@ -6669,9 +6675,9 @@ async function sGrade(g){if(!sv||!sv.card||!sv.show||Date.now()<sv.hold)return;c
   const m=$('srvM'),note=t=>{m.textContent=t;m.hidden=false;sv.mt=now};if(!(now-sv.mt<6e3))m.hidden=true;
   if(sLeechNow(c,before.q)){c.sus=1;note(`You've forgotten ${c.w} ${c.q.lap} times, so it's suspended for now. It's under Leeches in Your cards, where you can edit it and bring it back.`)}
   else if(g===1){const n=sMissBury(c,now);if(n)note(sBurNote(c,n))}
-  sv.undo={before,r,again:!!(sv.pq&&g===1&&ycOn(c,now))};if(sv.undo.again)sv.pq.push(c);
+  const co=coGrade(c,g,before.q,r);sv.undo={before,r,co,again:!!(sv.pq&&g===1&&ycOn(c,now))};if(sv.undo.again)sv.pq.push(c);
   await sPutCards([c]);await sPutRevs([r]);srsChanged();const nx=sv&&(sv.pq?sv.pq[0]:srsNextCard(Date.now(),true));if(nx&&!snGot(nx))await snOf(nx).catch(()=>{});sNext()}
-async function sUndo(){if(!sv||!sv.undo)return;dHush();jHush();sv.full=false;const {before,r,known,again}=sv.undo;sv.undo=null;$('srvU').disabled=true;$('srvM').hidden=true;before.u=Date.now();SR.cards.set(before.id,before);
+async function sUndo(){if(!sv||!sv.undo)return;dHush();jHush();coUndo(sv.undo.co);sv.full=false;const {before,r,known,again}=sv.undo;sv.undo=null;$('srvU').disabled=true;$('srvM').hidden=true;before.u=Date.now();SR.cards.set(before.id,before);
   if(known){if(sv.pq&&sv.card)sv.pq.unshift(sv.card);await sPutCards([before]);sv.kn=Math.max(0,sv.kn-1);srsChanged();
     sv.card=before;sv.show=false;sv.seen=Date.now();sHead(srsCounts());sFront(before);return}
   // In Review ahead, the card already showing goes back to the front of the set, and a miss's repeat comes off the end.
@@ -7115,7 +7121,7 @@ async function srsMeName(){try{if(!tokenOk()||(sPref().dkn||{})[SME])return;
 function sDkSet(o){st.srs=Object.assign({},st.srs,o);save();srsDraw();srsBadge()}
 // Settings > Reviews shows the saved values. Settings fills them each time it opens (openSettings), from
 // any tab, and the SRS page fills them when it draws, so they never show blank because the SRS page hasn't drawn yet.
-function srsSetFill(){const pr=sPref();$('srsNw').value=pr.nw;$('srsMx').value=pr.mx||0;$('srsLc').value=pr.lc||0;$('srsRet').value=Math.round(pr.ret*100);$('srsNo').value=pr.no||'after';sFitShow();$('srsLook').checked=dOn();$('ytHov').checked=ytHovOn();['kf','an','tb','kp','au','tm'].forEach(k=>{const e=$('srsO-'+k);if(e)e.checked=!!pr[k]})}
+function srsSetFill(){const pr=sPref();$('srsNw').value=pr.nw;$('srsMx').value=pr.mx||0;$('srsLc').value=pr.lc||0;$('srsRet').value=Math.round(pr.ret*100);$('srsNo').value=pr.no||'after';$('srsCo').value=+pr.co||0;sFitShow();$('srsLook').checked=dOn();$('ytHov').checked=ytHovOn();['kf','an','tb','kp','au','tm'].forEach(k=>{const e=$('srsO-'+k);if(e)e.checked=!!pr[k]})}
 function srsDraw(){const p=$('p-words');if(!p||p.hidden)return;const k=srsCounts(),pr=sPref();
   // The button counts reviews only (cards already learned, up to Reviews a day). New cards and cards still in their learning
   // steps are counted on the line under it, and the minutes cover all of them.
@@ -7192,6 +7198,7 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
     $('srsTrGo').hidden=true;trOut.innerHTML=trHtml({msg:'Translating…'});const r=await trAsk(v);if(trText!==v)return;$('srsTrGo').hidden=!!r.en;trOut.innerHTML=trHtml(r)};
   $('srsNw').onchange=e=>{const v=Math.max(0,Math.min(200,Math.round(+e.target.value||0)));st.srs=Object.assign({},st.srs,{nw:v});save();srsDraw();srsBadge()};
   $('srsMx').onchange=e=>{const v=Math.max(0,Math.min(9999,Math.round(+e.target.value||0)));sDkSet({mx:v})};
+  $('srsCo').onchange=e=>{st.srs=Object.assign({},st.srs,{co:+e.target.value});save()};
   $('srsLc').onchange=async e=>{const v=Math.max(0,Math.min(99,Math.round(+e.target.value||0))),was=sPref().lc||0;sDkSet({lc:v});await sLeechResched(was,v);srsDraw();srsBadge()};
   $('srsRet').onchange=e=>{const v=Math.max(70,Math.min(97,Math.round(+e.target.value||90)));e.target.value=v;st.srs=Object.assign({},st.srs,{ret:v/100});save();$('srsRsSt').textContent='';srsDraw();sRedrawCard();sSetMore()};$('srsRs').onclick=sReschAsk;
   $('ytHov').onchange=e=>{try{localStorage.setItem(STORE+'-hover',e.target.checked?'1':'0')}catch(x){}uiPut()};
@@ -11337,7 +11344,7 @@ const GDRILLS=[
 //   jWake(name)         phones only let a page make sound from a tap: call it in a tap that comes before the jingle, and the file is read ahead too.
 //   jHush()             fades out the one that's playing, or cancels one that's still waiting.
 // To change which sound a moment gets, change its file here. The files are all equally loud (-18 LUFS), and the number is how loud each one plays.
-const JING={right:['level-up-02',.4],badge:['win-01',.8],reviews:['success-02',.9],lesson:['win-02',.9],book:['win-02',.9],kana:['intro-01',.9],wrapped:['intro-01',.9]},JORD=Object.keys(JING);
+const JING={mark:['level-up-02',.18],run:['level-up-02',.4],run10:['win-01',.55],revenge:['success-02',.55],right:['level-up-02',.4],badge:['win-01',.8],best:['win-02',.8],reviews:['success-02',.9],lesson:['win-02',.9],book:['win-02',.9],kana:['intro-01',.9],wrapped:['intro-01',.9]},JORD=Object.keys(JING);
 // The one place that looks at Settings: Jingles, kept on this device.
 const jOn=()=>gWinOn('jing');
 let jAC=null,jCur=null,jNow='',jTok=0;const jBuf={};
@@ -12110,6 +12117,36 @@ function bdHush(){if(typeof jHush==='function')jHush()}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){bdUp=Date.now();bdWait()}});
   // Cards load a moment after the rest. What they earn then was earned before, so it's taken in quietly like the rest of opening.
   SR.ready.then(()=>{const q=quiet;quiet=true;try{badges();save()}finally{quiet=q}bdWait()}).catch(()=>{})})();
+// ---------- Callouts, the longest run and the marks on the bar, in reviews ----------
+// A run is cards remembered in a row in one sitting. Hard, Good and Easy count the same and the count is never shown while it's going, so there's
+// nothing to gain from grading up. Again ends it without a word. New cards, Acquire, Blacklist and Pause neither count nor end it, and there's no time
+// limit between cards. A callout never moves the card or waits for a tap, and the card's timer stands still while it's up (sTmAdd).
+// Settings > Reviews: st.srs.co is 2 with sound (as new accounts start), 1 without, 0 off. The sounds are jingles, so Jingles off silences them too.
+const COMS=1500,COREV=3,coOn=()=>+sPref().co||0,coAt=n=>n===5||n===10||n>=20&&n%20===0,coSay=n=>n>=20?'無双！':n>=10?'絶好調！':'いい感じ！';
+// リベンジ: a due card forgotten 3 or more times, remembered at the first due review after a miss. Reviews in between, while it's relearned, don't count.
+function coRev(c,q0,r){if(q0.st!==2||(q0.lap||0)<COREV)return false;let l=null;for(const x of SR.revs.values())if(x.c===c.id&&x!==r&&!x.undone&&x.st!==1&&x.st!==3&&x.st!==0&&(!l||x.t>l.t))l=x;return!!l&&l.g===1}
+// Called with each grade. What it gives back is what Undo needs (coUndo).
+function coGrade(c,g,q0,r){const was=[sv.run,sv.top];sv.co=null;if(q0.st===0)return was;if(g===1){sv.run=0;return was}
+  sv.run++;sv.top=Math.max(sv.top,sv.run);sv.co=coRev(c,q0,r)?{w:c.w}:coAt(sv.run)?{n:sv.run}:null;if(coOn()>1)jWake(sv.co?coJing(sv.co):'mark');return was}
+const coJing=x=>x.w?'revenge':x.n>5?'run10':'run';
+function coUndo(was){coOff();sv.co=null;sv.mkd=false;if(!was)return;[sv.run,sv.top]=was;if(sv.rs)runSave()}
+function coOff(){clearTimeout(sv.cot);sv.cu=0;const e=$('srvCo');if(e){e.hidden=true;e.textContent=''}}
+// The next card is up: the callout for the one just graded, over the empty top of it.
+function coGo(){const x=sv.co,mk=sv.mkd,p=coOn();sv.co=null;sv.mkd=false;coOff();if(!sv.card)return;if(p>1&&(x||mk))jingle(x?coJing(x):'mark');if(!x||!p)return;
+  const e=$('srvCo');e.innerHTML=x.w?`<b lang="ja">リベンジ！</b> <span lang="ja">${esc(x.w)}</span>`:`<span>${x.n} in a row</span> <b lang="ja">${coSay(x.n)}</b>`;e.className='srvco'+(x.w?' rv':x.n>=20?' l3':x.n>=10?' l2':'');e.hidden=false;
+  sv.cu=performance.now()+COMS;sv.cot=setTimeout(()=>{if(sv)coOff()},COMS)}
+// The marks: one every 10 cards, from 30 cards up, so a long set has stops on the way. With hundreds of cards they're further apart. They go by cards
+// answered, whatever the grade. Missed cards come back, so the total can grow and the marks move a little.
+const mkStep=n=>n<30?0:n<=200?10:n<=500?25:50;
+function mkDraw(done,left){const e=$('srvMk'),n=done+left,s=mkStep(n);if(!e)return;const lit=s?Math.floor(done/s):0;if(s&&left&&sv.lit!=null&&lit>sv.lit)sv.mkd=true;sv.lit=lit;
+  let h='';if(s)for(let i=s;i<n;i+=s)h+=`<u style="left:${(i/n*100).toFixed(2)}%"${i<=done?` class="on${sv.mkd&&i===lit*s?' nw':''}"`:''}></u>`;e.innerHTML=h}
+// The longest run ever, as {length: the day}, a new entry each time the best goes up. It syncs like FANK does, entry by entry (DEV in sync.js), so of two
+// devices' bests the higher one stands. sv.rs is the entry this sitting made: Undo, or a longer run in the same sitting, replaces it.
+const RUNK=STORE+'-run',runTop=o=>Math.max(0,...Object.keys(o).map(Number).filter(n=>n>0));
+function runSave(){const o=Object.assign({},devGet0('run')),was=JSON.stringify(o);if(sv.rs)delete o[sv.rs];const b=runTop(o);sv.rs=sv.top>=5&&sv.top>b?sv.top:0;if(sv.rs)o[sv.rs]=key(today());
+  if(JSON.stringify(o)!==was)try{localStorage.setItem(RUNK,JSON.stringify(o))}catch(e){}return b}
+// The line on the results. b: the best before this sitting.
+function runSay(){if(sv.top<5){runSave();return''}const b=runSave();if(sv.rs&&b&&coOn()>1)jingle('best',calm?0:1.2);return`Longest run: ${sv.top}.${!b?'':sv.rs?' That’s a new best.':` Your best: ${b}.`}`}
 // ---------- The end of reviews: a results screen ----------
 // It takes the place of the one line "Done for now". Everything on it is about this sitting: cards and minutes, the words that just reached 3+ weeks
 // apart ("leveled up"), and the percent of due cards remembered, worked out as on Stats. The line about limits, or about a card that's still to come,
@@ -12126,7 +12163,7 @@ const seRuby=c=>{const a=sAlign(c.w,c.r||'');return a?a.map(x=>x.r?`<ruby>${esc(
 function sePct(){const d=sv.rv.filter(r=>r.st===2);return d.length>=5?`You remembered ${Math.round(d.filter(r=>r.g>1).length/d.length*100)}% of due cards.`:''}
 function sEnd(msg,left){const n=sv.n,ms=sv.ms,ups=seUps(),k=ups.length,day=key(today()),was=(()=>{try{return localStorage.getItem(FANK)}catch(e){return null}})();
   const fan=!left&&(sv.fan||was!==day);if(fan&&!sv.fan){sv.fan=true;try{localStorage.setItem(FANK,day)}catch(e){}}
-  const sec=ms<SMIN,t=sec?Math.max(1,Math.round(ms/1000)):Math.round(ms/SMIN),what=ups.every(c=>c.t!=='k')?'word':ups.every(c=>c.t==='k')?'kanji':'card',pl=(w,x)=>w==='kanji'||x===1?w:w+'s',pc=sePct();
+  const sec=ms<SMIN,t=sec?Math.max(1,Math.round(ms/1000)):Math.round(ms/SMIN),what=ups.every(c=>c.t!=='k')?'word':ups.every(c=>c.t==='k')?'kanji':'card',pl=(w,x)=>w==='kanji'||x===1?w:w+'s',pc=sePct(),rn=runSay();
   // The minutes go in now, so a badge they earn, or the words above, is on this screen and not on one of its own.
   // With a lesson's words done too, its jingle plays in place of this one (jingle.js: the bigger one).
   lpDone(calm?0:1.2);srsCommit(true);badges();save();const bdg=bdRow(!(fan&&gWinOn('jing')));
@@ -12135,7 +12172,7 @@ function sEnd(msg,left){const n=sv.n,ms=sv.ms,ups=seUps(),k=ups.length,day=key(t
     <div class="sen"><div><b id="seA">${n.toLocaleString()}</b><span>${pl('card',n)}</span></div><div><b id="seB">${t.toLocaleString()}</b><span>${pl(sec?'second':'minute',t)}</span></div></div>
     ${k?`<div class="seup"><h3>${k} ${pl(what,k)} leveled up</h3><p class="mute">Now 3+ weeks until ${k===1?'it comes':'they come'} up again.</p><ul>${ups.slice(0,SE_MAX).map((c,i)=>`<li lang="ja" style="--i:${i}">${seRuby(c)}</li>`).join('')}${k>SE_MAX?`<li class="mute small" style="--i:${SE_MAX}">and ${k-SE_MAX} more</li>`:''}</ul></div>`:''}
     ${bdg}
-    ${pc||msg?`<p class="mute seend">${[pc,esc(msg)].filter(Boolean).join('<br>')}</p>`:''}</div>`;
+    ${pc||rn||msg?`<p class="mute seend">${[pc,rn,esc(msg)].filter(Boolean).join('<br>')}</p>`:''}</div>`;
   if(fan)jingle('reviews',calm?0:1.2);
   if(calm)return;
   // The numbers count up. A tap anywhere on the results skips to the end.
@@ -14744,7 +14781,7 @@ const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wr','wH','kH','no
 // Kept on each device on purpose: Jingles, Badge alerts, the right answer animation and the finishing confetti, the subtitle bar's spot (screen size), sign-in, keys for other
 // sites (WaniKani, Jiten), caches, and which tab was open.
 const DEV={done:{k:'-done'},tdk:{k:'-tdk'},eps:{k:'-eps'},scene:{k:'-scene'},rdr:{k:'-rdr'},mgr:{k:'-mgr'},rth:{k:'-rth'},shadow:{k:'-shadow'},
-  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},cls:{k:'-cls'},guides:{k:'-guides'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'},vfin:{k:'-vfin'},fan:{k:'-fan'},ytp:{k:'-ytp'}};
+  game:{k:'-game',keep:['port','lines']},imm:{k:'-imm'},lib:{k:'-lib'},aty:{k:'-aty'},tour:{k:'-tour'},touroffer:{k:'-touroffer'},cls:{k:'-cls'},guides:{k:'-guides'},al:{k:'-al'},allang:{k:'-allang'},wkc:{k:'-wkc'},vfin:{k:'-vfin'},fan:{k:'-fan'},ytp:{k:'-ytp'},run:{k:'-run'}};
 const DEVN=Object.keys(DEV),PK=[...PROF,...DEVN.map(n=>'dev:'+n)],DEVK=new Map(DEVN.map(n=>[STORE+DEV[n].k,n]));
 const devIsObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function devGet(n){let raw=null;try{raw=localStorage.getItem(STORE+DEV[n].k)}catch(e){}if(raw==null)return null;let v=raw;
