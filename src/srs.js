@@ -349,8 +349,13 @@ async function sTrGo(b,key){if(b.getAttribute('aria-disabled'))return;const o=b.
   const r=await trAsk(v);if(!o.isConnected)return;b.removeAttribute('aria-disabled');b.classList.toggle('done',!!r.en);if(r.en&&key&&sv)sv.hold=Date.now()+700;put(r)}
 // A card's sentences are nearly always here already (sUpcoming's are fetched ahead). When they aren't, the card waits for them a moment.
 function sFront(c){const go=l=>{const w=sv.wait;sv.wait=0;sv.sx=snNext(c,l);sFront1(c);if(w===2)sShow()},l=snGot(c);if(l)return go(l);sv.wait=1;$('srvF').inert=true;const me=sv,ok=l=>{if(sv===me&&sv.card===c&&sv.wait)go(l)};snOf(c).then(ok,()=>ok(c.s?[{s:c.s,f:c.f,src:sMined(c)?c.src:'',t:0,ids:[]}]:[]))}
+// The word on a card. On the answer side its reading is furigana, over the kanji it belongs to. When it can be split in more than one way (物の怪) or can't
+// be split (大人 is one piece anyway, １人), it goes over the whole word. The front has the same empty space over the kanji, so the word stays where it is when
+// the answer shows. A reading that isn't plain kana (two readings, or a note typed there) and a long word that can't be split keep their line under the word.
+const sRuns=c=>{const w=c.w||'',r=(c.r||'').trim();if(!sKj.test(w)||!/^[ぁ-ゖァ-ヺー]+$/.test(r))return null;const j=a=>a&&a.map(x=>x.r).join('|'),a=sAlign(w,r);return a&&j(a)===j(sAlign(w,r,1))?a:[...w].length<=7?[{t:w,r}]:null};
+const sWd=(c,show)=>{const a=c.t==='k'?null:sRuns(c);return a?a.map(x=>x.r?`<ruby>${esc(x.t)}<rt>${show?esc(x.r):'&nbsp;'}</rt></ruby>`:esc(x.t)).join(''):esc(c.w)};
 function sFront1(c){const x=sv.sx;$('srvF').inert=!!sv.pz;sv.el.classList.remove('back');const tag=(c.t==='k'?'<span class="srvtag k">Kanji</span>':'')+(c.q.st===0?'<span class="srvtag b">New</span>':c.q.st===2?'':'<span class="srvtag r">Learning</span>');
-  $('srvC').innerHTML=`<div class="srvtags">${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${esc(c.w)}</div>${sSentBox(c,x)}<div class="srvback" id="srvB" hidden></div>`;
+  $('srvC').innerHTML=`<div class="srvtags">${tag}</div><div class="srvw${c.t==='k'?' kj':''}" lang="ja">${sWd(c)}</div>${sSentBox(c,x)}<div class="srvback" id="srvB" hidden></div>`;
   $('srvF').innerHTML=`<div class="srvfw"><button type="button" class="prim srvshow" id="srvS">Show answer</button>${sKnBtns(c)}</div>`;$('srvS').onclick=()=>sShow();$('srvK').onclick=()=>sKnown();if($('srvBl'))$('srvBl').onclick=sBlack;
   // The voices of this card and the next ones come first. Looking up example sentences downloads hundreds of dictionary pieces, and a voice asked for after
   // those waited behind them, 5 seconds or more on a slow phone connection.
@@ -366,8 +371,8 @@ async function sSent(c,x,show){let html=null,y=false;const v=Object.assign({},c,
 // dictionary entry it matched (a best guess: 私 could be わたし or わたくし; a name gets its likely reading, and neither does a kanji whose
 // reading can't be told from the word before it).
 const sKj=/[\p{Script=Han}々〆ヶ]/u;
-function sAlign(f,r){const runs=f.match(/[\p{Script=Han}々〆ヶ]+|[^\p{Script=Han}々〆ヶ]+/gu)||[];if(!runs.some(x=>sKj.test(x)))return null;
-  const m=new RegExp('^'+runs.map(x=>sKj.test(x)?'(.+?)':dHira(x).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')+'$','u').exec(dHira(r));if(!m)return null;
+function sAlign(f,r,g){const runs=f.match(/[\p{Script=Han}々〆ヶ]+|[^\p{Script=Han}々〆ヶ]+/gu)||[];if(!runs.some(x=>sKj.test(x)))return null;
+  const m=new RegExp('^'+runs.map(x=>sKj.test(x)?g?'(.+)':'(.+?)':dHira(x).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')+'$','u').exec(dHira(r));if(!m)return null;
   let i=1,at=0;return runs.map(x=>{const o={at,t:x,r:sKj.test(x)?m[i++]:null};at+=x.length;return o})}
 // Two neighbouring pieces that are one dictionary word get that word's reading (二人 is ふたり, 食べ方 is たべかた).
 async function sFuJoin(s,toks){try{if(!MN.jt)await jtFreq()}catch(e){}const out=[];for(const t of toks){const o=out[out.length-1],[p,l,it]=t;
@@ -415,7 +420,7 @@ function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>
   const r=k.rev?sRevOrder(cs.filter(c=>c.q.st===2&&c.q.due<=now),now,k).slice(0,k.rev):[];
   return [...l,...r,...k.nwOpen.slice(0,k.nw)].filter(c=>c.t!=='k').slice(0,n)}
 function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;return}if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
-  b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);sBackWire(b,c,true);if(sv.sx&&c.t!=='k')sSent(c,sv.sx,true);
+  b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);$('srvC').querySelector('.srvw').innerHTML=sWd(c,true);sBackWire(b,c,true);if(sv.sx&&c.t!=='k')sSent(c,sv.sx,true);
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
   $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}${sv.sg===i+1?' sug':''}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${sv.sg===i+1?'<span class="sr-only">suggested</span>':''}${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
   $('srvF').onclick=e=>{if(e.target.closest('#srvK')){sKnown();return}if(e.target.closest('#srvBl')){sBlack();return}const x=e.target.closest('[data-g]');if(x)sGrade(+x.dataset.g)};
@@ -509,7 +514,7 @@ function sBack(c,x){const pr=sPref();
       ${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
       <div class="srvsrc mute small"><button type="button" class="lnk" data-kj="${esc(c.w)}">Stroke order and more</button> · <button type="button" class="lnk" data-ed>Edit card</button></div>`}
   const ks=[...new Set([...c.w])].filter(ch=>/[\u3400-\u4dbf\u4e00-\u9fff]/.test(ch));
-  return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
+  return `<div class="srvr" lang="ja">${esc(c.r&&c.r!==c.w&&!sRuns(c)?c.r:'')}<button type="button" class="dlsay" aria-label="Say it" title="Play (R)" data-say="${esc(c.r||c.w)}">▶</button>${shWBtn(c.w,c.r)}</div><div class="srvmeta" lang="en" hidden></div><div class="srvm">${esc(c.m)}</div>${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
     ${pr.kp&&ks.length?`<div class="srvkj"><span class="mute small">Kanji</span> ${sKjRows(ks)}</div><div class="srvmn" data-mn="${esc(ks.join(''))}">${sMnHtml(ks)}</div>`:''}
     ${pr.tb&&!x?'<div class="srvtb"></div>':''}
     <details class="srvmo"${pr.mo?' open':''}${pr.tb&&x?'':' hidden'}><summary>More</summary><div class="srvcmp" hidden></div>${pr.tb&&x?'<div class="srvtb"></div>':''}<div class="srvseen" hidden></div></details>
