@@ -30,7 +30,7 @@ function clipGet(id){if(!CL.get.has(id))CL.get.set(id,(async()=>{const l=await c
     const b=new Blob([await api(`${DRV}${f.id}?alt=media`,{blob:1})],{type:f.mimeType||'audio/webm'});await clTx('readwrite',o=>o.put({id,b}));return b})().catch(()=>null).finally(()=>CL.get.delete(id)));return CL.get.get(id)}
 // ▶ by a sentence. t is its text, for the computer voice.
 async function clPlay(id,t){const n=CL.n=(CL.n||0)+1,b=id&&await clipGet(id);if(n!==CL.n)return;if(!b)return dSay(t);clHush();try{const v=vvA;vvA=null;if(v)v.pause();speechSynthesis.cancel()}catch(e){}
-  const a=CL.a=new Audio(URL.createObjectURL(b)),off=()=>URL.revokeObjectURL(a.src);a.onended=off;try{await a.play()}catch(e){off();if(CL.a===a&&e.name!=='AbortError')dSay(t)}}
+  CL.a=vvSrc(URL.createObjectURL(b));try{await CL.a.play()}catch(e){if(n===CL.n&&CL.a&&e.name!=='AbortError')dSay(t)}}
 const clHush=()=>{if(CL.a){CL.a.pause();CL.a=null}};
 
 // ----- your Drive -----

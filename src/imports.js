@@ -130,11 +130,12 @@ function titleList(box,src,items,note){const have=new Set([...st.finished.map(f=
     pick.forEach(x=>x.dup=true);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);refresh();csDone({al:'anilist'}[src]||src);
     boxes.forEach(c=>{const x=all[+c.dataset.i];if(x.dup){c.checked=false;c.disabled=true}});
     box.querySelector('[data-k=st]').textContent=`Added ${nf_} finished${nc?` and ${nc} in progress`:''}. They're on Titles.`;confetti(e.target.getBoundingClientRect(),50,1.2)}}
-const AQ='query($u:String,$t:MediaType){MediaListCollection(userName:$u,type:$t){lists{entries{status progress progressVolumes completedAt{year month day} media{format episodes volumes countryOfOrigin title{native romaji english} coverImage{large}}}}}}';
+const AQ='query($u:String,$t:MediaType){MediaListCollection(userName:$u,type:$t){lists{entries{id status progress progressVolumes completedAt{year month day} media{format episodes volumes countryOfOrigin title{native romaji english} coverImage{large}}}}}}';
 async function alFetch(u,t){let r;try{r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:AQ,variables:{u,t}})})}catch(e){throw new Error('net')}
   const j=await r.json().catch(()=>null);if(r.status===429)throw new Error('rate');
   if(!r.ok||!j||j.errors){const m=(j&&j.errors&&j.errors[0]&&j.errors[0].message)||'';throw new Error(/private/i.test(m)?'private':r.status===404||/not found|invalid/i.test(m)?'nouser':'fail')}
-  return(j.data.MediaListCollection&&j.data.MediaListCollection.lists||[]).flatMap(l=>l.entries||[])}
+  // A title on one of their custom lists comes a second time with that list.
+  const seen=new Set();return(j.data.MediaListCollection&&j.data.MediaListCollection.lists||[]).flatMap(l=>l.entries||[]).filter(e=>!e.id||!seen.has(e.id)&&seen.add(e.id))}
 try{$('alUser').value=localStorage.getItem(STORE+'-al')||''}catch(e){}
 $('alUser').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('alGet').click()}};
 $('alGet').onclick=async()=>{const u=$('alUser').value.trim().replace(/^.*anilist\.co\/user\//i,'').replace(/\/.*$/,'');const box=$('alBox');if(!u){$('alUser').focus();return}
@@ -301,12 +302,15 @@ $('jxOut').onclick=()=>{jxSet(null);jxShow('Disconnected. To fully remove access
 // ----- Toggl Track (Reports > Detailed > export CSV) -----
 // Entries are grouped by project (or description when there's no project). The student says what each group is, then time is added by day.
 let tg=null;
-const tgDur=v=>{v=String(v||'').trim();const m=v.match(/^(\d+):(\d{1,2}):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2]+ +m[3]/60;const n=parseFloat(v);return isNaN(n)?0:n*60};
+const tgDur=v=>{v=String(v||'').trim();const m=v.match(/^(\d+):(\d{1,2}):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2]+ +m[3]/60;
+  // Toggl writes durations the way the student's profile shows them: 1:05:20 (Improved), 47:06 min or 45 sec (Classic), 0.79 (Decimal), and some reports 0:47 h.
+  const c=v.match(/^(\d+):(\d{1,2})\s*(min|h)?$/i);if(c)return/^h/i.test(c[3]||'h')?+c[1]*60+ +c[2]:+c[1]+ +c[2]/60;if(/^\d+(\.\d+)?\s*(s|sec|seconds?)$/i.test(v))return parseFloat(v)/60;if(/^\d+(\.\d+)?\s*min/i.test(v))return parseFloat(v);
+  const n=parseFloat(v.replace(',','.'));return isNaN(n)?0:n*60};
 const tgGuess=n=>/srs|anki|jiten|jpdb|review|grammar|flash|wanikani|genki|quartet|textbook|study|勉強/i.test(n)?'0':/listen|watch|anime|audio|podcast|movie|film|drama|tv|youtube|聞|聴/i.test(n)?'1':/read|manga|novel|book|game|\bvn\b|読/i.test(n)?'2':'';
 $('tgFile').onchange=async()=>{const f=$('tgFile').files[0];tg=null;$('tgBox').innerHTML='';say('tgPrev','');if(!f)return;
   try{const r=parseCSV(await f.text()),h=(r[0]||[]).map(x=>x.trim().toLowerCase()),col=re=>h.findIndex(x=>re.test(x));
     const di=col(/^start date$/),du=col(/^duration$/),pi=col(/^project$/),de=col(/^description$/);if(di<0||du<0)throw 0;
-    const groups=new Map();r.slice(1).forEach(row=>{const d=String(row[di]||'').trim().slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return;const m=tgDur(row[du]);if(!(m>0))return;
+    const groups=new Map();r.slice(1).forEach(row=>{const d=csvDate(row[di],false);if(!d)return;const m=tgDur(row[du]);if(!(m>0))return;
       const g=(pi>=0&&String(row[pi]||'').trim())||(de>=0&&String(row[de]||'').trim())||'(no project)';const e=groups.get(g)||{n:g,mins:0,days:{}};e.mins+=m;e.days[d]=(e.days[d]||0)+m;groups.set(g,e)});
     tg=[...groups.values()].sort((a,b)=>b.mins-a.mins);if(!tg.length)throw 0;
     say('tgPrev',`Found ${tg.length} ${tg.length===1?'project':'projects'} with ${(tg.reduce((p,g)=>p+g.mins,0)/60).toFixed(1)} hours.`);
@@ -424,11 +428,13 @@ $('grFile').onchange=async()=>{const f=$('grFile').files[0],box=$('grBox');if(!f
   try{const o=csvObjs(await f.text());if(!o.h.includes('Exclusive Shelf')||!o.h.includes('Title'))throw 0;
     const clean=v=>String(v||'').replace(/^=?"?|"$/g,'').trim(),gd=v=>{const m=String(v||'').match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);return m?ymd(+m[1],+m[2],+m[3]):null};
     let other=0;const items=[];
-    o.rows.forEach(x=>{const sh=x['Exclusive Shelf'],stt=sh==='read'?'done':sh==='currently-reading'?'cur':null;if(!stt)return;const t=String(x.Title||'').trim();if(!t)return;
-      if(!JA.test(t)){other++;return}
+    o.rows.forEach(x=>{const sh=x['Exclusive Shelf'],stt=sh==='read'?'done':sh==='currently-reading'?'cur':null;if(!stt)return;const t0=String(x.Title||'').trim();if(!t0)return;
+      if(!JA.test(t0)){other++;return}
+      // Goodreads adds the romaji and the series to a title: コンビニ人間 [Konbini ningen], よつばと! 1 (Yotsuba&! #1).
+      const t=t0.replace(/\s*\([^()]*#[^()]*\)$/,'').replace(/\s*\[[^\[\]]*[a-z][^\[\]]*\]$/i,'').trim()||t0;
       const isbn=clean(x.ISBN13)||clean(x.ISBN),pages=+x['Number of Pages']||0,manga=/comic|graphic|manga/i.test((x.Binding||'')+' '+(x.Bookshelves||'')),y=manga?'Manga':'Novel',m={};
       const c=isbn?amz(isbn):null;if(c)m.c=c;if(stt==='done'&&pages)m.p=pages;if(manga)m.s=serOf(t);
-      items.push({names:[t],t,y,st:stt,d:stt==='done'?gd(x['Date Read'])||gd(x['Date Added']):null,v:stt==='cur'?(pages||0):0,r:0,u:'pages',m})});
+      items.push({names:[t,t0],t,y,st:stt,d:stt==='done'?gd(x['Date Read'])||gd(x['Date Added']):null,v:stt==='cur'?(pages||0):0,r:0,u:'pages',m})});
     if(!items.length&&!other)throw 0;
     titleList(box,'gr',items,other?`Left out ${other} ${other===1?'book':'books'} with no Japanese in the title, since those are usually ones read in English`:'')}
   catch(e){box.innerHTML="<p class=\"err\">That doesn't look like a Goodreads library export. Use the .csv from My Books, then Import and export.</p>"}};

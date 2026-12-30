@@ -501,7 +501,7 @@ async function syncDone(){const end=Date.now()+60e3,nap=()=>new Promise(r=>setTi
 // Books and manga the person added here. Their files are only in this browser.
 // off: only those with no copy in Google Drive.
 async function filesHere(off){try{const [a,b]=await Promise.all([rMetaAll(),mMetaAll()]);return[...a,...b].filter(m=>!/^(az|wp):/.test(m.id)&&!(off&&sdHas(m))).length}catch(e){return 0}}
-async function connect(first){try{await requestToken(first);$('welcome').hidden=true;await sync();if(first)maybeSetup()}catch(e){signErr(e)}}
+async function connect(first){try{await requestToken(first);$('welcome').hidden=true;await sync();pshDraw();if(first)maybeSetup()}catch(e){signErr(e)}}
 function signErr(e){if(e&&(e.type==='popup_closed'||e.error==='access_denied'))banner('Sign-in was canceled. Your log is still saved on this device.',true);
     else if(e&&e.type==='popup_failed_to_open')banner('Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.',true);
     else if(!(e&&e.message==='gis'))banner('Could not sign in. Try again in a moment.',true)}
@@ -596,6 +596,10 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('aIns
 $('aInstall').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('aInstall').hidden=true;$('instSet').hidden=$('iosTip').hidden&&$('ffTip').hidden};
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 $('iosTip').hidden=!(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone);
+// Safari erases what a page saved when it isn't opened for a week. An app on the Home Screen is spared, and so is anyone who signed in, since their sheet has it all.
+$('safWeek').hidden=!!standalone||!(/iphone|ipad|ipod/i.test(navigator.userAgent)||/^((?!Chrom|Android|Edg|OPR|Firefox).)*Safari/.test(navigator.userAgent));
+// Asks the browser to keep what's saved here (books, manga, cards) when the device runs low on room. Firefox would ask the person, so it's left out there.
+try{if(!/Firefox/.test(navigator.userAgent)&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 // Firefox on Android never offers the Install button, but its own menu installs the app.
 $('ffTip').hidden=!(/Android/.test(navigator.userAgent)&&/Firefox\//.test(navigator.userAgent)&&!standalone);
 if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;

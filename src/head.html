@@ -304,7 +304,7 @@ details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{mi
 #scw.ytbig #scSub::highlight(tw-lrn),#scw.ytbig #scSub *::highlight(tw-lrn){color:#f6b24f;-webkit-text-fill-color:#f6b24f}#scw.ytbig #scSub::highlight(tw-due),#scw.ytbig #scSub *::highlight(tw-due){color:#ff8a80;-webkit-text-fill-color:#ff8a80}
 #ytw.ytbig .ytfr .ytsub{font-size:clamp(22px,3.4vw,48px)}
 #ytw.ytbig .ytfr,#scw.ytbig .ytfr{position:fixed;inset:0;z-index:5;aspect-ratio:auto;width:auto;height:auto;min-height:0}
-.ytfsx{display:none}#ytw.ytbig .ytfsx,#scw.ytbig .ytfsx{display:block;position:absolute;top:8px;right:8px;z-index:3;min-height:40px;min-width:40px;padding:0;border-radius:20px;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:22px}:root:fullscreen :is(#ytw,#scw).ytbig .ytfsx{display:none}
+.ytfsx{display:none}#ytw.ytbig .ytfsx,#scw.ytbig .ytfsx{display:block;position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:3;min-height:40px;min-width:40px;padding:0;border-radius:20px;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:22px}:root:fullscreen :is(#ytw,#scw).ytbig .ytfsx{display:none}
 /* Video files: the line sits over the video, clear of the video's own controls. */
 #scw.ytbig #scSub{position:fixed;left:50%;bottom:max(84px,11%);transform:translateX(-50%);z-index:6;margin:0;width:max-content;max-width:92%;min-height:0;box-sizing:border-box;font-size:clamp(22px,3.4vw,48px);line-height:1.45;padding:3px 14px;border:0;border-radius:8px;background:rgba(0,0,0,.66);color:#fff;text-shadow:0 1px 2px #000;cursor:text}#scw.ytbig #scSub.old,#scw.ytbig #scSub:empty{visibility:hidden}.scfs{margin-top:10px}#scV::-webkit-media-controls-fullscreen-button{display:none}
 .ytctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-top:10px}.ytgrp[hidden]{display:none}.ytgrp{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -360,7 +360,7 @@ label.obh{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--
 .lcovs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:10px}.lcovs button{border:0;padding:0;min-height:0;background:none;text-align:left}
 .rebar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:#3a2a06;color:#fde68a;padding:8px 16px;font-size:14px;text-align:center}.rebar button{min-height:36px;background:var(--amb);border-color:var(--amb);color:#2a1c00;font-weight:700}
 .err{color:var(--red)!important}
-input.bad{border-color:var(--red)}
+input.bad{border-color:var(--red)!important;box-shadow:0 0 0 1px var(--red)}
 .banner.bad{border-color:var(--red);background:#2a1212;color:#fee2e2}
 .sync{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:0;border-radius:999px;min-height:34px;padding:0 12px;font-size:12px;color:#c7cdf5;white-space:nowrap}
 .sync .rf{opacity:.75}.sync.busy .rf{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.sync.local .rf{display:none}
@@ -656,6 +656,8 @@ details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{displ
 :is(#rdr,#mgr).rdark{color-scheme:dark;--bg:#14120f;--card:#1c1915;--card2:#27231d;--well:#100e0c;--ink:#e6dfd2;--mute:#a39b8e;--line:#302b25;--line2:#5c554b}
 
 .srv{position:fixed;inset:0;z-index:55;background:var(--bg);display:flex;flex-direction:column}
+/* Screens that cover the whole app stay clear of the clock, the notch and a phone held sideways, for the app on an iPhone's Home Screen. */
+.srv,#rdr,#mgr,#ytw,#scw,#gmw{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 .srvbar{display:flex;align-items:center;gap:10px;padding:10px max(4vw,12px);border-bottom:1px solid var(--line)}.srvbar button{min-height:38px;font-size:14px}
 .srvx{width:40px;padding:0;font-size:22px}.srvix{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;white-space:nowrap}.srvix b{color:var(--ink);font-weight:600}.srvn{flex:1;font-size:14px;color:var(--mute)}.srvn .b{color:var(--pur)}.srvn .r{color:var(--red)}.srvn .g{color:var(--grn)}.srvt{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
 .srvc{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:clamp(20px,6vh,64px) max(5vw,16px) 20px;text-align:center;gap:14px}
@@ -775,7 +777,7 @@ html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun
 .kintro .knh{margin-top:0;font-size:21px}.kintro p{line-height:1.55}.kintro p span[lang="ja"],.kintro li span[lang="ja"]{white-space:nowrap}
 .kinav{display:flex;justify-content:space-between;gap:10px;margin-top:18px}.kinav>button{min-height:48px;min-width:110px;font-size:16px}
 .kisent{font-size:30px;font-weight:500;margin:6px 0 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.kitop{font-size:36px;font-weight:500;margin:4px 0 10px;letter-spacing:.04em}
+.kitop{font-size:min(36px,8.4vw);white-space:nowrap;font-weight:500;margin:4px 0 10px;letter-spacing:.04em}
 .knparts{display:grid;gap:8px;margin:12px 0}.knparts>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;background:var(--card2);border-radius:10px;padding:8px 10px}
 .knparts b{font-size:20px;font-weight:500;text-align:center;white-space:nowrap}.knparts i{font-style:normal;font-weight:700}
 .kngrid{width:100%;border-collapse:separate;border-spacing:3px;margin:10px 0;table-layout:fixed}
@@ -832,7 +834,7 @@ html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun
 .knset{border-top:1px solid var(--line);padding:10px 0}.knset summary{padding:4px 0}
 .knsent{padding-left:22px;font-size:19px;line-height:1.8}.knsent li+li{margin-top:8px}
 /* Drill: full screen on phones, a centered panel on big screens */
-.kndrill{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:12px max(4vw,16px) calc(16px + env(safe-area-inset-bottom));overflow:auto}
+.kndrill{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) max(4vw,16px) calc(16px + env(safe-area-inset-bottom));overflow:auto}
 .kndrill[hidden]{display:none}body.kndr{overflow:hidden}
 .kdtop{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:640px;width:100%;margin:0 auto}
 

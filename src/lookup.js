@@ -297,14 +297,19 @@ const vvG=new Map();
 async function vvAhead(ts){try{await Promise.all([vvLoad(),wvLoad()])}catch(e){}await Promise.all(ts.filter(vvHas).map(t=>{const k=vvKey(t),p=wvPref(),o=vvG.get(k);if(o&&o.p===p)return o.q;
   const g={p,u:vvUrl(k),b:null};vvG.delete(k);vvG.set(k,g);if(vvG.size>16)vvG.delete(vvG.keys().next().value);
   return g.q=fetch(g.u,{priority:'high'}).then(async r=>{if(!r.ok)throw 0;g.b=await r.blob()}).catch(()=>{if(vvG.get(k)===g)vvG.delete(k)})}))}
-// Plays the recording, or calls fall() when there is none or it can't play. Returns the Audio element when it plays.
-// One still on its way plays when it lands, unless something else has started or the card has changed (vvA). load() inside the tap lets Safari play it later.
+// iPhones only let a page play sound from a tap, and they remember it for each player. So every recording goes through one player, and the first tap
+// anywhere in the app readies it. A sound that comes later, like the next kana in Play all or a card that turns by itself, can then play too.
+let vvE=null,vvU='';const vvEl=()=>vvE||(vvE=new Audio());
+{const T=['click','touchend'],f=()=>{T.forEach(t=>removeEventListener(t,f,true));try{const e=vvEl();if(e.paused)e.load()}catch(e){}};T.forEach(t=>addEventListener(t,f,true))}
+function vvSrc(u){const e=vvEl(),o=vvU;vvU=/^blob:/.test(u)?u:'';e.src=u;if(o)URL.revokeObjectURL(o);return e}
+// Plays the recording, or calls fall() when there is none or it can't play.
+// One still on its way plays when it lands, unless something else has started or the card has changed (vvA, a mark for the play that's on).
 function vvPlay(t,fall){if(!vvHas(t)){fall&&fall();return null}try{if(vvA)vvA.pause();try{speechSynthesis.cancel()}catch(e){}
-  const k=vvKey(t),g=vvG.get(k),a=vvA=new Audio(),go=u=>{if(vvA!==a)return;a.src=u;const p=a.play();if(p&&p.catch)p.catch(()=>{if(vvA===a)fall&&fall()})};
+  const k=vvKey(t),g=vvG.get(k),a=vvA={pause(){vvEl().pause()}},go=u=>{if(vvA!==a)return;const p=vvSrc(u).play();if(p&&p.catch)p.catch(()=>{if(vvA===a)fall&&fall()})};
   if(!g||g.p!==wvPref()){go(vvUrl(k));return a}
-  const got=()=>{if(!g.b)return go(g.u);const u=URL.createObjectURL(g.b);a.onended=a.onerror=()=>URL.revokeObjectURL(u);go(u)};
+  const got=()=>{if(vvA===a)go(g.b?URL.createObjectURL(g.b):g.u)};
   if(g.p==='mix'){vvG.delete(k);if(sv)g.q.then(()=>{if(sv)vvAhead([t])})}
-  if(g.b)got();else{a.load();g.q.then(got)}return a}catch(e){fall&&fall();return null}}
+  if(g.b)got();else g.q.then(got);return a}catch(e){fall&&fall();return null}}
 function dDevSay(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(dSpeak(t));u.lang='ja-JP';u.rate=.9;const v=typeof kBestVoice==='function'&&kBestVoice();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 // Waits for the list of recordings when it hasn't loaded yet, so an early tap still gets the VOICEVOX recording.
 let vvN=0;const dSay=t=>{clHush();const n=++vvN,go=()=>{if(n===vvN)vvPlay(t,()=>dDevSay(t))};if(vvSet)go();else{const p=vvLoad();p?p.then(go):dDevSay(t)}};

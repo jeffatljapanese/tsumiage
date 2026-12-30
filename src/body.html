@@ -308,7 +308,7 @@
     <p class="mute small">Sign in to save your progress to your Google Drive and use it on all your devices.</p>
     <button type="button" id="wSign" class="go">Sign in with Google</button>
     <button type="button" id="wLocal" class="plain">Use without signing in</button>
-    <p class="mute small" style="margin:10px 0 0">If you don't sign in, it stays on this device. You can sign in later.</p>
+    <p class="mute small" style="margin:10px 0 0">If you don't sign in, it stays on this device. <span id="safWeek" hidden>Safari can erase it if you don't open the app for a week. </span>You can sign in later.</p>
     <p class="mute small" style="margin:10px 0 0">Tsumiage is made by <a href="https://atljapanese.com" style="color:var(--pur)">ATLJapanese</a>. <a href="about.html" style="color:var(--pur)">About</a> · <a href="privacy.html" style="color:var(--pur)">Privacy</a></p>
   </div>
 </div>
@@ -538,7 +538,7 @@
         <div class="ipan" data-src="mokuro" hidden>
           <ol><li>In mokuro reader, open Cloud (the cloud button at the top), choose Google Drive and sign in. Do this on each device you read on.</li><li>Tap the sync button at the top (the circle of arrows) on each device. mokuro saves your stats from all your devices in a mokuro-reader folder in your Drive.</li><li>Tap From Google Drive below. The first tab lists your files without folders. Tick volume-data.json and every file that ends in .events, then tap Select.</li><li>If you can't find them all at once, pick some now and the rest after. Each pick adds to the list under the buttons until you tap Import or Start over.</li><li>On a computer you can instead download volume-data.json and the history folder from Google Drive and upload the .zip here.</li></ol>
           <div class="row"><button type="button" id="mkPick">From Google Drive</button><span class="mute small">or</span><label class="btnlink" for="mkFile" style="cursor:pointer">Upload files</label></div>
-          <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json" multiple aria-label="mokuro reader files" hidden>
+          <input type="file" id="mkFile" accept=".zip,.json,.events,application/zip,application/json,application/octet-stream" multiple aria-label="mokuro reader files" hidden>
           <p id="mkPickSt" class="mute small"></p>
           <p id="mkHeld" class="mute small" hidden></p>
           <div id="mkBox"></div>
@@ -633,7 +633,7 @@
     <section class="sset" id="instSet" hidden>
       <h4 class="ssub">Install</h4>
       <button type="button" id="aInstall" hidden class="prim">Install app</button>
-      <p id="iosTip" class="mute small" hidden style="margin:0">On iPhone or iPad: tap the Share button in Safari, then Add to Home Screen.</p>
+      <p id="iosTip" class="mute small" hidden style="margin:0">On iPhone or iPad: tap the Share button in Safari, then Add to Home Screen. Sign in again when you open it from there, since it starts out empty.</p>
       <p id="ffTip" class="mute small" hidden style="margin:0">In Firefox: tap ⋮, then Install or Add to Home screen.</p>
     </section>
     <section class="sset">

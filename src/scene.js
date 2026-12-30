@@ -92,7 +92,7 @@ function scDraw(){if(!sc)return;const c=$('scC'),n=sc.step,[en,ja]=SCST[Math.max
   const head=n>0?`<div class="schd"><span class="scdots" aria-hidden="true">${dots}</span><span class="mute small">Scene loop · Step ${n} of 5</span><button type="button" class="linkb scout" id="scOut">Leave Scene loop</button></div>`:'';
   const play=(l,m)=>`<button type="button" class="prim scmain" data-run="${m}" data-l="${l}">${l}</button>`;
   const span=sc.s!=null?`${scClock(sc.s)} to ${scClock(sc.e)}`:'';let body='',nav='';
-  const subs=sc.cues?`${esc(sc.subName)} · ${sc.cues.length} lines`:'None yet',subF=`<label class="btnl scsubl">${sc.cues?'Change':'Add a file'}<input type="file" id="scSubF" accept=".srt,.vtt,.ass,.ssa" hidden></label>`;
+  const subs=sc.cues?`${esc(sc.subName)} · ${sc.cues.length} lines`:'None yet',subF=`<label class="btnl scsubl">${sc.cues?'Change':'Add a file'}<input type="file" id="scSubF" accept="${SUBACC}" hidden></label>`;
   if(n<0)body=`${sc.cues?'<p>Tap a word in the subtitles to look it up.</p>':''}<p class="mute small">Japanese subtitles: ${subs}. ${subF}</p>
       <div class="scrow"><button type="button" id="scLoop">Scene loop</button><span class="mute small">Optional: work through one 2-minute scene in 5 steps.</span></div>
       ${sc.cues?`<details class="scsync"><summary class="mute small">Subtitles out of time?</summary><div class="scrow"><button type="button" data-off="-0.5">−0.5 s</button><span id="scOff">${(sc.off>0?'+':'')+sc.off.toFixed(1)} s</span><button type="button" data-off="0.5">+0.5 s</button></div></details>`:''}`;
@@ -101,7 +101,7 @@ function scDraw(){if(!sc)return;const c=$('scC'),n=sc.step,[en,ja]=SCST[Math.max
       <div class="scrow"><button type="button" class="prim" id="scStart">Start here</button><span class="mute small">at <span id="scNow">${scClock(scT())}</span></span></div>
       <div class="lseg sclen" role="tablist" aria-label="Scene length">${SCLEN.map(x=>`<button type="button" data-len="${x}" aria-selected="${sc.len===x}">${x/60} min</button>`).join('')}</div>
       ${span?`<p class="scspan">Scene: <b>${span}</b> <button type="button" class="linkb" id="scSee">Watch from there</button></p>`:''}
-      <p class="mute small">Japanese subtitles: ${subs}. <label class="btnl scsubl">${sc.cues?'Change':'Add a file'}<input type="file" id="scSubF" accept=".srt,.vtt,.ass,.ssa" hidden></label></p>
+      <p class="mute small">Japanese subtitles: ${subs}. <label class="btnl scsubl">${sc.cues?'Change':'Add a file'}<input type="file" id="scSubF" accept="${SUBACC}" hidden></label></p>
       ${sc.done.length?`<p class="mute small">Scenes done in this video: ${sc.done.length}</p>`:''}`;
     nav=`<button type="button" id="scOut">Leave Scene loop</button>${sc.resume&&span?`<button type="button" id="scRes">Back to step ${sc.resume}</button>`:''}<button type="button" class="prim" id="scNext"${span?'':' disabled'}>Next</button>`}
   else if(n===1)body=`<p>Watch the scene with no subtitles. Guess what's happening and what people are saying.</p><div class="scrow">${play('Play scene','scene')}</div>`;
