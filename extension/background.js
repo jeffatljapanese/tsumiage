@@ -10,7 +10,7 @@ if (typeof XC === 'undefined') importScripts('cards.js', 'scripts.js'); // Firef
 // q.s: sessions by id {sid, d, start, end, sec, src, ch, t, cat}: seconds not yet in the app. cat 2 is reading time (read.js), and no cat is video.
 // q.p: seconds waiting on an answer to "Is this channel in Japanese?", by channel. q.r: seconds under a minute
 // left over from a finished session, by day, site, channel and front/background, added to the next one.
-// q.hm: minutes of the last reading sitting the app has had so far {sid, m}, for what Save says.
+// q.hm: minutes the app has had so far from the last sittings, {session id: minutes}, for what Save says.
 // While the app is adding a batch, it sits in q.out under a token; if no answer comes in 60 seconds it goes back.
 const blank = () => ({ w: [], t: {}, s: {}, p: {}, r: {}, out: {}, last: 0, lastN: '' });
 let chain = Promise.resolve();
@@ -35,7 +35,7 @@ function giveBack(q) {
     if (now - b.at < 60e3) continue;
     q.w.unshift(...b.w);
     for (const x of b.t) q.t[x.id] = (q.t[x.id] || 0) + x.m * 60;
-    for (const x of b.s || []) { if (q.hm && q.hm.sid === x.sid) q.hm.m -= x.m; const o = q.s[x.sid]; if (o) o.sec += x.m * 60; else q.s[x.sid] = Object.assign({}, x, { sec: x.m * 60 }); }
+    for (const x of b.s || []) { if (q.hm && q.hm[x.sid]) q.hm[x.sid] -= x.m; const o = q.s[x.sid]; if (o) o.sec += x.m * 60; else q.s[x.sid] = Object.assign({}, x, { sec: x.m * 60 }); }
     delete q.out[tok];
   }
 }
@@ -226,18 +226,18 @@ const handlers = {
     if (res.ask) askTab(sender || {}, { key, name: p.name || p.t, src: p.src });
     return res;
   },
-  // Save on the reading clock (read.js): the last seconds go in, and the sitting is over, so its minutes go to the app now.
+  // Save on the reading clock (read.js) and the video clock (netflix.js): the last seconds go in, and the sitting is over, so its minutes go to the app now.
   async readDone(m) {
     const sid = cut(m.sid, 30), p = m.p ? clean(m.p) : null;
     const r = await withQ(q => {
       if (p) addPiece(q, p);
       const o = q.s[sid];
-      let n = q.hm && q.hm.sid === sid ? q.hm.m : 0;
+      let n = q.hm && q.hm[sid] || 0;
       // The same sum as take makes.
       if (o) { o.fin = 1; const s = o.sec + (q.r[group(o)] || 0); n += Math.floor(s / 60) + (s % 60 >= 30 ? 1 : 0); }
-      return { ok: true, m: n };
+      return { ok: true, say: n < 1 ? 'Under a minute, nothing added' : 'Saved ' + (n < 60 ? n + ' min' : Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + n % 60 + ' min' : '')) };
     });
-    await chrome.storage.local.set({ rd: { done: sid } });
+    if (!m.video) await chrome.storage.local.set({ rd: { done: sid } });
     return r;
   },
   meta(m, sender) {
@@ -280,7 +280,8 @@ const handlers = {
         let mins = Math.floor(sec / 60), rem = sec - mins * 60;
         const done = p.fin || now - p.end > 6 * 60e3;
         if (done && rem >= 30) { mins++; rem = 0; }
-        if (p.cat === 2 && mins) q.hm = { sid, m: (q.hm && q.hm.sid === sid ? q.hm.m : 0) + mins };
+        // The last 10, newest last. (1.10.4 kept one, as {sid, m}.)
+        if (mins) { const h = q.hm && !q.hm.sid ? q.hm : {}, n = (h[sid] || 0) + mins; delete h[sid]; h[sid] = n; for (const k of Object.keys(h).slice(0, -10)) delete h[k]; q.hm = h; }
         if (mins >= 1) ss.push({ sid, d: p.d, start: p.start, end: p.end, m: mins, src: p.src, t: p.t || p.name, ...(p.cat === 2 ? { cat: 2 } : {}) });
         if (done) { delete q.s[sid]; if (rem > 0) q.r[g] = rem; }
         else p.sec = rem;

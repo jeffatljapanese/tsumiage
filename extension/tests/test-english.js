@@ -34,5 +34,5 @@ const X={
   async cors(){const D=await open({ready:1,page:false});await until(()=>D.txt());ok(/a book today/.test(D.txt()),'the page may not fetch the file: the extension does')},
   async bad(){const D=await open({ready:1,bad:1});await until(()=>/didn't load/.test(D.q('.pill').textContent),4000);const n=D.files;await nap(2500);ok(/didn't load/.test(D.q('.pill').textContent)&&!D.txt()&&!!D.ja()&&D.files===n,'it fails: a note, only the Japanese, and it does not keep trying')},
   async never(){const D=await open({});const n=()=>/didn't give the English/.test(D.q('.pill').textContent);await until(n,8000);ok(n()&&!D.calls.length&&!!D.ja(),'the address never comes: a note, and the Japanese track is never touched')},
-  async none(){const D=await open({none:1});await nap(2500);ok(!D.txt()&&!D.files&&!D.q('.pill').textContent&&D.lift()!=='13vh','no English text subtitles on Netflix: nothing changes')}};
+  async none(){const D=await open({none:1});await nap(2500);ok(!D.txt()&&!D.files&&D.q('.pill').hidden&&D.lift()!=='13vh','no English text subtitles on Netflix: nothing changes')}};
 Promise.all(Object.entries(X).map(([k,f])=>f().catch(e=>ok(false,k+' '+(e&&e.stack||e))))).then(()=>process.exit());

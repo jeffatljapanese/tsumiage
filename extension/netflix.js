@@ -192,13 +192,23 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
 .pill{position:fixed;top:14px;left:50%;transform:translateX(-50%);pointer-events:none;font:500 13px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;
   color:#f3f0ea;background:rgba(20,20,28,.78);padding:6px 12px;border-radius:999px;transition:opacity .4s}
 .pill b{font-family:"Noto Sans JP","Hiragino Sans",sans-serif;margin-right:6px;color:#f7c873}
+.pill.on{display:flex;align-items:center;gap:8px;max-width:92vw;padding:6px 14px 6px 12px;pointer-events:auto;user-select:none;background:rgba(20,20,28,.9)}
+.pill.on[hidden],.pill [hidden]{display:none}
+.pill.on b{margin:0}
+.pill .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill button{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 12px;border-radius:999px;cursor:pointer;font-weight:600;white-space:nowrap}
+.pill button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pill .rec{border:2px solid #e5484d}.rec i{width:9px;height:9px;border-radius:50%;background:#e5484d}
+.rec u{all:unset;font-weight:400;font-size:12px;opacity:.85;border-left:1px solid currentColor;padding-left:8px}
+.pill .rec.off{border-color:#8a8794}.rec.off i{background:#8a8794}
+.pill .save{background:#f7c873;color:#1b1b26}
 .c[data-k=nc]{color:#c8a2ff}.c[data-k=new]{color:#7fb6ff}.c[data-k=lrn]{color:#f6b24f}.c[data-k=due]{color:#ff8a80}
 `;
   const host = document.createElement('div');
   host.id = 'tsumiage-nf';
   host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646';
   const root = host.attachShadow({ mode: 'closed' });
-  root.innerHTML = `<style>${CSS}</style><div class="box" hidden lang="ja"></div><div class="pill" hidden></div>`;
+  root.innerHTML = `<style>${CSS}</style><div class="box" hidden lang="ja"></div><div class="pill" role="group" aria-label="Tsumiage listening time" hidden><b>積</b><button type="button" class="rec"><i></i><span class="t"></span><u></u></button><button type="button" class="save">Save</button><span class="lab" role="status"></span></div>`;
   const box = root.querySelector('.box'), pill = root.querySelector('.pill');
   // The line in English, under the Japanese, which stays where it is. It's blurred until the mouse is over it.
   // The blur is a shadow of the letters, not a CSS filter: a filter over protected video can make the picture flash on some computers.
@@ -219,7 +229,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   });
   // Keep taps on the subtitles and the popup from also pausing or playing the video.
   for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend', 'contextmenu'])
-    for (const el of [box, pop.el]) el.addEventListener(t, e => e.stopPropagation());
+    for (const el of [box, pop.el, pill]) el.addEventListener(t, e => e.stopPropagation());
   // A subtitle file the student adds, on the other players.
   const F = P && tsFile({ root, can: onWatch, note, changed() { V.shown = null; cols.clear(); tick(); fileDraw(); } });
   if (F) for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend']) F.el.addEventListener(t, e => e.stopPropagation());
@@ -314,21 +324,73 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   }
 
   const clock = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), z = n => String(n).padStart(2, '0'); return (h ? h + ':' + z(m) : m) + ':' + z(s % 60); };
+  const lab = root.querySelector('.lab');
   function pillDraw() {
-    const now = Date.now();
+    const now = Date.now(), some = V.total > 0 || !!held;
     const noteOn = V.note && now - V.noteT < 7000;
-    const counting = P ? V.total > 0 && !!(N.ans[nKey()] || {}).ja : S.log && V.total > 0;
-    const show = noteOn || (onWatch() && (now - V.moveT < 3000 || pop.open) && (counting || V.words));
-    if (!show) { pill.hidden = true; return; }
-    const parts = [];
-    if (noteOn) parts.push(esc(V.note));
-    else {
-      if (counting) { parts.push('Listening ' + clock(V.total)); if (V.title) parts.push(esc(V.title)); }
-      if (V.words) parts.push(V.words + (V.words === 1 ? ' word' : ' words'));
-    }
-    pill.innerHTML = `<b>積</b>${parts.join(' · ')}`;
-    pill.hidden = false;
+    const counting = P ? some && !!(N.ans[nKey()] || {}).ja : S.log && some;
+    const near = now - V.moveT < 3000 || pop.open || onPill || !!root.activeElement && pill.contains(root.activeElement);
+    const show = noteOn || (onWatch() && near && (counting || V.words));
+    pill.hidden = !show;
+    if (!show) { onPill = false; return; }
+    const btns = !noteOn && counting, words = V.words ? V.words + (V.words === 1 ? ' word' : ' words') : '';
+    pill.classList.toggle('on', btns);
+    const rec = root.querySelector('.rec'), t = noteOn ? V.note : (counting ? [V.title, words] : [words]).filter(Boolean).join(' · ');
+    rec.hidden = !btns; root.querySelector('.save').hidden = !btns || held === 'done' || !V.sid;
+    if (lab.textContent !== t) lab.textContent = t;
+    if (!btns) return;
+    if (held === 'pause') heldAt = now;
+    rec.classList.toggle('off', !!held);
+    rec.querySelector('.t').textContent = (held === 'pause' ? 'Paused ' : 'Listening ') + clock(V.total);
+    rec.querySelector('u').textContent = held === 'pause' ? 'Resume' : held ? 'Start' : 'Pause';
+    // The words say it's the clock, since the player has a pause of its own.
+    rec.title = (held === 'pause' ? 'Resume' : held ? 'Start' : 'Pause') + ' the clock, not the video';
   }
+
+  // ---------- Pause and Save on the clock ----------
+  // The same two as on the reading clock (read.js), for the time and not the video. Pause holds on this site until Resume: with the next episode too, and
+  // in its other tabs. The clock doesn't stay over the video meanwhile, it shows with the mouse as before. Save ends the sitting, and this video counts
+  // again only after Start. The next video counts by itself.
+  const GAP = 30 * 60e3, put = o => { try { chrome.storage.local.set(o).catch(() => {}); } catch (e) {} };
+  let held = '', heldAt = 0, heldKey = '', saving = false, onPill = false;
+  const vpRead = () => chrome.storage.local.get('vp').then(g => {
+    const p = g.vp && g.vp.name === NAME;
+    if (p && !held && Date.now() - g.vp.at < GAP) { flush(); held = 'pause'; heldAt = Date.now(); } else if (!p && held === 'pause') { held = ''; V.sLast = Date.now(); }
+    pillDraw();
+  }).catch(() => {});
+  function press() {
+    if (saving || !alive()) return;
+    V.moveT = heldAt = Date.now();
+    if (held) { if (held === 'pause') { put({ vp: 0 }); V.sLast = Date.now(); } held = ''; } else { flush(); held = 'pause'; put({ vp: { name: NAME, at: Date.now() } }); }
+    pillDraw();
+  }
+  async function done() {
+    if (saving || !V.sid || !alive()) return;
+    saving = true;
+    const n = V.sec, sid = V.sid, k = V.key;
+    V.sec = 0;
+    const r = await bg({ k: 'readDone', video: 1, sid, p: n > 0 ? piece(n) : null });
+    saving = false;
+    // Saved only once the extension has it. If not, the time stays on the clock.
+    if (!r || !r.ok) { if (V.sid === sid) V.sec += n; return note('Not saved. Press Save again.'); }
+    if (held === 'pause') put({ vp: 0 });
+    if (k === V.key) { held = 'done'; heldAt = Date.now(); heldKey = vidOf(k); } else held = '';
+    if (V.sid === sid) { V.sid = ''; V.total = 0; V.sec = 0; }
+    note(r.say);
+  }
+  // A video starts. Save was for the one before it, and a pause nobody has seen for 30 minutes is over, so no time is lost by forgetting it.
+  const vidOf = k => P ? k : k.split('|')[0];
+  function nextVideo(k) {
+    if (!held || (Date.now() - heldAt <= GAP && (held === 'pause' || k === heldKey))) return;
+    if (held === 'pause') put({ vp: 0 });
+    held = '';
+  }
+  root.querySelector('.rec').onclick = press; root.querySelector('.save').onclick = done;
+  pill.addEventListener('pointerenter', () => { onPill = true; }); pill.addEventListener('pointerleave', () => { onPill = false; });
+  // The mouse leaves the keyboard to the player, and a key on the buttons isn't one for the player.
+  pill.addEventListener('mousedown', e => e.preventDefault());
+  for (const t of ['keydown', 'keyup']) pill.addEventListener(t, e => e.stopPropagation());
+  try { chrome.storage.onChanged.addListener((c, a) => { if (a === 'local' && c.vp) vpRead(); }); } catch (e) {}
 
   // ---------- lookups ----------
   const sentenceOf = c => tight(c.plain.replace(/\n+/g, ' ')).slice(0, 200);
@@ -432,7 +494,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     if (P.id === 'pv' && !s.title) { if (V.key) return; if (++X.wait < 6) return; s = Object.assign({ sure: true }, X.vids[0]); }
     X.wait = 0;
     const key = P.key(s.title, s.ep || '');
-    if (key !== V.key) { flush(); reset(key); }
+    if (key !== V.key) { flush(); if (key) nextVideo(key); reset(key); }
     if (s.title && (s.sure || !V.title)) { V.title = s.title; V.ep = P.epOf(s.ep || ''); }
     F.load(key);
   }
@@ -513,7 +575,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     if (Number.isFinite(info.offset) && Math.abs(info.offset) < 86400) V.offset = info.offset;
     V.audio = info.audio || '';
     const key = info.movie + '|' + (info.sub ? info.sub.id : '');
-    if (info.movie !== (V.key || '').split('|')[0]) { flush(); V.words = 0; }
+    if (info.movie !== (V.key || '').split('|')[0]) { flush(); nextVideo(String(info.movie)); V.words = 0; }
     V.title = info.title || V.title;
     V.ep = info.ep || '';
     if (key !== V.key) { V.key = key; V.shown = null; loadTrack(info, key); }
@@ -578,15 +640,19 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     return V.mode === 'ttml' || V.mode === 'dom';
   }
   // Each stretch on one show is a session; a break over 30 minutes, or another show, starts a new one.
+  function piece(sec) {
+    const t = P ? V.sT : V.title || NAME, a = P && N.ans[NAME + '|' + t];
+    return { sid: V.sid, d: V.sd, start: V.sStart, end: Date.now(), sec, src: NAME, ch: t, name: t, t, lang: !P || (a && a.ja) ? 'ja' : '' };
+  }
   function flush() {
     if (V.sec < 1 || !alive()) return;
-    const sec = V.sec, t = P ? V.sT : V.title || NAME, a = P && N.ans[NAME + '|' + t];
+    const p = piece(V.sec);
     V.sec = 0;
-    bg({ k: 'watch', p: { sid: V.sid, d: V.sd, start: V.sStart, end: Date.now(), sec, src: NAME, ch: t, name: t, t, lang: !P || (a && a.ja) ? 'ja' : '' } });
+    bg({ k: 'watch', p });
   }
   function logTick() {
     if (!alive()) return stop();
-    if (counting()) {
+    if (!held && !saving && counting()) {
       const now = Date.now(), d = dateKey(new Date(now)), t = V.title || NAME;
       // The clock goes on through the next episode of the same show.
       if (V.sT !== t || now - V.sLast > 30 * 60e3) V.total = 0;
@@ -597,10 +663,11 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     pillDraw();
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
-  window.addEventListener('pagehide', flush);
+  window.addEventListener('pagehide', () => { flush(); if (held === 'pause' && alive()) put({ vp: { name: NAME, at: Date.now() } }); });
 
   const timers = [setInterval(poll, 1000), setInterval(tick, 100), setInterval(logTick, 1000)];
   function stop() { timers.forEach(clearInterval); setHide(false); host.remove(); if (P) tsAsk(); }
   place();
+  vpRead();
   poll();
 })();

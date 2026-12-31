@@ -88,7 +88,6 @@
     if (held) { if (held === 'pause') { put({ rp: 0 }); R.last = Date.now(); } held = ''; } else { flush(); held = 'pause'; put({ rp: { name, at: Date.now() } }); }
     draw();
   }
-  const mins = m => m < 1 ? 'Under a minute, nothing added' : 'Saved ' + (m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : ''));
   async function done() {
     if (saving || !R || !alive()) return;
     saving = true;
@@ -98,7 +97,7 @@
     try { r = await chrome.runtime.sendMessage({ k: 'readDone', sid: R.sid, p: n > 0 ? piece(n) : null }); } catch (e) {}
     saving = false;
     // Saved only once the extension has it. If not, the time stays on the clock.
-    if (r && r.ok) { msg = mins(r.m); if (held === 'pause') put({ rp: 0 }); held = 'done'; R = fresh(); } else { sec += n; msg = 'Not saved. Press Save again.'; }
+    if (r && r.ok) { msg = r.say; if (held === 'pause') put({ rp: 0 }); held = 'done'; R = fresh(); } else { sec += n; msg = 'Not saved. Press Save again.'; }
     msgTo = Date.now() + 4000;
     draw();
   }
