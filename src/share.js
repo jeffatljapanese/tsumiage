@@ -100,8 +100,8 @@ function cardNorm(o){o=o&&typeof o==='object'?o:{};const c={};['stg','w','k','g'
     nw:(Array.isArray(x.nw)?x.nw:[]).filter(r=>Array.isArray(r)&&/^\d{4}-\d\d$/.test(r[0])).map(r=>[r[0],r[1]==null?null:+r[1]||0]).slice(0,2)};
   const s=x.set;if(dk&&s&&typeof s==='object'){const b=v=>+v?1:0,d=s.dk||{};c.x.set={ka:b(s.ka),kl:b(s.kl),jx:b(s.jx),dk:{}};FXD.forEach(k=>{if(k in d)c.x.set.dk[k]=b(d[k])})}return c}
 // A summary is as old as the student's last save. These work out what it says for the day Jeff looks, so someone who went quiet doesn't keep an old week or streak.
-// This week: [listening, reading, SRS and grammar], from Monday.
-const swWk=c=>{const m0=monday(today()),L=(c.rec||[]).filter(r=>r[0]>=m0);return[1,2,3].map(i=>L.reduce((p,r)=>p+r[i],0))},swWkT=c=>swWk(c).reduce((a,b)=>a+b,0);
+// Past 7 days, today with them, the same days as the leaderboard (week in cloudflare/tsumiage.js): [listening, reading, SRS and grammar].
+const swWk=c=>{const t=key(today()),m0=dayAdd(t,-6),L=(c.rec||[]).filter(r=>r[0]>=m0&&r[0]<=t);return[1,2,3].map(i=>L.reduce((p,r)=>p+r[i],0))},swWkT=c=>swWk(c).reduce((a,b)=>a+b,0);
 // The streak, with its one rest day a week (streaks in main.js): over once the days since the last study day take more than that. The same as streakOn in cloudflare/tsumiage.js.
 function swSk(c,t=key(today())){if(!c.sk||!swDay(c.last))return 0;if(c.last>=t)return c.sk;const v=new Map((c.rec||[]).map(r=>[r[0],r[1]+r[2]+r[3]]));let w='',used=false,run=true;
   for(let d=[...v.keys()].concat(c.last).filter(d=>d>=dayAdd(c.last,-20)).sort()[0];d<t;d=dayAdd(d,1)){const m=dayMon(d);if(m!==w){w=m;used=false}if(d===c.last||v.get(d)>0)run=true;else if(run){if(used){if(d>c.last)return 0;run=false}used=true}}return c.sk}
@@ -119,7 +119,7 @@ async function swLoad(force){if(swBusy||!everSigned()||!tokenOk()||!navigator.on
   swBusy=false;swDraw(true)}
 const swSave=()=>ls.set(SW_KEY,JSON.stringify({r:swRows,at:swUp,g:swG}));
 function swState(t){if($('swSt'))$('swSt').textContent=t}
-const SW_COLS=[['n','Name'],['stg','Learning stage'],['les','Lesson'],['w','Words'],['wk','This week'],['a30','Avg a day'],['sk','Streak'],['last','Last studied']];
+const SW_COLS=[['n','Name'],['stg','Learning stage'],['les','Lesson'],['w','Words'],['wk','Past 7 days'],['a30','Avg a day'],['sk','Streak'],['last','Last studied']];
 const swVal=(c,k)=>k==='wk'?swWkT(c):k==='sk'?swSk(c):k==='les'?c.x.les:k==='last'?c.last||'':k==='n'?(c.n||'').toLowerCase():c[k]||0;
 // Someone who shares but isn't in the class yet: they wait at the top of the list for one tap from Jeff.
 const swWait=x=>x.ok===false;
@@ -134,7 +134,7 @@ function swDraw(noLoad){const card=$('swCard');if(!card)return;const signed=ever
   const dir=swSort==='n'?1:-1;rows.sort((a,b)=>{const x=swVal(a.c,swSort),y=swVal(b.c,swSort);return swWait(b)-swWait(a)||(x<y?-1:x>y?1:0)*dir});
   const html=`<thead><tr>${SW_COLS.map(([k,l])=>`<th class="sw-${k}"><button type="button" data-sws="${k}" aria-pressed="${swSort===k}">${l}</button></th>`).join('')}<th class="sw-go"></th></tr></thead><tbody>`+rows.map(x=>{const c=x.c,id=x.e;
     const nm=esc(c.n||'Someone'),no=!c.last,quiet=no?!swNew(x):(today()-parse(c.last))/864e5>=4;
-    return`<tr class="swr${swOpen===id?' open':''}" data-swi="${esc(id)}" tabindex="0" aria-expanded="${swOpen===id}"><td class="sw-n"><b>${nm}</b>${swWait(x)?` <button type="button" class="swadd" data-swadd="${esc(id)}" aria-label="Add ${nm} to the class">Add to class</button>`:swNew(x)?' <span class="swnew">New</span>':''}</td><td class="sw-stg">${esc(stgTxt(c))}</td><td class="sw-les">${swLes(c.x.les)}</td><td class="sw-w">${c.w||!no?c.w.toLocaleString():''}</td><td class="sw-wk">${no?'':minTxt(swWkT(c)).replace(/ (h|min)/g,"&nbsp;$1")}</td><td class="sw-a30">${no?'':minTxt(c.a30)}</td><td class="sw-sk">${no?'':swSk(c)?'🔥 '+swSk(c):'0'}</td><td class="sw-last${quiet?' quiet':no?' mute':''}">${dayTxt(c.last)}</td><td class="sw-go"><i aria-hidden="true"></i></td></tr>`
+    return`<tr class="swr${swOpen===id?' open':''}" data-swi="${esc(id)}" tabindex="0" aria-expanded="${swOpen===id}"><td class="sw-n"><b>${nm}</b>${swWait(x)?` <button type="button" class="swadd" data-swadd="${esc(id)}" aria-label="Approve ${nm}">Approve</button>`:swNew(x)?' <span class="swnew">New</span>':''}</td><td class="sw-stg">${esc(stgTxt(c))}</td><td class="sw-les">${swLes(c.x.les)}</td><td class="sw-w">${c.w||!no?c.w.toLocaleString():''}</td><td class="sw-wk">${no?'':minTxt(swWkT(c)).replace(/ (h|min)/g,"&nbsp;$1")}</td><td class="sw-a30">${no?'':minTxt(c.a30)}</td><td class="sw-sk">${no?'':swSk(c)?'🔥 '+swSk(c):'0'}</td><td class="sw-last${quiet?' quiet':no?' mute':''}">${dayTxt(c.last)}</td><td class="sw-go"><i aria-hidden="true"></i></td></tr>`
       +(swOpen===id?`<tr class="swd"><td colspan="9">${swDetail(c)}${swG?`<label class="chkrow"><input type="checkbox" data-swg="${esc(id)}"${x.g?' checked':''}><span>Read manga pages with Google${x.gn?`<br><small class="mute">${x.gn} ${x.gn===1?'page':'pages'} this month</small>`:''}</span></label>`:''}${fxLine(x)}<div class="acctbtns" style="margin-top:12px">${fxBtn(x)}${/^[\w-]+$/.test(c.sid)?`<a class="btnlink" href="https://docs.google.com/spreadsheets/d/${c.sid}/edit" target="_blank" rel="noopener">Open their log</a>`:''}<button type="button" data-swrm="${esc(id)}">Remove</button></div></td></tr>`:'')}).join('')+'</tbody>';
   // Only redrawn when something changed, so a row that has focus keeps it.
   if(html!==swHtml){$('swTbl').innerHTML=html;swHtml=html}}
@@ -156,15 +156,15 @@ function swDetail(c,self){const mx=Math.max(c.g||0,...(c.rec||[]).map(r=>r[1]+r[
   return`<div class="swdet">
     <div class="swfacts"><span><b>${c.path==='off'?'Off':esc(STAGES[c.stg]?STAGES[c.stg].n:'')}</b>${c.path==='off'?'learning path':esc(STAGES[c.stg]?STAGES[c.stg].name:'')}</span>${X.les?`<span><b>Lesson ${chN(X.les)}</b>${chBook(X.les)}</span>`:''}${c.w||!no?`<span><b>${c.w.toLocaleString()}</b>words</span>`:''}${c.k||!no?`<span><b>${c.k.toLocaleString()}</b>kanji</span>`:''}${no?'':`<span><b>${sk}</b>day streak${c.best>sk?` (best ${c.best})`:''}</span><span><b>${minTxt(c.a30)}</b>a day, last 30 days</span>`}${c.h||!no?`<span><b>${(c.h||0).toLocaleString()}</b>hours all time</span>`:''}</div>
     ${grp?`<div class="swgrp small">${grp}</div>`:''}
-    ${no?'':`<div class="swwk small"><b>This week:</b> ${minTxt(wl)} listening, ${minTxt(wr)} reading, ${minTxt(ws)} SRS and grammar${c.g?` · goal ${minTxt(c.g)} a day`:''}</div>`}
+    ${no?'':`<div class="swwk small"><b>Past 7 days:</b> ${minTxt(wl)} listening, ${minTxt(wr)} reading, ${minTxt(ws)} SRS and grammar${c.g?` · goal ${minTxt(c.g)} a day`:''}</div>`}
     ${rec.length&&!no?`<div class="small swdays"><b>${md(rec[0][0])} to ${md(rec[rec.length-1][0])}</b></div><div class="swbars" role="img" aria-label="Study time each day, ${md(rec[0][0])} to ${md(rec[rec.length-1][0])}">${bars}</div><div class="key swkey"><span><i class="l"></i>Listening</span><span><i class="r"></i>Reading</span><span><i class="s"></i>SRS and Grammar</span></div>`:''}
     ${wks}
     ${now?`<div class="small" style="margin-top:12px"><b>Titles under Now</b></div><ul class="swnow small">${now}</ul>`:''}
     <div class="mute small" style="margin-top:8px">${no?'Nothing logged yet':`${c.fin} ${c.fin===1?'title':'titles'} finished · last studied ${dayTxt(c.last)}`}${self?'':c.whole?' · from their whole sheet':c.up?' · updated '+ago(Date.parse(c.up)):''}</div></div>`}
 $('swTbl').onclick=async e=>{if(fxTap(e))return;const s=e.target.closest('[data-sws]');if(s){swSort=s.dataset.sws;swDraw(true);return}
   const ad=e.target.closest('[data-swadd]');if(ad){const id=ad.dataset.swadd,x=swRows.find(r=>r.e===id);if(!x)return;ad.disabled=true;
-    try{await cloud('/class',{method:'POST',body:JSON.stringify({add:id})});x.ok=true;swSave();swState(`Added ${x.c.n||'this student'} to the class.`);lbAt=0;lbLoad(true)}
-    catch(err){swState(err&&err.auth?'Reconnect to Google first.':"Couldn't add them. Check your connection.")}swHtml='';swDraw(true);return}
+    try{await cloud('/class',{method:'POST',body:JSON.stringify({add:id})});x.ok=true;swSave();swState(`Approved ${x.c.n||'this student'}.`);lbAt=0;lbLoad(true)}
+    catch(err){swState(err&&err.auth?'Reconnect to Google first.':"Couldn't approve them. Check your connection.")}swHtml='';swDraw(true);return}
   const rm=e.target.closest('[data-swrm]');if(rm){const id=rm.dataset.swrm,x=swRows.find(r=>r.e===id),nm=x&&x.c.n||'this student';
     if(!confirm(`Remove ${nm} from your list? Their summary is deleted. They come back only if they turn on Share with Jeff again.`))return;
     rm.disabled=true;try{await cloud('/class?email='+encodeURIComponent(id),{method:'DELETE'});swRows=swRows.filter(r=>r.e!==id);swSave();swOpen=null;swState('Removed '+nm+'.')}
@@ -183,7 +183,7 @@ $('swExp').onclick=async()=>{if(!tokenOk()){try{await connect(false)}catch(e){re
   try{await swLoad(true);const d=new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
     const s=await api(SHEETS,{method:'POST',body:JSON.stringify({properties:{title:`Tsumiage class (${d})`},sheets:[
       {properties:{title:'Class',gridProperties:{frozenRowCount:1}}},{properties:{title:'Last 14 days',gridProperties:{frozenRowCount:1}}},{properties:{title:'Weeks',gridProperties:{frozenRowCount:1}}}]})});
-    const cls=[['Name','Google account','Learning stage','Lesson','Known words','Known kanji','Daily goal (min)','Streak (days)','Longest streak (days)','This week listening (min)','This week reading (min)','This week SRS and grammar (min)','30-day average (min a day)','All-time hours','Reviews waiting','Remembered, last 30 days','New words this month','New words last month','Grammar points done','Keeps missing','Titles finished','Last studied','On the leaderboard','Sharing since','Updated']];
+    const cls=[['Name','Google account','Learning stage','Lesson','Known words','Known kanji','Daily goal (min)','Streak (days)','Longest streak (days)','Past 7 days listening (min)','Past 7 days reading (min)','Past 7 days SRS and grammar (min)','30-day average (min a day)','All-time hours','Reviews waiting','Remembered, last 30 days','New words this month','New words last month','Grammar points done','Keeps missing','Titles finished','Last studied','On the leaderboard','Sharing since','Updated']];
     const wks=[['Name','Week starting','Hours']],ym=key(today()).slice(0,7),lm=dayAdd(ym+'-01',-1).slice(0,7),nwIn=(c,k)=>{const r=c.x.nw.find(r=>r[0]===k);return r&&r[1]!=null?r[1]:''};
     const days=[['Name','Date','Listening (min)','Reading (min)','SRS and grammar (min)']];
     swRows.forEach(({e,f,c})=>{cls.push([c.n,e,stgTxt(c),swLes(c.x.les),c.w,c.k,c.g,swSk(c),c.best,...swWk(c),c.a30,c.h,swDue(c).replace(/,/g,''),swRem(c),nwIn(c,ym),nwIn(c,lm),c.x.gd||'',swMiss(c).join(', '),c.fin,c.last,c.lb?'Yes':'No',f.slice(0,10),c.up.slice(0,16).replace('T',' ')]);

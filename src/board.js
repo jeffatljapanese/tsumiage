@@ -36,7 +36,7 @@ async function lbDraw(noLoad){const card=$('lbCard');if(!card||!window.__syncRea
   setVals();if(card.hidden)return;
   if(!rank){}
   else if(!d)note='Loading…';
-  else if(d.wait)note="Jeff hasn't added you to the class yet.";
+  else if(d.wait)note="Jeff hasn't approved you yet.";
   else if(!d.on)note=jeff?'Turn it on in Settings, under Your class.':"You're on the list. Jeff hasn't turned on the class leaderboard yet.";
   else if(!d.rows.length)note=jeff?'No students have opted in yet. They turn it on in Settings > Sharing.':'Nobody is on the leaderboard yet.';
   else{const top=d.rows.slice(0,LB_TOP),me=d.rows.find(x=>x[4]);
@@ -67,4 +67,4 @@ $('lbOn').onchange=()=>{const on=$('lbOn').checked;$('lbOn').checked=!on;
     if(on){if(!c.on)throw{msg:'Share with Jeff first.'};c.lb=1}else c.lb=0;
     st.shc=c;save();try{await cardWrite(true)}catch(e){c.lb=on?0:1;st.shc=c;save();throw e}
     lbAt=0;try{await lbLoad(true)}catch(e){}},
-    on?'Adding you…':'Taking you off…',on?()=>lbData&&lbData.wait?"You'll be on the leaderboard once Jeff adds you to the class.":"You're on the class leaderboard.":"You're off the class leaderboard.")};
+    on?'Adding you…':'Taking you off…',on?()=>lbData&&lbData.wait?"You'll be on the leaderboard once Jeff approves you.":"You're on the class leaderboard.":"You're off the class leaderboard.")};

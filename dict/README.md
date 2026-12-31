@@ -27,9 +27,9 @@ rules' cutoffs go by it, and Ready to mine shows it on each word.
 jiten.json also holds an estimated share for each spelling of an entry (kanji or kana), worked out by tools/jiten_freq.py from the ranks
 in the same list, and the ranks of words written in kana when they also have kanji (kr, kd, ki).
 
-kwords.json lists, for each kanji, up to 20 of the most frequent words that use it (word, reading and a short meaning from JMdict), for the kanji page and
-kanji cards. It is built with tools/kanjiwords.py from the JMdict files in b/ and the order in freq.json, and is shared under
-CC BY-SA 4.0.
+kwords.json lists, for each kanji, the words that use it up to Jiten rank 30,000, and 20 at least where there are that many (word, reading and a short meaning from JMdict), for the kanji page and
+kanji cards, with each word's Jiten rank. It is built with tools/kanjiwords.py from the JMdict files in b/, the words in freq.json and the
+order in jiten.json, and is shared under CC BY-SA 4.0. Run it again after b/, freq.json, jiten.json or kanji.json changes.
 
 xref.json holds JMdict's cross-references ("See also") for each sense, built with tools/xref.py from the same jamdict-data copy
 as b/, so sense numbers line up. It is shared under CC BY-SA 4.0 too.

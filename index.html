@@ -809,10 +809,10 @@ html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun
 .srsl{display:block;font-size:14px;color:var(--mute);margin:10px 0}.srsl input,.srsl textarea{margin-top:4px;color:var(--ink)}
 .srsl textarea,#p-words textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--line2);border-radius:8px;background:#0a0a0a;padding:8px 12px;resize:vertical}
 .srvtag.k{color:var(--amb);border-color:var(--amb)}html:is([data-theme=day],[data-theme=paper]) .srvtag.k{color:#9a4a08;border-color:#9a4a08}.srvtags{display:flex;justify-content:center;gap:8px}.srvtags:empty{display:none}.srvw.kj{font-size:clamp(64px,16vw,112px);line-height:1.1}.kjrd{font-size:16px;color:var(--mute)}.kjrl{color:var(--ink);line-height:1.7;text-align:center}.kjrt{font-size:14px;color:var(--mute);margin-right:4px}.kjr1{white-space:nowrap;margin:0 3px}
-.srvcw{margin-top:10px}.srvcw:empty{display:none}.kjcws{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);column-gap:12px;margin-top:4px;text-align:left;width:min(480px,100%)}.srvcw .kjcws{margin:4px auto 0;grid-template-columns:max-content max-content minmax(0,auto);width:fit-content;max-width:min(480px,100%)}
-.kjcw{display:contents;font-size:16px}.kjcw>*{line-height:36px}.kjcm{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kjcww{white-space:nowrap}.kjcmw{display:flex;gap:8px;min-width:0}.kjcmw .kjst{flex:none}.kjcw .kjwd{min-height:36px}.kjcr{font-size:13px;color:var(--mute)}
+.srvcw{margin-top:10px}.srvcw:empty{display:none}.kjcws{display:grid;grid-template-columns:max-content max-content minmax(0,1fr) max-content;column-gap:12px;margin-top:4px;text-align:left;width:min(480px,100%)}.srvcw .kjcws{margin:4px auto 0;grid-template-columns:max-content max-content minmax(0,1fr) max-content}
+.kjcw{display:contents;font-size:16px}.kjcw>*{line-height:36px}.kjcm{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kjcww{white-space:nowrap}.kjcmw{display:flex;gap:8px;min-width:0}.kjcmw .kjst{flex:none}.kjcw .kjwd{min-height:36px}.kjcr{font-size:13px;color:var(--mute)}@media(max-width:640px){.kjcws{column-gap:8px}}.kjcn{font-size:13px;text-align:right}.kjno{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .kjst{align-self:center;line-height:1.5!important;font-style:normal;font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--mute)}.kjst.k{border-color:var(--gG);color:var(--gG)}
-.kjmore{margin-top:4px}.kjmore summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;display:flex;align-items:center}
+.kjmore{margin-top:4px}.kjmore summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:44px;display:flex;align-items:center;gap:6px;list-style:none}.kjmore summary::-webkit-details-marker{display:none}.kjmore summary::before{content:'▸'}.kjmore[open] summary::before{content:'▾'}
 .srvan{font-size:16px;margin-top:6px}.srvan .srvanadd{font-size:15px;min-height:36px;margin-left:4px}.srvan .srvanin{margin-left:4px}.srvan b{font-size:20px;margin-right:6px}.srvkj{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
 .kjc{min-height:40px;min-width:40px;padding:0 10px;font-size:20px;border-radius:10px;background:var(--card2)}
 .kjtop{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.kjbig{font-size:72px;line-height:1;font-weight:700}
@@ -1960,7 +1960,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 607</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 608</p>
     </section>
   </div>
 </div>
@@ -6207,25 +6207,30 @@ let KJD=null,kjP=null;const KJV='k4',kjSvg=new Map();
 function kjLoad(){if(KJD)return Promise.resolve(KJD);return kjP||(kjP=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('kanji'));if(v&&v.v===KJV)d=v.d}catch(e){}
   if(!d){const r=await fetch('dict/kanji.json');if(!r.ok)throw new Error('kanji '+r.status);d=(await r.json()).k;dIdb('readwrite',o=>o.put({v:KJV,d},'kanji')).catch(()=>{})}
   KJD=d;return d})().catch(e=>{kjP=null;throw e}))}
-// The most frequent words that use each kanji, up to 20, from dict/kwords.json (tools/kanjiwords.py: JMdict words in wordfreq order).
-// Each word's short meaning comes with it ("m"), so the list never waits for a lookup and shows offline. If the new file can't be
-// fetched (offline after an update), the older copy on the device still shows the words, without meanings.
-let KJW=null,KJM={},kjwP=null;const KJWV='w2';
+// The words that use each kanji, every one up to #30,000 and 20 at least where there are that many, from dict/kwords.json (tools/kanjiwords.py: JMdict words in the order of Jiten's
+// ranks, the # on word cards). Each word's short meaning ("m") and rank ("n", in the order of m; "a" for the other anchor words) come with it, so the
+// list never waits for a lookup and shows offline. If the new file can't be fetched (offline after an update), the older copy on the device still
+// shows the words, without what it doesn't have.
+let KJW=null,KJM={},KJN=new Map(),kjwP=null;const KJWV='w3',KJTOP=30000;
 function kjwLoad(){if(KJW)return Promise.resolve(KJW);return kjwP||(kjwP=(async()=>{let v=null;try{v=await dIdb('readonly',o=>o.get('kwords'))}catch(e){}
-  if(!v||v.v!==KJWV)try{const r=await fetch('dict/kwords.json?'+KJWV);if(!r.ok)throw new Error('kwords '+r.status);const j=await r.json();v={v:KJWV,d:j.k,m:j.m||{}};dIdb('readwrite',o=>o.put(v,'kwords')).catch(()=>{})}catch(e){if(!v||!v.d)throw e}
-  KJW=v.d;KJM=v.m||{};return KJW})().catch(e=>{kjwP=null;throw e}))}
+  if(!v||v.v!==KJWV)try{const r=await fetch('dict/kwords.json?'+KJWV);if(!r.ok)throw new Error('kwords '+r.status);const j=await r.json();v={v:KJWV,d:j.k,m:j.m||{},n:j.n,a:j.a};dIdb('readwrite',o=>o.put(v,'kwords')).catch(()=>{})}catch(e){if(!v||!v.d)throw e}
+  KJW=v.d;KJM=v.m||{};KJN=new Map(v.n?[...Object.keys(KJM).map((q,i)=>[q,v.n[i]]),...Object.entries(v.a||{})]:[]);return KJW})().catch(e=>{kjwP=null;throw e}))}
 const kjCommon=k=>(KJW&&KJW[k]?KJW[k].split(';'):[]).filter(Boolean).map(x=>{const i=x.indexOf(',');return{w:x.slice(0,i),r:x.slice(i+1),m:KJM[x]||''}});
+// A word's number, by word and reading; nothing when Jiten has no rank for it.
+const kjNo=q=>KJN.get(q)?`<span class="kjno" title="Jiten frequency rank (CC BY-SA 4.0)">#${KJN.get(q).toLocaleString()}</span>`:'';
 // Your cards with this kanji: 'k' known, 'l' learning (blacklisted words left out).
 function kjMine(k){const m=new Map();for(const c of sLive())if(c.t!=='k'&&c.sus!==3&&c.w.includes(k)&&!m.has(c.w))m.set(c.w,kjKnown(c)?'k':'l');return m}
-// One common word on its own line: the word, its reading, a short meaning (cut with … when it doesn't fit) and known or learning if it's in your cards. The kanji page opens it in the dictionary;
+// One common word on its own line: the word, its reading, a short meaning (cut with … when it doesn't fit), known or learning if it's in your cards, and its number. The kanji page opens it in the dictionary;
 // the card back makes it tappable like any Japanese text.
 function kjCwItem(x,mine,page){const s=mine.get(x.w),w=page?`<button type="button" class="lnk kjwd" data-dw="${esc(x.w)}" lang="ja">${esc(x.w)}</button>`:`<span class="tslook" lang="ja">${esc(x.w)}</span>`;
-  return `<span class="kjcw"><span class="kjcww">${w}</span><span class="kjcr" lang="ja">${x.r&&x.r!==x.w?esc(x.r):''}</span><span class="kjcmw"><span class="kjcm"${x.m?` title="${esc(x.m)}"`:''}>${esc(x.m)}</span>${s?`<i class="kjst ${s}">${s==='k'?'known':'learning'}</i>`:''}</span></span>`}
-// Card back: the first few common words (the anchor word left out, it shows above). Fills in once the list has loaded.
+  return `<span class="kjcw"><span class="kjcww">${w}</span><span class="kjcr" lang="ja">${x.r&&x.r!==x.w?esc(x.r):''}</span><span class="kjcmw"><span class="kjcm"${x.m?` title="${esc(x.m)}"`:''}>${esc(x.m)}</span>${s?`<i class="kjst ${s}">${s==='k'?'known':'learning'}</i>`:''}</span><span class="kjcn">${kjNo(x.w+','+x.r)}</span></span>`}
+// The rest of the list, behind one closed line, only when there is more.
+const kjCwMore=(l,mine,page)=>l.length?`<details class="kjmore"><summary>${l.length} more word${l.length===1?'':'s'}</summary><div class="kjcws">${l.map(x=>kjCwItem(x,mine,page)).join('')}</div></details>`:'';
+// Card back: the first few common words (the anchor word left out, it shows above), and the anchor word's number. Fills in once the list has loaded.
 function kjCwBack(k,skip){const box=`<div class="srvcw" data-cw="${esc(k)}" data-skip="${esc(skip||'')}"></div>`;
-  kjwLoad().then(()=>document.querySelectorAll('.srvcw[data-cw]').forEach(el=>{if(el.dataset.done)return;el.dataset.done=1;
-    const ws=kjCommon(el.dataset.cw).filter(x=>x.w!==el.dataset.skip).slice(0,6);if(!ws.length)return;const mine=kjMine(el.dataset.cw);
-    el.innerHTML=`<span class="mute small">Common words</span><div class="kjcws">${ws.map(x=>kjCwItem(x,mine,0)).join('')}</div>`})).catch(()=>{});
+  kjwLoad().then(()=>{document.querySelectorAll('[data-anno]').forEach(el=>{el.innerHTML=kjNo(el.dataset.anno);el.removeAttribute('data-anno')});document.querySelectorAll('.srvcw[data-cw]').forEach(el=>{if(el.dataset.done)return;el.dataset.done=1;
+    const all=kjCommon(el.dataset.cw).filter(x=>x.w!==el.dataset.skip),ws=all.slice(0,6),more=all.slice(6).filter(x=>{const n=KJN.get(x.w+','+x.r);return n&&n<=KJTOP});if(!ws.length)return;const mine=kjMine(el.dataset.cw);
+    el.innerHTML=`<span class="mute small">Common words</span><div class="kjcws">${ws.map(x=>kjCwItem(x,mine,0)).join('')}</div>${kjCwMore(more,mine,0)}`})}).catch(()=>{});
   return box}
 const kjIs=ch=>!!(KJD&&KJD[ch]&&ch!=='々'),kjAny=s=>/[㐀-䶿一-鿿]/.test(s||'');
 // A part gets its own card only if it is a jōyō kanji (KANJIDIC grades 1 to 8) with 2+ strokes, so 一 and 乙 don't. Other parts still show in the kanji panel.
@@ -6279,7 +6284,7 @@ async function kjOpen(k,from){try{await Promise.all([kjLoad(),kjwLoad().catch(()
       ${x[5]?`<div class="kjr"><span class="mute">On</span> <span lang="ja">${esc(x[5])}</span></div>`:''}${x[6]?`<div class="kjr"><span class="mute">Kun</span> <span lang="ja">${esc(kjKun(x[6]))}</span></div>`:''}
       <div class="mute small kjfx"><div>${[x[10]?'JLPT N'+x[10]:'',x[3]?'#'+x[3]+' most used':'',x[0]?x[0]+' strokes':'',rad?`radical ${rad} (${x[4]})`:'',grade,x[11]?'Kanken '+String(x[11]).replace(/^p/,'pre-'):''].filter(Boolean).map(t=>`<span>${t}</span>`).join(' ')}</div></div>
       <div class="kjsec" id="kjParts">${parts.length?`<b>Parts</b><div>${kjChips(parts)}</div>`:''}</div>
-      ${cw.length?`<div class="kjsec"><b>Common words</b><div class="kjcws">${cw.slice(0,8).map(x=>kjCwItem(x,mm,1)).join('')}</div>${cw.length>8?`<details class="kjmore"><summary>More</summary><div class="kjcws">${cw.slice(8).map(x=>kjCwItem(x,mm,1)).join('')}</div></details>`:''}</div>`:''}
+      ${cw.length?`<div class="kjsec"><b>Common words</b><div class="kjcws">${cw.slice(0,8).map(x=>kjCwItem(x,mm,1)).join('')}</div>${kjCwMore(cw.slice(8),mm,1)}</div>`:''}
       ${ui.list.length?`<div class="kjsec"><b>${ui.label}</b><div>${kjChips(ui.list)}</div></div>`:''}
       ${like.length?`<div class="kjsec"><b>Lookalikes</b><div>${kjChips(like)}</div></div>`:''}
       ${knw.length?`<div class="kjsec"><b>${cw.length?'Your other known words':'Your known words'}</b><div class="kjw" lang="ja">${kjWords(knw)}</div></div>`:''}
@@ -7050,7 +7055,7 @@ function sKjRd(r){const ps=String(r||'').trim().split(/\s*、\s*/).map(x=>x.spli
 function sBack(c,x){const pr=sPref();if(x&&x.tb)x=null;
   if(c.t==='k'){const an=(c.an||'').split('|'),parts=[...(c.p||'')];
     return `<div class="srvbk"><div class="srvm">${esc(c.m)}</div>${sKjRd(c.r)}
-      ${pr.an&&an[0]?`<div class="srvan"><span class="mute small">Anchor word</span> <span class="tslook" lang="ja"><b>${esc(an[0])}</b></span>${an[1]&&an[1]!==an[0]?` <span lang="ja">${esc(an[1])}</span>`:''} <button type="button" class="dlsay" data-say="${esc(an[1]||an[0])}" aria-label="Say it" title="Play (R)">▶</button><span class="mute"> ${esc(an[2]||'')}</span>${sAnBtn(an)}</div>`:''}
+      ${pr.an&&an[0]?`<div class="srvan"><span class="mute small">Anchor word</span> <span class="tslook" lang="ja"><b>${esc(an[0])}</b></span>${an[1]&&an[1]!==an[0]?` <span lang="ja">${esc(an[1])}</span>`:''} <button type="button" class="dlsay" data-say="${esc(an[1]||an[0])}" aria-label="Say it" title="Play (R)">▶</button><span class="mute"> ${esc(an[2]||'')}</span> <span data-anno="${esc(an[0]+','+(an[1]||an[0]))}"></span>${sAnBtn(an)}</div>`:''}
       ${parts.length?`<div class="srvkj"><span class="mute small">Parts</span> ${kjChips(parts)}</div>`:''}
       ${kjCwBack(c.w,pr.an?an[0]:"")}
       ${c.n?`<div class="srvnote"><span class="mute small">Note:</span> ${esc(c.n)}</div>`:''}
@@ -14076,7 +14081,7 @@ async function csShDo(k,on,draw){if(csBusy)return;const nm=(csNm??$('csN')?.valu
   try{if(!tokenOk())await requestToken(false);if(nm)$('pshName').value=nm;
     if(k==='j'){if(on){await pshTo();lbAt=0;lbLoad(true);csPut({s:1})}else await pshStop()}
     else{const c=st.shc||{},was=c.lb;c.lb=on?1:0;st.shc=c;save();try{await cardWrite(true)}catch(e){c.lb=was;st.shc=c;save();throw e}lbAt=0;await lbLoad(true).catch(()=>{})}
-    csSt=k==='j'?on?'Thanks! Shared.':'Stopped sharing. Your summary was deleted.':on?lbData&&lbData.wait?"You're on the list. It shows up on Stats once I add you to the class.":lbOnNow===false?"You're on the list. It shows up on Stats once I turn it on.":"You're on it. It's on Stats.":"You're off the leaderboard."}
+    csSt=k==='j'?on?'Thanks! Shared.':'Stopped sharing. Your summary was deleted.':on?lbData&&lbData.wait?"You're on the list. It shows up on Stats once I approve you.":lbOnNow===false?"You're on the list. It shows up on Stats once I turn it on.":"You're on it. It's on Stats.":"You're off the leaderboard."}
   catch(e){csSt=pshErr(e)}
   csBusy=false;pshDraw();draw()}
 // The name was changed after sharing was on: it's sent on, as in Settings.
@@ -16207,8 +16212,8 @@ function cardNorm(o){o=o&&typeof o==='object'?o:{};const c={};['stg','w','k','g'
     nw:(Array.isArray(x.nw)?x.nw:[]).filter(r=>Array.isArray(r)&&/^\d{4}-\d\d$/.test(r[0])).map(r=>[r[0],r[1]==null?null:+r[1]||0]).slice(0,2)};
   const s=x.set;if(dk&&s&&typeof s==='object'){const b=v=>+v?1:0,d=s.dk||{};c.x.set={ka:b(s.ka),kl:b(s.kl),jx:b(s.jx),dk:{}};FXD.forEach(k=>{if(k in d)c.x.set.dk[k]=b(d[k])})}return c}
 // A summary is as old as the student's last save. These work out what it says for the day Jeff looks, so someone who went quiet doesn't keep an old week or streak.
-// This week: [listening, reading, SRS and grammar], from Monday.
-const swWk=c=>{const m0=monday(today()),L=(c.rec||[]).filter(r=>r[0]>=m0);return[1,2,3].map(i=>L.reduce((p,r)=>p+r[i],0))},swWkT=c=>swWk(c).reduce((a,b)=>a+b,0);
+// Past 7 days, today with them, the same days as the leaderboard (week in cloudflare/tsumiage.js): [listening, reading, SRS and grammar].
+const swWk=c=>{const t=key(today()),m0=dayAdd(t,-6),L=(c.rec||[]).filter(r=>r[0]>=m0&&r[0]<=t);return[1,2,3].map(i=>L.reduce((p,r)=>p+r[i],0))},swWkT=c=>swWk(c).reduce((a,b)=>a+b,0);
 // The streak, with its one rest day a week (streaks in main.js): over once the days since the last study day take more than that. The same as streakOn in cloudflare/tsumiage.js.
 function swSk(c,t=key(today())){if(!c.sk||!swDay(c.last))return 0;if(c.last>=t)return c.sk;const v=new Map((c.rec||[]).map(r=>[r[0],r[1]+r[2]+r[3]]));let w='',used=false,run=true;
   for(let d=[...v.keys()].concat(c.last).filter(d=>d>=dayAdd(c.last,-20)).sort()[0];d<t;d=dayAdd(d,1)){const m=dayMon(d);if(m!==w){w=m;used=false}if(d===c.last||v.get(d)>0)run=true;else if(run){if(used){if(d>c.last)return 0;run=false}used=true}}return c.sk}
@@ -16226,7 +16231,7 @@ async function swLoad(force){if(swBusy||!everSigned()||!tokenOk()||!navigator.on
   swBusy=false;swDraw(true)}
 const swSave=()=>ls.set(SW_KEY,JSON.stringify({r:swRows,at:swUp,g:swG}));
 function swState(t){if($('swSt'))$('swSt').textContent=t}
-const SW_COLS=[['n','Name'],['stg','Learning stage'],['les','Lesson'],['w','Words'],['wk','This week'],['a30','Avg a day'],['sk','Streak'],['last','Last studied']];
+const SW_COLS=[['n','Name'],['stg','Learning stage'],['les','Lesson'],['w','Words'],['wk','Past 7 days'],['a30','Avg a day'],['sk','Streak'],['last','Last studied']];
 const swVal=(c,k)=>k==='wk'?swWkT(c):k==='sk'?swSk(c):k==='les'?c.x.les:k==='last'?c.last||'':k==='n'?(c.n||'').toLowerCase():c[k]||0;
 // Someone who shares but isn't in the class yet: they wait at the top of the list for one tap from Jeff.
 const swWait=x=>x.ok===false;
@@ -16241,7 +16246,7 @@ function swDraw(noLoad){const card=$('swCard');if(!card)return;const signed=ever
   const dir=swSort==='n'?1:-1;rows.sort((a,b)=>{const x=swVal(a.c,swSort),y=swVal(b.c,swSort);return swWait(b)-swWait(a)||(x<y?-1:x>y?1:0)*dir});
   const html=`<thead><tr>${SW_COLS.map(([k,l])=>`<th class="sw-${k}"><button type="button" data-sws="${k}" aria-pressed="${swSort===k}">${l}</button></th>`).join('')}<th class="sw-go"></th></tr></thead><tbody>`+rows.map(x=>{const c=x.c,id=x.e;
     const nm=esc(c.n||'Someone'),no=!c.last,quiet=no?!swNew(x):(today()-parse(c.last))/864e5>=4;
-    return`<tr class="swr${swOpen===id?' open':''}" data-swi="${esc(id)}" tabindex="0" aria-expanded="${swOpen===id}"><td class="sw-n"><b>${nm}</b>${swWait(x)?` <button type="button" class="swadd" data-swadd="${esc(id)}" aria-label="Add ${nm} to the class">Add to class</button>`:swNew(x)?' <span class="swnew">New</span>':''}</td><td class="sw-stg">${esc(stgTxt(c))}</td><td class="sw-les">${swLes(c.x.les)}</td><td class="sw-w">${c.w||!no?c.w.toLocaleString():''}</td><td class="sw-wk">${no?'':minTxt(swWkT(c)).replace(/ (h|min)/g,"&nbsp;$1")}</td><td class="sw-a30">${no?'':minTxt(c.a30)}</td><td class="sw-sk">${no?'':swSk(c)?'🔥 '+swSk(c):'0'}</td><td class="sw-last${quiet?' quiet':no?' mute':''}">${dayTxt(c.last)}</td><td class="sw-go"><i aria-hidden="true"></i></td></tr>`
+    return`<tr class="swr${swOpen===id?' open':''}" data-swi="${esc(id)}" tabindex="0" aria-expanded="${swOpen===id}"><td class="sw-n"><b>${nm}</b>${swWait(x)?` <button type="button" class="swadd" data-swadd="${esc(id)}" aria-label="Approve ${nm}">Approve</button>`:swNew(x)?' <span class="swnew">New</span>':''}</td><td class="sw-stg">${esc(stgTxt(c))}</td><td class="sw-les">${swLes(c.x.les)}</td><td class="sw-w">${c.w||!no?c.w.toLocaleString():''}</td><td class="sw-wk">${no?'':minTxt(swWkT(c)).replace(/ (h|min)/g,"&nbsp;$1")}</td><td class="sw-a30">${no?'':minTxt(c.a30)}</td><td class="sw-sk">${no?'':swSk(c)?'🔥 '+swSk(c):'0'}</td><td class="sw-last${quiet?' quiet':no?' mute':''}">${dayTxt(c.last)}</td><td class="sw-go"><i aria-hidden="true"></i></td></tr>`
       +(swOpen===id?`<tr class="swd"><td colspan="9">${swDetail(c)}${swG?`<label class="chkrow"><input type="checkbox" data-swg="${esc(id)}"${x.g?' checked':''}><span>Read manga pages with Google${x.gn?`<br><small class="mute">${x.gn} ${x.gn===1?'page':'pages'} this month</small>`:''}</span></label>`:''}${fxLine(x)}<div class="acctbtns" style="margin-top:12px">${fxBtn(x)}${/^[\w-]+$/.test(c.sid)?`<a class="btnlink" href="https://docs.google.com/spreadsheets/d/${c.sid}/edit" target="_blank" rel="noopener">Open their log</a>`:''}<button type="button" data-swrm="${esc(id)}">Remove</button></div></td></tr>`:'')}).join('')+'</tbody>';
   // Only redrawn when something changed, so a row that has focus keeps it.
   if(html!==swHtml){$('swTbl').innerHTML=html;swHtml=html}}
@@ -16263,15 +16268,15 @@ function swDetail(c,self){const mx=Math.max(c.g||0,...(c.rec||[]).map(r=>r[1]+r[
   return`<div class="swdet">
     <div class="swfacts"><span><b>${c.path==='off'?'Off':esc(STAGES[c.stg]?STAGES[c.stg].n:'')}</b>${c.path==='off'?'learning path':esc(STAGES[c.stg]?STAGES[c.stg].name:'')}</span>${X.les?`<span><b>Lesson ${chN(X.les)}</b>${chBook(X.les)}</span>`:''}${c.w||!no?`<span><b>${c.w.toLocaleString()}</b>words</span>`:''}${c.k||!no?`<span><b>${c.k.toLocaleString()}</b>kanji</span>`:''}${no?'':`<span><b>${sk}</b>day streak${c.best>sk?` (best ${c.best})`:''}</span><span><b>${minTxt(c.a30)}</b>a day, last 30 days</span>`}${c.h||!no?`<span><b>${(c.h||0).toLocaleString()}</b>hours all time</span>`:''}</div>
     ${grp?`<div class="swgrp small">${grp}</div>`:''}
-    ${no?'':`<div class="swwk small"><b>This week:</b> ${minTxt(wl)} listening, ${minTxt(wr)} reading, ${minTxt(ws)} SRS and grammar${c.g?` · goal ${minTxt(c.g)} a day`:''}</div>`}
+    ${no?'':`<div class="swwk small"><b>Past 7 days:</b> ${minTxt(wl)} listening, ${minTxt(wr)} reading, ${minTxt(ws)} SRS and grammar${c.g?` · goal ${minTxt(c.g)} a day`:''}</div>`}
     ${rec.length&&!no?`<div class="small swdays"><b>${md(rec[0][0])} to ${md(rec[rec.length-1][0])}</b></div><div class="swbars" role="img" aria-label="Study time each day, ${md(rec[0][0])} to ${md(rec[rec.length-1][0])}">${bars}</div><div class="key swkey"><span><i class="l"></i>Listening</span><span><i class="r"></i>Reading</span><span><i class="s"></i>SRS and Grammar</span></div>`:''}
     ${wks}
     ${now?`<div class="small" style="margin-top:12px"><b>Titles under Now</b></div><ul class="swnow small">${now}</ul>`:''}
     <div class="mute small" style="margin-top:8px">${no?'Nothing logged yet':`${c.fin} ${c.fin===1?'title':'titles'} finished · last studied ${dayTxt(c.last)}`}${self?'':c.whole?' · from their whole sheet':c.up?' · updated '+ago(Date.parse(c.up)):''}</div></div>`}
 $('swTbl').onclick=async e=>{if(fxTap(e))return;const s=e.target.closest('[data-sws]');if(s){swSort=s.dataset.sws;swDraw(true);return}
   const ad=e.target.closest('[data-swadd]');if(ad){const id=ad.dataset.swadd,x=swRows.find(r=>r.e===id);if(!x)return;ad.disabled=true;
-    try{await cloud('/class',{method:'POST',body:JSON.stringify({add:id})});x.ok=true;swSave();swState(`Added ${x.c.n||'this student'} to the class.`);lbAt=0;lbLoad(true)}
-    catch(err){swState(err&&err.auth?'Reconnect to Google first.':"Couldn't add them. Check your connection.")}swHtml='';swDraw(true);return}
+    try{await cloud('/class',{method:'POST',body:JSON.stringify({add:id})});x.ok=true;swSave();swState(`Approved ${x.c.n||'this student'}.`);lbAt=0;lbLoad(true)}
+    catch(err){swState(err&&err.auth?'Reconnect to Google first.':"Couldn't approve them. Check your connection.")}swHtml='';swDraw(true);return}
   const rm=e.target.closest('[data-swrm]');if(rm){const id=rm.dataset.swrm,x=swRows.find(r=>r.e===id),nm=x&&x.c.n||'this student';
     if(!confirm(`Remove ${nm} from your list? Their summary is deleted. They come back only if they turn on Share with Jeff again.`))return;
     rm.disabled=true;try{await cloud('/class?email='+encodeURIComponent(id),{method:'DELETE'});swRows=swRows.filter(r=>r.e!==id);swSave();swOpen=null;swState('Removed '+nm+'.')}
@@ -16290,7 +16295,7 @@ $('swExp').onclick=async()=>{if(!tokenOk()){try{await connect(false)}catch(e){re
   try{await swLoad(true);const d=new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
     const s=await api(SHEETS,{method:'POST',body:JSON.stringify({properties:{title:`Tsumiage class (${d})`},sheets:[
       {properties:{title:'Class',gridProperties:{frozenRowCount:1}}},{properties:{title:'Last 14 days',gridProperties:{frozenRowCount:1}}},{properties:{title:'Weeks',gridProperties:{frozenRowCount:1}}}]})});
-    const cls=[['Name','Google account','Learning stage','Lesson','Known words','Known kanji','Daily goal (min)','Streak (days)','Longest streak (days)','This week listening (min)','This week reading (min)','This week SRS and grammar (min)','30-day average (min a day)','All-time hours','Reviews waiting','Remembered, last 30 days','New words this month','New words last month','Grammar points done','Keeps missing','Titles finished','Last studied','On the leaderboard','Sharing since','Updated']];
+    const cls=[['Name','Google account','Learning stage','Lesson','Known words','Known kanji','Daily goal (min)','Streak (days)','Longest streak (days)','Past 7 days listening (min)','Past 7 days reading (min)','Past 7 days SRS and grammar (min)','30-day average (min a day)','All-time hours','Reviews waiting','Remembered, last 30 days','New words this month','New words last month','Grammar points done','Keeps missing','Titles finished','Last studied','On the leaderboard','Sharing since','Updated']];
     const wks=[['Name','Week starting','Hours']],ym=key(today()).slice(0,7),lm=dayAdd(ym+'-01',-1).slice(0,7),nwIn=(c,k)=>{const r=c.x.nw.find(r=>r[0]===k);return r&&r[1]!=null?r[1]:''};
     const days=[['Name','Date','Listening (min)','Reading (min)','SRS and grammar (min)']];
     swRows.forEach(({e,f,c})=>{cls.push([c.n,e,stgTxt(c),swLes(c.x.les),c.w,c.k,c.g,swSk(c),c.best,...swWk(c),c.a30,c.h,swDue(c).replace(/,/g,''),swRem(c),nwIn(c,ym),nwIn(c,lm),c.x.gd||'',swMiss(c).join(', '),c.fin,c.last,c.lb?'Yes':'No',f.slice(0,10),c.up.slice(0,16).replace('T',' ')]);
@@ -16337,7 +16342,7 @@ async function lbDraw(noLoad){const card=$('lbCard');if(!card||!window.__syncRea
   setVals();if(card.hidden)return;
   if(!rank){}
   else if(!d)note='Loading…';
-  else if(d.wait)note="Jeff hasn't added you to the class yet.";
+  else if(d.wait)note="Jeff hasn't approved you yet.";
   else if(!d.on)note=jeff?'Turn it on in Settings, under Your class.':"You're on the list. Jeff hasn't turned on the class leaderboard yet.";
   else if(!d.rows.length)note=jeff?'No students have opted in yet. They turn it on in Settings > Sharing.':'Nobody is on the leaderboard yet.';
   else{const top=d.rows.slice(0,LB_TOP),me=d.rows.find(x=>x[4]);
@@ -16368,7 +16373,7 @@ $('lbOn').onchange=()=>{const on=$('lbOn').checked;$('lbOn').checked=!on;
     if(on){if(!c.on)throw{msg:'Share with Jeff first.'};c.lb=1}else c.lb=0;
     st.shc=c;save();try{await cardWrite(true)}catch(e){c.lb=on?0:1;st.shc=c;save();throw e}
     lbAt=0;try{await lbLoad(true)}catch(e){}},
-    on?'Adding you…':'Taking you off…',on?()=>lbData&&lbData.wait?"You'll be on the leaderboard once Jeff adds you to the class.":"You're on the class leaderboard.":"You're off the class leaderboard.")};
+    on?'Adding you…':'Taking you off…',on?()=>lbData&&lbData.wait?"You'll be on the leaderboard once Jeff approves you.":"You're on the class leaderboard.":"You're off the class leaderboard.")};
 
 }
 </script>
