@@ -1,9 +1,8 @@
 # Makes the word recordings with the VOICEVOX engine, in batches that are saved as they finish.
 # Run it by hand (Actions > Word audio > Run workflow), once per voice; it skips readings that already have a file.
-#   metan: VOICEVOX:四国めたん, files committed to audio/v.
-#   nemo-f1, nemo-m1, nemo-m2: VOICEVOX Nemo voices, files uploaded to the voices bucket (Cloudflare R2);
-#     only the list audio/<voice>.txt is committed. Needs the repository secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and
-#     R2_SECRET_ACCESS_KEY, and the variable R2_BUCKET (Settings > Secrets and variables > Actions).
+#   metan: VOICEVOX:四国めたん (list audio/v.txt). nemo-f1, nemo-m1, nemo-m2: VOICEVOX Nemo voices (audio/<voice>.txt).
+# Files go to the voices bucket (Cloudflare R2) and only the lists are committed. Needs the repository secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and
+# R2_SECRET_ACCESS_KEY, and the variable R2_BUCKET (Settings > Secrets and variables > Actions).
 #   all-nemo: the three Nemo voices at once, each on its own runner.
 # After adding words, run all-nemo first and metan last: the app downloads only metan's list and uses it for every voice.
 name: Word audio
@@ -43,7 +42,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check the bucket settings
-        if: env.VOICE != 'metan'
         run: |
           for v in R2_BUCKET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
             [ -n "${!v}" ] || { echo "::error::Missing $v. Add the R2 secrets and the R2_BUCKET variable first."; exit 1; }

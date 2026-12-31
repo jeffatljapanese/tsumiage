@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['cloudflare/**', 'tools/workers_config.py', '.github/workflows/workers.yml']
+    paths: ['cloudflare/**', '!cloudflare/site/**', 'tools/workers_config.py', '.github/workflows/workers.yml']
 permissions:
   contents: read
 concurrency:

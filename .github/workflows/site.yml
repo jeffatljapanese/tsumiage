@@ -1,0 +1,132 @@
+# Puts the site on Cloudflare Pages (project tsumiage-app), with its front door (cloudflare/site/worker.js) ahead of every file.
+# Runs on every push to main, or by hand (Actions > Site > Run workflow). It does nothing until the two Discord secrets are saved.
+# Repository secrets (Settings > Secrets and variables > Actions), besides the Cloudflare ones workers.yml uses:
+#   DISCORD_CLIENT_SECRET  the client secret of the Discord app (Discord Developer Portal > the app > OAuth2)
+#   DISCORD_BOT_TOKEN      the token of the same app's bot (Bot). The bot has to be in the ATLJapanese server and in no other one.
+# The Cloudflare token also needs Account > Cloudflare Pages > Edit.
+# Run by hand with "domain" ticked, it also tells Cloudflare that tsumiage.atljapanese.com is this site. That comes before the DNS record is changed.
+name: Site
+on:
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: Also add tsumiage.atljapanese.com to the project
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: site
+  cancel-in-progress: false
+env:
+  PROJECT: tsumiage-app
+  HOST: tsumiage.atljapanese.com
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFARE_ACCOUNT_ID }}
+      DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
+      DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: See if the secrets are there
+        id: have
+        run: |
+          for v in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DISCORD_CLIENT_SECRET DISCORD_BOT_TOKEN; do
+            [ -n "${!v}" ] || { echo "::notice::No $v yet, so the site isn't put on Cloudflare."; exit 0; }
+          done
+          echo "ok=yes" >> "$GITHUB_OUTPUT"
+      # Everything but the word recordings, which are in the voices bucket.
+      - uses: actions/checkout@v4
+        if: steps.have.outputs.ok
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/audio/v/
+      - uses: actions/setup-node@v4
+        if: steps.have.outputs.ok
+        with:
+          node-version: 22
+      # Keys are given to curl on its input, so they're in no command line. Only names and IDs are shown.
+      - name: Ask Discord which app and server these are
+        if: steps.have.outputs.ok
+        run: |
+          set -o pipefail
+          A=https://discord.com/api/v10 UA='DiscordBot (https://tsumiage.atljapanese.com, 1)'
+          bot=$(printf '%s' "$DISCORD_BOT_TOKEN" | tr -d '[:space:]') sec=$(printf '%s' "$DISCORD_CLIENT_SECRET" | tr -d '[:space:]')
+          echo "::add-mask::$bot"; echo "::add-mask::$sec"
+          asbot() { printf 'header = "Authorization: Bot %s"\n' "$bot" | curl -sS --retry 3 -m 30 -A "$UA" --config - "$A$1"; }
+          app=$(asbot /applications/@me); id=$(jq -r '.id // empty' <<< "$app")
+          [ -n "$id" ] || { echo "::error::Discord didn't accept DISCORD_BOT_TOKEN. Reset the token on the app's Bot page and save it again."; exit 1; }
+          asbot /users/@me/guilds > guilds.json
+          n=$(jq -r 'if type=="array" then length else 0 end' guilds.json)
+          [ "$n" = 1 ] || { echo "::error::The bot has to be in one server, ATLJapanese. It's in $n."; exit 1; }
+          guild=$(jq -r '.[0].id' guilds.json); echo "::notice::The app opens for members of: $(jq -r '.[0].name' guilds.json)"
+          says=$(printf 'user = "%s:%s"\n' "$id" "$sec" | curl -sS --retry 3 -m 30 -A "$UA" --config - -o /dev/null -w '%{http_code}' -d 'grant_type=client_credentials&scope=identify' "$A/oauth2/token")
+          [ "$says" = 200 ] || { echo "::error::Discord didn't accept DISCORD_CLIENT_SECRET (it answered $says). Copy it again from the app's OAuth2 page."; exit 1; }
+          for u in "https://$HOST/auth/back" "https://$PROJECT.pages.dev/auth/back"; do
+            jq -e --arg u "$u" '(.redirect_uris // []) | index($u) != null' <<< "$app" > /dev/null || echo "::warning::The Discord app has no redirect for $u, so signing in there won't work."
+          done
+          echo "APP=$id" >> "$GITHUB_ENV"; echo "GUILD=$guild" >> "$GITHUB_ENV"
+      - name: Get the project ready
+        if: steps.have.outputs.ok
+        run: |
+          set -o pipefail
+          npm i -g wrangler@4 > /dev/null
+          cf() { printf 'header = "Authorization: Bearer %s"\n' "$CLOUDFLARE_API_TOKEN" | curl -sS --retry 3 -m 60 --config - -H 'Content-Type: application/json' "$@"; }
+          P="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          code=$(cf -o project.json -w '%{http_code}' "$P/$PROJECT")
+          if [ "$code" = 404 ]; then
+            wrangler pages project create "$PROJECT" --production-branch main > /dev/null
+            code=$(cf -o project.json -w '%{http_code}' "$P/$PROJECT")
+          fi
+          [ "$code" = 200 ] || { echo "::error::Cloudflare answered $code for Pages. The token needs Account > Cloudflare Pages > Edit."; exit 1; }
+          sub=$(jq -r .result.subdomain project.json)
+          [ "$sub" = "$PROJECT.pages.dev" ] || { echo "::error::Cloudflare gave the project the address $sub. Change PROJECT here and in tools/site.py."; exit 1; }
+          # When the day's free requests run out, Cloudflare must answer with an error and not with the files, or the door would stand open.
+          cf -X PATCH -d '{"deployment_configs":{"production":{"fail_open":false},"preview":{"fail_open":false}}}' "$P/$PROJECT" > /dev/null
+          cf "$P/$PROJECT" | jq -e '.result.deployment_configs | (.production.fail_open == false) and (.preview.fail_open == false)' > /dev/null || { echo "::error::Couldn't set the site to stay closed when the free requests run out."; exit 1; }
+          # The key that signs people's cookies is made once and never shown. A new one makes everyone sign in again.
+          if ! jq -e '.result.deployment_configs.production.env_vars // {} | has("DOOR_KEY")' project.json > /dev/null; then
+            openssl rand -base64 32 | tr -d '\n' | wrangler pages secret put DOOR_KEY --project-name "$PROJECT" > /dev/null; echo "Made the signing key."
+          fi
+          printf '%s' "$DISCORD_CLIENT_SECRET" | tr -d '[:space:]' | wrangler pages secret put DISCORD_SECRET --project-name "$PROJECT" > /dev/null
+          printf '%s' "$DISCORD_BOT_TOKEN" | tr -d '[:space:]' | wrangler pages secret put DISCORD_BOT --project-name "$PROJECT" > /dev/null
+          if [ "${{ inputs.domain }}" = true ]; then
+            cf -X POST -d "{\"name\":\"$HOST\"}" "$P/$PROJECT/domains" > /dev/null
+            cf "$P/$PROJECT/domains" | jq -e --arg h "$HOST" '.result | map(.name) | index($h) != null' > /dev/null || { echo "::error::Couldn't add $HOST to the project."; exit 1; }
+            echo "::notice::$HOST is on the project. Next: its CNAME record at Squarespace goes to $PROJECT.pages.dev."
+          fi
+      - name: Put the site up
+        if: steps.have.outputs.ok
+        run: |
+          set -o pipefail
+          db=$(wrangler d1 list --json | sed -n '/^\[/,$p' | jq -r '.[] | select(.name=="tsumiage") | .uuid')
+          [ -n "$db" ] || { echo "::error::No D1 database named tsumiage."; exit 1; }
+          python3 tools/site.py "$RUNNER_TEMP/site" "$db" "$GUILD" "$APP"
+          cd "$RUNNER_TEMP/site" && wrangler pages deploy --project-name "$PROJECT" --branch main --commit-dirty=true | tee "$RUNNER_TEMP/deploy.log"
+      - name: Try the door as a stranger
+        if: steps.have.outputs.ok
+        run: |
+          one=$(grep -oE 'https://[a-z0-9]+\.'"$PROJECT"'\.pages\.dev' "$RUNNER_TEMP/deploy.log" | head -1); bad=0
+          at() { curl -s --retry 5 --retry-all-errors -m 30 -o body -w '%{http_code}' "$1"; }
+          for i in $(seq 20); do [ "$(at "https://$PROJECT.pages.dev/sw.js")" = 200 ] && break; sleep 3; done
+          for b in "https://$PROJECT.pages.dev" $one; do
+            for p in / /index.html /dict/genki.json /dict/starter.json /icons/kana/hira-mn.png /extension/tsumiage-extension.zip /_worker.js /src/main.js; do
+              c=$(at "$b$p"); [ "$c" = 401 ] || { echo "::error::$b$p answered $c to a stranger."; bad=1; }
+            done
+            for p in /about.html /privacy.html /sw.js /manifest.webmanifest /dict/b/000.json /audio/v.txt /icons/icon-192.png; do
+              c=$(at "$b$p"); [ "$c" = 200 ] || { echo "::error::$b$p answered $c and should be open."; bad=1; }
+            done
+          done
+          c=$(at "https://$PROJECT.pages.dev/audio/v/%E3%81%AD%E3%81%93.mp3"); [ "$c" = 200 ] || echo "::warning::ねこ has no recording yet ($c). Run Audio move once."
+          # Putting it up mustn't have changed what happens when the free requests run out.
+          printf 'header = "Authorization: Bearer %s"\n' "$CLOUDFLARE_API_TOKEN" | curl -sS --retry 3 -m 60 --config - "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT" \
+            | jq -e '.result.deployment_configs.production.fail_open == false' > /dev/null || { echo "::error::The site would open to everyone when the free requests run out."; bad=1; }
+          exit $bad
