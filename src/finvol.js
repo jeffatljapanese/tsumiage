@@ -2,6 +2,7 @@
 // Save on the last page: the results on a full screen, with confetti and a jingle, and it's logged. One volume or one book moves to Finished with today's date. A volume of a
 // series adds one to the series, which stays in Reading until its last volume, and gets its own card on the Finished shelf. Save in the last few pages asks first, since many
 // volumes end with ads or credits. The reading time is saved the same as always, and each has its own Undo.
+// A Genki or Quartet reading asks on its last page too (fnTb): it can open there, so being there doesn't say it's read.
 // What has been finished is kept as {key: date}, so nothing counts twice. It syncs entry by entry (DEV in sync.js), so two devices agree.
 // A series volume's key is the series and the volume's number: the same volume counts once whichever file or device it's read from.
 // Anything else goes by the file's fingerprint, as reading places do. A series volume's date is followed by the name on its shelf card,
@@ -77,18 +78,24 @@ function fnBook(){const sc=$('rScr'),T=rd.meta.total||0,none={at:''};if(!sc||!rd
   // e: how many characters come before the far edge of the page. A paragraph that runs past the edge counts from its start.
   for(let k=rd.leaves.length-1;k>=0;k--){const el=rd.leaves[k],b=el.getBoundingClientRect();if(v?b.right<=R.left:b.top>=R.bottom)continue;e=+el.dataset.c+((v?b.left>=R.left-2:b.bottom<=R.bottom+2)?rCount(el):0);break}
   return{at:Math.abs(rOff())>=max-8||e>=T?'end':T-e<=z?'near':'',arr:rd.pos-(rd.p0||0)>z||rd.chs>=T/2,pg:rd.pos,where:`${Math.min(99,Math.floor(e/T*100))}%`}}
+// The textbook a reading is from (gkOf, gkTb in genki.js), or null. A Quartet lesson's file holds two readings, and its second can be one page long.
+const fnTb=(m,x)=>gkOf(tagless(m.title||m.name||''))||x&&gkTb(x)||null;
 // Called by both readers once they've closed. w: from fnManga or fnBook. o: {m minutes saved, to the title they went to, d the day, k 'm' or 'b'}.
 function fnClose(m,w,o){const x=o.to?st.bc.find(b=>b.t===o.to&&!b.st):null,note=()=>savedNote({m:o.m,met:o.met,cat:2,to:o.to,from:o.to?'':o.k==='m'?m.title||m.name||'':tagless(m.title||m.name||''),undo:()=>ssBack(o.d,2,o.m,o.to)});
-  if(!w.at||/^wp:/.test(m.id||''))return note();
+  if(!w.at||/^wp:/.test(m.id||''))return note();const tb=fnTb(m,x),two=!!tb&&(tb===GKB.q1||tb===GKB.q2);
   const kind=x?fnKind(x,m):'',had=x?fnHad(x,m,kind):!!fnAll()[fnFile(m)],
     // Counted, but never put on the shelf: finished before volumes got cards, or added with +1 volume. Save on its last page gives it one.
-    need=had&&fnVol(kind,m)&&!fnRec(fnAll()[fnKey(x,m,kind)])[1]&&!fnCard(x,m,kind);if(m.fno===w.pg&&!w.arr||had&&!need&&!w.arr)return note();
-  if(w.at==='end')return fnGo(m,w,o,x,kind,had);
-  if(had&&!need||m.fno===w.pg||kind!=='one'&&!fnVol(kind,m))return note();
-  let yes=false;lsheet(`<h3>Finished this ${gkOf(m.title)?'reading':o.k==='m'?'volume':'book'}?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0"><span lang="ja">${esc(tagless(m.title||m.name))}</span><br>You stopped at ${w.where}.</p>
-    <div class="lopt"><button type="button" class="prim" data-fn="1">Yes, I finished it</button><button type="button" data-fn="0">Not yet</button></div>`,
+    need=had&&fnVol(kind,m)&&!fnRec(fnAll()[fnKey(x,m,kind)])[1]&&!fnCard(x,m,kind);if(tb?!w.arr&&(had&&!need||!o.m):m.fno===w.pg&&!w.arr||had&&!need&&!w.arr)return note();
+  // A textbook reading: asked on its last page after a minute of reading there, or after reading on to it. So Not yet is asked again the next time you
+  // read there, and a quick look isn't. Quartet asks only on the last page, since the page before it can be the first reading.
+  if(w.at==='end'){if(!tb)return fnGo(m,w,o,x,kind,had)}
+  else if(two||had&&!need||m.fno===w.pg||kind!=='one'&&!fnVol(kind,m))return note();
+  // The note about words to mine waits for the answer, and for the results after a yes.
+  let yes=false,go=null;if(tb)fnEnd=new Promise(z=>go=z);lsheet(`<h3>Finished ${two?'both readings':'this '+(tb?'reading':o.k==='m'?'volume':'book')}?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0"><span lang="ja">${esc(tagless(m.title||m.name))}</span><br>You stopped at ${w.where}.</p>
+    <div class="lopt"><button type="button" class="prim" data-fn="1">Yes, I finished ${two?'both':'it'}</button><button type="button" data-fn="0">Not yet</button></div>`,
     (e,close)=>{const b=e.target.closest('[data-fn]');if(!b)return;yes=b.dataset.fn==='1';close()},
-    ()=>{const y=yes&&st.bc.find(b=>b.t===o.to&&!b.st);if(y)fnGo(m,w,o,y,fnKind(y,m),fnHad(y,m,fnKind(y,m)));else{fnNo(m,w,o);note()}})}
+    ()=>{const y=yes&&st.bc.find(b=>b.t===o.to&&!b.st);if(go)fnEnd=null;if(y)fnGo(m,w,o,y,fnKind(y,m),fnHad(y,m,fnKind(y,m)));else if(yes&&!x)fnGo(m,w,o,null,'',!!fnAll()[fnFile(m)]);else{fnNo(m,w,o);note()}
+      if(go)fnEnd?fnEnd.then(go):go()})}
 // Does this file get a volume's card? Any volume of a series does. With a series that isn't tracked by volumes, the file has to have a number.
 const fnVol=(kind,m)=>kind==='ser'||kind==='keep'&&fnNum(m)!=null;
 const fnNo=(m,w,o)=>{m.fno=w.pg;(o.k==='m'?mMetaPut(m):rMetaPut(m)).catch(()=>{})};
