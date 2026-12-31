@@ -927,13 +927,14 @@ async function srsMeanings(list,say){let done=0,batch=[];const miss=[];const one
   sMissAdd(miss);if(say)say(`Meanings added for ${done.toLocaleString()} words.`);if(batch.length||list.length>miss.length)srsChanged()}
 // Brings kanji cards in line with the current kanji data: anchor words only where a common word exists, and no card of its own
 // for a part that isn't jōyō, unless it was studied already, came from Jiten, or is a kanji in one of your words.
+// The edit time moves by one, not to now (as in sReschGo): a card graded on another device since this one last synced keeps that grade.
 async function srsKanjiFix(){const ks=sLive().filter(c=>c.t==='k');if(!ks.length)return true;try{await kjLoad()}catch(e){return false}
-  const inWords=new Set(sLive().filter(c=>c.t!=='k').flatMap(c=>[...c.w])),put=[],now=Date.now();
+  const inWords=new Set(sLive().filter(c=>c.t!=='k').flatMap(c=>[...c.w])),put=[];
   for(const c of ks){const x=KJD[c.w];if(!x)continue;const an=x[9]?x[9].join('|'):'';let ch=false;
     if(!sImpd(c)&&c.q.st===0&&!c.q.reps&&!kjTeach(c.w)&&!inWords.has(c.w)){c.x=1;ch=true}
     else{if(c.an!==an){c.an=an;ch=true}const p=kjParts(c.w).join('');if(c.p!==p){c.p=p;ch=true}}
-    if(ch){c.u=now;put.push(c)}}
-  if(put.length){await sPutCards(put);srsChanged()}return true}
+    if(ch){c.u=(+c.u||0)+1;put.push(c)}}
+  if(put.length){await sPutCards(put);ls.del(OKC);srsChanged()}return true}
 let sJfill=0;
 // Clean-up jobs wait until the first screen is up and the phone is idle. The kanji clean-up runs once per kanji data version.
 const sIdle=f=>setTimeout(()=>'requestIdleCallback' in window?requestIdleCallback(f,{timeout:10000}):f(),3000);

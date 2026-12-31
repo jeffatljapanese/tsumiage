@@ -14,6 +14,8 @@ KRADFILE (the parts each kanji is drawn from), both also the property of the EDR
 is marked as common, and has few other rare kanji). kanji.json is shared under CC BY-SA 4.0 too.
 Anchor words then go on'yomi first, like WaniKani: tools/anchors_on.py keeps an anchor that already reads the kanji with an
 on'yomi, and otherwise picks the most frequent common word that does (frequency from freq.json), where there is one.
+tools/anchors_common.py then puts in the ones picked by hand (tools/anchors_common.json): a common or Genki word in place of one that's rare in
+Jiten, with the same reading of the kanji. Run it after anchors_on.py, and tools/kanjiwords.py after both.
 
 freq.json ranks JMdict entries by how often they turn up in Japanese text, for the mining rules in the readers. It is built
 with tools/freq.py from wordfreq's Japanese word list (https://github.com/rspeer/wordfreq, data under CC BY-SA 4.0), and marks

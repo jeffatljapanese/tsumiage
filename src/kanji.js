@@ -3,15 +3,15 @@
 // Stroke order diagrams are KanjiVG (Ulrich Apel, CC BY-SA 3.0), loaded from the KanjiVG project's GitHub when a kanji is opened.
 // Example sentences are from Tatoeba (CC BY 2.0 FR), loaded from Tatoeba's public API; each recording has its own licence and speaker.
 const KRAD='一丨丶丿乙亅二亠人儿入八冂冖冫几凵刀力勹匕匚匸十卜卩厂厶又口囗土士夂夊夕大女子宀寸小尢尸屮山巛工己巾干幺广廴廾弋弓彐彡彳心戈戶手支攴文斗斤方无日曰月木欠止歹殳毋比毛氏气水火爪父爻爿片牙牛犬玄玉瓜瓦甘生用田疋疒癶白皮皿目矛矢石示禸禾穴立竹米糸缶网羊羽老而耒耳聿肉臣自至臼舌舛舟艮色艸虍虫血行衣襾見角言谷豆豕豸貝赤走足身車辛辰辵邑酉釆里金長門阜隶隹雨青非面革韋韭音頁風飛食首香馬骨高髟鬥鬯鬲鬼魚鳥鹵鹿麥麻黃黍黑黹黽鼎鼓鼠鼻齊齒龍龜龠';
-let KJD=null,kjP=null;const KJV='k4',kjSvg=new Map();
+let KJD=null,kjP=null;const KJV='k5',kjSvg=new Map();
 function kjLoad(){if(KJD)return Promise.resolve(KJD);return kjP||(kjP=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('kanji'));if(v&&v.v===KJV)d=v.d}catch(e){}
-  if(!d){const r=await fetch('dict/kanji.json');if(!r.ok)throw new Error('kanji '+r.status);d=(await r.json()).k;dIdb('readwrite',o=>o.put({v:KJV,d},'kanji')).catch(()=>{})}
+  if(!d){const r=await fetch('dict/kanji.json?'+KJV);if(!r.ok)throw new Error('kanji '+r.status);d=(await r.json()).k;dIdb('readwrite',o=>o.put({v:KJV,d},'kanji')).catch(()=>{})}
   KJD=d;return d})().catch(e=>{kjP=null;throw e}))}
 // The words that use each kanji, every one up to #30,000 and 20 at least where there are that many, from dict/kwords.json (tools/kanjiwords.py: JMdict words in the order of Jiten's
 // ranks, the # on word cards). Each word's short meaning ("m") and rank ("n", in the order of m; "a" for the other anchor words) come with it, so the
 // list never waits for a lookup and shows offline. If the new file can't be fetched (offline after an update), the older copy on the device still
 // shows the words, without what it doesn't have.
-let KJW=null,KJM={},KJN=new Map(),kjwP=null;const KJWV='w3',KJTOP=30000;
+let KJW=null,KJM={},KJN=new Map(),kjwP=null;const KJWV='w4',KJTOP=30000;
 function kjwLoad(){if(KJW)return Promise.resolve(KJW);return kjwP||(kjwP=(async()=>{let v=null;try{v=await dIdb('readonly',o=>o.get('kwords'))}catch(e){}
   if(!v||v.v!==KJWV)try{const r=await fetch('dict/kwords.json?'+KJWV);if(!r.ok)throw new Error('kwords '+r.status);const j=await r.json();v={v:KJWV,d:j.k,m:j.m||{},n:j.n,a:j.a};dIdb('readwrite',o=>o.put(v,'kwords')).catch(()=>{})}catch(e){if(!v||!v.d)throw e}
   KJW=v.d;KJM=v.m||{};KJN=new Map(v.n?[...Object.keys(KJM).map((q,i)=>[q,v.n[i]]),...Object.entries(v.a||{})]:[]);return KJW})().catch(e=>{kjwP=null;throw e}))}
