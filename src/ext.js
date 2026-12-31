@@ -63,12 +63,17 @@ const extQ=q=>Object.assign(sQ0(),Object.fromEntries(Object.entries(q||{}).filte
 async function extRows(m){await SR.ready;const L=k=>Array.isArray(m[k])?m[k]:[],cs=L('c').filter(c=>c&&typeof c.id==='string'&&c.id&&c.id.length<=80&&typeof c.w==='string'&&c.w);
   // The cards here didn't load: nothing is taken, and the extension keeps it for the next time.
   if(!SR.cards.size&&(cs.some(c=>c.app)||L('mt').length))return;
-  const cut=(s,n)=>String(s==null?'':s).slice(0,n),put=new Map(),rv=[],gone=[],same=EX.same||(EX.same=new Map());let words=0,revs=0;WC.idx=null;
+  const cut=(s,n)=>String(s==null?'':s).slice(0,n),put=new Map(),rv=[],okd=new Set(L('r').filter(x=>x&&x.g>1&&x.st===2).map(x=>x.c+'|'+x.t)),gone=[],same=EX.same||(EX.same=new Map());let words=0,revs=0;WC.idx=null;
   for(const c of cs){const l=SR.cards.get(c.id),q=extQ(c.q),u=extNum(c.u);
     if(l){if(l.x)continue;
       // Changed on both sides: the schedule comes from the later review, and the rest from the later change.
       const nq=q.last>(l.q.last||0)||q.last===(l.q.last||0)&&u>l.u,nu=u>l.u;if(!nq&&!nu)continue;
-      if(nq)l.q=q;if(nu){l.sus=extNum(c.sus);l.bur=extNum(c.bur);if(c.x&&l.wn&&l.q.st===0&&!l.q.reps)l.x=1}l.u=nq&&nu?u:Math.max(Date.now(),l.u+1);put.set(l.id,l);continue}
+      const was=l.q,un=nu&&l.sus===2&&!extNum(c.sus);if(nq)l.q=q;if(nu){l.sus=extNum(c.sus);l.bur=extNum(c.bur);if(c.x&&l.wn&&l.q.st===0&&!l.q.reps)l.x=1}l.u=nq&&nu?u:Math.max(Date.now(),l.u+1);
+      // The popup's reviews don't retire cards, so it's done here. A retired card's answer changed to Again in the popup brings the card back,
+      // and one unacquired there gets its date here (un).
+      if(q.last>(was.last||0)){const s=l.sus;if(s===2&&q.st!==2&&was.st===2&&was.ivl>SRET)l.sus=0;else if(okd.has(l.id+'|'+q.last))sRetGo(l,was);if(l.sus!==s)l.u=Math.max(Date.now(),l.u+1)}
+      else if(un&&(l.sus=2,sUnacq(l)))l.u=Math.max(Date.now(),l.u+1);
+      put.set(l.id,l);continue}
     if(c.x){gone.push(c.id);continue}if(c.app)continue;
     // A card for the same word was made here meanwhile: this one keeps its place, and gets the reviews and Acquire or Blacklist from the other.
     const d=c.t==='k'?sFindK(c.w):wcCard(extNum(c.seq),c.w)||srsFind(c.w,cut(c.r,40));
@@ -77,7 +82,7 @@ async function extRows(m){await SR.ready;const L=k=>Array.isArray(m[k])?m[k]:[],
     if(c.bur)o.bur=extNum(c.bur);if(c.wn)o.wn=1;if(c.wl)o.wl=cut(c.wl,60);if(o.t==='k'){o.p=cut(c.p,40);o.an=cut(c.an,200)}SR.cards.set(o.id,o);put.set(o.id,o);WC.idx=null;if(o.t!=='k'&&!o.sus)words++}
   for(const x of L('r').filter(x=>x&&typeof x.id==='string'&&/^r[\w.-]{3,60}$/.test(x.id)&&[1,2,3,4].includes(x.g)&&extNum(x.t)>0).sort((a,b)=>a.t-b.t)){if(SR.revs.has(x.id))continue;
     const to=same.get(x.c),c=SR.cards.get(to||x.c);if(!c||c.x)continue;const o={id:x.id,c:c.id,w:c.w,t:x.t,g:x.g,st:to?c.q.st:extNum(x.st),d:0,sent:0};
-    if(to&&x.t>(c.q.last||0)){c.q=fNext(c.q,x.g,x.t,Math.random());c.u=Math.max(x.t,c.u+1);put.set(c.id,c)}
+    if(to&&x.t>(c.q.last||0)){const was=c.q;c.q=fNext(was,x.g,x.t,Math.random());sRetGo(c,was);c.u=Math.max(x.t,c.u+1);put.set(c.id,c)}
     SR.revs.set(o.id,o);rv.push(o);revs++}
   await sPutRevs(rv);await sPutCards([...put.values()]);
   // Words met and looked up on Netflix and the websites (met.js). A card made there may have another id here (same).

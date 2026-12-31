@@ -39,10 +39,11 @@ setInterval(()=>{if(WC.marks.length)wcChanged()},60000);
 
 // Study buttons in the popup. Grading here counts as a review, the same as on the review screen. While the popup is open only the last
 // tap counts: p holds the card's schedule from before the first tap (q) and the review that tap saved (r), which is taken back first.
-// p.b is when the card was buried until, before the first tap. Returns the note to show.
-async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old){c.q=Object.assign({},p.q);c.bur=p.b}else{p.q=Object.assign({},c.q);p.b=c.bur||0}
-  const now=Date.now(),r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:0,sent:0};c.q=fNext(c.q,g,now,Math.random());c.u=now;p.r=r;p.g=g;
-  SR.revs.set(r.id,r);if(old)await wcTakeBack(old);const n=g===1&&!c.sus?sMissBury(c,now):0;await sPutCards([c]);await sPutRevs([r]);srsChanged();return n?sBurNote(c,n):c.bur>now&&c.q.due<c.bur?'Next review tomorrow.':`Next review in ${sWait(c.q,now)}.`}
+// p.b is when the card was buried until, before the first tap. p.rt: the last tap retired it, so the next one puts it back first. One that was unacquired
+// here since then keeps that mark (k). Returns the note to show.
+async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old){const k=c.q.st===2&&c.q.step;c.q=Object.assign({},p.q);if(k)c.q.step=k;c.bur=p.b;if(p.rt&&c.sus===2)c.sus=0}else{p.q=Object.assign({},c.q);p.b=c.bur||0}
+  const now=Date.now(),r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:0,sent:0};const was=c.q;c.q=fNext(was,g,now,Math.random());c.u=now;p.r=r;p.g=g;p.rt=sRetGo(c,was);
+  SR.revs.set(r.id,r);if(old)await wcTakeBack(old);const n=g===1&&!c.sus?sMissBury(c,now):0;await sPutCards([c]);await sPutRevs([r]);srsChanged();return n?sBurNote(c,n):p.rt?'The next review would be over 2 years away, so this word is acquired now.':c.bur>now&&c.q.due<c.bur?'Next review tomorrow.':`Next review in ${sWait(c.q,now)}.`}
 // A review that's already on the sheet stays there, marked as undone, the same way Undo does it on the review screen. One that a sync is
 // sending right now is marked again once that sync is over.
 async function wcTakeBack(r){sKPC.n=-1;if(!r.sent&&!syncing){SR.revs.delete(r.id);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}return}
@@ -51,7 +52,7 @@ async function wcNew(v,ctx,sus){await SR.ready;const now=Date.now(),c={id:sId('c
   SR.cards.set(c.id,c);await sPutCards([c]);srsChanged();return c}
 // A card made only by Acquired or Blacklist, and never studied, goes away again when the button is turned off,
 // so the word goes back to not being in your cards instead of turning up as a new card.
-async function wcSus(c,v,ctx,sus){if(!c){await wcNew(v,ctx,sus);return}c.sus=c.sus===sus?0:sus;if(!c.sus&&c.wn&&c.q.st===0&&!c.q.reps)c.x=1;await srsSave(c)}
+async function wcSus(c,v,ctx,sus){if(!c){await wcNew(v,ctx,sus);return}if(sus===2&&c.sus===2)sUnacq(c);else c.sus=c.sus===sus?0:sus;if(!c.sus&&c.wn&&c.q.st===0&&!c.q.reps)c.x=1;await srsSave(c)}
 
 // The popup: one word at a time, with where it stands in your cards, its frequency rank and study buttons.
 // Your status for a word, in the dictionary: the tag, then what it means for your reviews. A word with no card has none: + Add says that.
@@ -142,7 +143,7 @@ const dPosOne=l=>{const p=l.map(s=>dPosTxt(s[0]));return p.every(x=>x===p[0])?p[
 // A dictionary word that is a place (宮崎, the city and prefecture), beside a name spelled the same.
 const DPLACE=/^[A-ZŌŪ].*\((?=.*\b(?:city|prefecture|town|village|ward|region|district|area|island|province|river|lake|mountain|country|capital|station)\b)/;
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
-  let views=res.items.map(it=>Object.assign((it.sn?dPartV:dView)(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='',undo=null,busy=false,just='';const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
+  let views=res.items.map(it=>Object.assign((it.sn?dPartV:dView)(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='',undo=null,busy=false,just='';const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0},rtd=c=>grOf(c)>0&&gr.get(c.id).rt;
   const card=v=>{const c=wcCard(v.seq,v.w);if(c)return c;const f=srsFind(v.w,v.r);return f&&f.seq&&jnIs(v.it.e)!==f.seq>=JNQ?null:f};
   // The cards the deck list is for: the words Add parts just added, the word + Add just added, or with ⋯ open the word that's showing.
   const dkCs=c=>undo?undo.ws.map(i=>SR.cards.get(i)).filter(x=>x&&!x.x):c&&(more||c.id===just)?[c]:[];
@@ -161,7 +162,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
       ${kjAny(v.w)?`<div class="dlkj"><span class="mute small" lang="en">Kanji</span>${kjChips([...new Set([...v.w])].filter(ch=>kjAny(ch)))}</div>`:''}
       ${c?'':'<div class="dlmn" lang="en"></div>'}
       ${alt.length?`<div class="dlalt"><span class="mute small" lang="en">Also</span>${alt.map(i=>{const x=views[i],dup=views.filter(y=>y.w===x.w).length>1;return `<button type="button" class="lnk" data-v="${i}">${esc(x.w)}${dup&&x.r!==x.w?` <span class="small">${esc(x.r)}</span>`:''}${dup&&(x.it.nm||v.it.nm)?` <span class="small" lang="en">${x.it.nm?'name':DPLACE.test(x.senses[0]&&x.senses[0][2]||'')?'place':'word'}</span>`:''}</button>`}).join('')}</div>`:''}
-      <div class="dlact" lang="en">${c&&k!=='bl'&&k!=='acq'?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}" aria-pressed="${grOf(c)===i+1}">${t}</button>`).join('')}</div>`:''}
+      <div class="dlact" lang="en">${c&&k!=='bl'&&(k!=='acq'||rtd(c))?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}" aria-pressed="${grOf(c)===i+1}">${t}</button>`).join('')}</div>`:''}
         <div class="dlrow">${c?'':'<button type="button" class="prim" data-do="add">+ Add</button>'+(need.length?`<button type="button" data-do="parts" title="${esc(`Adds ${need.map(x=>x.v.w).join('、')} to your cards and marks ${v.w} acquired`)}">Add parts</button>`:'')}<button type="button" data-do="acq" ${pr(0,k==='acq')} title="${k==='acq'?'Acquired. Tap to put it back in your reviews.':'Acquire: you understand it without studying it, so it stays out of reviews.'}">${k==='acq'?'Acquired':'Acquire'}</button>${k==='bl'?'<button type="button" data-do="bl">Take off blacklist</button>':''}${c?`<button type="button" data-do="more" aria-expanded="${more}" aria-label="More">⋯</button>`:'<button type="button" data-do="bl" title="Never color or review this word">Blacklist</button>'}</div>
         ${c&&more?`<div class="dlrow"><button type="button" data-do="ed" title="Also suspends it, starts it over or deletes it">Edit card</button>${k==='bl'?'':'<button type="button" data-do="bl" title="Never color or review this word">Blacklist</button>'}</div>`:''}
         ${undo?`<div class="dlnote" role="status">${esc(undo.t)} <button type="button" class="lnk" data-do="unparts">Undo</button></div>`:ad?'':nt}

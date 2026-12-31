@@ -150,7 +150,7 @@ const ycSelCards=()=>sLive().filter(c=>ycS.sel&&ycS.sel.has(c.id));
 // One place for each action, used by the bottom bar (many cards) and by a card's info sheet (one card).
 const YCA={
   sus:cs=>{const un=cs.every(c=>c.sus===1);return ycApply(cs,c=>{c.sus=un?0:1},un?`Unsuspended ${ycN(cs.length)}.`:`Suspended ${ycN(cs.length)}. ${cs.length===1?'It stays':'They stay'} out of your reviews until you unsuspend ${cs.length===1?'it':'them'}.`)},
-  acq:cs=>{const un=cs.every(c=>c.sus===2);return ycApply(cs,c=>{c.sus=un?0:2},un?`Unacquired ${ycN(cs.length)}.`:`Acquired ${ycN(cs.length)}. ${cs.length===1?'It stays':'They stay'} out of your reviews.`)},
+  acq:cs=>{const un=cs.every(c=>c.sus===2),far=un?cs.filter(sOver).length:0;return ycApply(cs,c=>{if(un)sUnacq(c);else c.sus=2},un?`Unacquired ${ycN(cs.length)}.${!far?'':cs.length===1?" It's due today.":` ${far.toLocaleString()} ${far===1?'is':'are'} due today.`}`:`Acquired ${ycN(cs.length)}. ${cs.length===1?'It stays':'They stay'} out of your reviews.`)},
   bury:cs=>{const un=cs.every(c=>c.bur>Date.now()),t=sDayDue(Date.now(),1);return ycApply(cs,c=>{c.bur=un?Date.now():t},un?`Unburied ${ycN(cs.length)}.`:`Buried ${ycN(cs.length)} until tomorrow.`)},
   bl:cs=>{const un=cs.every(c=>c.sus===3);return ycApply(cs,c=>{c.sus=un?0:3},un?`Took ${ycN(cs.length)} off the blacklist.`:`Blacklisted ${ycN(cs.length)}. ${cs.length===1?'It stays':'They stay'} out of your reviews and your stats.`)},
   reset:cs=>confirm(`Start ${ycN(cs.length)} over as new? ${cs.length===1?'Its':'Their'} review history stays.`)&&ycApply(cs,sFresh,`${ycN(cs.length)} started over as new.`),

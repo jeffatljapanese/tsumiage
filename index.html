@@ -729,6 +729,7 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 /* The timer on the front, and the grade it suggests on the answer side: a tinted fill and a thicker edge, so it doesn't rest on color alone. */
 .srvtm{display:flex;align-items:center;gap:10px;width:100%;font-size:13px;line-height:18px}.srvtm span{width:34px;text-align:left}.srvtm div{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
 .srvtm i{display:block;height:100%;transform-origin:left;transition:transform .1s linear;background:currentColor}.srvtm.g3{color:var(--gG)}.srvtm.g2{color:var(--gH)}.srvtm.g1{color:var(--gA)}
+.srvg .iv.aq{font-size:clamp(12px,3.8vw,16px)}
 .srvg button.sug{background:color-mix(in srgb,currentColor 18%,transparent)!important;box-shadow:inset 0 0 0 2px currentColor!important}.srvg button.sug :is(.iv,b){color:var(--ink)}
 .srvfw{display:flex;flex-direction:column;align-items:center;gap:6px;width:min(640px,100%)}
 .srvfw>.srvg,.srvfw>.srvshow{width:100%}
@@ -1946,7 +1947,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 600</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 601</p>
     </section>
   </div>
 </div>
@@ -6578,6 +6579,16 @@ function fNext(q,g,now,fz){q=Object.assign({st:0,S:0,D:0,reps:0,lap:0,last:0,ste
     else if(g===3&&q.step+1<steps.length){o.step=q.step+1;o.due=now+steps[o.step]*SMIN}else{const v=ivls();grad(g===4?v[2]:Math.min(v[1],Math.max(1,fIvl(o,fz))))}}
   else{if(g===1){o.lap++;o.st=3;o.step=0;o.due=now+SRS_RL[0]*SMIN}else grad(ivls()[g-2])}
   return o}
+// Retiring a card: one in review that's remembered (Hard, Good or Easy), with its next review more than 2 years off (SRET), goes to Acquired by itself (sGrade, wcGrade and
+// extRows). The wait is the one for the student's target recall before it's spread over nearby days, so a higher target retires a card later. Nothing moves in bulk:
+// a card with a long wait already, also one brought in, retires at its next remembered review. was: the card's schedule before the grade.
+// The retired card keeps its schedule, with the wait set to those days, so it can be told from one acquired by hand (sOver).
+const SRET=730,SRKEEP=9,sRet=(o,was)=>was.st===2&&was.step!==SRKEEP&&o.st===2&&fIvl(o)>SRET;
+function sRetGo(c,was){if(c.sus||!sRet(c.q,was))return false;c.q.ivl=fIvl(c.q);c.q.due=sDayDue(c.q.last,c.q.ivl);c.sus=2;return true}
+const sOver=c=>c.sus===2&&c.q.st===2&&(c.q.ivl||0)>SRET;
+// Unacquire. A card whose next review is over 2 years off is due today, or it would be gone all that time, and that review doesn't retire it again: SRKEEP in
+// step, which review cards don't use otherwise and older versions and the sheet keep. Returns whether the date moved.
+function sUnacq(c){const far=sOver(c);c.sus=0;if(far){c.q=Object.assign({},c.q,{due:sMid(Date.now()),step:SRKEEP});delete c.q.o}return far}
 const sWait=(o,now)=>{const m=Math.round((o.due-now)/SMIN);if(o.st!==2)return m<60?Math.max(1,m)+'m':Math.round(m/60)+'h';const d=o.ivl;return d<31?d+'d':d<365?Math.round(d/30.4*10)/10+'mo':Math.round(d/365*10)/10+'y'};
 
 // Storage.
@@ -6624,7 +6635,7 @@ function srsLAShow(){try{const box=$('wcCard');if(!box)return;const x=srsStats()
   box.hidden=!(all||td);if(box.hidden)return;
   const row=(v,h,t,t2)=>`<div class="wcrow"><b>${f(v)}</b><div><b>${h}</b><span>${t}</span>${t2?`<span>${t2}</span>`:''}</div></div>`;
   $('wcList').innerHTML=row(x.l,'In reviews','Words you study.',x.lt?`${f(x.lt)} come up 3+ weeks apart.`:'')
-    +row(x.a,'Acquired','Known without study. Out of reviews.')
+    +row(x.a,'Acquired','Words you know. Out of reviews.')
     +(x.n?row(x.n,'New','Not studied yet.'):'')
     +(x.p?row(x.p,'Suspended','Paused. They don\'t come up.'):'');
   if($('srsFc')&&$('srsFc').open)srsForecast();
@@ -6745,7 +6756,7 @@ function srsClose(){if(!sv)return;coOff();runSave();dHush();jHush();vvG.clear();
 function srsReview(pq,lim){if(sv)return;const el=document.createElement('div');el.id='srv';el.className='srv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Review');
   el.innerHTML=`<div class="srvbar"><button type="button" class="srvx" aria-label="Close reviews">×</button><span class="srvn" id="srvN"></span><span class="srvix" id="srvI" aria-label="Card position"></span><button type="button" class="rrec" id="srvPz"></button><button type="button" id="srvU" disabled>Undo</button></div>
     <div class="srvp" aria-hidden="true"><i id="srvP"></i><span id="srvMk"></span></div><p class="srvmsg" id="srvM" role="status" hidden></p><div class="srvcoa"><div class="srvco" id="srvCo" role="status" hidden></div></div><div class="srvc" id="srvC"></div><div class="srvf" id="srvF"></div>`;document.body.append(el);
-  sv={el,card:null,show:false,ms:0,done:0,d0:key(today()),last:Date.now(),seen:Date.now(),undo:null,n:0,kn:0,rv:[],was:new Map(),fan:false,pq:Array.isArray(pq)?pq.slice():null,lim:lim||0,ids:new Set(),run:0,top:0,rs:0,co:null,cu:0,lit:null,mkd:false};
+  sv={el,card:null,show:false,ms:0,done:0,d0:key(today()),last:Date.now(),seen:Date.now(),undo:null,n:0,kn:0,rv:[],was:new Map(),fan:false,pq:Array.isArray(pq)?pq.slice():null,lim:lim||0,ids:new Set(),rt:new Set(),run:0,top:0,rs:0,co:null,cu:0,lit:null,mkd:false};
   sv.tick=setInterval(()=>{if(!sv)return;const now=Date.now();if(document.visibilityState==='visible'&&now-sv.last<SAWAY&&!sv.pz&&!svOver()){sv.ms+=1000;if(sv.ms-sv.done*SMIN>=SMIN*2)srsCommit(false)};srvSay()},1000);
   srvSay();
   const act=()=>{if(!sv)return;const n=Date.now(),aw=n-sv.last>=SAWAY;sv.last=n;if(aw){sv.wk=n;srvSay()}};el.addEventListener('pointerdown',act);
@@ -6781,9 +6792,9 @@ function sSetNext(now){sv.full=false;const c=srsNextCard(now,true);if(!sv.lim||!
 const sSetLeft=now=>[...sv.ids].map(i=>SR.cards.get(i)).filter(c=>c&&!c.x&&!c.sus&&!(c.bur>now)&&(c.q.st===1||c.q.st===3));
 function sNext(){if(!sv)return;dHush();jHush();coOff();dClose();sTmOff();const now=Date.now(),c=sv.pq?(sv.pq.shift()||null):sSetNext(now),k=srsCounts(now);sv.card=c;sv.show=false;sv.seen=now;sv.fz=Math.random();
   sHead(k);if(!c&&(sv.pq||sv.full||!sv.n))lpDone(.2);
-  if(!c&&sv.pq){$('srvC').innerHTML=`<div class="srvdone"><b>Done</b><p class="mute">You reviewed ${sv.n} card${sv.n===1?'':'s'} ahead.</p></div>`;
+  if(!c&&sv.pq){$('srvC').innerHTML=`<div class="srvdone"><b>Done</b><p class="mute">You reviewed ${sv.n} card${sv.n===1?'':'s'} ahead.</p>${seGrad()}</div>`;
     $('srvF').innerHTML=`<button type="button" class="prim" id="srvEnd">Close</button>`;$('srvEnd').onclick=srsClose;return}
-  if(!c&&sv.full){const n=k.rev+k.lrnDue+k.nw;$('srvC').innerHTML=`<div class="srvdone"><b>That's ${sv.lim} cards</b><p class="mute">${n.toLocaleString()} more ${n===1?'is':'are'} waiting. Stop here or keep going.</p></div>`;
+  if(!c&&sv.full){const n=k.rev+k.lrnDue+k.nw;$('srvC').innerHTML=`<div class="srvdone"><b>That's ${sv.lim} cards</b><p class="mute">${n.toLocaleString()} more ${n===1?'is':'are'} waiting. Stop here or keep going.</p>${seGrad()}</div>`;
     $('srvF').innerHTML=`<div class="srvset"><button type="button" id="srvEnd">Close</button><button type="button" class="prim" id="srvMore">${n>sv.lim?sv.lim+' more':'Keep going'}</button></div>`;
     $('srvEnd').onclick=srsClose;$('srvMore').onclick=()=>{if(n<=sv.lim)sv.lim=0;sv.ids.clear();sv.n0=sv.n+sv.kn;sNext()};return}
   // A card from WaniKani can be in learning with its next review a day or two away: that one isn't part of today.
@@ -6908,9 +6919,11 @@ function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>
 function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;return}if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}coOff();if(!quiet)jHush();sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
   b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);$('srvC').querySelector('.srvw').innerHTML=sWd(c,true);sBackWire(b,c,true);if(sv.sx&&!sv.sx.tb&&c.t!=='k')sSent(c,sv.sx,true);
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
-  $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}${sv.sg===i+1?' sug':''}"><span class="iv">${sWait(fNext(c.q,i+1,now,sv.fz),now)}</span><b>${t}</b>${sv.sg===i+1?'<span class="sr-only">suggested</span>':''}${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
+  $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}${sv.sg===i+1?' sug':''}">${sIv(c.q,i+1,now,sv.fz)}<b>${t}</b>${sv.sg===i+1?'<span class="sr-only">suggested</span>':''}${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
   $('srvF').onclick=e=>{if(e.target.closest('#srvK')){sKnown();return}if(e.target.closest('#srvBl')){sBlack();return}const x=e.target.closest('[data-g]');if(x)sGrade(+x.dataset.g)};
   if(!quiet&&!sv.pz&&sPref().au&&c.t!=='k')dSay(c.r||c.w)}
+// What a grade button says: the wait, or Acquired when that grade retires the card.
+const sIv=(q,g,now,fz)=>{const o=fNext(q,g,now,fz);return sRet(o,q)?'<span class="iv aq">Acquired</span>':`<span class="iv">${sWait(o,now)}</span>`};
 // Cards left in a set of 20, with the one showing and the ones that come back.
 function sSetToGo(){const now=Date.now(),l=new Set(sSetLeft(now).map(c=>c.id));if(sv.card)l.add(sv.card.id);return sv.full?0:sv.lim-sv.ids.size+l.size}
 // Header counts and the thin progress bar. Learning cards that are due count as due. On a phone the counts go on two or three lines, each one whole.
@@ -6918,7 +6931,7 @@ function sHead(k){$('srvPz').disabled=!sv.card;if(!sv.card)srsPause(false);const
   const done=sv.n+sv.kn-(sv.n0||0),left=sv.left=set?set:sv.full?0:sv&&sv.pq?sv.pq.length+(sv.card?1:0):k.nw+k.lrnDue+k.rev,p=done+left?done/(done+left):0;$('srvP').style.width=Math.round(p*1000)/10+'%';mkDraw(done,left);
   // Which card this is out of the session so far, like Jiten's 1 / 10. Cards you miss come back, so the total can grow.
   const ix=$('srvI');if(ix){ix.innerHTML=left&&sv.card?`<b>${done+1}</b> / ${done+left}`:'';ix.title=left&&sv.card?`Card ${done+1} of ${done+left} so far`:''}}
-// "Acquired": the student understands the word without study, so it leaves reviews (sus 2, like a Jiten Mastered word).
+// "Acquired": the student understands the word without study, or it was retired (sRetGo), so it leaves reviews (sus 2, like a Jiten Mastered word).
 // Acquired words are their own count on the Words page; they don't change the known-words number on Stats.
 const sKnBtn='<button type="button" class="srvkn" id="srvK" title="Acquire: you understand it without studying it, so it leaves your reviews.">Acquire</button>';
 // Blacklist, like Jiten's: a word you never want to study (a name, a word from a bad subtitle). It leaves reviews, isn't counted
@@ -6968,6 +6981,7 @@ async function sGrade(g,off){if(!sv||!sv.card||!sv.show||sv.gr||Date.now()<sv.ho
   const m=$('srvM'),note=t=>{m.textContent=t;m.hidden=false;sv.mt=now};if(!(now-sv.mt<6e3))m.hidden=true;
   if(sLeechNow(c,before.q)){c.sus=1;note(`You've forgotten ${c.w} ${c.q.lap} times, so it's suspended for now. It's under Leeches in Your cards, where you can edit it and bring it back.`)}
   else if(g===1){const n=sMissBury(c,now);if(n)note(sBurNote(c,n))}
+  else if(sRetGo(c,before.q))sv.rt.add(c.id);
   const co=coGrade(c,g,before.q,r);sv.undo={before,r,co,again:!!(sv.pq&&g===1&&ycOn(c,now))};if(sv.undo.again)sv.pq.push(c);
   try{await sPutCards([c]);await sPutRevs([r])}catch(e){S.gr=false;throw e}srsChanged();const nx=sv&&(sv.pq?sv.pq[0]:srsNextCard(Date.now(),true));if(nx&&!snGot(nx))await snOf(nx).catch(()=>{});
   if(sv!==S)return;S.gr=false;if(!off)sOff(g);sNext();if(S.un){S.un=false;sUndo()}}
@@ -6977,7 +6991,7 @@ async function sUndo1(){sv.el.querySelectorAll('.srvfly').forEach(w=>w.remove())
     sv.card=before;sv.show=false;sv.seen=Date.now();sHead(srsCounts());sFront(before);return}
   // In Review ahead, the card already showing goes back to the front of the set, and a miss's repeat comes off the end.
   if(sv.pq){if(sv.card)sv.pq.unshift(sv.card);if(again){const i=sv.pq.map(x=>x.id).lastIndexOf(before.id);if(i>=0)sv.pq.splice(i,1)}}
-  sv.rv=sv.rv.filter(x=>x!==r);SR.revs.delete(r.id);await sPutCards([before]);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}
+  sv.rt.delete(before.id);sv.rv=sv.rv.filter(x=>x!==r);SR.revs.delete(r.id);await sPutCards([before]);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}
   // A review already on the sheet stays there; it's marked as undone so stats can skip it.
   if(r.sent){r.undone=1;r.sent=0;SR.revs.set(r.id,r);await sPutRevs([r])}sKPC.n=-1;
   sv.n=Math.max(0,sv.n-1);srsChanged();sv.card=before;sv.show=false;sv.seen=Date.now();
@@ -7234,7 +7248,7 @@ function srsEdit(id,inReview,after){const c=SR.cards.get(id);if(!c){after&&after
     <div class="srsrow"><button type="button" class="prim" id="seOk">Save</button>${list?'':`${!inReview&&c.sus>1?'':`<button type="button" id="seSus">${c.sus===3?'Take off blacklist':c.sus===2?'Unacquire':c.sus?'Unsuspend':'Suspend'}</button>`}${c.sus||rev?'':'<button type="button" id="seKn" title="You understand it without studying it, so it leaves your reviews.">Acquire</button>'}${c.sus||rev||c.t==='k'?'':'<button type="button" id="seBl" title="You never want to study this word. It leaves your reviews and your stats.">Blacklist</button>'}<button type="button" id="seRe">Start over</button><button type="button" class="danger" id="seDel">Delete</button>`}</div>`,null,after);
   const E=s=>sh.el.querySelector(s),sn=E('#seSn')&&snEdit(E('#seSn'),c),done=async()=>{await srsSave(c);sh.close();if(inReview&&sv&&sv.card&&sv.card.id===c.id){if(c.x||c.sus)sNext();else{await sSentAgain(c);sv.show=false;sShow(1)}}else if(c.t==='k')sMnRe()};
   E('#seOk').onclick=async()=>{E('#seOk').disabled=true;c.w=E('#seW').value.trim()||c.w;c.r=E('#seR').value.trim();c.m=E('#seM').value.trim();if(E('#seS'))c.s=E('#seS').value.trim();c.n=E('#seN').value.trim();if(sn)await sn.save();done()};
-  if(list)return;const su=E('#seSus');if(su)su.onclick=()=>{c.sus=c.sus?0:1;done()};
+  if(list)return;const su=E('#seSus');if(su)su.onclick=()=>{if(c.sus===2)sUnacq(c);else c.sus=c.sus?0:1;done()};
   const kn=E('#seKn');if(kn)kn.onclick=()=>{c.sus=2;done()};const bl=E('#seBl');if(bl)bl.onclick=()=>{c.sus=3;done()};
   E('#seRe').onclick=()=>{if(confirm('Start this card over as new? Its review history stays.')){sFresh(c);done()}};
   E('#seDel').onclick=()=>{if(confirm(`Delete the card for ${c.w}?`)){c.x=1;done()}}}
@@ -7733,7 +7747,7 @@ const ycSelCards=()=>sLive().filter(c=>ycS.sel&&ycS.sel.has(c.id));
 // One place for each action, used by the bottom bar (many cards) and by a card's info sheet (one card).
 const YCA={
   sus:cs=>{const un=cs.every(c=>c.sus===1);return ycApply(cs,c=>{c.sus=un?0:1},un?`Unsuspended ${ycN(cs.length)}.`:`Suspended ${ycN(cs.length)}. ${cs.length===1?'It stays':'They stay'} out of your reviews until you unsuspend ${cs.length===1?'it':'them'}.`)},
-  acq:cs=>{const un=cs.every(c=>c.sus===2);return ycApply(cs,c=>{c.sus=un?0:2},un?`Unacquired ${ycN(cs.length)}.`:`Acquired ${ycN(cs.length)}. ${cs.length===1?'It stays':'They stay'} out of your reviews.`)},
+  acq:cs=>{const un=cs.every(c=>c.sus===2),far=un?cs.filter(sOver).length:0;return ycApply(cs,c=>{if(un)sUnacq(c);else c.sus=2},un?`Unacquired ${ycN(cs.length)}.${!far?'':cs.length===1?" It's due today.":` ${far.toLocaleString()} ${far===1?'is':'are'} due today.`}`:`Acquired ${ycN(cs.length)}. ${cs.length===1?'It stays':'They stay'} out of your reviews.`)},
   bury:cs=>{const un=cs.every(c=>c.bur>Date.now()),t=sDayDue(Date.now(),1);return ycApply(cs,c=>{c.bur=un?Date.now():t},un?`Unburied ${ycN(cs.length)}.`:`Buried ${ycN(cs.length)} until tomorrow.`)},
   bl:cs=>{const un=cs.every(c=>c.sus===3);return ycApply(cs,c=>{c.sus=un?0:3},un?`Took ${ycN(cs.length)} off the blacklist.`:`Blacklisted ${ycN(cs.length)}. ${cs.length===1?'It stays':'They stay'} out of your reviews and your stats.`)},
   reset:cs=>confirm(`Start ${ycN(cs.length)} over as new? ${cs.length===1?'Its':'Their'} review history stays.`)&&ycApply(cs,sFresh,`${ycN(cs.length)} started over as new.`),
@@ -8174,12 +8188,17 @@ const extQ=q=>Object.assign(sQ0(),Object.fromEntries(Object.entries(q||{}).filte
 async function extRows(m){await SR.ready;const L=k=>Array.isArray(m[k])?m[k]:[],cs=L('c').filter(c=>c&&typeof c.id==='string'&&c.id&&c.id.length<=80&&typeof c.w==='string'&&c.w);
   // The cards here didn't load: nothing is taken, and the extension keeps it for the next time.
   if(!SR.cards.size&&(cs.some(c=>c.app)||L('mt').length))return;
-  const cut=(s,n)=>String(s==null?'':s).slice(0,n),put=new Map(),rv=[],gone=[],same=EX.same||(EX.same=new Map());let words=0,revs=0;WC.idx=null;
+  const cut=(s,n)=>String(s==null?'':s).slice(0,n),put=new Map(),rv=[],okd=new Set(L('r').filter(x=>x&&x.g>1&&x.st===2).map(x=>x.c+'|'+x.t)),gone=[],same=EX.same||(EX.same=new Map());let words=0,revs=0;WC.idx=null;
   for(const c of cs){const l=SR.cards.get(c.id),q=extQ(c.q),u=extNum(c.u);
     if(l){if(l.x)continue;
       // Changed on both sides: the schedule comes from the later review, and the rest from the later change.
       const nq=q.last>(l.q.last||0)||q.last===(l.q.last||0)&&u>l.u,nu=u>l.u;if(!nq&&!nu)continue;
-      if(nq)l.q=q;if(nu){l.sus=extNum(c.sus);l.bur=extNum(c.bur);if(c.x&&l.wn&&l.q.st===0&&!l.q.reps)l.x=1}l.u=nq&&nu?u:Math.max(Date.now(),l.u+1);put.set(l.id,l);continue}
+      const was=l.q,un=nu&&l.sus===2&&!extNum(c.sus);if(nq)l.q=q;if(nu){l.sus=extNum(c.sus);l.bur=extNum(c.bur);if(c.x&&l.wn&&l.q.st===0&&!l.q.reps)l.x=1}l.u=nq&&nu?u:Math.max(Date.now(),l.u+1);
+      // The popup's reviews don't retire cards, so it's done here. A retired card's answer changed to Again in the popup brings the card back,
+      // and one unacquired there gets its date here (un).
+      if(q.last>(was.last||0)){const s=l.sus;if(s===2&&q.st!==2&&was.st===2&&was.ivl>SRET)l.sus=0;else if(okd.has(l.id+'|'+q.last))sRetGo(l,was);if(l.sus!==s)l.u=Math.max(Date.now(),l.u+1)}
+      else if(un&&(l.sus=2,sUnacq(l)))l.u=Math.max(Date.now(),l.u+1);
+      put.set(l.id,l);continue}
     if(c.x){gone.push(c.id);continue}if(c.app)continue;
     // A card for the same word was made here meanwhile: this one keeps its place, and gets the reviews and Acquire or Blacklist from the other.
     const d=c.t==='k'?sFindK(c.w):wcCard(extNum(c.seq),c.w)||srsFind(c.w,cut(c.r,40));
@@ -8188,7 +8207,7 @@ async function extRows(m){await SR.ready;const L=k=>Array.isArray(m[k])?m[k]:[],
     if(c.bur)o.bur=extNum(c.bur);if(c.wn)o.wn=1;if(c.wl)o.wl=cut(c.wl,60);if(o.t==='k'){o.p=cut(c.p,40);o.an=cut(c.an,200)}SR.cards.set(o.id,o);put.set(o.id,o);WC.idx=null;if(o.t!=='k'&&!o.sus)words++}
   for(const x of L('r').filter(x=>x&&typeof x.id==='string'&&/^r[\w.-]{3,60}$/.test(x.id)&&[1,2,3,4].includes(x.g)&&extNum(x.t)>0).sort((a,b)=>a.t-b.t)){if(SR.revs.has(x.id))continue;
     const to=same.get(x.c),c=SR.cards.get(to||x.c);if(!c||c.x)continue;const o={id:x.id,c:c.id,w:c.w,t:x.t,g:x.g,st:to?c.q.st:extNum(x.st),d:0,sent:0};
-    if(to&&x.t>(c.q.last||0)){c.q=fNext(c.q,x.g,x.t,Math.random());c.u=Math.max(x.t,c.u+1);put.set(c.id,c)}
+    if(to&&x.t>(c.q.last||0)){const was=c.q;c.q=fNext(was,x.g,x.t,Math.random());sRetGo(c,was);c.u=Math.max(x.t,c.u+1);put.set(c.id,c)}
     SR.revs.set(o.id,o);rv.push(o);revs++}
   await sPutRevs(rv);await sPutCards([...put.values()]);
   // Words met and looked up on Netflix and the websites (met.js). A card made there may have another id here (same).
@@ -9032,10 +9051,11 @@ setInterval(()=>{if(WC.marks.length)wcChanged()},60000);
 
 // Study buttons in the popup. Grading here counts as a review, the same as on the review screen. While the popup is open only the last
 // tap counts: p holds the card's schedule from before the first tap (q) and the review that tap saved (r), which is taken back first.
-// p.b is when the card was buried until, before the first tap. Returns the note to show.
-async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old){c.q=Object.assign({},p.q);c.bur=p.b}else{p.q=Object.assign({},c.q);p.b=c.bur||0}
-  const now=Date.now(),r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:0,sent:0};c.q=fNext(c.q,g,now,Math.random());c.u=now;p.r=r;p.g=g;
-  SR.revs.set(r.id,r);if(old)await wcTakeBack(old);const n=g===1&&!c.sus?sMissBury(c,now):0;await sPutCards([c]);await sPutRevs([r]);srsChanged();return n?sBurNote(c,n):c.bur>now&&c.q.due<c.bur?'Next review tomorrow.':`Next review in ${sWait(c.q,now)}.`}
+// p.b is when the card was buried until, before the first tap. p.rt: the last tap retired it, so the next one puts it back first. One that was unacquired
+// here since then keeps that mark (k). Returns the note to show.
+async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old){const k=c.q.st===2&&c.q.step;c.q=Object.assign({},p.q);if(k)c.q.step=k;c.bur=p.b;if(p.rt&&c.sus===2)c.sus=0}else{p.q=Object.assign({},c.q);p.b=c.bur||0}
+  const now=Date.now(),r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:0,sent:0};const was=c.q;c.q=fNext(was,g,now,Math.random());c.u=now;p.r=r;p.g=g;p.rt=sRetGo(c,was);
+  SR.revs.set(r.id,r);if(old)await wcTakeBack(old);const n=g===1&&!c.sus?sMissBury(c,now):0;await sPutCards([c]);await sPutRevs([r]);srsChanged();return n?sBurNote(c,n):p.rt?'The next review would be over 2 years away, so this word is acquired now.':c.bur>now&&c.q.due<c.bur?'Next review tomorrow.':`Next review in ${sWait(c.q,now)}.`}
 // A review that's already on the sheet stays there, marked as undone, the same way Undo does it on the review screen. One that a sync is
 // sending right now is marked again once that sync is over.
 async function wcTakeBack(r){sKPC.n=-1;if(!r.sent&&!syncing){SR.revs.delete(r.id);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}return}
@@ -9044,7 +9064,7 @@ async function wcNew(v,ctx,sus){await SR.ready;const now=Date.now(),c={id:sId('c
   SR.cards.set(c.id,c);await sPutCards([c]);srsChanged();return c}
 // A card made only by Acquired or Blacklist, and never studied, goes away again when the button is turned off,
 // so the word goes back to not being in your cards instead of turning up as a new card.
-async function wcSus(c,v,ctx,sus){if(!c){await wcNew(v,ctx,sus);return}c.sus=c.sus===sus?0:sus;if(!c.sus&&c.wn&&c.q.st===0&&!c.q.reps)c.x=1;await srsSave(c)}
+async function wcSus(c,v,ctx,sus){if(!c){await wcNew(v,ctx,sus);return}if(sus===2&&c.sus===2)sUnacq(c);else c.sus=c.sus===sus?0:sus;if(!c.sus&&c.wn&&c.q.st===0&&!c.q.reps)c.x=1;await srsSave(c)}
 
 // The popup: one word at a time, with where it stands in your cards, its frequency rank and study buttons.
 // Your status for a word, in the dictionary: the tag, then what it means for your reviews. A word with no card has none: + Add says that.
@@ -9135,7 +9155,7 @@ const dPosOne=l=>{const p=l.map(s=>dPosTxt(s[0]));return p.every(x=>x===p[0])?p[
 // A dictionary word that is a place (宮崎, the city and prefecture), beside a name spelled the same.
 const DPLACE=/^[A-ZŌŪ].*\((?=.*\b(?:city|prefecture|town|village|ward|region|district|area|island|province|river|lake|mountain|country|capital|station)\b)/;
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
-  let views=res.items.map(it=>Object.assign((it.sn?dPartV:dView)(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='',undo=null,busy=false,just='';const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
+  let views=res.items.map(it=>Object.assign((it.sn?dPartV:dView)(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='',undo=null,busy=false,just='';const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0},rtd=c=>grOf(c)>0&&gr.get(c.id).rt;
   const card=v=>{const c=wcCard(v.seq,v.w);if(c)return c;const f=srsFind(v.w,v.r);return f&&f.seq&&jnIs(v.it.e)!==f.seq>=JNQ?null:f};
   // The cards the deck list is for: the words Add parts just added, the word + Add just added, or with ⋯ open the word that's showing.
   const dkCs=c=>undo?undo.ws.map(i=>SR.cards.get(i)).filter(x=>x&&!x.x):c&&(more||c.id===just)?[c]:[];
@@ -9154,7 +9174,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
       ${kjAny(v.w)?`<div class="dlkj"><span class="mute small" lang="en">Kanji</span>${kjChips([...new Set([...v.w])].filter(ch=>kjAny(ch)))}</div>`:''}
       ${c?'':'<div class="dlmn" lang="en"></div>'}
       ${alt.length?`<div class="dlalt"><span class="mute small" lang="en">Also</span>${alt.map(i=>{const x=views[i],dup=views.filter(y=>y.w===x.w).length>1;return `<button type="button" class="lnk" data-v="${i}">${esc(x.w)}${dup&&x.r!==x.w?` <span class="small">${esc(x.r)}</span>`:''}${dup&&(x.it.nm||v.it.nm)?` <span class="small" lang="en">${x.it.nm?'name':DPLACE.test(x.senses[0]&&x.senses[0][2]||'')?'place':'word'}</span>`:''}</button>`}).join('')}</div>`:''}
-      <div class="dlact" lang="en">${c&&k!=='bl'&&k!=='acq'?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}" aria-pressed="${grOf(c)===i+1}">${t}</button>`).join('')}</div>`:''}
+      <div class="dlact" lang="en">${c&&k!=='bl'&&(k!=='acq'||rtd(c))?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}" aria-pressed="${grOf(c)===i+1}">${t}</button>`).join('')}</div>`:''}
         <div class="dlrow">${c?'':'<button type="button" class="prim" data-do="add">+ Add</button>'+(need.length?`<button type="button" data-do="parts" title="${esc(`Adds ${need.map(x=>x.v.w).join('、')} to your cards and marks ${v.w} acquired`)}">Add parts</button>`:'')}<button type="button" data-do="acq" ${pr(0,k==='acq')} title="${k==='acq'?'Acquired. Tap to put it back in your reviews.':'Acquire: you understand it without studying it, so it stays out of reviews.'}">${k==='acq'?'Acquired':'Acquire'}</button>${k==='bl'?'<button type="button" data-do="bl">Take off blacklist</button>':''}${c?`<button type="button" data-do="more" aria-expanded="${more}" aria-label="More">⋯</button>`:'<button type="button" data-do="bl" title="Never color or review this word">Blacklist</button>'}</div>
         ${c&&more?`<div class="dlrow"><button type="button" data-do="ed" title="Also suspends it, starts it over or deletes it">Edit card</button>${k==='bl'?'':'<button type="button" data-do="bl" title="Never color or review this word">Blacklist</button>'}</div>`:''}
         ${undo?`<div class="dlnote" role="status">${esc(undo.t)} <button type="button" class="lnk" data-do="unparts">Undo</button></div>`:ad?'':nt}
@@ -9292,10 +9312,11 @@ function cvKnown(){if(cvKs&&Date.now()-cvKs.at<3000)return cvKs;const ids=new Se
   return cvKs={ids,forms,bl,at:Date.now()}}
 const cvIs=(K,id,f)=>K.ids.has(id)||K.forms.has(dHira(f));
 // What you knew at a time t in the past, from your reviews: each one keeps the state its card was in before it, so the first review after t
-// says how things stood at t. A card with none since hasn't changed. Acquired words count as known all along, since that's what the button says.
+// says how things stood at t. A card with none since hasn't changed. Acquired words count as known all along, since that's what the button says,
+// except ones that retired after their reviews (sOver), which go by those reviews.
 function cvKnownAt(t){const ids=new Set(),forms=new Set(),nx=new Map(),had=new Set();
   for(const r of SR.revs.values()){if(r.undone)continue;if(r.t<t)had.add(r.c);else if(r.st>=0){const y=nx.get(r.c);if(!y||r.t<y.t)nx.set(r.c,r)}}
-  for(const c of sLive()){if(c.t==='k'||c.seq>=JNQ||c.sus&&c.sus!==2)continue;if(c.sus!==2){if(!(c.a<t||had.has(c.id)))continue;const r=nx.get(c.id);if((r?r.st:c.q.st)!==2)continue}
+  for(const c of sLive()){if(c.t==='k'||c.seq>=JNQ||c.sus&&c.sus!==2)continue;if(c.sus!==2||sOver(c)){if(!(c.a<t||had.has(c.id)))continue;const r=nx.get(c.id);if((r?r.st:c.q.st)!==2)continue}
     if(c.seq)ids.add(+c.seq);if(c.w)forms.add(dHira(c.w));if(c.r)forms.add(dHira(c.r))}
   return{ids,forms,bl:cvKnown().bl}}
 // The score for a word list: share of the words seen (counting repeats) that you know, plus the unknown words seen most.
@@ -12619,18 +12640,23 @@ const FANK=STORE+'-fan',SE_UP=21,SE_MAX=8;
 function seSeen(c){if(!sv.was.has(c.id))sv.was.set(c.id,(c.q.ivl||0)>=SE_UP)}
 const seUps=()=>[...sv.was].filter(x=>!x[1]).map(x=>SR.cards.get(x[0])).filter(c=>c&&!c.sus&&c.q.st===2&&(c.q.ivl||0)>=SE_UP);
 const seRuby=c=>{const a=sAlign(c.w,c.r||'');return a?a.map(x=>x.r?`<ruby>${esc(x.t)}<rt>${esc(x.r)}</rt></ruby>`:esc(x.t)).join(''):esc(c.w)};
+// Cards that retired in this sitting (sRetGo), and the line for the short endings: a set of 20 and Review ahead.
+const seRt=()=>[...sv.rt].map(i=>SR.cards.get(i)).filter(c=>c&&!c.x&&c.sus===2),seWhat=l=>{const w=l.every(c=>c.t!=='k')?'word':l.every(c=>c.t==='k')?'kanji':'card';return w==='kanji'||l.length===1?w:w+'s'},
+  seGrad=()=>{const l=seRt(),k=l.length;return k?`<p class="mute">${k} ${seWhat(l)} graduated to Acquired.</p>`:''};
 // The percent waits for 5 due cards. With fewer, one miss would read as 50%.
 function sePct(){const d=sv.rv.filter(r=>r.st===2);return d.length>=5?`You remembered ${Math.round(d.filter(r=>r.g>1).length/d.length*100)}% of due cards.`:''}
-function sEnd(msg,left){const n=sv.n,ms=sv.ms,ups=seUps(),k=ups.length,day=key(today()),was=(()=>{try{return localStorage.getItem(FANK)}catch(e){return null}})();
+function sEnd(msg,left){const n=sv.n,ms=sv.ms,ups=seUps(),k=ups.length,grd=seRt(),j=grd.length,m1=Math.min(k,SE_MAX),day=key(today()),was=(()=>{try{return localStorage.getItem(FANK)}catch(e){return null}})();
   const fan=!left&&(sv.fan||was!==day);if(fan&&!sv.fan){sv.fan=true;try{localStorage.setItem(FANK,day)}catch(e){}}
-  const sec=ms<SMIN,t=sec?Math.max(1,Math.round(ms/1000)):Math.round(ms/SMIN),what=ups.every(c=>c.t!=='k')?'word':ups.every(c=>c.t==='k')?'kanji':'card',pl=(w,x)=>w==='kanji'||x===1?w:w+'s',pc=sePct(),rn=runSay();
+  const sec=ms<SMIN,t=sec?Math.max(1,Math.round(ms/1000)):Math.round(ms/SMIN),pl=(w,x)=>x===1?w:w+'s',pc=sePct(),rn=runSay();
   // The minutes go in now, so a badge they earn, or the words above, is on this screen and not on one of its own.
   // With a lesson's words done too, its jingle plays in place of this one (jingle.js: the bigger one).
   lpDone(calm?0:1.2);srsCommit(true);badges();save();const bdg=bdRow(!(fan&&gWinOn('jing')));
-  const box=$('srvC');box.scrollTop=0;box.innerHTML=`<div class="sebox${calm?'':' play'}" style="--e:${k?1.8+Math.min(k,SE_MAX)*.12:1.3}s">${fan?'<div class="sepic" aria-hidden="true"><div class="sesun"></div></div>':''}
+  const block=(l,t,p,at)=>`<div class="seup"><h3>${l.length} ${seWhat(l)} ${t}</h3><p class="mute">${p}</p><ul>${l.slice(0,SE_MAX).map((c,i)=>`<li lang="ja" style="--i:${at+i}">${seRuby(c)}</li>`).join('')}${l.length>SE_MAX?`<li class="mute small" style="--i:${at+SE_MAX}">and ${l.length-SE_MAX} more</li>`:''}</ul></div>`;
+  const box=$('srvC');box.scrollTop=0;box.innerHTML=`<div class="sebox${calm?'':' play'}" style="--e:${k||j?1.8+(m1+Math.min(j,SE_MAX))*.12:1.3}s">${fan?'<div class="sepic" aria-hidden="true"><div class="sesun"></div></div>':''}
     <h2 class="seh" role="status">${left?'Done for now':'Done for today'}</h2>
     <div class="sen"><div><b id="seA">${n.toLocaleString()}</b><span>${pl('card',n)}</span></div><div><b id="seB">${t.toLocaleString()}</b><span>${pl(sec?'second':'minute',t)}</span></div></div>
-    ${k?`<div class="seup"><h3>${k} ${pl(what,k)} leveled up</h3><p class="mute">Now 3+ weeks until ${k===1?'it comes':'they come'} up again.</p><ul>${ups.slice(0,SE_MAX).map((c,i)=>`<li lang="ja" style="--i:${i}">${seRuby(c)}</li>`).join('')}${k>SE_MAX?`<li class="mute small" style="--i:${SE_MAX}">and ${k-SE_MAX} more</li>`:''}</ul></div>`:''}
+    ${k?block(ups,'leveled up',`Now 3+ weeks until ${k===1?'it comes':'they come'} up again.`,0):''}
+    ${j?block(grd,'graduated','Now in Acquired, out of your reviews.',m1):''}
     ${bdg}
     ${pc||rn||msg?`<p class="mute seend">${[pc,rn,esc(msg)].filter(Boolean).join('<br>')}</p>`:''}</div>`;
   if(fan)jingle('reviews',calm?0:1.2);
