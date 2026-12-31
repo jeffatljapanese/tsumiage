@@ -1,5 +1,5 @@
 // ---------- Library: reading now, shelf, stats, search-and-add ----------
-// st.bc: [{t,y,v,r,u?,st?('hold'|'drop'),c?,lv?,s?}]  st: stopped for now ('hold'; 'drop' from before v502 means the same).  st.finished: [date,type,title,meta?{c,lv,p,s}]
+// st.bc: [{t,y,v,r,u?,st?('hold'|'drop'),c?,lv?,s?}]  st: stopped for now, from a version before Library held stopped titles. nlKeep takes it off and puts the title in Library.  st.finished: [date,type,title,meta?{c,lv,p,s}]
 const KIND=y=>y==='Manga'?'manga':y==='Anime'?'anime':y==='Movie'?'movie':y==='Drama'?'show':y==='Game'?'game':y==='YouTube'||y==='Podcast'?'web':'book';
 const KN={manga:'Manga',book:'Books',anime:'Anime series',movie:'Movies',show:'Dorama',game:'Games',web:'YouTube and podcasts'};
 // File names often start with the author or group in brackets, like [三浦建太郎] ベルセルク 04. Shown without it.
@@ -155,14 +155,16 @@ const lnMin=x=>(x.min||0)+stmPastMin(x.t);
 // Now has the titles opened, or given time, in the last NL_DAYS days, the last one first. Library has the rest: what was added for later or uploaded and not
 // opened yet, and what hasn't been opened for longer than that. Nothing in a title says which one it's in. It's worked out from when it was last used, so a title moves
 // by itself and an older version of the app still has the same list. Show on Today keeps a title in Now.
-// st.opn: {title: when it was last opened, or started by hand}. '' is when the line about titles that moved back was closed. It syncs, and the later time wins.
+// st.opn: {title: when it was last opened, or started by hand}. A minus time is when it was moved to Library by hand,
+// which holds until it's used after that. '' is when the line about titles that moved back was closed. It syncs, and the later time wins, minus or not.
 const NL_DAYS=30;
 // Worked out once per draw: many places ask, and it goes through every session.
 let nlMemo=null;
-function nlUse(){if(nlMemo)return nlMemo;Promise.resolve().then(()=>{nlMemo=null});const u=qcUsed(),O=st.opn||{},D=new Map();drvList().forEach(e=>{const P=e.t&&e.f&&(st.pos||{})[e.f];if(P)D.set(e.t,Math.max(D.get(e.t)||0,+P.t||0))});const M=new Map();return nlMemo=x=>{let v=M.get(x);if(v===undefined)M.set(x,v=Math.max(u(x),+O[x.t]||0,D.get(x.t)||0));return v}}
+function nlUse(){if(nlMemo)return nlMemo;Promise.resolve().then(()=>{nlMemo=null});const u=qcUsed(),O=st.opn||{},D=new Map();drvList().forEach(e=>{const P=e.t&&e.f&&(st.pos||{})[e.f];if(P)D.set(e.t,Math.max(D.get(e.t)||0,+P.t||0))});const M=new Map();return nlMemo=x=>{let v=M.get(x);if(v===undefined){const o=+O[x.t]||0;v=Math.max(u(x),o,D.get(x.t)||0);if(o<0&&v<=-o)v=0;M.set(x,v)}return v}}
 const nlDay=(t,n)=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d.getTime()};
-// Both lists, as [title, its place in st.bc, when it was last used]. Stopped titles are in neither.
-function nlSplit(){const u=nlUse(),cut=nlDay(today(),-NL_DAYS),pin=qcPins(),now=[],lib=[];st.bc.forEach((x,i)=>{if(x.st)return;const t=u(x);(t>=cut||pin.includes(x)?now:lib).push([x,i,t])});
+const nlLater=(x,y)=>Math.abs(x||0)>=Math.abs(y||0)?x:y;
+// Both lists, as [title, its place in st.bc, when it was last used, or 0 when it never was or was moved to Library by hand].
+function nlSplit(){const u=nlUse(),cut=nlDay(today(),-NL_DAYS),pin=qcPins(),now=[],lib=[];st.bc.forEach((x,i)=>{const t=x.st?0:u(x);(t>=cut||pin.includes(x)?now:lib).push([x,i,t])});
   now.sort((a,b)=>a[2]===b[2]?a[1]-b[1]:b[2]-a[2]);return{now,lib}}
 // For the menus that ask which title: Now first, then Library.
 const nlPicks=()=>{const s=nlSplit();return s.now.concat(s.lib)},nlTitles=()=>nlPicks().map(e=>e[0]);
@@ -177,12 +179,12 @@ function nlGo(m){nlCat='all';if(libMode===m)return;libMode=m;libSave();if(!$('p-
 // When a title was last used is kept in st.opn too, since sessions and days are only kept for so long. One with progress or time but no date, from before
 // this was kept, counts as used today. Names that aren't titles anymore go after a while.
 function nlKeep(){const O=st.opn||{},u=nlUse(),now=Date.now(),N=Object.assign({},O);let ch=0;
-  st.bc.forEach(x=>{if(x.st)return;const had=+O[x.t]||0,t=Math.min(u(x),now);if(t>had+(had?864e5:0)){N[x.t]=t;ch=1}else if(!had&&!t&&(x.min||x.r)){N[x.t]=now;ch=1}});
-  for(const k in N)if(k&&N[k]<now-90*864e5&&!st.bc.some(x=>x.t===k)){delete N[k];ch=1}
+  st.bc.forEach(x=>{if(x.st){delete x.st;N[x.t]=-now;ch=1;return}const had=+O[x.t]||0,t=Math.min(u(x),now);if(t&&t>had+(had>0?864e5:0)){N[x.t]=t;ch=1}else if(!had&&!t&&(x.min||x.r)){N[x.t]=now;ch=1}});
+  for(const k in N)if(k&&Math.abs(N[k])<now-90*864e5&&!st.bc.some(x=>x.t===k)){delete N[k];ch=1}
   if(ch){st.opn=N;nlMemo=null}return ch}
 // Titles that went back to Library since the line about it was closed.
 const nlBack=lib=>{const seen=+(st.opn||{})['']||0;return lib.filter(e=>e[2]&&nlDay(e[2],NL_DAYS+1)>seen)};
-// How far a stopped title got: 3 of 12 episodes. Empty when nothing is counted.
+// How far a title got: 3 of 12 episodes. Empty when nothing is counted.
 const lnAt=x=>{const u=uOf(x);return u==='none'?'':x.v?`${x.r} of ${x.v} ${W[u]}`:x.r?`${x.r} ${x.r===1?W1[u]:W[u]}`:''};
 function bookclub(){nlMemo=null;ttlFill();
   // Manga volumes added from a file used to count volumes, which showed "+1 volume" on a single volume. They count pages now, like a volume added from search.
@@ -198,7 +200,6 @@ function lnShow(wr){const N=document.createElement('div'),L=$('lnow');L.dataset.
   if(!lnGot&&!L._w){L._w=1;L.style.visibility='hidden';setTimeout(()=>{L.style.visibility=''},1500)}
   if(lnGot){if(lnDeco(N,lnGot.all,lnGot.mn,wr))return true;L.style.visibility=''}
   for(const [id,d] of drvDl)drvDlRows(id,N).forEach(r=>rdNote(r,d.msg));sdDraw(N);
-  const o=L.querySelector('.lpaused'),n=N.querySelector('.lpaused');if(o&&n)n.open=o.open;
   const key=e=>e.dataset.li?'t:'+(st.bc[+e.dataset.li]||{}).t:e.className,old=new Map();for(const e of L.children){const k=e._k;if(!old.has(k))old.set(k,e)}
   let at=L.firstElementChild;for(const e of [...N.children]){const k=key(e),h=old.get(k);old.delete(k);if(h){if(h===at)at=at.nextElementSibling;else L.insertBefore(h,at);lnMorph(h,e)}else{e._k=k;L.insertBefore(e,at)}}
   while(at){const x=at;at=at.nextElementSibling;x.remove()}
@@ -215,7 +216,6 @@ function lnHtml(){const {now,lib}=nlSplit(),back=nlBack(lib),any=now.length+lib.
   // Cards stay in the order they had when Titles was opened. What came to Now since goes first.
   if(lnOrd){const at=e=>lnOrd.indexOf(e[0].t);now.sort((a,b)=>at(a)-at(b)||b[2]-a[2])}else lnOrd=now.map(e=>e[0].t);
   const kinds=['all',...Object.keys(KN).filter(k=>lib.some(([x])=>nlKind(x)===k))];if(!kinds.includes(nlCat))nlCat='all';
-  const paused=st.bc.map((b,i)=>[b,i]).filter(([b])=>b.st);
   const card=lb=>([x,i])=>{const u=uOf(x),B=gkTb(x),at=B&&gkAt(B);return `<div class="lni" data-li="${i}"${lb?' data-nl':''}${lb&&nlCat!=='all'&&nlKind(x)!==nlCat?' data-nx':''}>${coverHTML(x.t,x.c,x.lv)}<div class="lnb"><div class="lnh"><b>${esc(tagless(x.t))}</b><button class="x" data-m="${i}" aria-label="More options for ${esc(x.t)}">⋯</button></div>
     <div class="mute small">${B?`Textbook${at?` · <span class="lvat">${esc(at)}</span>`:''}${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`:esc(tyl(x.y))}${B?'':u==='none'?(lnMin(x)?` · ${hm(lnMin(x))} logged`:lb?'':' · log time to it on the Today tab'):`${x.v?` · ${x.r} of ${x.v} ${W[u]}`:x.r?` · ${x.r} ${x.r===1?W1[u]:W[u]} so far`:''}${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`}</div>${u!=='none'&&x.v?`<div class="lbar"><i style="width:${Math.min(100,x.r/x.v*100)}%"></i></div>`:'<div style="height:12px"></div>'}
     <div class="lstep">${lb?`<button class="lplus nlgo" data-go="${i}" aria-label="Move ${esc(x.t)} to Now">${x.min||x.r?'Pick back up':'Start'}</button>`:u==='pages'&&x.v&&x.r>=x.v?`<button class="lplus" data-d="${i}" aria-label="Mark ${esc(x.t)} finished">Mark finished</button>`:B||u==='none'||u==='pages'?'':`<button class="lplus" data-a="1" data-i="${i}" aria-label="One more ${W1[u]} of ${esc(x.t)}">+1 ${W1[u]}</button>`}</div></div></div>`},add='<button type="button" class="prim" data-libadd>+ Add a title</button></div>';
@@ -223,8 +223,7 @@ function lnHtml(){const {now,lib}=nlSplit(),back=nlBack(lib),any=now.length+lib.
   +(kinds.length>2?`<div class="lchips nlcats">${kinds.map(k=>`<button type="button" data-nk="${k}" aria-pressed="${k===nlCat}">${k==='all'?'All':KN[k]}</button>`).join('')}</div>`:'')
   +now.map(card(0)).join('')+lib.map(card(1)).join('')
   +(libMode==='lib'?lib.length?'':any?'<div class="pempty nle"><b>Nothing in Library</b><span>Titles you save for later and books you upload go here.</span></div>':'<div class="pempty lempty"><b>Nothing in Library</b><span>Titles you save for later and books you upload go here.</span>'+add
-   :now.length?'':lib.length?'<div class="pempty nle"><b>Nothing opened lately</b><span>Start something from your Library and it shows up here.</span><button type="button" data-nll>Open Library</button></div>':'<div class="pempty lempty"><b>What are you reading or watching?</b><span>Add a show, book, manga or game to track it here.</span>'+add)
-  +(paused.length?`<details class="lpaused"><summary class="small mute">Stopped for now (${paused.length})</summary>${paused.map(([x,i])=>`<div class="lprow"><span>${esc(tagless(x.t))}${lnAt(x)?` <span class="small mute">· ${lnAt(x)}</span>`:''}</span><button data-res="${i}">Pick back up</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.t)}">×</button></div>`).join('')}</details>`:'')}
+   :now.length?'':lib.length?'<div class="pempty nle"><b>Nothing opened lately</b><span>Start something from your Library and it shows up here.</span><button type="button" data-nll>Open Library</button></div>':'<div class="pempty lempty"><b>What are you reading or watching?</b><span>Add a show, book, manga or game to track it here.</span>'+add)}
 // Titles in Reading now that have a book or manga saved in this browser get a Read button that opens it in the reader.
 // Anything else saved in this browser is listed under them with its own Read button.
 // Titles compared loosely: case, spaces and marks ignored, and Volume 4, Vol. 4 and v04 all read the same.
@@ -327,8 +326,6 @@ $('lnow').onclick=e=>{let b=e.target.closest('button');
     if(x.v&&x.r>=x.v)return libFinish(i,null,pre);if(step>0){floatAt(rc,rt?'+'+hm(rt):'+1','#7c9cff');confetti(rc,12,.8)}}
   else if(b.dataset.d)return libFinish(+b.dataset.d);
   else if(b.dataset.m)return libMore(+b.dataset.m);
-  else if(b.dataset.res){const x=st.bc[+b.dataset.res];delete x.st;nlSet(x.t);lnOrd=null;banner('Back under Now.')}
-  else if(b.dataset.rm){let x=st.bc[+b.dataset.rm];return void rmAsk(x,()=>x=st.bc.includes(x)?x:st.bc.find(b=>b.t===x.t)||null)}
   refresh()};
 $('lnow').onchange=e=>{const t=e.target.closest('[data-pg]');if(!t)return;const i=+t.dataset.pg,x=st.bc[i],v=parseInt(t.value,10);if(!(v>=0))return refresh();const before=x.r,pre=libSnap();x.r=x.v?Math.min(x.v,v):v;if(x.v&&x.r>=x.v)return libFinish(i,null,pre);if(x.r>before)floatAt(t.getBoundingClientRect(),'+'+(x.r-before)+' pages','#7c9cff');refresh()};
 // Undo for finishing, removing or stopping: a bar at the bottom for 10 seconds that puts the library back how it was.
@@ -357,7 +354,7 @@ function rnDo(S,R,fin){const n=t=>rnTo(R,t),A=x=>Array.isArray(x)?x:[];
   A(S.ss).forEach(s=>{const t=n(s[9]);if(t!==s[9]){if(s[5]===s[9])s[5]=t;s[9]=t}});A(S.tl).forEach(e=>{e[1]=n(e[1])});A(S.rs).forEach(r=>{r[2]=n(r[2])});
   // A ZIP of several volumes keeps its file name, and so does a textbook's before its first Read, which is what Read in Grammar looks for (gkRead).
   A(S.drv).forEach(e=>{if(!e.t)return;const t=n(e.t);if(t===e.t)return;if(!e.vt&&!Object.values(GKB).some(B=>String(e.n).normalize('NFC').startsWith(B.n))&&rnFile(e.t,e.n))e.n=t.slice(0,115)+(e.n.match(RD_EXT)||[''])[0];e.t=t});
-  for(const f of ['tdy','opn'])if(devIsObj(S[f])){const o={};for(const k in S[f])o[n(k)]=Math.max(o[n(k)]||0,S[f][k]);S[f]=o}if(Array.isArray(S.rsHide))S.rsHide=[...new Set(S.rsHide.map(n))];
+  for(const f of ['tdy','opn'])if(devIsObj(S[f])){const o={};for(const k in S[f])o[n(k)]=nlLater(S[f][k],o[n(k)]);S[f]=o}if(Array.isArray(S.rsHide))S.rsHide=[...new Set(S.rsHide.map(n))];
   for(const g of [devIsObj(S.steam)&&S.steam.g,S.stp])for(const k in devIsObj(g)?g:{})if(g[k]&&g[k].t)g[k].t=n(g[k].t);
   // Finished volumes of a series (finvol.js) are kept under a key made from its name.
   if(devIsObj(S.vfin)){const ps=Object.keys(R).map(a=>[fnSer(a),fnSer(n(a))]),o={};for(const [k,v] of Object.entries(S.vfin)){const p=ps.find(p=>k.startsWith(p[0])),r=fnRec(v);if(r[2])r[2]=n(r[2]);o[p?p[1]+k.slice(p[0].length):k]=r.join('\t')}S.vfin=o}
@@ -412,7 +409,7 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
    <div class="lform2"${own?' hidden':''}><label id="erl">done<input id="er" inputmode="numeric"></label><label id="evl">Out of<input id="ev" inputmode="numeric"></label><label id="ertl" style="grid-column:1/-1">Minutes per episode<input id="ert" inputmode="numeric"><small class="mute" style="display:block;font-weight:400">Tapping + also adds this much listening time to today. Use 0 to turn that off.</small></label>
    <label>Track progress by<select id="eu"></select></label><label>Type<select id="ey">${tyOpts()}</select></label></div>
    <p class="mute small" id="esv" style="margin:6px 0 0;min-height:1.2em"${own?' hidden':''}></p>
-   <div class="lopt"><button data-o="name">Change the title<small>Its time${fid?', your place and the file stay':' stays'} with it</small></button><button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to Finished</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}${sdOpt(fs)}<button data-o="hold">Stop for now<small>Keeps how far you got. Pick it back up anytime.</small></button><button data-o="rm" class="lred">Remove<small>${fs.some(f=>f.m)?'From this device, or everywhere':!fid?'Deletes it completely, like you never added it':sent?'Takes it off all your devices':'Takes it off your list. The file in your Google Drive stays.'}</small></button></div>`,
+   <div class="lopt"><button data-o="name">Change the title<small>Its time${fid?', your place and the file stay':' stays'} with it</small></button><button data-o="cover">${x.c?'Change the cover':'Find a cover'}<small>Search, or paste a link, image address or ISBN</small></button><button data-o="done">I finished it<small>Moves it to Finished</small></button>${qcOpt(x)}${rsHas(x.t)?rsOpt(x.t):''}${sdOpt(fs)}${nlSplit().now.some(e=>e[0]===x)?'<button data-o="lib">Move to Library<small>Keeps how far you got. Pick it back up anytime.</small></button>':''}<button data-o="rm" class="lred">Remove<small>${fs.some(f=>f.m)?'From this device, or everywhere':!fid?'Deletes it completely, like you never added it':sent?'Takes it off all your devices':'Takes it off your list. The file in your Google Drive stays.'}</small></button></div>`,
   (e,close)=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;close();
     if(!cur()){refresh();banner(`${x.t} isn't on your list anymore.`);return}
     if(o==='cover')return coverPick([[null,x.y,x.t,x.s?{s:x.s}:{}]],c=>{if(cur())x.c=c});
@@ -422,8 +419,8 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
     if(o==='sd')return void sdGo(fs);if(o==='sdx')return void sdStop(fs.map(lnId));
     if(o==='name')return ttEdit(x);
     if(o==='rm')return void rmAsk(x,cur);
-    const snap=libSnap();
-    x.st='hold';refresh();undoBar(`Stopped ${x.t}. It's under "Stopped for now."`,snap)},
+    if(o==='lib'){const t=x.t,was=(st.opn||{})[t],pin=(st.tdy||{})[t];nlSet(t,-Date.now());if(pin){st.tdy=Object.assign({},st.tdy);delete st.tdy[t]}refresh();
+      undoBar(`Moved ${t} to Library.`,()=>{const O=Object.assign({},st.opn);if(was)O[t]=was;else delete O[t];st.opn=O;if(pin)st.tdy=Object.assign({},st.tdy,{[t]:pin})})}},
   // Closed with a number typed and the box never left (back, Escape, some phones' ×): it saves too, before anything the tap goes on to do.
   ()=>{if(typed)typed.onchange()});
   if(sh.el.querySelector('.sdok'))sdGone(fs).then(y=>{const o=y&&sh.el.isConnected&&sh.el.querySelector('.sdok');if(o)o.outerHTML=sdOpt(fs)}).catch(()=>{});

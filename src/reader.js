@@ -153,7 +153,7 @@ function rFocus(on){const w=$('rdr');if(!w||!rd)return;on=on===undefined?!w.clas
   w.classList.toggle('focus',on);w.classList.remove('peek');rFsSay($('rFs'),on);rd.reb=true;
   if(on&&fsWin()){rd.fsOn=false;fsFill(getComputedStyle(w).backgroundColor)}else if(on){rd.fsOn=false;const R=document.documentElement;if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{if(rd)rd.fsOn=true}).catch(()=>{})}else{rd.fsOn=false;fsFill('');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
   rKeep();$('rScr').focus({preventScroll:true})}
-// Opening a saved book or manga puts its title in Now on the Titles tab if it isn't there (back from Stopped for now,
+// Opening a saved book or manga puts its title in Now on the Titles tab if it isn't there (back from Library,
 // or added again), and the reader counts the time toward it. Not when the student picked "Reading only" for this file,
 // and not for a Wikipedia article.
 function rNowLink(m,y){if(m.at0)return false;if(m.link&&st.bc.some(b=>b.t===m.link&&!b.st))return false;if(m.nolink||!m.title||/^wp:/.test(m.id||''))return false;

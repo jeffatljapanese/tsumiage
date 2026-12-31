@@ -206,7 +206,7 @@ details.focus{margin:6px 0 0;font-size:14px}.focus ul{margin:6px 0 0;padding-lef
 .imp details{margin:6px 0 10px}.imp summary{cursor:pointer;color:var(--pur);font-size:14px;min-height:32px;display:flex;align-items:center}
 .imp h4.ih{font-size:14px;margin:0 0 6px;font-weight:700}
 .ltop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}.ltop h2{margin:0}
-.lnow{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.lnow:not([data-m=lib])>:is(.lni[data-nl],.nlcats),.lni[data-nx],.lnow[data-m=lib]>:is(.lni:not([data-nl]),.lpaused,.nlback),.lstep:has([data-rd],[data-af]) .nlgo{display:none}.nle,.nlback,.nlcats{grid-column:1/-1}
+.lnow{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.lnow:not([data-m=lib])>:is(.lni[data-nl],.nlcats),.lni[data-nx],.lnow[data-m=lib]>:is(.lni:not([data-nl]),.nlback),.lstep:has([data-rd],[data-af]) .nlgo{display:none}.nle,.nlback,.nlcats{grid-column:1/-1}
 .nlback{display:flex;align-items:center;gap:10px;color:var(--mute)}.nlback>span{flex:1}.nlback button{min-height:36px}.nlback .x{border:0;min-width:36px;padding:0;font-size:20px;color:var(--mute);background:none}
 .posjump{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);z-index:96;max-width:90vw;padding:10px 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:14px}.posjump[hidden]{display:none}
 .rdrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
@@ -215,13 +215,11 @@ details.focus{margin:6px 0 0;font-size:14px}.focus ul{margin:6px 0 0;padding-lef
 .lmode{margin:0 0 12px}.lmode .jp{display:inline-block;white-space:nowrap}@media(max-width:520px){.lmode button{padding:0 2px;font-size:14px}}
 
 .lni{display:flex;gap:14px;background:var(--card2);border-radius:12px;padding:12px}.lni .lcv{width:74px;align-self:flex-start}
-.lnb{flex:1;min-width:0}.lnh{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}.lnh .x,.lprow .x{border:0;min-height:36px;min-width:36px;padding:0;font-size:20px;color:var(--mute);background:none}.lnh b{line-height:1.3}
+.lnb{flex:1;min-width:0}.lnh{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}.lnh .x{border:0;min-height:36px;min-width:36px;padding:0;font-size:20px;color:var(--mute);background:none}.lnh b{line-height:1.3}
 .lbar{height:6px;background:#2c2c2c;border-radius:3px;overflow:hidden;margin:8px 0}.lbar i{display:block;height:100%;background:var(--ver)}
 .lstep{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lstep input{width:80px;text-align:center;font-weight:700;min-height:40px}.lstep b{min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
 .lstep button{min-height:40px;padding:0 12px}.lstep button[data-a]{width:44px;padding:0;font-size:20px}
 
-.lpaused{margin-top:12px}.lpaused summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
-.lprow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.lprow>span{flex:1}
 .lcv{position:relative;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:#222;flex:none;width:100%}
 .lcv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .lgen{position:absolute;inset:0;padding:8px;font-weight:700;line-height:1.25;font-size:12px;color:#fff;overflow:hidden;word-break:break-all}
@@ -265,9 +263,9 @@ details.imlvl[open]>:last-child{margin-bottom:12px}
 /* Other fold-out menus show their depth the same way: what is inside an open menu sits a step in, with a thin line on its left.
    Card-wide folds (Timer, Add time, Decks, Your cards, Ready to mine) stay as they are, since the card already frames them.
    ::details-content is the box around a fold's contents; a browser without it shows these menus as before. */
-:is(details.fold.sub,details.wlcols,details.setfold,details.shpv,details.srsmore,details.knset,details.kdhelp,details.pshwhat,details.how,details#csvMap,details.lpaused)[open]::details-content{margin:2px 0 4px 4px;padding-left:12px;border-left:2px solid var(--line)}
+:is(details.fold.sub,details.wlcols,details.setfold,details.shpv,details.srsmore,details.knset,details.kdhelp,details.pshwhat,details.how,details#csvMap)[open]::details-content{margin:2px 0 4px 4px;padding-left:12px;border-left:2px solid var(--line)}
 /* Folds slide for a moment after a tap on their name (motion.js). The step in and the line stay on while a fold closes, so its text doesn't shift sideways. */
-@supports (interpolate-size:allow-keywords){details:not([open])::details-content{block-size:0}details.imlvl[open]>:last-child{margin-bottom:0}details.imlvl[open]::details-content{padding-bottom:12px}:is(details.fold.sub,details.wlcols,details.setfold,details.shpv,details.srsmore,details.knset,details.kdhelp,details.pshwhat,details.how,details#csvMap,details.lpaused)::details-content{margin:0 0 0 4px;padding-left:12px;border-left:2px solid var(--line)}
+@supports (interpolate-size:allow-keywords){details:not([open])::details-content{block-size:0}details.imlvl[open]>:last-child{margin-bottom:0}details.imlvl[open]::details-content{padding-bottom:12px}:is(details.fold.sub,details.wlcols,details.setfold,details.shpv,details.srsmore,details.knset,details.kdhelp,details.pshwhat,details.how,details#csvMap)::details-content{margin:0 0 0 4px;padding-left:12px;border-left:2px solid var(--line)}
   html.slide details:not(.ytmenu,.ytkeys)::details-content{display:flow-root;interpolate-size:allow-keywords;overflow-y:clip;transition:block-size .2s ease,margin-block .2s ease,padding-bottom .2s ease,content-visibility .2s allow-discrete}html.slide details{transition:padding-bottom .2s ease}}
 details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{min-height:40px;font-size:15px}details.imgrp>p{margin:0 0 6px}
 .ytth{width:112px;height:63px;object-fit:cover;border-radius:6px;flex:none}.ytvrow .rdb b{font-size:14px;font-weight:500}.ytvrow .rdb{flex:1 1 130px}.ytvrow .rdbtn{margin-left:auto}

@@ -375,7 +375,7 @@ const PMERGE={gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:mergeShd,say
   steam:(l,b,r)=>merge3(l,b,r,(x,y,z,k)=>k==='g'||k==='b'?merge3(x,z,y,mine3):x),   // Steam games ticked, one at a time
   stp:mergeSet,                                                                       // past Steam hours, one game at a time, so two devices adding the same one add it once
   tdy:mergeSet,                                                                       // titles kept on Today, one at a time
-  opn:(l,b,r)=>merge3(l,b,r,(x,y)=>Math.max(x||0,y||0)),                             // when each title was last opened: the later time
+  opn:(l,b,r)=>merge3(l,b,r,nlLater),                             // when each title was last opened: the later time
   rmd:(l,b,r)=>merge3(l,b,r,(x,y)=>Math.max(x||0,y||0)),                             // titles removed everywhere: when
   rsHide:(l,b,r)=>mergeList(l,b,r,x=>x,mine3),                                       // titles left out of reading speed
   srs:mergeSet,mine:mergeSet,rcp:mergeSet,ui:mergeSet,shc:mergeSet};                 // settings, one switch at a time
