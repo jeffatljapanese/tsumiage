@@ -1147,13 +1147,16 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 /* v407: Settings is one fold per area. The line under a closed area's name says what's set in it; open, the settings themselves say it. */
 /* v413: an open area is indented with a line down its left side, like the smaller folds in it (rule for open folds above). The narrowest phones get that width back from the edges. */
 @media(max-width:340px){#settings .scard{padding:22px 14px}#settings .sarea{overflow-wrap:break-word}}
-#settings .sarea{border-top:1px solid var(--line)}#settings .shead+.sarea{border-top:0}
+#settings .sarea{border-top:1px solid var(--line)}#settings #setNo+.sarea{border-top:0}
 #settings .sarea>summary{min-height:64px;padding:10px 0}#settings .sarea>summary h3{font-family:var(--serif);font-size:18px;font-weight:800;letter-spacing:.01em}
 #settings .sarea .setfold>summary>span{font-family:var(--serif);font-size:15px;font-weight:800;letter-spacing:.01em}#settings .setfold>summary small{font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
 #settings .sset:has(>.setfold:only-child),#settings #impSec{padding:6px 0}#settings .sset:has(>#aOut[hidden]:only-child){display:none}
 #settings .sarea[open]>summary .sval{display:none}#settings .sarea>summary .sval.bad{color:var(--red);font-weight:600}
 #settings .sarea[open]{padding-bottom:10px}
 #settings .sarea>.sset:first-of-type{padding-top:4px}#settings .setend{border-top:1px solid var(--line);padding:6px 0 0}#settings .setend .setfoot{margin:0}
+/* Settings search: what doesn't match is out of sight, and an area's name is a plain heading over its matches. */
+#setQ{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:0 0 8px;font-size:16px}#setNo{margin:12px 0}
+#settings .sqh{display:none!important}#settings .scard.sq .sarea>summary{cursor:default;min-height:48px}#settings .scard.sq .sarea>summary::after{display:none}#settings .scard.sq .sset{border-top:0;padding:4px 0}
 .stmg{border-top:1px solid var(--line);padding:4px 0}#stmOnL .stmg:first-child{border-top:0;margin-top:6px}.stmg .chkrow{margin:0;min-height:48px}.stmg .chkrow span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}#settings .stmg small{font-size:12px;color:var(--mute);font-weight:400;letter-spacing:0;text-transform:none}
 .stmo{margin:2px 0 10px 30px}.stmo .seg{grid-template-columns:1fr 1fr;max-width:300px}.stmo select{display:block;width:100%;margin-top:4px}.stmo .srsl{margin-bottom:0}#stmFind{width:100%;box-sizing:border-box;margin-bottom:6px}.stmmore{color:var(--pur)}#settings .stmh4{margin:22px 0 6px}.stmh4+.stmg{border-top:0}.stmpr{display:flex;align-items:center;gap:10px}.stmo .stmpr{margin-top:8px}.stmpr .stmp{flex:1;min-width:0}.stmh{flex:none;font-size:14px;color:var(--mute)}.stmh input{width:68px;min-height:40px;padding:6px 8px;text-align:right}.stmo .stmpn{margin:10px 0 0}.stmhid{border:1px solid var(--line2);border-radius:10px;padding:12px;margin:12px 0}
 .knvset{margin-bottom:0}.knvset select{min-width:0;text-overflow:ellipsis}#kanaVoiceTry,#wvTry{flex:none;width:48px;min-height:44px;padding:0;font-size:18px}
@@ -1626,6 +1629,8 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
 <div class="welcome" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="wcard scard">
     <div class="shead"><h2 id="setTitle">Settings <span class="jp">設定</span></h2><button type="button" class="x" id="setClose" aria-label="Close settings">×</button></div>
+    <input type="search" id="setQ" placeholder="Search settings" aria-label="Search settings" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <p class="mute small" id="setNo" role="status" hidden></p>
     <details class="setfold sarea" id="sfRev"><summary><span><h3>Reviews</h3><small class="sval"></small></span></summary>
     <section class="sset" id="cardSet">
       <label class="srsl">Reviews a day<input id="srsMx" type="number" min="0" max="9999" inputmode="numeric"></label>
@@ -1642,17 +1647,21 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
       <p class="mute small" style="margin:6px 0 12px">Mix plays Woman 1, Woman 2, Man 1 or Man 2 at random each time.</p></div>
       <div id="kvRow" hidden><div class="knvset"><label class="srsl">Japanese voice<select id="kanaVoiceSet" aria-label="Japanese voice for kana and word audio"></select></label><button type="button" id="kanaVoiceTry" aria-label="Play a test sentence">▶</button></div>
       <p class="mute small" style="margin:6px 0 0">Plays anything that has no VOICEVOX recording.</p></div>
-      <details id="srsFold" class="setfold"><summary><span>More review settings<small>Leeches, kanji first, what cards show</small></span></summary>
+      <details id="srsFold" class="setfold"><summary><span>More review settings<small>New card order, leeches, example sentences, audio</small></span></summary>
       <label class="srsl">New cards come<select id="srsNo"><option value="after">After reviews</option><option value="mix">Mixed in with reviews</option><option value="before">Before reviews</option></select></label>
       <div class="srsfit" id="srsFitBox" hidden><b class="small">Your schedule</b><p class="mute small" id="srsFitNow"></p><div class="srsrow"><button type="button" id="srsFit">Fit to my reviews</button><button type="button" id="srsFitOff" hidden>Use the default</button></div><div class="small srsfitst" id="srsFitSt" role="status"></div></div>
       <label class="srsl">Leech limit: suspend a card after you forget it this many times (0 turns it off)<input id="srsLc" type="number" min="0" max="99" inputmode="numeric"></label>
-      <label class="chkrow"><input type="checkbox" id="srsO-kf"><span>Learn kanji first: a new word waits 3 days after you start its kanji</span></label>
-      <p class="mute small">A kanji unlocks its words 3 days after you first study it, as long as it's out of learning by then. If you forget it later, its new words wait until you get it right again. Kanji you already know from your words can be marked known when you bring in cards from Jiten.</p>
-      <label class="chkrow"><input type="checkbox" id="srsO-an"><span>Show an anchor word on kanji cards</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-tb"><span>Show a Tatoeba example sentence on word cards without a sentence of your own, on the front too when you know every other word in it</span></label>
-      <label class="chkrow"><input type="checkbox" id="srsO-kp"><span>Show the kanji in word cards, with meaning, strokes and JLPT level</span></label>
       <label class="chkrow"><input type="checkbox" id="srsO-au"><span>Play the word when the answer shows</span></label>
       </details>
+    </section>
+    </details>
+    <details class="setfold sarea" id="sfKanji"><summary><span><h3>Kanji</h3><small class="sval"></small></span></summary>
+    <section class="sset">
+      <label class="chkrow"><input type="checkbox" id="srsO-kf"><span>Learn kanji first: a new word waits 3 days after you start its kanji</span></label>
+      <p class="mute small" style="margin:2px 0 12px">Already know a kanji? Acquire it and its words open right away. If you forget a kanji later, its new words wait until you get it right again.</p>
+      <label class="chkrow"><input type="checkbox" id="srsO-an"><span>Show an anchor word on kanji cards</span></label>
+      <label class="chkrow"><input type="checkbox" id="srsO-kp"><span>Show the kanji in word cards, with meaning, strokes and JLPT level</span></label>
     </section>
     </details>
     <details class="setfold sarea" id="sfGoal"><summary><span><h3>Goals</h3><small class="sval"></small></span></summary>
@@ -1942,12 +1951,12 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     <section class="sset">
       <button type="button" id="aOut" class="textbtn" hidden>Sign out</button>
-      <p class="mute small" style="margin:18px 0 8px">Reset erases everything you've saved and starts you over. You can download a backup first.</p>
+      <p class="mute small" data-sq style="margin:18px 0 8px">Reset erases everything you've saved and starts you over. You can download a backup first.</p>
       <div class="acctbtns"><button type="button" id="rsGo" class="danger">Reset account</button></div>
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 604</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 605</p>
     </section>
   </div>
 </div>
@@ -15851,15 +15860,15 @@ async function tchSheet(on){const id=ls.get(K.sid);if(!id)return;const r=await a
 // when Settings closes right after a change (a typed number saves when you leave the box, which a tap on × does).
 // Sharing, imports and backups show their own messages, so they're left out.
 let setSavedT=0;
-$('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('input,select')||t.type==='file')return;
+$('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('input,select')||t.type==='file'||t.id==='setQ')return;
   if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet')||e.composedPath().includes($('sfSteam')))return; // a Steam tick redraws its row, so it's no longer in the page here
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
 // Settings is one fold per area, all closed when it opens. setGo opens it at one place: that fold (and any it sits in) open, scrolled to.
-function openSettings(){$('srsRsSt').textContent=$('mnResetSt').textContent='';document.querySelectorAll('#settings .setfold,#settings .how').forEach(d=>{d.open=false});acct();try{srsSetFill();sSetMore()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();$('ytSet').hidden=matchMedia('(any-pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
+function openSettings(){sqClear();$('srsRsSt').textContent=$('mnResetSt').textContent='';document.querySelectorAll('#settings .setfold,#settings .how').forEach(d=>{d.open=false});acct();try{srsSetFill();sSetMore()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();$('ytSet').hidden=matchMedia('(any-pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
 function setGo(id){openSettings();const t=$(id);if(!t)return;for(let d=t;d;d=d.parentElement)if(d.matches('.setfold'))d.open=true;t.scrollIntoView({block:'start'})}
 // One fold open at a time: opening one closes the others beside it, never the one it sits in. What's inside a closed fold stays as it was left.
 // The name that was pressed keeps its place on screen when a fold above it closes, unless Settings is already at its top.
-$('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d=s&&s.parentElement;if(!d||d.open)return;e.preventDefault();
+$('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d=s&&s.parentElement;if(!d)return;if(sqWas){if(d.matches('.sarea'))e.preventDefault();return}if(d.open)return;e.preventDefault();
   const y=s.getBoundingClientRect().top,up=d.parentElement.closest('details'),c=$('settings').querySelector('.scard'),a=document.activeElement;
   const o=[...c.querySelectorAll('details[open]')].filter(x=>x.parentElement.closest('details')===up);
   // Leaving a box saves what was typed in it, so leave it before its fold closes.
@@ -15868,6 +15877,7 @@ $('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d
 // The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
 const SETV={
   sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},
+  sfKanji:()=>sPref().kf?'New words wait for their kanji':"New words don't wait for their kanji",
   sfGoal:()=>{const h=wGoalH(),r=+st.rgoal||0;return[dGoal()?dGoal()+' min a day':'',h?wGoalV()+(h===1?' hour':' hours')+' a week':'',r?r.toLocaleString('en-US')+' characters a week':''].filter(Boolean).join(', ')||'No goals set'},
   sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),gWinOn('jing')?'':'jingles off',gWinOn('bal')?'':'badge alerts off',gWinOn('anim')?'':'animations off'].filter(Boolean).join(', ')},
   sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}`,
@@ -15881,13 +15891,45 @@ const SETV={
 function setVals(){const s=$('settings');if(!s||s.hidden)return;try{mnSetFill()}catch(e){}
   for(const k in SETV){let v='';try{v=SETV[k]()}catch(e){}const[t,bad]=Array.isArray(v)?v:[v],el=$(k).querySelector('.sval');if(el.textContent!==t)el.textContent=t;el.classList.toggle('bad',!!bad)}}
 ['change','click'].forEach(n=>$('settings').addEventListener(n,()=>setTimeout(setVals,0)));
+// Search in Settings. Every word typed has to start a word in the setting, its explanation, or the name of the area or fold it's in. Matches stay where they are in the
+// page, each under its area's name, and the rest gets the class sqh, so what the app itself hides on this device or account (hidden) is never brought up.
+// sqWas: the folds that were open and how far down it was before the search, put back when the box is emptied. null: no search.
+let sqWas=null;
+const sqSkip='[hidden],.ipan,ol,pre,.pshwhat>:not(summary)';
+const sqTxt=n=>n.nodeType===3?n.data:n.nodeType!==1||n.matches(sqSkip)?'':(n.matches('select,input')?(n.getAttribute('aria-label')||'')+' ':'')+[...n.childNodes].map(sqTxt).join(n.matches('span,b')?'':' ');
+// A setting is its label with what follows it, up to the next one.
+function sqUnits(box){const out=[];let h=null,u=null;for(const e of box.children){if(e.matches('summary'))continue;
+    if(e.matches('h4.ssub')){h=e;u=null;continue}
+    if(e.matches('.setfold')){out.push({h,els:[e],fold:e});u=null;continue}
+    if(!u||e.matches('.srsl,.chkrow,.throw,.srsfit,#wvRow,#kvRow,[data-sq]'))out.push(u={h,els:[e]});else u.els.push(e)}
+  return out}
+function sqBox(box,name,ws){let any=false,deep=false;const hs=new Map();
+  for(const u of sqUnits(box)){const nm=name+' '+(u.h?sqTxt(u.h):'');let r;
+    if(u.fold){const sm=u.fold.querySelector('summary'),big=sqUnits(u.fold).length>1,t=sm.querySelector('span'),lab=big?t.firstChild.data:sqTxt(sm);
+      r=u.fold.hidden?[false,false]:sqBox(u.fold,nm+' '+lab,ws);u.fold.open=r[1];
+      if(!r[0]&&!u.fold.hidden&&sqHit(nm+' '+sqTxt(sm),ws))r=[true,false],u.fold.querySelectorAll('.sqh').forEach(e=>e.classList.remove('sqh'))}
+    else{const own=u.els.map(sqTxt).join(' ');r=[!!own.trim()&&sqHit(nm+' '+own,ws),false];r[1]=r[0]&&!sqHit(nm,ws)}
+    u.els.forEach(e=>e.classList.toggle('sqh',!r[0]));if(u.h)hs.set(u.h,hs.get(u.h)||r[0]);any=any||r[0];deep=deep||r[1]}
+  hs.forEach((on,h)=>h.classList.toggle('sqh',!on));return[any,deep]}
+const sqWords=s=>s.toLowerCase().replace(/[\u2018\u2019]/g,"'").split(/\s+/).filter(Boolean).map(w=>w.length<4||/ss$/.test(w)?w:w.replace(/(ch|sh|x|ss)es$/,'$1').replace(/s$/,''));
+function sqHit(t,ws){t=t.toLowerCase().replace(/[\u2018\u2019]/g,"'");return ws.every(w=>{for(let i=t.indexOf(w);i>=0;i=t.indexOf(w,i+1))if(!i||!/[a-z0-9]/.test(w[0])||!/[a-z0-9]/.test(t[i-1]))return true;return false})}
+function sqClear(){const c=$('settings').querySelector('.scard');$('setQ').value='';$('setNo').hidden=true;if(!sqWas)return;const w=sqWas;sqWas=null;c.classList.remove('sq');
+  c.querySelectorAll('.sqh').forEach(e=>e.classList.remove('sqh'));c.querySelectorAll('.sarea>summary').forEach(s=>s.removeAttribute('tabindex'));c.querySelectorAll('details').forEach(d=>{d.open=w.open.has(d)});setVals();c.scrollTop=w.top}
+$('setQ').oninput=()=>{const c=$('settings').querySelector('.scard'),q=$('setQ').value.trim(),ws=sqWords(q);if(!ws.length)return sqClear();
+  if(!sqWas){sqWas={open:new Set(c.querySelectorAll('details[open]')),top:c.scrollTop};c.classList.add('sq');c.querySelectorAll('.sarea>summary').forEach(s=>{s.tabIndex=-1})}
+  let any=false;for(const a of c.querySelectorAll(':scope>.sarea,:scope>.setend')){const nm=a.matches('.sarea')?sqTxt(a.querySelector('h3')):'';let on=false;
+    if(!a.hidden)for(const s of a.matches('.sarea')?a.querySelectorAll(':scope>.sset'):[a]){const r=!s.hidden&&sqBox(s,nm,ws)[0];if(s!==a)s.classList.toggle('sqh',!r);on=on||r}
+    a.classList.toggle('sqh',!on);if(a.matches('.sarea'))a.open=on;any=any||on}
+  $('setNo').hidden=any;$('setNo').textContent=any?'':'No settings match that.';c.scrollTop=0};
+// Enter puts a phone's keyboard away. Esc empties the box first, and closes Settings the next time.
+$('setQ').onkeydown=e=>{if(e.key==='Enter')e.target.blur();else if(e.key==='Escape'&&e.target.value){e.preventDefault();e.stopPropagation();sqClear()}};
 function closeSettings(){$('settings').hidden=true}
 $('sync').onclick=()=>{resetTold=false;if(!everSigned())setGo('sfAcct');else if(!live())connect(false);else{setSync('busy','Saving…');sync()}};
 $('gear').onclick=openSettings;
 // The SRS tab's Review settings link opens Settings at Reviews, so review settings are one tap from where you review.
 $('srsSetGo').onclick=()=>setGo('sfRev');$('setClose').onclick=closeSettings;
 $('settings').onclick=e=>{if(bgTap(e,$('settings')))closeSettings()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();closeSettings()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('settings').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();closeSettings()}});
 $('wSign').onclick=()=>{wNew=true;connect(true)};
 $('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;gkStart();maybeSetup(true)};
 $('aSign').onclick=()=>connect(!everSigned());

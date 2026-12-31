@@ -529,15 +529,15 @@ async function tchSheet(on){const id=ls.get(K.sid);if(!id)return;const r=await a
 // when Settings closes right after a change (a typed number saves when you leave the box, which a tap on × does).
 // Sharing, imports and backups show their own messages, so they're left out.
 let setSavedT=0;
-$('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('input,select')||t.type==='file')return;
+$('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('input,select')||t.type==='file'||t.id==='setQ')return;
   if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet')||e.composedPath().includes($('sfSteam')))return; // a Steam tick redraws its row, so it's no longer in the page here
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
 // Settings is one fold per area, all closed when it opens. setGo opens it at one place: that fold (and any it sits in) open, scrolled to.
-function openSettings(){$('srsRsSt').textContent=$('mnResetSt').textContent='';document.querySelectorAll('#settings .setfold,#settings .how').forEach(d=>{d.open=false});acct();try{srsSetFill();sSetMore()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();$('ytSet').hidden=matchMedia('(any-pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
+function openSettings(){sqClear();$('srsRsSt').textContent=$('mnResetSt').textContent='';document.querySelectorAll('#settings .setfold,#settings .how').forEach(d=>{d.open=false});acct();try{srsSetFill();sSetMore()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();$('ytSet').hidden=matchMedia('(any-pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
 function setGo(id){openSettings();const t=$(id);if(!t)return;for(let d=t;d;d=d.parentElement)if(d.matches('.setfold'))d.open=true;t.scrollIntoView({block:'start'})}
 // One fold open at a time: opening one closes the others beside it, never the one it sits in. What's inside a closed fold stays as it was left.
 // The name that was pressed keeps its place on screen when a fold above it closes, unless Settings is already at its top.
-$('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d=s&&s.parentElement;if(!d||d.open)return;e.preventDefault();
+$('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d=s&&s.parentElement;if(!d)return;if(sqWas){if(d.matches('.sarea'))e.preventDefault();return}if(d.open)return;e.preventDefault();
   const y=s.getBoundingClientRect().top,up=d.parentElement.closest('details'),c=$('settings').querySelector('.scard'),a=document.activeElement;
   const o=[...c.querySelectorAll('details[open]')].filter(x=>x.parentElement.closest('details')===up);
   // Leaving a box saves what was typed in it, so leave it before its fold closes.
@@ -546,6 +546,7 @@ $('settings').addEventListener('click',e=>{const s=e.target.closest('summary'),d
 // The line under each closed fold's name: what's set in it now. Drawn whenever Settings is open and something in it may have changed.
 const SETV={
   sfRev:()=>{const p=sPref();return`${p.nw} new a day, ${p.mx?p.mx+(+p.mx===1?' review':' reviews'):'no review limit'}, ${Math.round(p.ret*100)}% recall`},
+  sfKanji:()=>sPref().kf?'New words wait for their kanji':"New words don't wait for their kanji",
   sfGoal:()=>{const h=wGoalH(),r=+st.rgoal||0;return[dGoal()?dGoal()+' min a day':'',h?wGoalV()+(h===1?' hour':' hours')+' a week':'',r?r.toLocaleString('en-US')+' characters a week':''].filter(Boolean).join(', ')||'No goals set'},
   sfLook:()=>{const on=i=>{const b=document.querySelector(`#${i} [aria-pressed=true]`);return b?b.textContent:''};return[on('thStyle'),on('thTime').toLowerCase(),gWinOn('jing')?'':'jingles off',gWinOn('bal')?'':'badge alerts off',gWinOn('anim')?'':'animations off'].filter(Boolean).join(', ')},
   sfKana:()=>`Kana tab ${$('kanaTabSet').checked?'shown':'hidden'}`,
@@ -559,13 +560,45 @@ const SETV={
 function setVals(){const s=$('settings');if(!s||s.hidden)return;try{mnSetFill()}catch(e){}
   for(const k in SETV){let v='';try{v=SETV[k]()}catch(e){}const[t,bad]=Array.isArray(v)?v:[v],el=$(k).querySelector('.sval');if(el.textContent!==t)el.textContent=t;el.classList.toggle('bad',!!bad)}}
 ['change','click'].forEach(n=>$('settings').addEventListener(n,()=>setTimeout(setVals,0)));
+// Search in Settings. Every word typed has to start a word in the setting, its explanation, or the name of the area or fold it's in. Matches stay where they are in the
+// page, each under its area's name, and the rest gets the class sqh, so what the app itself hides on this device or account (hidden) is never brought up.
+// sqWas: the folds that were open and how far down it was before the search, put back when the box is emptied. null: no search.
+let sqWas=null;
+const sqSkip='[hidden],.ipan,ol,pre,.pshwhat>:not(summary)';
+const sqTxt=n=>n.nodeType===3?n.data:n.nodeType!==1||n.matches(sqSkip)?'':(n.matches('select,input')?(n.getAttribute('aria-label')||'')+' ':'')+[...n.childNodes].map(sqTxt).join(n.matches('span,b')?'':' ');
+// A setting is its label with what follows it, up to the next one.
+function sqUnits(box){const out=[];let h=null,u=null;for(const e of box.children){if(e.matches('summary'))continue;
+    if(e.matches('h4.ssub')){h=e;u=null;continue}
+    if(e.matches('.setfold')){out.push({h,els:[e],fold:e});u=null;continue}
+    if(!u||e.matches('.srsl,.chkrow,.throw,.srsfit,#wvRow,#kvRow,[data-sq]'))out.push(u={h,els:[e]});else u.els.push(e)}
+  return out}
+function sqBox(box,name,ws){let any=false,deep=false;const hs=new Map();
+  for(const u of sqUnits(box)){const nm=name+' '+(u.h?sqTxt(u.h):'');let r;
+    if(u.fold){const sm=u.fold.querySelector('summary'),big=sqUnits(u.fold).length>1,t=sm.querySelector('span'),lab=big?t.firstChild.data:sqTxt(sm);
+      r=u.fold.hidden?[false,false]:sqBox(u.fold,nm+' '+lab,ws);u.fold.open=r[1];
+      if(!r[0]&&!u.fold.hidden&&sqHit(nm+' '+sqTxt(sm),ws))r=[true,false],u.fold.querySelectorAll('.sqh').forEach(e=>e.classList.remove('sqh'))}
+    else{const own=u.els.map(sqTxt).join(' ');r=[!!own.trim()&&sqHit(nm+' '+own,ws),false];r[1]=r[0]&&!sqHit(nm,ws)}
+    u.els.forEach(e=>e.classList.toggle('sqh',!r[0]));if(u.h)hs.set(u.h,hs.get(u.h)||r[0]);any=any||r[0];deep=deep||r[1]}
+  hs.forEach((on,h)=>h.classList.toggle('sqh',!on));return[any,deep]}
+const sqWords=s=>s.toLowerCase().replace(/[\u2018\u2019]/g,"'").split(/\s+/).filter(Boolean).map(w=>w.length<4||/ss$/.test(w)?w:w.replace(/(ch|sh|x|ss)es$/,'$1').replace(/s$/,''));
+function sqHit(t,ws){t=t.toLowerCase().replace(/[\u2018\u2019]/g,"'");return ws.every(w=>{for(let i=t.indexOf(w);i>=0;i=t.indexOf(w,i+1))if(!i||!/[a-z0-9]/.test(w[0])||!/[a-z0-9]/.test(t[i-1]))return true;return false})}
+function sqClear(){const c=$('settings').querySelector('.scard');$('setQ').value='';$('setNo').hidden=true;if(!sqWas)return;const w=sqWas;sqWas=null;c.classList.remove('sq');
+  c.querySelectorAll('.sqh').forEach(e=>e.classList.remove('sqh'));c.querySelectorAll('.sarea>summary').forEach(s=>s.removeAttribute('tabindex'));c.querySelectorAll('details').forEach(d=>{d.open=w.open.has(d)});setVals();c.scrollTop=w.top}
+$('setQ').oninput=()=>{const c=$('settings').querySelector('.scard'),q=$('setQ').value.trim(),ws=sqWords(q);if(!ws.length)return sqClear();
+  if(!sqWas){sqWas={open:new Set(c.querySelectorAll('details[open]')),top:c.scrollTop};c.classList.add('sq');c.querySelectorAll('.sarea>summary').forEach(s=>{s.tabIndex=-1})}
+  let any=false;for(const a of c.querySelectorAll(':scope>.sarea,:scope>.setend')){const nm=a.matches('.sarea')?sqTxt(a.querySelector('h3')):'';let on=false;
+    if(!a.hidden)for(const s of a.matches('.sarea')?a.querySelectorAll(':scope>.sset'):[a]){const r=!s.hidden&&sqBox(s,nm,ws)[0];if(s!==a)s.classList.toggle('sqh',!r);on=on||r}
+    a.classList.toggle('sqh',!on);if(a.matches('.sarea'))a.open=on;any=any||on}
+  $('setNo').hidden=any;$('setNo').textContent=any?'':'No settings match that.';c.scrollTop=0};
+// Enter puts a phone's keyboard away. Esc empties the box first, and closes Settings the next time.
+$('setQ').onkeydown=e=>{if(e.key==='Enter')e.target.blur();else if(e.key==='Escape'&&e.target.value){e.preventDefault();e.stopPropagation();sqClear()}};
 function closeSettings(){$('settings').hidden=true}
 $('sync').onclick=()=>{resetTold=false;if(!everSigned())setGo('sfAcct');else if(!live())connect(false);else{setSync('busy','Saving…');sync()}};
 $('gear').onclick=openSettings;
 // The SRS tab's Review settings link opens Settings at Reviews, so review settings are one tap from where you review.
 $('srsSetGo').onclick=()=>setGo('sfRev');$('setClose').onclick=closeSettings;
 $('settings').onclick=e=>{if(bgTap(e,$('settings')))closeSettings()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();closeSettings()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('settings').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();closeSettings()}});
 $('wSign').onclick=()=>{wNew=true;connect(true)};
 $('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;gkStart();maybeSetup(true)};
 $('aSign').onclick=()=>connect(!everSigned());
