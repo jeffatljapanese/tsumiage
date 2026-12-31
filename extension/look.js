@@ -101,7 +101,7 @@
   }
   // On window, so it runs before the page's own scripts and other reading extensions that stop the click.
   window.addEventListener('click', e => {
-    if (!alive() || !on || e.button !== 0 || e.defaultPrevented || e.composedPath().includes(host)) return;
+    if (!alive() || !on || e.button !== 0 || e.defaultPrevented || e.composedPath().includes(host) || (e.target && e.target.id === 'tsumiage-read')) return;
     const skip = e.target.closest && e.target.closest(SKIP);
     if (skip && !wordLink(skip)) return;
     const sel = getSelection(); if (sel && !sel.isCollapsed) return;

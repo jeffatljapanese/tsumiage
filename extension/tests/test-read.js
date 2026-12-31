@@ -9,7 +9,7 @@ function page(W,url,html=TXT){const S={now:W.now,focus:true,hidden:false,pills:[
   const sh=w.Element.prototype.attachShadow;w.Element.prototype.attachShadow=function(){return S.root=sh.call(this,{mode:'open'})};
   w.chrome={runtime:{id:'x',getManifest:()=>JSON.parse(R('manifest.json')),sendMessage:m=>W.send(m)},storage:W.worker.chrome.storage};w.eval(R('scripts.js')+'\n'+R('read.js'));
   S.w=w;S.act=(t='scroll')=>w.dispatchEvent(new w.Event(t));S.run=async(n,o={})=>{for(let i=0;i<n;i++){if(o.act&&i%o.act===0)S.act();W.now+=1000;if(tick)tick();if(i%30===29)await nap(3)}await nap(25)};
-  S.text=()=>{const p=S.root.querySelector('.pill');return p.hidden?'':p.querySelector('span').textContent};S.leave=async()=>{w.dispatchEvent(new w.Event('pagehide'));tick=null;await nap(25)};return nap(25).then(()=>S)}
+  S.text=()=>{const p=S.root.querySelector('.pill');return p.hidden?'':p.querySelector('.t').textContent};S.leave=async()=>{w.dispatchEvent(new w.Event('pagehide'));tick=null;await nap(25)};return nap(25).then(()=>S)}
 const kept=W=>Object.values((W.store.q||{}).s||{}),secs=W=>kept(W).reduce((a,b)=>a+b.sec,0);
 const NHK='https://news.web.nhk/news/easy/ne1/ne1.html';
 const mk=()=>{const W=world();W.now=new Date(2026,11,30,10,0,0).getTime();return W};
