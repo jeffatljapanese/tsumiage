@@ -88,11 +88,13 @@ let swG=false,swRows=[],swHtml='',swBusy=false,swAt=0,swSort='n',swOpen=null,swU
 try{const x=JSON.parse(ls.get(SW_KEY));if(x&&Array.isArray(x.r)){swRows=x.r.map(r=>Object.assign({},r,{gn:+r.gn||0,c:cardNorm(r.c),fix:fxNorm(r.fix)}));swUp=+x.at||0;swG=!!x.g}}catch(e){}
 const minTxt=m=>{m=Math.round(m||0);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
 const dayTxt=k=>{if(!k)return'not yet';const d=Math.round((today()-parse(k))/864e5);return d<=0?'today':d===1?'yesterday':d<7?d+' days ago':parse(k).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+// Last studied, to the minute when the Worker knows it (la, studiedAt in cloudflare/tsumiage.js): today, or up to 12 hours back over midnight. The day otherwise.
+const swLast=c=>{const d=dayTxt(c.last);if(!c.last||!c.la)return d;const m=Math.max(0,Math.floor((Date.now()-Date.parse(c.la))/6e4));return d!=='today'&&m>=720||m>=1440?d:m<1?'just now':m<60?m+' min ago':Math.floor(m/60)+' h ago'};
 const stgTxt=c=>c.path==='off'?'Off path':STAGES[c.stg]?STAGES[c.stg].n.replace('Stage ',''):'';
 const swDay=k=>/^20\d\d-\d\d-\d\d$/.test(k)&&!isNaN(Date.parse(k));
 // Numbers as numbers and text as text, whatever comes back, so the table and detail can't be fed anything else.
 function cardNorm(o){o=o&&typeof o==='object'?o:{};const c={};['stg','w','k','g','sk','best','wl','wr','ws','a30','h','fin','lb'].forEach(k=>c[k]=+o[k]||0);
-  ['n','path','last','up','lbn','sid'].forEach(k=>c[k]=String(o[k]==null?'':o[k]));
+  ['n','path','last','up','lbn','sid'].forEach(k=>c[k]=String(o[k]==null?'':o[k]));c.la=isNaN(Date.parse(o.la))?'':String(o.la);
   c.rec=(Array.isArray(o.rec)?o.rec:[]).filter(r=>Array.isArray(r)&&swDay(r[0])).map(r=>[String(r[0]),+r[1]||0,+r[2]||0,+r[3]||0]);
   c.now=(Array.isArray(o.now)?o.now:[]).filter(Array.isArray).map(r=>[String(r[0]),String(r[1]||''),+r[2]||0,+r[3]||0,String(r[4]||'')]);
   const x=o.x&&typeof o.x==='object'?o.x:{},ns=(a,n)=>(Array.isArray(a)?a:[]).slice(0,n).map(v=>+v||0),dk=swDay(x.at);
@@ -120,7 +122,7 @@ async function swLoad(force){if(swBusy||!everSigned()||!tokenOk()||!navigator.on
 const swSave=()=>ls.set(SW_KEY,JSON.stringify({r:swRows,at:swUp,g:swG}));
 function swState(t){if($('swSt'))$('swSt').textContent=t}
 const SW_COLS=[['n','Name'],['stg','Learning stage'],['les','Lesson'],['w','Words'],['wk','Past 7 days'],['a30','Avg a day'],['sk','Streak'],['last','Last studied']];
-const swVal=(c,k)=>k==='wk'?swWkT(c):k==='sk'?swSk(c):k==='les'?c.x.les:k==='last'?c.last||'':k==='n'?(c.n||'').toLowerCase():c[k]||0;
+const swVal=(c,k)=>k==='wk'?swWkT(c):k==='sk'?swSk(c):k==='les'?c.x.les:k==='last'?c.last&&c.last+c.la:k==='n'?(c.n||'').toLowerCase():c[k]||0;
 // Someone who shares but isn't in the class yet: they wait at the top of the list for one tap from Jeff.
 const swWait=x=>x.ok===false;
 const swNew=x=>x.f&&Date.now()-Date.parse(x.f)<7*864e5;
@@ -134,10 +136,10 @@ function swDraw(noLoad){const card=$('swCard');if(!card)return;const signed=ever
   const dir=swSort==='n'?1:-1;rows.sort((a,b)=>{const x=swVal(a.c,swSort),y=swVal(b.c,swSort);return swWait(b)-swWait(a)||(x<y?-1:x>y?1:0)*dir});
   const html=`<thead><tr>${SW_COLS.map(([k,l])=>`<th class="sw-${k}"><button type="button" data-sws="${k}" aria-pressed="${swSort===k}">${l}</button></th>`).join('')}<th class="sw-go"></th></tr></thead><tbody>`+rows.map(x=>{const c=x.c,id=x.e;
     const nm=esc(c.n||'Someone'),no=!c.last,quiet=no?!swNew(x):(today()-parse(c.last))/864e5>=4;
-    return`<tr class="swr${swOpen===id?' open':''}" data-swi="${esc(id)}" tabindex="0" aria-expanded="${swOpen===id}"><td class="sw-n"><b>${nm}</b>${swWait(x)?` <button type="button" class="swadd" data-swadd="${esc(id)}" aria-label="Approve ${nm}">Approve</button>`:swNew(x)?' <span class="swnew">New</span>':''}</td><td class="sw-stg">${esc(stgTxt(c))}</td><td class="sw-les">${swLes(c.x.les)}</td><td class="sw-w">${c.w||!no?c.w.toLocaleString():''}</td><td class="sw-wk">${no?'':minTxt(swWkT(c)).replace(/ (h|min)/g,"&nbsp;$1")}</td><td class="sw-a30">${no?'':minTxt(c.a30)}</td><td class="sw-sk">${no?'':swSk(c)?'🔥 '+swSk(c):'0'}</td><td class="sw-last${quiet?' quiet':no?' mute':''}">${dayTxt(c.last)}</td><td class="sw-go"><i aria-hidden="true"></i></td></tr>`
+    return`<tr class="swr${swOpen===id?' open':''}" data-swi="${esc(id)}" tabindex="0" aria-expanded="${swOpen===id}"><td class="sw-n"><b>${nm}</b>${swWait(x)?` <button type="button" class="swadd" data-swadd="${esc(id)}" aria-label="Approve ${nm}">Approve</button>`:swNew(x)?' <span class="swnew">New</span>':''}</td><td class="sw-stg">${esc(stgTxt(c))}</td><td class="sw-les">${swLes(c.x.les)}</td><td class="sw-w">${c.w||!no?c.w.toLocaleString():''}</td><td class="sw-wk">${no?'':minTxt(swWkT(c)).replace(/ (h|min)/g,"&nbsp;$1")}</td><td class="sw-a30">${no?'':minTxt(c.a30)}</td><td class="sw-sk">${no?'':swSk(c)?'🔥 '+swSk(c):'0'}</td><td class="sw-last${quiet?' quiet':no?' mute':''}">${swLast(c)}</td><td class="sw-go"><i aria-hidden="true"></i></td></tr>`
       +(swOpen===id?`<tr class="swd"><td colspan="9">${swDetail(c)}${swG?`<label class="chkrow"><input type="checkbox" data-swg="${esc(id)}"${x.g?' checked':''}><span>Read manga pages with Google${x.gn?`<br><small class="mute">${x.gn} ${x.gn===1?'page':'pages'} this month</small>`:''}</span></label>`:''}${fxLine(x)}<div class="acctbtns" style="margin-top:12px">${fxBtn(x)}${/^[\w-]+$/.test(c.sid)?`<a class="btnlink" href="https://docs.google.com/spreadsheets/d/${c.sid}/edit" target="_blank" rel="noopener">Open their log</a>`:''}<button type="button" data-swrm="${esc(id)}">Remove</button></div></td></tr>`:'')}).join('')+'</tbody>';
-  // Only redrawn when something changed, so a row that has focus keeps it.
-  if(html!==swHtml){$('swTbl').innerHTML=html;swHtml=html}}
+  // Only redrawn when something changed, and a row that has focus gets it back.
+  if(html!==swHtml){const a=document.activeElement,f=a&&a.matches('tr.swr')?a.dataset.swi:'';$('swTbl').innerHTML=html;swHtml=html;if(f){const r=[...$('swTbl').querySelectorAll('tr.swr')].find(r=>r.dataset.swi===f);if(r)r.focus({preventScroll:true})}}}
 // The detail for one person. Also used in Settings to show students exactly what they share.
 function swDetail(c,self){const mx=Math.max(c.g||0,...(c.rec||[]).map(r=>r[1]+r[2]+r[3]),1);
   // One column a day: the amount on top, then SRS, reading and listening stacked in the colors Stats uses, then the weekday and date.
@@ -160,7 +162,7 @@ function swDetail(c,self){const mx=Math.max(c.g||0,...(c.rec||[]).map(r=>r[1]+r[
     ${rec.length&&!no?`<div class="small swdays"><b>${md(rec[0][0])} to ${md(rec[rec.length-1][0])}</b></div><div class="swbars" role="img" aria-label="Study time each day, ${md(rec[0][0])} to ${md(rec[rec.length-1][0])}">${bars}</div><div class="key swkey"><span><i class="l"></i>Listening</span><span><i class="r"></i>Reading</span><span><i class="s"></i>SRS and Grammar</span></div>`:''}
     ${wks}
     ${now?`<div class="small" style="margin-top:12px"><b>Titles under Now</b></div><ul class="swnow small">${now}</ul>`:''}
-    <div class="mute small" style="margin-top:8px">${no?'Nothing logged yet':`${c.fin} ${c.fin===1?'title':'titles'} finished · last studied ${dayTxt(c.last)}`}${self?'':c.whole?' · from their whole sheet':c.up?' · updated '+ago(Date.parse(c.up)):''}</div></div>`}
+    <div class="mute small" style="margin-top:8px">${no?'Nothing logged yet':`${c.fin} ${c.fin===1?'title':'titles'} finished · last studied ${swLast(c)}`}${self?'':c.whole?' · from their whole sheet':c.up?' · updated '+ago(Date.parse(c.up)):''}</div></div>`}
 $('swTbl').onclick=async e=>{if(fxTap(e))return;const s=e.target.closest('[data-sws]');if(s){swSort=s.dataset.sws;swDraw(true);return}
   const ad=e.target.closest('[data-swadd]');if(ad){const id=ad.dataset.swadd,x=swRows.find(r=>r.e===id);if(!x)return;ad.disabled=true;
     try{await cloud('/class',{method:'POST',body:JSON.stringify({add:id})});x.ok=true;swSave();swState(`Approved ${x.c.n||'this student'}.`);lbAt=0;lbLoad(true)}

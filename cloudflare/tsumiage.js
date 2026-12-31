@@ -115,6 +115,11 @@ const isDay=k=>/^20\d\d-\d\d-\d\d$/.test(String(k))&&!isNaN(Date.parse(k));
 function streakOn(c,t){const s=cnt(c.sk);if(!s||!isDay(c.last))return 0;if(c.last>=t)return s;const v=new Map((c.rec||[]).filter(r=>isDay(r[0])).map(r=>[r[0],(+r[1]||0)+(+r[2]||0)+(+r[3]||0)]));let w='',used=false,run=true;
   for(let d=[...v.keys()].concat(c.last).filter(d=>d>=dayAdd(c.last,-20)).sort()[0];d<t;d=dayAdd(d,1)){const m=dayMon(d);if(m!==w){w=m;used=false}if(d===c.last||v.get(d)>0)run=true;else if(run){if(used){if(d>c.last)return 0;run=false}used=true}}return s}
 const BOARD_TOP=10;
+// When they last studied, to the minute, for Jeff's list: the moment a summary arrives with more study time for the student's own today than the one before.
+// A changed setting, name or title, or time added to an earlier day, sends a summary too and doesn't move it. '' when it isn't known, and the list says the day.
+// Worked out here from what the summary already holds. Nothing more is sent, and nothing a student sends can set it.
+function studiedAt(was,c,at,now){if(!was||!isDay(c.last))return'';const n=(o,k)=>(Array.isArray(o.rec)?o.rec:[]).reduce((p,r)=>r[0]===k?p+(+r[1]||0)+(+r[2]||0)+(+r[3]||0):p,0);
+  return c.last===at&&n(c,at)>n(was,at)?now:was.last===c.last?str(was.la,30):''}
 async function classSetup(env){await env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS shares (email TEXT PRIMARY KEY, name TEXT, card TEXT, lb INTEGER, first TEXT, up TEXT)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS removed (email TEXT PRIMARY KEY, at TEXT)'),
@@ -141,10 +146,10 @@ async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req
       // Jeff took this student off his list: they come back only when they tick Share with Jeff again.
       if(b.start)await env.DB.prepare('DELETE FROM removed WHERE email=?').bind(email).run();
       else if(await env.DB.prepare('SELECT 1 FROM removed WHERE email=?').bind(email).first())return J({ok:1,removed:1,x:2});
-      const c=cleanCard(b.card);
+      const c=cleanCard(b.card),at=c.x?c.x.at:'';let was=null;try{was=JSON.parse((await env.DB.prepare('SELECT card FROM shares WHERE email=?').bind(email).first()).card)}catch(e){}
       // An older version of the app on another device sends no x: the one kept here stays until a newer version sends the next.
-      if(!c.x){const was=await env.DB.prepare('SELECT card FROM shares WHERE email=?').bind(email).first();try{const x=cleanX(JSON.parse(was.card).x);if(x)c.x=x}catch(e){}}
-      c.n=name;const now=new Date().toISOString();c.up=now;
+      if(!c.x&&was){const x=cleanX(was.x);if(x)c.x=x}
+      c.n=name;const now=new Date().toISOString();c.up=now;c.la=studiedAt(was,c,at,now);
       await env.DB.prepare('INSERT INTO shares (email, name, card, lb, first, up) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name=excluded.name, card=excluded.card, lb=excluded.lb, up=excluded.up')
         .bind(email,name,JSON.stringify(c),c.lb,now,now).run();
       // x: 2 tells the app this Worker keeps x, with set in it.
