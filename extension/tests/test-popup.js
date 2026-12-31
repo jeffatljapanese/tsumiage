@@ -39,7 +39,7 @@ const tapper=P=>{let at=null;P.doc.caretPositionFromPoint=()=>at;const find=t=>{
   ok(c2().s==='文。'&&c2().n==='note','the sentence and note on the card are still there');
   // ---- add ----
   ok(await tap('虐待')==='虐待','虐待 (a link that goes nowhere)');await P.frame.press('[data-do=add]');
-  ok(/New/.test(P.frame.text('.dlst'))&&P.frame.$('.dlg'),'+ Add: the word is New, with the four buttons');
+  ok(/New/.test(P.frame.text('.dlst'))&&!P.frame.$('.dlg'),'+ Add: the word is New, with no grades yet');await tap('学校');await tap('虐待');ok(P.frame.$('.dlg'),'looked up again: the four buttons');
   await until(()=>A.e(`!!srsFind('虐待','ぎゃくたい')`));const nw=A.e(`srsFind('虐待','ぎゃくたい')`);
   ok(nw&&/^日本の法律で、虐待を防ぎます。$/.test(nw.s)&&nw.src===''+P.doc.title.slice(0,120)||nw&&nw.src==='news.web.nhk','in the app with its sentence and the page as source');
   ok(A.e(`[...SR.cards.values()].filter(c=>c.w==='虐待'&&!c.x).length`)===1,'once');
@@ -77,7 +77,7 @@ const tapper=P=>{let at=null;P.doc.caretPositionFromPoint=()=>at;const find=t=>{
 
   // ---- the app closed ----
   await nap(500);A.close();await nap(100);const n0=(await W.send({k:'state'})).words;ok(n0===0,'nothing waits');
-  await tap('日本');await P.frame.press('[data-do=add]');await P.frame.press('[data-g="4"]');
+  await tap('日本');await P.frame.press('[data-do=add]');await tap('学校');await tap('日本');await P.frame.press('[data-g="4"]');
   await tap('学校');await P.frame.press('[data-g="3"]');const c1=P.frame.w.T.SR.cards.get('c1');await nap(100);let s=await W.send({k:'state'});ok(s.words===1&&s.revs===2,'app closed: 1 word and 2 reviews wait');
   // A second page has the same copy.
   const P2=W.page(NHK,HTML,CS),tap2=tapper(P2);await tap2('学校');ok(P2.frame.w.T.SR.cards.get('c1').q.reps===5,'another page knows about the review');
