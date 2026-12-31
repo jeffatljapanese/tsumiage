@@ -2,7 +2,7 @@
 // ---------- Class leaderboard ----------
 // Students who share with Jeff can tick "Show me on the class leaderboard" in Settings > Sharing. It shows the name they share with Jeff.
 // Tsumiage's Cloudflare Worker ranks them each time someone looks: days studied, then minutes, over the past 7 days.
-// It answers with the top 10 and the asker's own spot, and only names, days and minutes. Jeff turns the board on or off in Settings.
+// It answers with the top 10 and the asker's own spot, and only names, days, minutes and streaks. Jeff turns the board on or off in Settings.
 // The class goal bar is apart from the ranking: every student who shares with Jeff counts toward it and sees it, as one total with no names.
 const LBD_KEY=STORE+'-lbd2',ME_KEY=STORE+'-me',LB_TOP=10;
 let lbData=null,lbBusy=false,lbAt=0,lbOnNow=null;
@@ -20,11 +20,11 @@ function lbTick(){try{lbLoad(false)}catch(e){}try{swDraw(false)}catch(e){}}
 async function lbLoad(force){if(lbBusy||!cloudOk()||!tokenOk()||!navigator.onLine)return;const c=st.shc||{};if(!c.on&&!c.lb&&!(await lbJeff()))return;
   if(!force&&Date.now()-lbAt<5*60e3)return;lbBusy=true;lbAt=Date.now();
   try{const j=await cloud('/board?today='+pshK(today()));lbOnNow=!!j.on;
-    lbData={on:!!j.on,wait:j.wait?1:0,total:+j.total||0,goal:+j.goal||0,tm:+j.tm||0,at:Date.now(),rows:(j.rows||[]).map(x=>[+x[0]||0,String(x[1]||''),+x[2]||0,+x[3]||0,x[4]?1:0])};ls.set(LBD_KEY,JSON.stringify(lbData))}
+    lbData={on:!!j.on,wait:j.wait?1:0,total:+j.total||0,goal:+j.goal||0,tm:+j.tm||0,at:Date.now(),rows:(j.rows||[]).map(x=>[+x[0]||0,String(x[1]||''),+x[2]||0,+x[3]||0,x[4]?1:0,+x[5]||0])};ls.set(LBD_KEY,JSON.stringify(lbData))}
   catch(e){console.warn('leaderboard',e)}
   lbBusy=false;lbDraw(true)}
 
-function lbRow(x){const me=!!x[4];return`<li class="lbrow${me?' me':''}"><span class="lbrk">${x[0]}</span><span class="lbnm">${esc(x[1])}${me?' <em>you</em>':''}</span><span class="lbd"><b>${x[2]}</b> ${x[2]===1?'day':'days'}</span><span class="lbm">${minTxt(x[3])}</span></li>`}
+function lbRow(x){const me=!!x[4];return`<li class="lbrow${me?' me':''}"><span class="lbrk">${x[0]}</span><span class="lbnm">${esc(x[1])}${me?' <em>you</em>':''}</span><span class="lbs">${x[5]?`${x[5].toLocaleString()}-day streak`:''}</span><span class="lbd"><b>${x[2]}</b> of 7 days</span><span class="lbm">${minTxt(x[3])}</span></li>`}
 async function lbDraw(noLoad){const card=$('lbCard');if(!card||!window.__syncReady)return;const signed=everSigned()&&!!ls.get(K.sid)&&cloudOk(),jeff=signed&&await lbJeff(),c=st.shc||{};
   if($('viewSet'))$('viewSet').hidden=!jeff;
   // rank: this student is on the ranking, or it's Jeff. Others who share get the card for the class goal alone.
@@ -46,7 +46,7 @@ async function lbDraw(noLoad){const card=$('lbCard');if(!card||!window.__syncRea
   if(goal){const h=Math.round(d.tm/60),done=d.tm>=d.goal*60;
     body=`<div class="bar lbgoal"><div class="lab"><span>${rank?'Class goal':'Everyone together'}${done?' · Done':''}</span><span>${h.toLocaleString()} of ${d.goal.toLocaleString()} hours</span></div><div class="trk"><div class="fill" style="width:${Math.min(100,d.tm/(d.goal*60)*100).toFixed(1)}%"></div></div></div>`+body}
   if(jeff&&$('lbGoal')&&document.activeElement!==$('lbGoal'))$('lbGoal').value=d&&d.goal?d.goal:'';
-  $('lbSub').textContent=d&&(d.on||goal)&&d.at?'Past 7 days · updated '+ago(d.at):'Past 7 days';
+  $('lbSub').textContent=(body.includes('lblist')?'Past 7 days, ranked by days studied, then time':'Past 7 days')+(d&&(d.on||goal)&&d.at?' · updated '+ago(d.at):'');
   $('lbBody').innerHTML=body;$('lbNote').textContent=note;$('lbNote').hidden=!note;
   if(!noLoad)lbLoad(false)}
 function lbSay(t){['lbSt','lbSt2'].forEach(i=>{if($(i))$(i).textContent=t||''})}

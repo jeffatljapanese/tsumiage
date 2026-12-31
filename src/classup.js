@@ -59,7 +59,7 @@ function csShare(){if(!cloudOk())return'';const c=st.shc||{},on=!!c.on,nm=csNm??
   return`<h4 class="csh">Share with me</h4>
     <label class="obh" for="csN" style="margin-top:6px">Your name</label><input id="csN" data-nofocus autocomplete="name" maxlength="24" placeholder="First name" value="${esc(nm)}"${dis}>
     <label class="chkrow"><input type="checkbox" data-csh="j"${on?' checked':''}${dis}><span>Share my progress<small class="mute">I'll see your stats and your whole log.</small></span></label>
-    <label class="chkrow${on?'':' csdim'}"><input type="checkbox" data-csh="l"${on&&c.lb?' checked':''}${on?dis:' disabled'}><span>Join the class leaderboard<small class="mute">${on?'Other students see your name, days and minutes.':'You need to share your progress first.'}</small></span></label>
+    <label class="chkrow${on?'':' csdim'}"><input type="checkbox" data-csh="l"${on&&c.lb?' checked':''}${on?dis:' disabled'}><span>Join the class leaderboard<small class="mute">${on?'Other students see your name, days studied, time and streak.':'You need to share your progress first.'}</small></span></label>
     <p class="small csp" role="status">${esc(csSt)}</p>`}
 // A switch was tapped. It goes through the same code as Settings, which reads the name from the box there.
 async function csShDo(k,on,draw){if(csBusy)return;const nm=(csNm??$('csN')?.value??'').trim().slice(0,24);if(on&&!nm){csSt='Type your name first.';draw();$('csN')&&$('csN').focus();return}
