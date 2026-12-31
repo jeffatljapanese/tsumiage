@@ -207,6 +207,9 @@ function stage(){const np=!!st.noPath;$('stageCard').classList.toggle('nopath',n
   $('share').title=tg?`${s.n} goal: about ${tg*100}% of study time on reading and listening`:'Share of your time spent reading and listening';
   $('nWords').value=st.words||'';$('nKanji').value=st.kanji||'';
   requestAnimationFrame(()=>document.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%'))}
+// Every stage of the learning path, from the All stages line on the stage card. The student's own is open, the others open on a tap.
+$('stAll').onclick=()=>{const c=curStage(),n=x=>x.toLocaleString();
+  gdSheet(`<h3>All stages<button class="x" data-close aria-label="Close">×</button></h3>${STAGES.map((s,i)=>`<details class="stg"${i===c?' open':''}><summary><span><b><i>${s.n}</i> ${s.name}</b><small>${s.lvl}</small>${i?`<small>${i===1?'Starts once you can read kana':`Starts at ${n(s.w)} words${s.k?` and ${n(s.k)} kanji`:''}`}</small>`:''}</span>${i===c?'<em>Your stage</em>':''}</summary><ul>${s.tip.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>`).join('')}`)};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function pop(el,cls='pop'){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),800)}
 function floatAt(r,text,color){const f=document.createElement('div');f.className='floater';f.textContent=text;if(color)f.style.color=color;

@@ -231,7 +231,7 @@ details.focus{margin:6px 0 0;font-size:14px}.focus ul{margin:6px 0 0;padding-lef
 .undobar{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:max-content;display:flex;align-items:center;gap:14px;background:#262b45;border:1px solid var(--pur);border-radius:10px;padding:10px 12px 10px 16px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.5)}.undobar[hidden]{display:none}
 /* A note with buttons gives its text a full line (at least 220px); on a phone the buttons go on a row under it */
 .undobar,.svnote{flex-wrap:wrap;row-gap:10px}.undobar>span,.svnote>span{flex:1 1 220px;min-width:0}@media(min-width:760px){.undobar{bottom:20px}}.undobar button{flex:none;font-weight:700;color:var(--pur);background:transparent;border:1px solid var(--pur);padding:6px 14px}
-#stageCard.nopath .stagehead,#stageCard.nopath .ladder,#stageCard.nopath #stBars,#stageCard.nopath .focus,#stageCard.nopath #share{display:none!important}
+#stageCard.nopath .stagehead,#stageCard.nopath .ladder,#stageCard.nopath #stBars,#stageCard.nopath .focus,#stageCard.nopath #stAll,#stageCard.nopath #share{display:none!important}
 .llv{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.8);border-radius:5px;font-size:11px;font-weight:700;padding:1px 6px;color:#fff}
 .lstk{position:absolute;left:4px;bottom:4px;background:var(--ver);color:#0b1033;border-radius:5px;font-size:11px;font-weight:900;padding:0 6px}
 .lseg{display:flex;background:#0a0a0a;border:1px solid var(--line2);border-radius:12px;padding:4px;gap:4px;margin:16px 0}
@@ -577,6 +577,9 @@ details.recfold{margin:14px 0 0}details.recfold[hidden],#badgeCard[hidden]{displ
 .gdfoot .linkbtn{min-height:44px;font-size:14px}
 .gdgo{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;margin-top:12px;padding:0;background:none!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;color:inherit;font-size:15px;text-align:left}
 .lsheet.gdsheet:focus-visible{outline:none}
+#stageCard:not(.nopath) #stAll+.gdgo{margin-top:0}
+.stg{border-top:1px solid var(--line)}.stg>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 0;min-height:44px}.stg>summary::-webkit-details-marker{display:none}.stg>summary::after{content:"›";font-size:20px;line-height:1;color:var(--mute);transition:transform .15s}.stg[open]>summary::after{transform:rotate(90deg)}
+.stg summary>span{flex:1;min-width:0}.stg summary b{font-size:16px;color:var(--ink)}.stg summary i{font-style:normal;color:var(--pur);margin-right:4px}.stg small{display:block;color:var(--mute);font-size:13px;margin-top:1px}.stg em{flex:none;font-style:normal;font-size:13px;font-weight:700;color:var(--pur)}.stg ul{margin:0 0 14px;padding-left:20px;font-size:15px;line-height:1.5}.stg li+li{margin-top:4px}
 .gdsheet h3{margin-bottom:2px}.gdm{margin:0 0 12px}
 .gdtx{font-size:16px;line-height:1.6}.gdtx p{margin:0 0 12px}.gdtx h4{margin:20px 0 6px;font-size:16px;color:var(--acc2txt,var(--acc,var(--pur)))}
 .gdtx ul,.gdtx ol{margin:0 0 12px;padding-left:22px}.gdtx li+li{margin-top:6px}
