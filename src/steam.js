@@ -131,7 +131,7 @@ const stmN=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s™®:�
 const stmTitle=n=>{const x=n&&st.bc.find(b=>!b.st&&ttNames(b).some(t=>stmN(t)===stmN(n)));return x?x.t:''};
 async function stmTick(a,on){const x=stmList&&stmList.games.find(y=>y[0]===a),g=Object.assign({},stmG()),e=g[a],name=x?x[1]:e?e.n:'';stmBusy=String(a);stmMsg='';stmDraw();
   try{const j=await stmCall('/tick',{method:'POST',body:JSON.stringify({app:a,on:on?1:0})});stmBase(j);const G=Object.assign({},stmG());
-    if(on){let t=stmTitle(name),n=0;if(!t&&!onList(name)){st.bc.unshift({t:name,y:'Game',v:0,r:0});t=name;n=1}G[a]=Object.assign({n:name,t,c:stmStart(a)},n?{a:1}:{})}
+    if(on){let t=stmTitle(name),n=0;if(!t&&!onList(name)){st.bc.unshift({t:name,y:'Game',v:0,r:0});t=name;n=1}if(t)nlSet(t);G[a]=Object.assign({n:name,t,c:stmStart(a)},n?{a:1}:{})}
     // A title that ticking added goes again if it was never used.
     else{delete G[a];if(e&&e.a&&!stmP()[a]){const i=st.bc.findIndex(b=>b.t===e.t&&b.y==='Game'&&!b.min&&!b.r&&!b.st);if(i>=0)st.bc.splice(i,1)}}
     stmSet({g:G});refresh()}
@@ -141,7 +141,7 @@ const stmHr=m=>m<1?'Not played yet':m<60?m+' min':(m<600?Math.round(m/6)/10:Math
 const stmJaOf=a=>{const v=stmList&&stmList.ja&&stmList.ja.get(+a);return v==null?-1:v};
 function stmRow(a,name,m,e){const dis=stmBusy===String(a)?' disabled':'';return`<div class="stmg"><label class="chkrow"><input type="checkbox" data-stm="${a}"${!e===!!dis?' checked':''}${dis}><span>${esc(name)}${m==null?'':`<small class="mute">${stmHr(m)}${['',' · Japanese',' · Japanese voices'][stmJaOf(a)]||''}</small>`}</span></label>${e?`<div class="stmo">
     <div class="seg" role="group" aria-label="What ${esc(name)} counts as">${[2,1].map(c=>`<button type="button" data-stmc="${a}|${c}" aria-pressed="${(e.c===1?1:2)===c}">${SS_CAT[c]}</button>`).join('')}</div>
-    <label class="srsl">Counts toward<select data-stmt="${a}">${st.bc.filter(b=>!b.st).map(b=>`<option value="${esc(b.t)}"${b.t===e.t?' selected':''}>${esc(b.t)}</option>`).join('')}<option value=""${st.bc.some(b=>b.t===e.t&&!b.st)?'':' selected'}>No specific title</option></select></label>${stmPastRow(a,'',e)}</div>`:''}</div>`}
+    <label class="srsl">Counts toward<select data-stmt="${a}">${nlTitles().map(b=>`<option value="${esc(b.t)}"${b.t===e.t?' selected':''}>${esc(b.t)}</option>`).join('')}<option value=""${st.bc.some(b=>b.t===e.t&&!b.st)?'':' selected'}>No specific title</option></select></label>${stmPastRow(a,'',e)}</div>`:''}</div>`}
 function stmDraw(){const f=$('stmSet');if(!f)return;f.hidden=!(everSigned()&&(stmHas||Object.keys(stmP()).length));if(f.hidden)return;setVals();const box=$('stmBox'),S=stmSt(),say_=`<p class="small" role="status" style="margin:10px 0 0">${esc(stmMsg)}</p>`,word=/\D/.test(stmBusy)?stmBusy:'';
   if(document.activeElement&&document.activeElement.id==='stmFind')return; // someone is typing in Find
   if(!stmHas){box.innerHTML=stmPastList();return}

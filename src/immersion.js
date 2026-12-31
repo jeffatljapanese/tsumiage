@@ -230,8 +230,8 @@ const rdOpenNow=()=>rdLive(rd)||rdLive(mg);
 // there, so this goes by the clock, and while something plays it can't count more than the video or audio actually moved on.
 function lgTick(lg,pos,rate){if(!lg)return;const now=Date.now(),gap=lg.at?Math.max(0,(now-lg.at)/1000):1,mv=pos!=null&&lg.pos!=null?(pos-lg.pos)/(rate||1):null;lg.at=now;lg.pos=pos;
   if(!lg.on||lg.aud&&rdOpenNow())return;lg.sec+=Math.min(gap,mv>0?mv+1.5:1.5);if(lg.sec-lg.done>=60)lgCommit(lg,false)}
-function lgOpts(lg,addName,y){const now=st.bc.filter(b=>!b.st);return `<option value="">Don't count toward a title</option>`+tfOpts(lg)+now.map(b=>`<option value="${esc(b.t)}"${b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')+(addName&&!now.some(b=>b.t===addName)?`<option value="+add">Add “${esc(addName)}” to Titles as ${esc(y)}</option>`:'')}
-function lgPick(lg,sel,addName,y){let v=sel.value;if(tfTap(lg,v))return;if(v==='+add'){if(!onList(addName))st.bc.unshift({t:addName,y,v:0,r:0});v=addName;refresh();banner(`Added ${addName} to Titles.`)}lg.link=v||null;sel.innerHTML=lgOpts(lg,addName,y)}
+function lgOpts(lg,addName,y){const now=nlTitles();return `<option value="">Don't count toward a title</option>`+tfOpts(lg)+now.map(b=>`<option value="${esc(b.t)}"${b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')+(addName&&!now.some(b=>b.t===addName)?`<option value="+add">Add “${esc(addName)}” to Titles as ${esc(y)}</option>`:'')}
+function lgPick(lg,sel,addName,y){let v=sel.value;if(tfTap(lg,v))return;if(v==='+add'){if(!onList(addName))st.bc.unshift({t:addName,y,v:0,r:0});v=addName;nlSet(v);refresh();banner(`Added ${addName} to Titles.`)}lg.link=v||null;sel.innerHTML=lgOpts(lg,addName,y)}
 const lgClock=s=>Math.floor(s/60)+':'+pad(s%60);
 
 // ---- YouTube: the official embedded player (IFrame Player API) ----
@@ -284,7 +284,7 @@ const ytShelf=c=>st.finished.find(f=>{const m=meta(f);return f[1]==='YouTube'&&(
 // Stopped partway: what was watched is kept. Also run when the page is closed or put away, so nothing is lost there.
 function ytKeep(){const c=yt&&yt.cur;if(!c||!yt.lg.save||ytShelf(c))return false;const sec=c.sec0+Math.round(yt.lg.sec-c.s0);if(sec<5||sec===c.sec0)return false;const a=ypAll();a[c.v]=[ypHex(c.b),sec,key(today())];ypPut(a);return true}
 addEventListener('pagehide',ytKeep);document.addEventListener('visibilitychange',()=>{if(document.hidden)ytKeep()});
-function ytLinkOpts(lg){const now=st.bc.filter(b=>!b.st);return `<option value="+vid"${lg.save?' selected':''}>Add to Titles when I finish it</option><option value=""${!lg.save&&!lg.link?' selected':''}>Don't add to Titles</option>`+tfOpts(lg)+now.map(b=>`<option value="${esc(b.t)}"${!lg.save&&b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')}
+function ytLinkOpts(lg){const now=nlTitles();return `<option value="+vid"${lg.save?' selected':''}>Add to Titles when I finish it</option><option value=""${!lg.save&&!lg.link?' selected':''}>Don't add to Titles</option>`+tfOpts(lg)+now.map(b=>`<option value="${esc(b.t)}"${!lg.save&&b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')}
 // The video now in the player: its title goes on the bar and on the time it logs. The one before is saved to Titles first.
 function ytNow(v){let d={};try{d=yt.p.getVideoData()||{}}catch(e){}if(yt.cur&&yt.cur.v!==v)ytRec();const t=d.title||(yt.cur?'':yt.name)||'YouTube video';
   lgCommit(yt.lg,false);yt.lg.name=t;const k=ypAll()[v]||[];yt.cur={v,t,ch:d.author||'',s0:yt.lg.sec,ok:!!d.title,b:ypBits(k[0]),sec0:+k[1]||0};const b=$('ytT');if(b)b.textContent=t}

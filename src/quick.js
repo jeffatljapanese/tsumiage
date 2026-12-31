@@ -29,8 +29,9 @@ const qcPins=()=>{const P=st.tdy||{};return st.bc.filter(x=>!x.st&&P[x.t]&&qcKin
 function qcUsed(){const m=new Map(),put=(t,at)=>{if(t&&at>(m.get(t)||0))m.set(t,at)};
   (st.tl||[]).forEach(e=>put(e[1],parse(e[0]).getTime()));(st.ss||[]).forEach(s=>put(s[9]||s[5],s[8]||s[2]||parse(s[1]).getTime()));if(qsTimerOn())put(st.timer.t,Infinity);
   return x=>Math.max(m.get(x.t)||0,+(qsPos(x)[0]||{}).t||0)}
-function qcList(){const pin=qcPins(),used=qcUsed(),now=st.bc.map((x,i)=>({x,i,k:qcKind(x.y)})).filter(o=>!o.x.st&&o.k>=0),out=now.filter(o=>pin.includes(o.x));
-  now.filter(o=>!pin.includes(o.x)).map(o=>[used(o.x),o]).sort((a,b)=>a[0]===b[0]?a[1].i-b[1].i:b[0]-a[0]).forEach(([,o])=>{if(out.length<QC_MAX&&!out.some(z=>z.k===o.k))out.push(o)});
+// Only titles in Now (nlSplit in library.js), which come with the last used first.
+function qcList(){const pin=qcPins(),now=nlSplit().now.map(([x,i])=>({x,i,k:qcKind(x.y)})).filter(o=>o.k>=0),out=now.filter(o=>pin.includes(o.x));
+  now.filter(o=>!pin.includes(o.x)).forEach(o=>{if(out.length<QC_MAX&&!out.some(z=>z.k===o.k))out.push(o)});
   return out.sort((a,b)=>a.k-b.k||a.i-b.i)}
 // The switch in a title's ⋯ menu. A fourth one takes the place of the one turned on longest ago.
 const qcFull=()=>{const p=qcPins();return p.length===QC_MAX?p[QC_MAX-1]:null};

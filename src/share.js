@@ -12,7 +12,7 @@ function cardOf(s){const m=new Map();(s.days||[]).forEach(r=>{if(+r[1]||+r[2]||+
   for(let d=ks.length?parse(ks[0]):new Date(t);d<=t;d.setDate(d.getDate()+1)){const v=m.get(pshK(d))||[0,0,0];ser.push({d:new Date(d),srs:v[0],lis:v[1],read:v[2]})}
   const sk=streaks(ser),m0=monday(t),wk=ser.filter(x=>pshK(x.d)>=m0),a30=ser.slice(-30),sum=(a,f)=>a.reduce((p,x)=>p+f(x),0);
   const rec=[];for(let i=13;i>=0;i--){const d=new Date(t);d.setDate(d.getDate()-i);const v=m.get(pshK(d))||[0,0,0];rec.push([pshK(d),v[1],v[2],v[0]])}
-  const now=(s.bc||[]).filter(b=>!b.st).slice(0,12).map(b=>[String(b.t),String(b.y||''),+b.r||0,+b.v||0,b.u||'']);
+  const now=(s===st?nlSplit().now.map(e=>e[0]):(s.bc||[]).filter(b=>!b.st)).slice(0,12).map(b=>[String(b.t),String(b.y||''),+b.r||0,+b.v||0,b.u||'']);
   return{n:'',stg:stageOf(s),path:s.noPath?'off':'on',w:+s.words||0,k:+s.kanji||0,g:+s.goal||0,sk:sk.cur,best:sk.best,
     wl:sum(wk,x=>x.lis),wr:sum(wk,x=>x.read),ws:sum(wk,x=>x.srs),a30:Math.round(sum(a30,x=>x.lis+x.read+x.srs)/Math.max(1,a30.length)),
     h:Math.round((sum(ser,x=>x.lis+x.read+x.srs)/60+preOf(s))*10)/10,last:ks.length?ks[ks.length-1]:'',fin:(s.finished||[]).length,lb:0,lbn:'',rec,now}}

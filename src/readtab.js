@@ -19,6 +19,8 @@ const mb=n=>n?(n/1048576>=100?Math.round(n/1048576):(n/1048576).toFixed(1))+' MB
 // or, when a title in Now has no file and could be the one, the student is asked which (once a session per file).
 // Aozora stories, Wikipedia articles and Tadoku books aren't titles; they open from Immersion > Read.
 let lnAsking=false;const lnSkip=new Set();
+// Volumes were just picked from Drive: the first new card opens the Library tab, where it is.
+let rdFresh=false;const rdNew=()=>{if(rdFresh){rdFresh=false;nlGo('lib')}};
 async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false);const n0=rmN;
   const [ml,bl]=await Promise.all([mMetaAll().catch(()=>[]),rMetaAll().catch(()=>[]),cvReady()]),dl=drvList();
   // Two draws can start together (opening Titles, then a save): if the other one is already asking, this one waits for the answer.
@@ -52,7 +54,7 @@ async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false
       if(set.length>1){const cand=st.bc.filter(x=>KIND(x.y)===kind&&!lnFile(x,all,dl)&&set.some(o=>rdCould(x,o)));
         if(cand.length){set.forEach(o=>lnSkip.add(o.id));lnAsking=true;rdAskSet(set,cand);return}}}
     if(same.length&&!lnSkip.has(it.id)){lnSkip.add(it.id);lnAsking=true;rdAsk(it,same);return}
-    st.bc.unshift({t:it.n.slice(0,120),y:it.k==='b'?'Novel':'Manga',v:0,r:0});await rdLink(it,st.bc[0].t);ch=true}
+    st.bc.unshift({t:it.n.slice(0,120),y:it.k==='b'?'Novel':'Manga',v:0,r:0});await rdLink(it,st.bc[0].t);rdNew();ch=true}
   if(ch){save();refresh()}}
 // A card that names one volume (ベルセルク 04) is only offered a file with the same volume number. A file with no number,
 // like a whole series in one ZIP, or another volume's number, isn't asked about it.
@@ -62,20 +64,20 @@ async function rdLink(it,t){if(it.e){it.e.t=t;save();return}it.m.link=t;await(it
 // Which title is this file? Titles in Now of the same kind with no file yet, most likely first, or a card of its own.
 function rdAsk(it,same){const cand=same.slice().sort((a,b)=>{let p=0,q=0;try{p=qsElsewhere(a)?1:0;q=qsElsewhere(b)?1:0}catch(e){}return q-p}).slice(0,6);
   lsheet(`<h3>Which title is ${esc(it.n)}?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">Pick its card, and Read on that card opens it.</p>
-    <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(tylOf(x))}</small></button>`).join('')}<button type="button" data-ak="new">Its own card<small>Adds ${esc(it.n)} to Now</small></button></div>`,
+    <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(tylOf(x))}</small></button>`).join('')}<button type="button" data-ak="new">Its own card<small>Adds ${esc(it.n)} to Library</small></button></div>`,
     async(e,close)=>{const b=e.target.closest('[data-ak]');if(!b)return;close();lnAsking=false;
-      if(b.dataset.ak==='new'){st.bc.unshift({t:it.n.slice(0,120),y:it.k==='b'?'Novel':'Manga',v:0,r:0});await rdLink(it,st.bc[0].t)}else{const x=cand[+b.dataset.ak];if(x)await rdLink(it,x.t)}
+      if(b.dataset.ak==='new'){st.bc.unshift({t:it.n.slice(0,120),y:it.k==='b'?'Novel':'Manga',v:0,r:0});await rdLink(it,st.bc[0].t);rdNew()}else{const x=cand[+b.dataset.ak];if(x)await rdLink(it,x.t)}
       save();refresh()},()=>{lnAsking=false})}
 // One question for several volumes. Picking a card puts one volume on it (the volume with its number, or else the first) and gives
 // the rest their own cards; Their own cards gives every volume one. Closing it does the same as Their own cards, next time Titles draws.
 function rdAskSet(set,same){const vs=set.slice().sort((a,b)=>rdNum(a.n)-rdNum(b.n)),first=vs[0],cand=same.slice().sort((a,b)=>(isVolT(a.t)?0:1)-(isVolT(b.t)?0:1)).slice(0,6),
     on=x=>vs.find(o=>isVolT(x.t)&&rdCould(x,o))||first,own=o=>({t:o.n.slice(0,120),y:o.k==='b'?'Novel':'Manga',v:0,r:0});
   lsheet(`<h3>Which title are these ${vs.length} volumes?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${esc(first.n)} to ${esc(vs[vs.length-1].n)}</p>
-    <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(on(x).n)} goes on it. The other ${vs.length-1===1?'volume gets its':vs.length-1+' volumes get their'} own ${vs.length-1===1?'card':'cards'}.</small></button>`).join('')}<button type="button" data-ak="new">Their own cards<small>Adds ${vs.length} cards to Now, one for each volume</small></button></div>`,
+    <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(on(x).n)} goes on it. The other ${vs.length-1===1?'volume gets its':vs.length-1+' volumes get their'} own ${vs.length-1===1?'card':'cards'}.</small></button>`).join('')}<button type="button" data-ak="new">Their own cards<small>Adds ${vs.length} cards to Library, one for each volume</small></button></div>`,
     async(e,close)=>{const b=e.target.closest('[data-ak]');if(!b)return;close();lnAsking=false;const x=b.dataset.ak==='new'?null:cand[+b.dataset.ak],put=x?on(x):null;
       if(x)await rdLink(put,x.t);
       // New cards go in volume order, first volume on top.
-      for(const o of vs.slice().reverse()){if(o===put)continue;st.bc.unshift(own(o));await rdLink(o,st.bc[0].t)}
+      for(const o of vs.slice().reverse()){if(o===put)continue;st.bc.unshift(own(o));await rdLink(o,st.bc[0].t);rdNew()}
       save();refresh()},()=>{lnAsking=false})}
 // Books saved before covers were kept get theirs here, one at a time, then the list redraws.
 let rdCovRun=false;
@@ -290,7 +292,7 @@ function drvPicked(docs,P,o={}){const list=drvList();let add=0,skip=0,have=0;
           for(const f of mks){const k=bn(f.name),e=vols.find(e=>k&&bn(e.n)===k)||(mks.length===1&&vols.length===1?vols[0]:null);if(e)e.mk=f.id;else mkOff++}}
         // From a card's Add file: one volume joins that card.
         const one=fresh.concat(mine);if(o.title&&one.length===1&&st.bc.some(b=>b.t===o.title)){const e=one[0];e.t=o.title;if(noName(e.n))e.n=nmVol(o.title,nmNum(e.n)).slice(0,115)+e.n.match(RD_EXT)[0]}
-        st.drv=list;save();refresh();if(o.then){o.then();return}
+        st.drv=list;save();rdFresh=!!fresh.length&&!o.then;refresh();if(o.then){o.then();return}
         banner([add?`Added ${add} ${add===1?'volume':'volumes'}.`:'',have?`${have} ${have===1?'was':'were'} already on Titles.`:'',skip?`Skipped ${skip} that ${skip===1?"isn't a CBZ, ZIP or EPUB file":"aren't CBZ, ZIP or EPUB files"}.`:'',mkOff?`Couldn't tell which volume ${mkOff===1?'a .mokuro file goes':mkOff+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ')||'Nothing was added.',(!add&&!have)||(skip||mkOff?'stay':false))}
 // Not signed in yet: say what signing in does, then go on to the picker.
 function drvSignAsk(then,why='To open files from Google Drive, sign in with your Google account.'){lsheet(`<h3>Sign in with Google<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${why} Your log is saved there too, so it's on all your devices.</p><div class="afbtns"><button type="button" class="prim" id="dsGo">Sign in with Google</button></div>`,

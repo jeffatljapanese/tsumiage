@@ -206,12 +206,13 @@ details.focus{margin:6px 0 0;font-size:14px}.focus ul{margin:6px 0 0;padding-lef
 .imp details{margin:6px 0 10px}.imp summary{cursor:pointer;color:var(--pur);font-size:14px;min-height:32px;display:flex;align-items:center}
 .imp h4.ih{font-size:14px;margin:0 0 6px;font-weight:700}
 .ltop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}.ltop h2{margin:0}
-.lnow{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.lnow{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.lnow:not([data-m=lib])>:is(.lni[data-nl],.nlcats),.lni[data-nx],.lnow[data-m=lib]>:is(.lni:not([data-nl]),.lpaused,.nlback),.lstep:has([data-rd],[data-af]) .nlgo{display:none}.nle,.nlback,.nlcats{grid-column:1/-1}
+.nlback{display:flex;align-items:center;gap:10px;color:var(--mute)}.nlback>span{flex:1}.nlback button{min-height:36px}.nlback .x{border:0;min-width:36px;padding:0;font-size:20px;color:var(--mute);background:none}
 .posjump{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);z-index:96;max-width:90vw;padding:10px 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:14px}.posjump[hidden]{display:none}
 .rdrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 
 .rdrow{flex-wrap:wrap}.rdnote{display:block;flex-basis:100%;font-size:13px;line-height:1.45;color:var(--mute)}.lnb>.mute.small:has(>.rdnote){position:relative;color:transparent}.lni .rdnote{position:absolute;inset:0;font-size:inherit;line-height:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}/* The app's notes lie at the bottom edge, so the page doesn't move down and up again. */.banner.on:not(.over){position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));margin:0;width:max-content;max-width:min(560px,calc(100% - 32px));box-shadow:0 6px 24px rgba(0,0,0,.4)}body:has(.undobar:not([hidden]),.svnote) .banner.on:not(.over){bottom:calc(196px + env(safe-area-inset-bottom))}@media(min-width:760px){.banner.on:not(.over){bottom:20px}body:has(.undobar:not([hidden]),.svnote) .banner.on:not(.over){bottom:132px}}.ossess{display:flex;margin-top:4px}.ossess .rrec{flex:1;justify-content:center}.rdb{flex:1;min-width:0}.rdb b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rdb .lbar{margin-top:6px}.rdbtn{display:flex;gap:6px;align-items:center}
-.lmode{margin:0 0 12px}
+.lmode{margin:0 0 12px}.lmode .jp{display:inline-block;white-space:nowrap}@media(max-width:520px){.lmode button{padding:0 2px;font-size:14px}}
 
 .lni{display:flex;gap:14px;background:var(--card2);border-radius:12px;padding:12px}.lni .lcv{width:74px;align-self:flex-start}
 .lnb{flex:1;min-width:0}.lnh{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}.lnh .x,.lprow .x{border:0;min-height:36px;min-width:36px;padding:0;font-size:20px;color:var(--mute);background:none}.lnh b{line-height:1.3}
@@ -1431,7 +1432,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
 
 <section class="panel" id="p-library" hidden>
   <div class="ltop"><h2>Titles <span class="jp">作品</span></h2><span class="ltopb"><button type="button" class="prim" id="libAdd">+ Add</button></span></div>
-  <div class="lseg lmode" id="lmode" role="tablist" aria-label="Which titles"><button type="button" role="tab" data-mode="now" aria-selected="true">Now <span class="jp">途中</span></button><button type="button" role="tab" data-mode="fin" aria-selected="false">Finished <span class="jp">完了</span></button></div>
+  <div class="lseg lmode" id="lmode" role="tablist" aria-label="Which titles"><button type="button" role="tab" data-mode="now" aria-selected="true">Now <span class="jp">途中</span></button><button type="button" role="tab" data-mode="lib" aria-selected="false">Library <span class="jp">蔵書</span></button><button type="button" role="tab" data-mode="fin" aria-selected="false">Finished <span class="jp">完了</span></button></div>
   <div id="lm-now"><div id="lnow" class="lnow"></div></div>
   <div id="lm-fin" hidden>
   <section id="lv-shelf"></section>
@@ -1937,7 +1938,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 596</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 597</p>
     </section>
   </div>
 </div>
@@ -2093,7 +2094,7 @@ segs.forEach(b=>b.onclick=()=>{setCat(b.dataset.cat);if(st.timer){st.timer.cat=t
 let tAfter=null,tAsking=null;
 const tNote=nm=>{const d=key(today());return(m,c,t,got)=>{const lk=t&&st.bc.some(b=>b.t===t&&!b.st)?t:'';savedNote({m,cat:c,to:lk,from:lk?'':nm,got,undo:()=>ssBack(d,c,m,lk)});outDraw()}};
 $('tStop').onclick=()=>{if(tAsking)return;if(podT()){const m=Math.round(tFull()/60000),nm=podT().nm||podT().t||'';tAfter=null;outHold=true;try{if(pod)pod.a.pause();podSave()}finally{outHold=false}outSaid(m,1,nm);outDraw();banner('Saved your listening time.');return}
-  const t=tEl(),mins=Math.round(tElapsed()/60000),cat=+t.cat,L=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st);
+  const t=tEl(),mins=Math.round(tElapsed()/60000),cat=+t.cat,L=nlPicks();
   // Time saved on Today gets the same note as the readers and players: what was saved, and Undo.
   if(!tAfter)tAfter=tNote(t.n||t.t||'');
   if(st.timer&&!t.t&&t.n&&cat!==0){const x=extMatch(t.n);if(x)t.t=x}
@@ -2259,7 +2260,7 @@ const serOf=(t,m)=>(m&&m.s)||String(t).replace(/[\s　]*[「【［\[][^」】］
 // Edition words dropped when looking up a series cover: DRAGON BALL 完全版 is still DRAGON BALL.
 const edBase=s=>String(s).replace(/[\s　]*(完全版|新装版|愛蔵版|文庫版|ワイド版|カラー版|デラックス版|豪華版)[\s　]*/g,' ').trim();
 let libMode='now',libFilt='all',libGroup=true;
-try{const o=JSON.parse(localStorage.getItem(STORE+'-lib')||'{}');if(o.m==='fin')libMode='fin';if(o.g===false)libGroup=false}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(STORE+'-lib')||'{}');if(o.m==='fin'||o.m==='lib')libMode=o.m;if(o.g===false)libGroup=false}catch(e){}
 const libSave=()=>{try{localStorage.setItem(STORE+'-lib',JSON.stringify({m:libMode,g:libGroup}))}catch(e){}};
 function hue(s){let h=0;for(const c of String(s))h=(h*31+c.codePointAt(0))%360;return h}
 // Book covers: Amazon by ISBN-10 (sharper, and it has most Japanese editions). Google Books sends a gray 128x184 "no image" picture instead of an error, so that one is hidden.
@@ -2284,7 +2285,7 @@ function lsheet(html,onclick,onclose){const s=document.createElement('div');s.cl
 const lt=m=>{banner(m)};
 // ---------- now ----------
 // Logging time against a title: the "What was it?" picker under Add time. The time added counts toward the title (x.min), and "Now at" moves its progress.
-function ttlFill(){const sel=$('fT');if(!sel)return;const now=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st);$('ttlRow').hidden=!now.length;
+function ttlFill(){const sel=$('fT');if(!sel)return;const now=nlPicks();$('ttlRow').hidden=!now.length;
   let want=sel.value?sel.selectedOptions[0].textContent:null;
   sel.innerHTML='<option value="">No specific title</option>'+now.map(([x,i])=>`<option value="${i}">${esc(x.t)}</option>`).join('');
   const hit=now.find(([x])=>x.t===want);sel.value=hit?String(hit[1]):'';ttlShow()}
@@ -2353,18 +2354,49 @@ $('preH').onchange=()=>{st.pre=Math.max(0,parseInt($('preH').value.replace(/,/g,
 $('fT').onchange=()=>{$('fTr').value='';ttlShow()};
 // The time shown on a title: what was logged to it, and past Steam hours that count toward it.
 const lnMin=x=>(x.min||0)+stmPastMin(x.t);
+// ---- Now and Library ----
+// Now has the titles opened, or given time, in the last NL_DAYS days, the last one first. Library has the rest: what was added for later or uploaded and not
+// opened yet, and what hasn't been opened for longer than that. Nothing in a title says which one it's in. It's worked out from when it was last used, so a title moves
+// by itself and an older version of the app still has the same list. Show on Today keeps a title in Now.
+// st.opn: {title: when it was last opened, or started by hand}. '' is when the line about titles that moved back was closed. It syncs, and the later time wins.
+const NL_DAYS=30;
+// Worked out once per draw: many places ask, and it goes through every session.
+let nlMemo=null;
+function nlUse(){if(nlMemo)return nlMemo;Promise.resolve().then(()=>{nlMemo=null});const u=qcUsed(),O=st.opn||{},D=new Map();drvList().forEach(e=>{const P=e.t&&e.f&&(st.pos||{})[e.f];if(P)D.set(e.t,Math.max(D.get(e.t)||0,+P.t||0))});const M=new Map();return nlMemo=x=>{let v=M.get(x);if(v===undefined)M.set(x,v=Math.max(u(x),+O[x.t]||0,D.get(x.t)||0));return v}}
+const nlDay=(t,n)=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d.getTime()};
+// Both lists, as [title, its place in st.bc, when it was last used]. Stopped titles are in neither.
+function nlSplit(){const u=nlUse(),cut=nlDay(today(),-NL_DAYS),pin=qcPins(),now=[],lib=[];st.bc.forEach((x,i)=>{if(x.st)return;const t=u(x);(t>=cut||pin.includes(x)?now:lib).push([x,i,t])});
+  now.sort((a,b)=>a[2]===b[2]?a[1]-b[1]:b[2]-a[2]);return{now,lib}}
+// For the menus that ask which title: Now first, then Library.
+const nlPicks=()=>{const s=nlSplit();return s.now.concat(s.lib)},nlTitles=()=>nlPicks().map(e=>e[0]);
+function nlSet(t,at){nlMemo=null;st.opn=Object.assign({},st.opn,{[t]:at||Date.now()})}
+// A title was opened: it goes to the top of Now. The cards only change places when a title is opened or Titles is, never under a finger on +1.
+let lnOrd=null;
+function nlOpen(t){if(!t)return;const had=+(st.opn||{})[t]||0;if(Date.now()-had<6e5)return;nlSet(t);lnOrd=null;save();if(!$('p-library').hidden)lnShow()}
+// The type picked over Library's cards, with the same buttons as Finished. Back to All when that type is gone, or when something is added.
+let nlCat='all';const nlKind=x=>gkTb(x)?'book':KIND(x.y);
+// Shows the tab a title was just added to.
+function nlGo(m){nlCat='all';if(libMode===m)return;libMode=m;libSave();if(!$('p-library').hidden)libDraw()}
+// When a title was last used is kept in st.opn too, since sessions and days are only kept for so long. One with progress or time but no date, from before
+// this was kept, counts as used today. Names that aren't titles anymore go after a while.
+function nlKeep(){const O=st.opn||{},u=nlUse(),now=Date.now(),N=Object.assign({},O);let ch=0;
+  st.bc.forEach(x=>{if(x.st)return;const had=+O[x.t]||0,t=Math.min(u(x),now);if(t>had+(had?864e5:0)){N[x.t]=t;ch=1}else if(!had&&!t&&(x.min||x.r)){N[x.t]=now;ch=1}});
+  for(const k in N)if(k&&N[k]<now-90*864e5&&!st.bc.some(x=>x.t===k)){delete N[k];ch=1}
+  if(ch){st.opn=N;nlMemo=null}return ch}
+// Titles that went back to Library since the line about it was closed.
+const nlBack=lib=>{const seen=+(st.opn||{})['']||0;return lib.filter(e=>e[2]&&nlDay(e[2],NL_DAYS+1)>seen)};
 // How far a stopped title got: 3 of 12 episodes. Empty when nothing is counted.
 const lnAt=x=>{const u=uOf(x);return u==='none'?'':x.v?`${x.r} of ${x.v} ${W[u]}`:x.r?`${x.r} ${x.r===1?W1[u]:W[u]}`:''};
-function bookclub(){ttlFill();
+function bookclub(){nlMemo=null;ttlFill();
   // Manga volumes added from a file used to count volumes, which showed "+1 volume" on a single volume. They count pages now, like a volume added from search.
-  {let ch=0;st.bc.forEach(x=>{if(x.y==='Manga'&&!x.u&&!x.v&&!x.r&&isVolT(x.t)){x.u='pages';ch=1}});if(ch)save()}
-  lnShow();libDraw();lnowRead();readDraw()}
+  {let ch=0;st.bc.forEach(x=>{if(x.y==='Manga'&&!x.u&&!x.v&&!x.r&&isVolT(x.t)){x.u='pages';ch=1}});if(nlKeep())ch=1;if(ch)save()}
+  lnShow();libDraw(true);lnowRead();readDraw()}
 // The cards under Now, drawn so nothing on the page moves unless it has to. Each draw makes the whole list aside, with the Read buttons, scores and
 // notes already in it from the files found last time (lnGot), and then only what's different is changed on the cards that are there (lnMorph).
 // So a save, a sync or coming back to the tab leaves every other card, its cover and the scroll where they were.
 // wr: from lnowRead, which has just read the files. Only then may what's in a file change the title (its cover, its page).
 let lnGot=null,lnSeq=0;
-function lnShow(wr){const N=document.createElement('div'),L=$('lnow');N.innerHTML=lnHtml();
+function lnShow(wr){const N=document.createElement('div'),L=$('lnow');L.dataset.m=libMode;N.innerHTML=lnHtml();
   // The very first draw waits for the files, so the list comes up once, whole. Not longer than a second and a half.
   if(!lnGot&&!L._w){L._w=1;L.style.visibility='hidden';setTimeout(()=>{L.style.visibility=''},1500)}
   if(lnGot){if(lnDeco(N,lnGot.all,lnGot.mn,wr))return true;L.style.visibility=''}
@@ -2381,10 +2413,20 @@ function lnMorph(o,n){if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName)return
   for(const a of [...o.attributes])if(!n.hasAttribute(a.name))o.removeAttribute(a.name);for(const a of n.attributes)if(o.getAttribute(a.name)!==a.value)o.setAttribute(a.name,a.value);
   if(o.nodeName==='BUTTON'){o._f=n._f;o._fs=n._fs}
   const a=[...o.childNodes],b=[...n.childNodes];b.forEach((c,i)=>a[i]?lnMorph(a[i],c):o.append(c));a.slice(b.length).forEach(c=>c.remove())}
-function lnHtml(){const now=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st),paused=st.bc.map((b,i)=>[b,i]).filter(([b])=>b.st);
-  return(now.length?now.map(([x,i])=>{const u=uOf(x),B=gkTb(x),at=B&&gkAt(B);return `<div class="lni" data-li="${i}">${coverHTML(x.t,x.c,x.lv)}<div class="lnb"><div class="lnh"><b>${esc(tagless(x.t))}</b><button class="x" data-m="${i}" aria-label="More options for ${esc(x.t)}">⋯</button></div>
-    <div class="mute small">${B?`Textbook${at?` · <span class="lvat">${esc(at)}</span>`:''}${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`:esc(tyl(x.y))}${B?'':u==='none'?(lnMin(x)?` · ${hm(lnMin(x))} logged`:' · log time to it on the Today tab'):`${x.v?` · ${x.r} of ${x.v} ${W[u]}`:x.r?` · ${x.r} ${x.r===1?W1[u]:W[u]} so far`:''}${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`}</div>${u!=='none'&&x.v?`<div class="lbar"><i style="width:${Math.min(100,x.r/x.v*100)}%"></i></div>`:'<div style="height:12px"></div>'}
-    <div class="lstep">${u==='pages'&&x.v&&x.r>=x.v?`<button class="lplus" data-d="${i}" aria-label="Mark ${esc(x.t)} finished">Mark finished</button>`:B||u==='none'||u==='pages'?'':`<button class="lplus" data-a="1" data-i="${i}" aria-label="One more ${W1[u]} of ${esc(x.t)}">+1 ${W1[u]}</button>`}</div></div></div>`}).join(''):'<div class="pempty lempty"><b>What are you reading or watching?</b><span>Add a show, book, manga or game to track it here.</span><button type="button" class="prim" data-libadd>+ Add a title</button></div>')
+// The cards of both tabs are drawn, and the page shows the ones of the tab that's open (data-m), so Read, downloads and covers work the same in both.
+function lnHtml(){const {now,lib}=nlSplit(),back=nlBack(lib),any=now.length+lib.length;if($('p-library').hidden)lnOrd=null;
+  // Cards stay in the order they had when Titles was opened. What came to Now since goes first.
+  if(lnOrd){const at=e=>lnOrd.indexOf(e[0].t);now.sort((a,b)=>at(a)-at(b)||b[2]-a[2])}else lnOrd=now.map(e=>e[0].t);
+  const kinds=['all',...Object.keys(KN).filter(k=>lib.some(([x])=>nlKind(x)===k))];if(!kinds.includes(nlCat))nlCat='all';
+  const paused=st.bc.map((b,i)=>[b,i]).filter(([b])=>b.st);
+  const card=lb=>([x,i])=>{const u=uOf(x),B=gkTb(x),at=B&&gkAt(B);return `<div class="lni" data-li="${i}"${lb?' data-nl':''}${lb&&nlCat!=='all'&&nlKind(x)!==nlCat?' data-nx':''}>${coverHTML(x.t,x.c,x.lv)}<div class="lnb"><div class="lnh"><b>${esc(tagless(x.t))}</b><button class="x" data-m="${i}" aria-label="More options for ${esc(x.t)}">⋯</button></div>
+    <div class="mute small">${B?`Textbook${at?` · <span class="lvat">${esc(at)}</span>`:''}${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`:esc(tyl(x.y))}${B?'':u==='none'?(lnMin(x)?` · ${hm(lnMin(x))} logged`:lb?'':' · log time to it on the Today tab'):`${x.v?` · ${x.r} of ${x.v} ${W[u]}`:x.r?` · ${x.r} ${x.r===1?W1[u]:W[u]} so far`:''}${lnMin(x)?` · ${hm(lnMin(x))} logged`:''}`}</div>${u!=='none'&&x.v?`<div class="lbar"><i style="width:${Math.min(100,x.r/x.v*100)}%"></i></div>`:'<div style="height:12px"></div>'}
+    <div class="lstep">${lb?`<button class="lplus nlgo" data-go="${i}" aria-label="Move ${esc(x.t)} to Now">${x.min||x.r?'Pick back up':'Start'}</button>`:u==='pages'&&x.v&&x.r>=x.v?`<button class="lplus" data-d="${i}" aria-label="Mark ${esc(x.t)} finished">Mark finished</button>`:B||u==='none'||u==='pages'?'':`<button class="lplus" data-a="1" data-i="${i}" aria-label="One more ${W1[u]} of ${esc(x.t)}">+1 ${W1[u]}</button>`}</div></div></div>`},add='<button type="button" class="prim" data-libadd>+ Add a title</button></div>';
+  return(back.length?`<div class="nlback small"><span>${back.length===1?`<span lang="ja">${esc(tagless(back[0][0].t))}</span> moved back to Library. It hasn't been opened in ${NL_DAYS} days.`:`${back.length} titles moved back to Library. They haven't been opened in ${NL_DAYS} days.`}</span><button type="button" data-nlu>Undo</button><button type="button" class="x" data-nlx aria-label="Close">×</button></div>`:'')
+  +(kinds.length>2?`<div class="lchips nlcats">${kinds.map(k=>`<button type="button" data-nk="${k}" aria-pressed="${k===nlCat}">${k==='all'?'All':KN[k]}</button>`).join('')}</div>`:'')
+  +now.map(card(0)).join('')+lib.map(card(1)).join('')
+  +(libMode==='lib'?lib.length?'':any?'<div class="pempty nle"><b>Nothing in Library</b><span>Titles you save for later and books you upload go here.</span></div>':'<div class="pempty lempty"><b>Nothing in Library</b><span>Titles you save for later and books you upload go here.</span>'+add
+   :now.length?'':lib.length?'<div class="pempty nle"><b>Nothing opened lately</b><span>Start something from your Library and it shows up here.</span><button type="button" data-nll>Open Library</button></div>':'<div class="pempty lempty"><b>What are you reading or watching?</b><span>Add a show, book, manga or game to track it here.</span>'+add)
   +(paused.length?`<details class="lpaused"><summary class="small mute">Stopped for now (${paused.length})</summary>${paused.map(([x,i])=>`<div class="lprow"><span>${esc(tagless(x.t))}${lnAt(x)?` <span class="small mute">· ${lnAt(x)}</span>`:''}</span><button data-res="${i}">Pick back up</button><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.t)}">×</button></div>`).join('')}</details>`:'')}
 // Titles in Reading now that have a book or manga saved in this browser get a Read button that opens it in the reader.
 // Anything else saved in this browser is listed under them with its own Read button.
@@ -2479,12 +2521,16 @@ $('lnow').onclick=e=>{let b=e.target.closest('button');
   if(!b)return;
   if(b.dataset.rd){if(b._fs)lnWhich(...b._fs);else rdOpen(b.dataset.rd,b);return}
   if(b.dataset.af){const x=st.bc[+b.dataset.af];if(x)qsMiss(x);return}
-  if(b.dataset.a){const i=+b.dataset.i,x=st.bc[i],rc=b.getBoundingClientRect(),pre=libSnap(),before=x.r;x.r=Math.max(0,x.v?Math.min(x.v,x.r+ +b.dataset.a):x.r+ +b.dataset.a);const step=x.r-before,rt=rtOf(x);
+  if(b.dataset.go){const x=st.bc[+b.dataset.go],t=x&&x.t,was=(st.opn||{})[t];if(!x)return;nlSet(t);refresh();undoBar(`${t} is under Now.`,()=>{const O=Object.assign({},st.opn);if(was)O[t]=was;else delete O[t];st.opn=O});return}
+  if(b.dataset.nk){nlCat=b.dataset.nk;return lnShow()}
+  if('nll' in b.dataset){nlGo('lib');return}
+  if('nlu' in b.dataset||'nlx' in b.dataset){if('nlu' in b.dataset)nlBack(nlSplit().lib).forEach(e=>nlSet(e[0].t));nlSet('');refresh();return}
+  if(b.dataset.a){const i=+b.dataset.i,x=st.bc[i],rc=b.getBoundingClientRect(),pre=libSnap(),before=x.r;x.r=Math.max(0,x.v?Math.min(x.v,x.r+ +b.dataset.a):x.r+ +b.dataset.a);const step=x.r-before,rt=rtOf(x);if(step>0)nlSet(x.t);
     if(step&&rt){if(step>0)ssLog(1,step*rt,{t:x.t,src:'Episode button',link:x.t});else{addToday(1,step*rt);ssTrim(key(today()),1,-step*rt);x.min=Math.max(0,(x.min||0)+step*rt)}}
     if(x.v&&x.r>=x.v)return libFinish(i,null,pre);if(step>0){floatAt(rc,rt?'+'+hm(rt):'+1','#7c9cff');confetti(rc,12,.8)}}
   else if(b.dataset.d)return libFinish(+b.dataset.d);
   else if(b.dataset.m)return libMore(+b.dataset.m);
-  else if(b.dataset.res){delete st.bc[+b.dataset.res].st;banner('Back under Now.')}
+  else if(b.dataset.res){const x=st.bc[+b.dataset.res];delete x.st;nlSet(x.t);lnOrd=null;banner('Back under Now.')}
   else if(b.dataset.rm){let x=st.bc[+b.dataset.rm];return void rmAsk(x,()=>x=st.bc.includes(x)?x:st.bc.find(b=>b.t===x.t)||null)}
   refresh()};
 $('lnow').onchange=e=>{const t=e.target.closest('[data-pg]');if(!t)return;const i=+t.dataset.pg,x=st.bc[i],v=parseInt(t.value,10);if(!(v>=0))return refresh();const before=x.r,pre=libSnap();x.r=x.v?Math.min(x.v,v):v;if(x.v&&x.r>=x.v)return libFinish(i,null,pre);if(x.r>before)floatAt(t.getBoundingClientRect(),'+'+(x.r-before)+' pages','#7c9cff');refresh()};
@@ -2506,7 +2552,7 @@ function ttNames(x){const R=st.ren,l=[x.t];if(R)for(const k in R)if(k!==x.t&&!no
 const ttSame=(x,n)=>ttNames(x).some(t=>lnSame(t,n));
 const rnFile=(a,n)=>noName(n)||lnSame(a,tagless(String(n).replace(RD_EXT,'')));
 // What's kept under a title's name, in one object. rnDo changes the names in it.
-const RNK=['tl','rs','ss','drv','tdy','rsHide','steam','stp'];
+const RNK=['tl','rs','ss','drv','tdy','opn','rsHide','steam','stp'];
 function rnDo(S,R,fin){const n=t=>rnTo(R,t),A=x=>Array.isArray(x)?x:[];
   for(const x of [...S.bc]){const t=n(x.t);if(t===x.t)continue;const y=S.bc.find(b=>b!==x&&b.t===t&&KIND(b.y)===KIND(x.y));if(!y){x.t=t;continue}
     if(x.min)y.min=(y.min||0)+x.min;if(uOf(y)===uOf(x)){y.r=Math.max(y.r||0,x.r||0);if(!y.v&&x.v)y.v=x.v}if(!y.c&&x.c)y.c=x.c;if(!x.st)delete y.st;S.bc.splice(S.bc.indexOf(x),1)}
@@ -2514,7 +2560,7 @@ function rnDo(S,R,fin){const n=t=>rnTo(R,t),A=x=>Array.isArray(x)?x:[];
   A(S.ss).forEach(s=>{const t=n(s[9]);if(t!==s[9]){if(s[5]===s[9])s[5]=t;s[9]=t}});A(S.tl).forEach(e=>{e[1]=n(e[1])});A(S.rs).forEach(r=>{r[2]=n(r[2])});
   // A ZIP of several volumes keeps its file name, and so does a textbook's before its first Read, which is what Read in Grammar looks for (gkRead).
   A(S.drv).forEach(e=>{if(!e.t)return;const t=n(e.t);if(t===e.t)return;if(!e.vt&&!Object.values(GKB).some(B=>String(e.n).normalize('NFC').startsWith(B.n))&&rnFile(e.t,e.n))e.n=t.slice(0,115)+(e.n.match(RD_EXT)||[''])[0];e.t=t});
-  if(devIsObj(S.tdy)){const o={};for(const k in S.tdy)o[n(k)]=Math.max(o[n(k)]||0,S.tdy[k]);S.tdy=o}if(Array.isArray(S.rsHide))S.rsHide=[...new Set(S.rsHide.map(n))];
+  for(const f of ['tdy','opn'])if(devIsObj(S[f])){const o={};for(const k in S[f])o[n(k)]=Math.max(o[n(k)]||0,S[f][k]);S[f]=o}if(Array.isArray(S.rsHide))S.rsHide=[...new Set(S.rsHide.map(n))];
   for(const g of [devIsObj(S.steam)&&S.steam.g,S.stp])for(const k in devIsObj(g)?g:{})if(g[k]&&g[k].t)g[k].t=n(g[k].t);
   // Finished volumes of a series (finvol.js) are kept under a key made from its name.
   if(devIsObj(S.vfin)){const ps=Object.keys(R).map(a=>[fnSer(a),fnSer(n(a))]),o={};for(const [k,v] of Object.entries(S.vfin)){const p=ps.find(p=>k.startsWith(p[0])),r=fnRec(v);if(r[2])r[2]=n(r[2]);o[p?p[1]+k.slice(p[0].length):k]=r.join('\t')}S.vfin=o}
@@ -2532,7 +2578,7 @@ function rnMerge(L,B,R){const P=X=>{try{return JSON.parse(X.prof.ren||'null')||{
   lost.forEach(([k,w])=>{if(!rnHas(M,k)&&k!==w[0])M[k]=w});if(!Object.keys(M).length){if(st.ren)delete st.ren;return null}
   const lb=JSON.parse(B.lib),fin=f=>lb.bc.some(x=>x.t===f[2]&&x.y===f[1])&&!lb.fin.some(z=>z[2]===f[2]&&z[1]===f[1]);
   const copy=(X,arr)=>{const J=s=>JSON.parse(JSON.stringify(s)),p=Object.assign({},X.prof),V=k=>{try{return JSON.parse(p[k])}catch(e){return undefined}},lib=arr?{bc:J(X.bc||[]),fin:J(X.fin||[])}:JSON.parse(X.lib),a=x=>x==null?x:arr?J(x):JSON.parse(x);
-    const S={bc:lib.bc,fin:lib.fin,rs:a(X.rs),ss:a(X.ss),vfin:V('dev:vfin')},ks=['tl','drv','tdy','rsHide','steam','stp'].filter(k=>p[k]!==undefined);ks.forEach(k=>{S[k]=V(k)});rnDo(S,M,fin);
+    const S={bc:lib.bc,fin:lib.fin,rs:a(X.rs),ss:a(X.ss),vfin:V('dev:vfin')},ks=['tl','drv','tdy','opn','rsHide','steam','stp'].filter(k=>p[k]!==undefined);ks.forEach(k=>{S[k]=V(k)});rnDo(S,M,fin);
     ks.forEach(k=>{p[k]=JSON.stringify(S[k]===undefined?null:S[k])});if(devIsObj(S.vfin))p['dev:vfin']=JSON.stringify(S.vfin);p.ren=JSON.stringify(M);
     const o=Object.assign({},X,{prof:p,rs:arr?S.rs:JSON.stringify(rsNorm(S.rs)),ss:arr||S.ss==null?S.ss:JSON.stringify(ssNorm(S.ss))});if(arr){o.bc=S.bc;o.fin=S.fin}else o.lib=JSON.stringify({bc:S.bc,fin:S.fin});return o};
   rnHere(M,fin);st.ren=M;return{L:proj(st),B:copy(B),R:copy(R,true)}}
@@ -2593,7 +2639,7 @@ function libMore(i){let x=st.bc[i];const fb=$('lnow').querySelector(`.lni[data-l
   q('#ey').onchange=()=>{if(!cur())return;const old=uOf(x),one=isOne(x);x.y=q('#ey').value;const ok=unitsFor(x.y,one);if(!ok.includes(uOf(x))){const nu=ok[0];if(nu===defU(x.y))delete x.u;else x.u=nu}if(uOf(x)!==old){x.r=0;x.v=0}paint();saved()};
   q('#ev').onchange=()=>{if(!cur())return;const t=q('#ev').value.trim(),v=parseInt(t,10);if(v>0)x.v=v;else if(!t)x.v=0;else return paint();if(x.v&&x.r>x.v)x.r=x.v;paint();saved()};
   q('#ert').onchange=()=>{if(!cur())return;const v=parseInt(q('#ert').value,10);if(!(v>=0)||v>600)return paint();x.rt=v;paint();saved()};
-  q('#er').onchange=()=>{if(!cur())return;const r=parseInt(q('#er').value,10);if(!(r>=0))return paint();x.r=x.v?Math.min(x.v,r):r;paint();saved()};
+  q('#er').onchange=()=>{if(!cur())return;const r=parseInt(q('#er').value,10);if(!(r>=0))return paint();const was=x.r;x.r=x.v?Math.min(x.v,r):r;if(x.r>was)nlSet(x.t);paint();saved()};
   paint()}
 // ---------- shelf ----------
 function libItems(){const out=[];st.finished.forEach((f,i)=>{const m=meta(f),k=finKind(f);if(libFilt!=='all'&&k!==libFilt)return;out.push({i,d:f[0],y:f[1],t:f[2],k,c:m.c,lv:m.lv,p:m.p,s:k==='manga'?serOf(f[2],m):finTb(f)?m.s||null:k==='web'&&f[1]==='YouTube'&&m.s?m.s:null,n:1})});
@@ -2699,8 +2745,8 @@ function dpickVal(el){if(!el)return'';const m=el.dataset.mode,q=s=>el.querySelec
 document.addEventListener('click',e=>{const b=e.target.closest('.dpick [data-dm]');if(!b)return;const el=b.closest('.dpick');el.dataset.mode=b.dataset.dm;dpickShow(el)});
 const dpickInit=root=>root.querySelectorAll('.dpick').forEach(dpickShow);
 function copyOld(t){const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;opacity:0;top:0';document.body.append(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}x.remove();return ok}
-function libDraw(){$('lm-now').hidden=libMode!=='now';$('lm-fin').hidden=libMode!=='fin';document.querySelectorAll('#lmode button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===libMode));drawShelf()}
-document.querySelectorAll('#lmode button').forEach(b=>b.onclick=()=>{libMode=b.dataset.mode;libSave();libDraw()});
+function libDraw(drawn){$('lm-now').hidden=libMode==='fin';if(libMode!=='fin'&&!drawn)lnShow();$('lm-fin').hidden=libMode!=='fin';document.querySelectorAll('#lmode button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===libMode));drawShelf()}
+document.querySelectorAll('#lmode button').forEach(b=>b.onclick=()=>{libMode=b.dataset.mode;libSave();lnOrd=null;libDraw()});
 // ---------- search ----------
 async function alSearch(q,type){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:'query($q:String,$t:MediaType){Page(perPage:8){media(search:$q,type:$t,sort:SEARCH_MATCH){type format episodes duration volumes countryOfOrigin title{native romaji english} synonyms coverImage{large}}}}',variables:{q,t:type||null}})});
   if(!r.ok)throw new Error('anilist '+r.status);const j=await r.json();if(j.errors&&!j.data)throw new Error('anilist');return((j.data&&j.data.Page&&j.data.Page.media)||[]).filter(m=>!m.countryOfOrigin||m.countryOfOrigin==='JP').map(m=>{const y=m.type==='ANIME'?(m.format==='MOVIE'?'Movie':'Anime'):m.format==='NOVEL'?'Novel':'Manga';
@@ -2949,7 +2995,7 @@ function addPick(h,o={}){const done=o.pick;let stt='now',scope=h.one?'one':'seri
   const sh=lsheet(`<h3>${h.manual?'Add it yourself':esc(h.t)}<button class="x" data-close aria-label="Close">×</button></h3>
    ${h.manual?`<input id="at" placeholder="Title" value="${esc(h.t||'')}" aria-label="Title" style="margin-bottom:10px">`:`<div class="lhead">${coverHTML(h.t,h.c)}<div class="small mute">${esc(h.sub||h.y)}<br>From ${esc(h.src)}</div></div>`}
    <div class="lform2"><label>Type<select id="ay">${tyOpts(h.y)}</select></label></div>
-   <div class="lopt" id="ao1"${done?' hidden':''}><button data-s="now" aria-pressed="true">Reading or watching it now</button><button data-s="done" aria-pressed="false">I finished it</button></div>
+   <div class="lopt" id="ao1"${done?' hidden':''}><button data-s="now" aria-pressed="true">Reading or watching it now</button><button data-s="lib" aria-pressed="false">Save it for later<small>Goes to Library</small></button><button data-s="done" aria-pressed="false">I finished it</button></div>
    <div class="lopt" id="ao2"${isSeriesManga?'':' hidden'}><button data-c="series" aria-pressed="true">The whole series<small id="aovn">Count volumes${h.vols?', '+h.vols+' in all':''}</small></button><button data-c="one" aria-pressed="false">One volume<small>Count pages in that volume</small></button></div>
    <div id="adp" hidden>${dpick('ad','','day')}
      <label class="chkrow"><input type="checkbox" id="atc"><span>Add its time</span></label>
@@ -2967,7 +3013,7 @@ function addPick(h,o={}){const done=o.pick;let stt='now',scope=h.one?'one':'seri
         undoBar(`Added ${title} to Finished${ss?`, and ${hm(mins)} of ${ANM[c]} on ${finLabel(d)}`:` with ${hm(mins)}`}.`,()=>{let i=st.finished.indexOf(fe);if(i<0)i=st.finished.findIndex(f=>f[2]===title&&f[1]===fe[1]&&f[0]===fe[0]);if(i>=0)st.finished.splice(i,1);if(ss)ssEdit(ss[0],{del:1})})}
       refresh();return confetti(center(),60,1.2)}
     const u=s.querySelector('#au').value,open=y==='YouTube'||y==='Podcast'||u==='none',v=parseInt(s.querySelector('#av').value,10)||0;if(!(v>0)&&!open){s.querySelector('#av').classList.add('bad');s.querySelector('#av').focus();return}
-    const it={t:title,y,v,r:0};if(u!==defU(y))it.u=u;if(h.c)it.c=h.c;if(h.lv)it.lv=h.lv;if(isSeriesManga&&scope==='one')it.s=t;{const b=done&&st.bc.find(b=>b.t===title);if(b)delete b.st;else st.bc.unshift(it)}close();banner(`Added ${title} to Titles.`);refresh();if(done)done(title)},o.then);
+    const it={t:title,y,v,r:0};if(u!==defU(y))it.u=u;if(h.c)it.c=h.c;if(h.lv)it.lv=h.lv;if(isSeriesManga&&scope==='one')it.s=t;{const b=done&&st.bc.find(b=>b.t===title);if(b)delete b.st;else st.bc.unshift(it)}if(stt==='now')nlSet(title);close();banner(`Added ${title} to ${stt==='now'?'Now':'Library'}.`);if(!done)nlGo(stt);refresh();if(done)done(title)},o.then);
   // Add its time: off until it's ticked. A film's or show's length is looked up the first time, and typed over or typed in if it isn't found.
   const Q=i=>sh.el.querySelector(i),AT='Minutes or hours: 45, 1:30 or 1.5h',atCat=y=>['book','manga','game'].includes(KIND(y))?2:1,atDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=key(today());let atGot={},atAuto='',atY='';
   const atSay=(t,bad)=>{Q('#ath').textContent=t;Q('#ath').classList.toggle('err',!!bad);Q('#atl').classList.toggle('bad',!!bad)};
@@ -2990,7 +3036,7 @@ function addPick(h,o={}){const done=o.pick;let stt='now',scope=h.one?'one':'seri
     s.querySelector('#aw').innerHTML=(one?`<label>Which volume?<input id="avn" inputmode="numeric" value="1"></label>`:'')+(stt==='done'?`${u==='pages'?`<label>Pages (optional)<input id="ap" inputmode="numeric" value="${len}"></label>`:''}`
       :`<label>Track progress by<select id="au">${(o=>(o.includes(u)?o:[u,...o]))(unitsFor(y,u!=='vols')).map(k=>`<option value="${k}"${k===u?' selected':''}>${ULAB(k)}</option>`).join('')}</select></label><label id="avl"${u==='none'?' hidden':''}>${y==='YouTube'||y==='Podcast'?'Total (optional)':`How many ${W[u]}?`}<input id="av" inputmode="numeric" value="${y==='YouTube'||y==='Podcast'?'':len}"></label>`);
     const au=s.querySelector('#au');if(au)au.onchange=()=>{s.querySelector('#avl').hidden=au.value==='none';if(!(y==='YouTube'||y==='Podcast')&&au.value!=='none')s.querySelector('#av').previousSibling.textContent='How many '+W[au.value]+'?'};
-    s.querySelector('#adp').hidden=stt!=='done';s.querySelector('#ago').textContent=stt==='done'?'Add to Finished':'Add to Titles'};
+    s.querySelector('#adp').hidden=stt!=='done';s.querySelector('#ago').textContent=stt==='done'?'Add to Finished':stt==='lib'?'Add to Library':'Add to Now'};
   sh.el.querySelector('#ay').onchange=()=>{upd();atOpen()};dpickInit(sh.el);upd();
   // A series with no count yet: looked up once, and put in the box unless a number was typed there first.
   if(h.series&&!h.vols&&!h.one&&(h.y==='Manga'||h.y==='Novel'))serVols(h).then(r=>{if(!r||!sh.el.isConnected)return;h.vols=r.n;const o=sh.el.querySelector('#aovn'),v=sh.el.querySelector('#av'),u=sh.el.querySelector('#au');if(o)o.textContent=`Count volumes, ${r.n} ${r.run?'so far':'in all'}`;if(v&&!v.value&&u&&u.value==='vols'){v.value=r.n;v.classList.remove('bad')}}).catch(()=>{})}
@@ -3192,7 +3238,7 @@ function rNowLink(m,y){if(m.at0)return false;if(m.link&&st.bc.some(b=>b.t===m.li
   let b=e&&st.bc.find(b=>b.t===e.t)||st.bc.find(b=>!b.st&&ttNames(b).some(n=>n===m.title||lnowKey(n)===k))||st.bc.find(b=>!b.st&&ttNames(b).some(n=>!isVolT(n)&&(n.includes(m.title)||m.title.includes(n))))||st.bc.find(b=>b.st&&ttNames(b).some(n=>lnowKey(n)===k));
   // One manga volume counts pages (the reader fills them in), not volumes.
   if(!b){b={t,y,v:0,r:0};if(y==='Manga'&&isVolT(t)){b.u='pages';if(m.pages)b.v=m.pages}st.bc.unshift(b)}else if(b.st)delete b.st;m.link=b.t;refresh();return true}
-function rLinkOpts(m,none){const now=st.bc.filter(b=>!b.st);const has=now.some(b=>b.t===m.link);
+function rLinkOpts(m,none){const now=nlTitles();const has=now.some(b=>b.t===m.link);
   return `<option value="">${none||"Don't count toward a title"}</option>`+tfOpts(m)+now.map(b=>`<option value="${esc(b.t)}"${b.t===m.link?' selected':''}>${esc(b.t)}</option>`).join('')+(m.title&&!now.some(b=>b.t===m.title)&&!tfRaw(m)?`<option value="+add">Add “${esc(m.title)}” to Titles</option>`:'')+(m.link&&!has?`<option value="${esc(m.link)}" selected>${esc(m.link)}</option>`:'')}
 // op: the record of a book that was open when the app was closed in the background (reopen.js). It opens at its own line, with its timer going on.
 async function rOpen(id,sp,op){if(opTwo())return;const o=op||{};opIn.add(o);opN++;try{await rOpen1(id,sp,op)}finally{opN--;opIn.delete(o)}}
@@ -3207,7 +3253,7 @@ async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh()
     <div class="rst" id="rSt"><i class="rpg" aria-hidden="true"><i id="rPg"></i></i><span id="rStx" role="status"></span></div><button type="button" class="posjump" id="rJump" hidden></button>`;
   document.body.append(wrap);rd={meta:m,pref,urls:[],leaves:[],sec:0,done:0,pos:m.pos||0,p0:m.pos||0,idle:false,held:!!sp,last:Date.now(),sid:'b'+Date.now(),d0:key(today()),chs:0,hi:m.pos||0,pgA:0,dHi:null};opIn.clear();
   if(op)op.on=1,Object.assign(rd,{sec:op.sec,done:op.done,held:!!op.held,chs:op.ch||0,hi:Math.max(op.hi||0,rd.pos),pgA:op.pg||0,p0:op.p0||0,sid:op.sid,d0:op.d0,got:op.got||{}});
-  if(rNowLink(m,'Novel'))$('rLink').innerHTML=rLinkOpts(m,'Reading only');
+  if(rNowLink(m,'Novel'))$('rLink').innerHTML=rLinkOpts(m,'Reading only');if(!m.at0)nlOpen(m.link);
   // Closed again, or stopped with × (op.x), before the book was ready: the rest of the opening stops here.
   const me=rd,off=()=>rd!==me||!!(op&&op.x)&&(rd=null,wrap.remove(),me.urls.forEach(u=>URL.revokeObjectURL(u)),true);
   try{const bk=await rEpub(f.buf),tx=$('rTxt');if(off())return;tx.innerHTML='';for(const it of bk.spine){if(!/html|xml/.test(it.t))continue;const s=await rChapter(bk,it,me.urls);if(off()){me.urls.forEach(u=>URL.revokeObjectURL(u));return}if(s)tx.append(s)}
@@ -3237,7 +3283,7 @@ async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh()
   // The window changing size (full screen too, a moment after the switch) lays the page out again.
   const rz=()=>{if(!wrap.isConnected)return removeEventListener('resize',rz);if(rd&&rd.sp!=null&&Math.abs(rd.sp-rd.anS)>2)return;rKeep()};addEventListener('resize',rz);
   rTfOpen(rd,wrap,'Novel',()=>rLinkOpts(m,'Reading only'),'#rLink',rMetaPut);
-  $('rLink').onchange=e=>{let v=e.target.value;if(tfTap(m,v))return;if(v==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Novel',v:0,r:0});v=t;refresh();banner(`Added ${t} to Titles.`)}m.link=v||null;m.nolink=!v;rMetaPut(m).catch(()=>{});$('rLink').innerHTML=rLinkOpts(m,'Reading only')};
+  $('rLink').onchange=e=>{let v=e.target.value;if(tfTap(m,v))return;if(v==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Novel',v:0,r:0});v=t;nlSet(t);refresh();banner(`Added ${t} to Titles.`)}m.link=v||null;m.nolink=!v;rMetaPut(m).catch(()=>{});$('rLink').innerHTML=rLinkOpts(m,'Reading only')};
   rStatus()}
 // One chooser takes every kind of file (EPUB, CBZ, ZIP, page images, .mokuro). Phones hide files the accept list doesn't name,
 // so it lists the comic-book types too, and application/octet-stream for pickers that don't know .cbz.
@@ -3301,9 +3347,10 @@ async function rFilesIn(fs,to,path){const P=f=>path&&path.get(f)||f.name,is=re=>
     banner('');const card=to&&got.length===1&&st.bc.find(b=>b.t===to&&KIND(b.y)===(got[0].k==='b'?'book':'manga'));
     if(card)rName(got[0],nmVol(card.t,got[0].v));else await rAskNames(got);
     const seen=await rCards(got,card);refresh();
-    const ts=got.map(g=>tagless(g.m.title)),nw=got.length-seen,q=l=>l.length<2?l[0]:l.slice(0,-1).join(', ')+' and '+l[l.length-1];
-    const msg=[nw?nw===1&&got.length===1?`Added ${ts[0]} to Titles.`:`Added ${nw} ${nw===1?'title':'titles'} to Titles.`:'',seen?got.length===1?`${ts[0]} is already on Titles.`:`${seen} ${seen===1?'was':'were'} already on Titles.`:'',
+    const lb=new Set(nlSplit().lib.map(e=>e[0].t)),to2=got.some(g=>lb.has(g.m.link))?'Library':'Now',ts=got.map(g=>tagless(g.m.title)),nw=got.length-seen,q=l=>l.length<2?l[0]:l.slice(0,-1).join(', ')+' and '+l[l.length-1];
+    const msg=[nw?nw===1&&got.length===1?`Added ${ts[0]} to ${to2}.`:`Added ${nw} ${nw===1?'title':'titles'} to ${to2}.`:'',seen?got.length===1?`${ts[0]} is already on Titles.`:`${seen} ${seen===1?'was':'were'} already on Titles.`:'',
       bad.length?N===1?bad[0][1]:`Couldn't add ${q(bad.map(b=>b[0]))}.${bad.length===1||!bad[bad.length-1][1]||/out of room/.test(bad[bad.length-1][1])?' '+(bad.find(b=>/out of room/.test(b[1]))||bad[0])[1]:''}`:'',skip&&got.length?`Skipped ${skip} that ${skip===1?"isn't a CBZ, ZIP or EPUB file":"aren't CBZ, ZIP or EPUB files"}.`:'',off?`Couldn't tell which volume ${off===1?'a .mokuro file goes':off+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ');
+    if(nw&&!card)nlGo(to2==='Now'?'now':'lib');
     if(card&&!bad.length){(got[0].k==='b'?rOpen:mOpen)(got[0].m.id);return}
     const sv=got.filter(sdCan),z=sv.reduce((t,g)=>t+sdSize(g.m),0);banner(msg,!got.length||(bad.length||skip||off?'stay':false),nw&&sv.length&&z?[`Save to my Drive (${sdMb(z)})`,()=>sdGo(sv)]:null)}
   finally{lnAsking=false;readDraw()}}
@@ -3815,7 +3862,7 @@ async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();co
     <div class="mview" id="mView" tabindex="0"></div><div class="rst" id="mSt" role="status"></div><button type="button" class="posjump" id="mJump" hidden></button>`;
   document.body.append(wrap);const z=await rUnzip(f.buf);if(op&&op.x){wrap.remove();return}mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:!!sp,last:Date.now(),seq:0,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};opIn.clear();
   if(op)op.on=1,Object.assign(mg,{sec:op.sec,done:op.done,held:!!op.held,ch:op.ch||0,tp:op.tp||0,sid:op.sid,d0:op.d0,got:op.got||{},viewed:new Set(op.vw),counted:new Map(op.ct)});
-  if(rNowLink(m,'Manga'))$('mLink').innerHTML=rLinkOpts(m);
+  if(rNowLink(m,'Manga'))$('mLink').innerHTML=rLinkOpts(m);if(!m.at0)nlOpen(m.link);
   if(!m.fp){try{const n=mg.names,a=await z.get(n[0]),b=await z.get(n[n.length-1]),L=x=>x?(x.byteLength||x.length||0):0;m.fp='m'+fpHash(n.length+'|'+n.map(x=>x.split('/').pop()).join('/')+'|'+L(a)+'|'+L(b));mMetaPut(m).catch(()=>{})}catch(e){}}
   drvNote(m,mg.names.length);if(!m.cov)rdCover(z,mg.names[0]).then(c=>{if(c){m.cov=c;mMetaPut(m).catch(()=>{})}});
   {const P=posNewer(m,m.page||0);if(P&&P.p<mg.names.length){m.page=P.p;m.pt=P.t;posTip('mJump','Picked up on page '+(P.p+1)+', where you stopped on your other device.')}}
@@ -3855,7 +3902,7 @@ async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();co
   rSegBind('mTwo',x=>{mg.pref.two=x==='2';mPrefSet(mg.pref);mShow()});
   rSegBind('mDir',x=>{mg.pref.rtl=x==='r';mPrefSet(mg.pref);mShow()});
   rTfOpen(mg,wrap,'Manga',()=>rLinkOpts(m),'#mLink',mMetaPut);
-  $('mLink').onchange=e=>{let val=e.target.value;if(tfTap(m,val))return;if(val==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:m.tdk?'Graded reader':'Manga',v:0,r:0});val=t;refresh();banner(`Added ${t} to Titles.`)}m.link=val||null;m.nolink=!val;mMetaPut(m).catch(()=>{});$('mLink').innerHTML=rLinkOpts(m)};
+  $('mLink').onchange=e=>{let val=e.target.value;if(tfTap(m,val))return;if(val==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:m.tdk?'Graded reader':'Manga',v:0,r:0});val=t;nlSet(t);refresh();banner(`Added ${t} to Titles.`)}m.link=val||null;m.nolink=!val;mMetaPut(m).catch(()=>{});$('mLink').innerHTML=rLinkOpts(m)};
   window.addEventListener('resize',()=>{if(!mg)return;if(mg.pref.scroll){mKeep();document.querySelectorAll('#mView .mpg').forEach(w=>w._draw&&w._draw())}else mShow()});
   document.addEventListener('fullscreenchange',()=>{if(mg&&!document.fullscreenElement&&wrap.classList.contains('focus')&&mg.fsOn)mFocus(false)});mStatus()}
 window.addEventListener('pagehide',()=>{if(mg){mCommit(true);mPosWrite(true);mMetaPut(mg.meta).catch(()=>{})}});
@@ -4142,6 +4189,8 @@ const mb=n=>n?(n/1048576>=100?Math.round(n/1048576):(n/1048576).toFixed(1))+' MB
 // or, when a title in Now has no file and could be the one, the student is asked which (once a session per file).
 // Aozora stories, Wikipedia articles and Tadoku books aren't titles; they open from Immersion > Read.
 let lnAsking=false;const lnSkip=new Set();
+// Volumes were just picked from Drive: the first new card opens the Library tab, where it is.
+let rdFresh=false;const rdNew=()=>{if(rdFresh){rdFresh=false;nlGo('lib')}};
 async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false);const n0=rmN;
   const [ml,bl]=await Promise.all([mMetaAll().catch(()=>[]),rMetaAll().catch(()=>[]),cvReady()]),dl=drvList();
   // Two draws can start together (opening Titles, then a save): if the other one is already asking, this one waits for the answer.
@@ -4175,7 +4224,7 @@ async function readDraw(){if($('p-library').hidden||lnAsking)return;clLoad(false
       if(set.length>1){const cand=st.bc.filter(x=>KIND(x.y)===kind&&!lnFile(x,all,dl)&&set.some(o=>rdCould(x,o)));
         if(cand.length){set.forEach(o=>lnSkip.add(o.id));lnAsking=true;rdAskSet(set,cand);return}}}
     if(same.length&&!lnSkip.has(it.id)){lnSkip.add(it.id);lnAsking=true;rdAsk(it,same);return}
-    st.bc.unshift({t:it.n.slice(0,120),y:it.k==='b'?'Novel':'Manga',v:0,r:0});await rdLink(it,st.bc[0].t);ch=true}
+    st.bc.unshift({t:it.n.slice(0,120),y:it.k==='b'?'Novel':'Manga',v:0,r:0});await rdLink(it,st.bc[0].t);rdNew();ch=true}
   if(ch){save();refresh()}}
 // A card that names one volume (ベルセルク 04) is only offered a file with the same volume number. A file with no number,
 // like a whole series in one ZIP, or another volume's number, isn't asked about it.
@@ -4185,20 +4234,20 @@ async function rdLink(it,t){if(it.e){it.e.t=t;save();return}it.m.link=t;await(it
 // Which title is this file? Titles in Now of the same kind with no file yet, most likely first, or a card of its own.
 function rdAsk(it,same){const cand=same.slice().sort((a,b)=>{let p=0,q=0;try{p=qsElsewhere(a)?1:0;q=qsElsewhere(b)?1:0}catch(e){}return q-p}).slice(0,6);
   lsheet(`<h3>Which title is ${esc(it.n)}?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">Pick its card, and Read on that card opens it.</p>
-    <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(tylOf(x))}</small></button>`).join('')}<button type="button" data-ak="new">Its own card<small>Adds ${esc(it.n)} to Now</small></button></div>`,
+    <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(tylOf(x))}</small></button>`).join('')}<button type="button" data-ak="new">Its own card<small>Adds ${esc(it.n)} to Library</small></button></div>`,
     async(e,close)=>{const b=e.target.closest('[data-ak]');if(!b)return;close();lnAsking=false;
-      if(b.dataset.ak==='new'){st.bc.unshift({t:it.n.slice(0,120),y:it.k==='b'?'Novel':'Manga',v:0,r:0});await rdLink(it,st.bc[0].t)}else{const x=cand[+b.dataset.ak];if(x)await rdLink(it,x.t)}
+      if(b.dataset.ak==='new'){st.bc.unshift({t:it.n.slice(0,120),y:it.k==='b'?'Novel':'Manga',v:0,r:0});await rdLink(it,st.bc[0].t);rdNew()}else{const x=cand[+b.dataset.ak];if(x)await rdLink(it,x.t)}
       save();refresh()},()=>{lnAsking=false})}
 // One question for several volumes. Picking a card puts one volume on it (the volume with its number, or else the first) and gives
 // the rest their own cards; Their own cards gives every volume one. Closing it does the same as Their own cards, next time Titles draws.
 function rdAskSet(set,same){const vs=set.slice().sort((a,b)=>rdNum(a.n)-rdNum(b.n)),first=vs[0],cand=same.slice().sort((a,b)=>(isVolT(a.t)?0:1)-(isVolT(b.t)?0:1)).slice(0,6),
     on=x=>vs.find(o=>isVolT(x.t)&&rdCould(x,o))||first,own=o=>({t:o.n.slice(0,120),y:o.k==='b'?'Novel':'Manga',v:0,r:0});
   lsheet(`<h3>Which title are these ${vs.length} volumes?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${esc(first.n)} to ${esc(vs[vs.length-1].n)}</p>
-    <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(on(x).n)} goes on it. The other ${vs.length-1===1?'volume gets its':vs.length-1+' volumes get their'} own ${vs.length-1===1?'card':'cards'}.</small></button>`).join('')}<button type="button" data-ak="new">Their own cards<small>Adds ${vs.length} cards to Now, one for each volume</small></button></div>`,
+    <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(on(x).n)} goes on it. The other ${vs.length-1===1?'volume gets its':vs.length-1+' volumes get their'} own ${vs.length-1===1?'card':'cards'}.</small></button>`).join('')}<button type="button" data-ak="new">Their own cards<small>Adds ${vs.length} cards to Library, one for each volume</small></button></div>`,
     async(e,close)=>{const b=e.target.closest('[data-ak]');if(!b)return;close();lnAsking=false;const x=b.dataset.ak==='new'?null:cand[+b.dataset.ak],put=x?on(x):null;
       if(x)await rdLink(put,x.t);
       // New cards go in volume order, first volume on top.
-      for(const o of vs.slice().reverse()){if(o===put)continue;st.bc.unshift(own(o));await rdLink(o,st.bc[0].t)}
+      for(const o of vs.slice().reverse()){if(o===put)continue;st.bc.unshift(own(o));await rdLink(o,st.bc[0].t);rdNew()}
       save();refresh()},()=>{lnAsking=false})}
 // Books saved before covers were kept get theirs here, one at a time, then the list redraws.
 let rdCovRun=false;
@@ -4413,7 +4462,7 @@ function drvPicked(docs,P,o={}){const list=drvList();let add=0,skip=0,have=0;
           for(const f of mks){const k=bn(f.name),e=vols.find(e=>k&&bn(e.n)===k)||(mks.length===1&&vols.length===1?vols[0]:null);if(e)e.mk=f.id;else mkOff++}}
         // From a card's Add file: one volume joins that card.
         const one=fresh.concat(mine);if(o.title&&one.length===1&&st.bc.some(b=>b.t===o.title)){const e=one[0];e.t=o.title;if(noName(e.n))e.n=nmVol(o.title,nmNum(e.n)).slice(0,115)+e.n.match(RD_EXT)[0]}
-        st.drv=list;save();refresh();if(o.then){o.then();return}
+        st.drv=list;save();rdFresh=!!fresh.length&&!o.then;refresh();if(o.then){o.then();return}
         banner([add?`Added ${add} ${add===1?'volume':'volumes'}.`:'',have?`${have} ${have===1?'was':'were'} already on Titles.`:'',skip?`Skipped ${skip} that ${skip===1?"isn't a CBZ, ZIP or EPUB file":"aren't CBZ, ZIP or EPUB files"}.`:'',mkOff?`Couldn't tell which volume ${mkOff===1?'a .mokuro file goes':mkOff+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ')||'Nothing was added.',(!add&&!have)||(skip||mkOff?'stay':false))}
 // Not signed in yet: say what signing in does, then go on to the picker.
 function drvSignAsk(then,why='To open files from Google Drive, sign in with your Google account.'){lsheet(`<h3>Sign in with Google<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${why} Your log is saved there too, so it's on all your devices.</p><div class="afbtns"><button type="button" class="prim" id="dsGo">Sign in with Google</button></div>`,
@@ -4586,8 +4635,8 @@ async function rmAll(x,g){const F=x.fs,i=F?0:st.bc.indexOf(x);if(i<0)return;cons
   const put=()=>Promise.all(g.l.map(o=>(o.k==='b'?rMetaPut(o.m):mMetaPut(o.m)).catch(()=>{})));g.l.forEach(o=>{o.m.link='-'});await put();
   if(F)st.finished=st.finished.filter(f=>!F.some(z=>z===f||finEq(z,f)));else{const n=st.bc.indexOf(x);if(n>=0)st.bc.splice(n,1)}rmN++;st.drv=drvList().filter(e=>!g.d.some(z=>z.i===e.i));for(const [id,,t,o] of relink){const e=drvList().find(e=>e.i===id);if(e)e.t=t;if(o&&o.m.drv!==id){o.m.drv=id;await sdMeta(o.k,o.m.id,m=>{m.drv=id}).catch(()=>{})}}
   // A finished title that's also in Now, or on the shelf twice, still has its file. So does an Aozora story.
-  const T=F?[...new Set([...F.map(f=>f[2]),...g.ser])].filter(t=>!st.bc.some(b=>b.t===t)&&!st.finished.some(f=>f[2]===t)&&!g.az.includes(t)):[x.t],R=Object.assign({},st.rmd);T.forEach(t=>{R[t]=at});Object.keys(R).sort((a,b)=>R[b]-R[a]).slice(100).forEach(k=>delete R[k]);st.rmd=R;refresh();
-  undoBar(`Removed ${x.t}${F?' from Finished':''}.${tr.length&&!(navigator.onLine&&live())?" Its Drive copy goes to the trash once you're online and signed in.":''}`,()=>{rmPut(rmQ().filter(j=>j.at!==at));if(st.rmd)T.forEach(t=>delete st.rmd[t]);if(F){st.finished.push(...F.filter(z=>!st.finished.some(f=>finEq(z,f))));st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)}else if(!st.bc.some(b=>b.t===x.t))st.bc.splice(Math.min(i,st.bc.length),0,x);
+  const T=F?[...new Set([...F.map(f=>f[2]),...g.ser])].filter(t=>!st.bc.some(b=>b.t===t)&&!st.finished.some(f=>f[2]===t)&&!g.az.includes(t)):[x.t],R=Object.assign({},st.rmd);T.forEach(t=>{R[t]=at});Object.keys(R).sort((a,b)=>R[b]-R[a]).slice(100).forEach(k=>delete R[k]);st.rmd=R;const op=(st.opn||{})[x.t];if(op&&!F){st.opn=Object.assign({},st.opn);delete st.opn[x.t]}refresh();
+  undoBar(`Removed ${x.t}${F?' from Finished':''}.${tr.length&&!(navigator.onLine&&live())?" Its Drive copy goes to the trash once you're online and signed in.":''}`,()=>{rmPut(rmQ().filter(j=>j.at!==at));if(st.rmd)T.forEach(t=>delete st.rmd[t]);if(F){st.finished.push(...F.filter(z=>!st.finished.some(f=>finEq(z,f))));st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)}else if(!st.bc.some(b=>b.t===x.t))st.bc.splice(Math.min(i,st.bc.length),0,x);if(op&&!F)nlSet(x.t,op);
     for(const [j,e] of ds)if(!drvList().some(z=>z.i===e.i))drvList().splice(j<0?0:j,0,e);for(const [id,t] of relink){const e=drvList().find(e=>e.i===id);if(e){if(t)e.t=t;else delete e.t}}
     was.forEach(([o,l])=>{if(l===undefined)delete o.m.link;else o.m.link=l});put().then(refresh)});
   rmSoon(RMW)}
@@ -4845,9 +4894,9 @@ const tfSlim=h=>{const o={};for(const k of ['t','y','c','src','eps','vols','page
 const tfOne=(h,p)=>h.y==='Manga'&&!h.one&&p&&p.vol>0,tfT=(h,p)=>tfOne(h,p)?`${h.t} ${p.vol}`:h.t;
 const tfIs=(t,b)=>ttNames(b).some(n=>n===t||lnowKey(n).length>1&&lnowKey(n)===lnowKey(t));
 // Adds it to Now, or picks up the one that's already in Titles. Gives back the title's name.
-function tfAdd(h,p){const t=tfT(h,p),one=tfOne(h,p),was=st.bc.find(b=>!b.st&&tfIs(t,b))||st.bc.find(b=>tfIs(t,b));if(was){if(was.st){delete was.st;banner(`Added ${was.t} to Titles.`)}refresh();return was.t}
+function tfAdd(h,p){const t=tfT(h,p),one=tfOne(h,p),was=st.bc.find(b=>!b.st&&tfIs(t,b))||st.bc.find(b=>tfIs(t,b));if(was){nlSet(was.t);if(was.st){delete was.st;banner(`Added ${was.t} to Titles.`)}refresh();return was.t}
   const u=one||h.one&&(h.pages||h.y==='Manga'||h.y==='Novel')?'pages':h.y==='Manga'||h.y==='Novel'&&h.series?'vols':defU(h.y),b={t,y:h.y,v:(one?p.pages:u==='pages'?h.pages:u==='eps'&&h.y!=='Podcast'?h.eps:u==='vols'?h.vols:0)||0,r:0};
-  if(u!==defU(h.y))b.u=u;if(h.c)b.c=h.c;if(one)b.s=h.t;st.bc.unshift(b);banner(`Added ${t} to Titles.`);refresh();return t}
+  if(u!==defU(h.y))b.u=u;if(h.c)b.c=h.c;if(one)b.s=h.t;st.bc.unshift(b);nlSet(t);banner(`Added ${t} to Titles.`);refresh();return t}
 // Minutes that are saved already move to another title. got: {session: minutes} (ssGot). Gives back where they are now.
 function tfMove(got,o){const out={};for(const id in got||{}){const s=(st.ss||[]).find(x=>x[0]===id);if(!s)continue;const m=Math.min(got[id],s[4]),all=m===s[4],c=s[3],to={t:o.t||s[5],src:s[6],link:o.link,d:s[1],start:all?s[2]:0,end:s[8]};
     ssTake({[id]:m});ssLog(c,m,to);ssGot(out,ssPut)}refresh();return out}
@@ -5112,8 +5161,8 @@ const rdOpenNow=()=>rdLive(rd)||rdLive(mg);
 // there, so this goes by the clock, and while something plays it can't count more than the video or audio actually moved on.
 function lgTick(lg,pos,rate){if(!lg)return;const now=Date.now(),gap=lg.at?Math.max(0,(now-lg.at)/1000):1,mv=pos!=null&&lg.pos!=null?(pos-lg.pos)/(rate||1):null;lg.at=now;lg.pos=pos;
   if(!lg.on||lg.aud&&rdOpenNow())return;lg.sec+=Math.min(gap,mv>0?mv+1.5:1.5);if(lg.sec-lg.done>=60)lgCommit(lg,false)}
-function lgOpts(lg,addName,y){const now=st.bc.filter(b=>!b.st);return `<option value="">Don't count toward a title</option>`+tfOpts(lg)+now.map(b=>`<option value="${esc(b.t)}"${b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')+(addName&&!now.some(b=>b.t===addName)?`<option value="+add">Add “${esc(addName)}” to Titles as ${esc(y)}</option>`:'')}
-function lgPick(lg,sel,addName,y){let v=sel.value;if(tfTap(lg,v))return;if(v==='+add'){if(!onList(addName))st.bc.unshift({t:addName,y,v:0,r:0});v=addName;refresh();banner(`Added ${addName} to Titles.`)}lg.link=v||null;sel.innerHTML=lgOpts(lg,addName,y)}
+function lgOpts(lg,addName,y){const now=nlTitles();return `<option value="">Don't count toward a title</option>`+tfOpts(lg)+now.map(b=>`<option value="${esc(b.t)}"${b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')+(addName&&!now.some(b=>b.t===addName)?`<option value="+add">Add “${esc(addName)}” to Titles as ${esc(y)}</option>`:'')}
+function lgPick(lg,sel,addName,y){let v=sel.value;if(tfTap(lg,v))return;if(v==='+add'){if(!onList(addName))st.bc.unshift({t:addName,y,v:0,r:0});v=addName;nlSet(v);refresh();banner(`Added ${addName} to Titles.`)}lg.link=v||null;sel.innerHTML=lgOpts(lg,addName,y)}
 const lgClock=s=>Math.floor(s/60)+':'+pad(s%60);
 
 // ---- YouTube: the official embedded player (IFrame Player API) ----
@@ -5166,7 +5215,7 @@ const ytShelf=c=>st.finished.find(f=>{const m=meta(f);return f[1]==='YouTube'&&(
 // Stopped partway: what was watched is kept. Also run when the page is closed or put away, so nothing is lost there.
 function ytKeep(){const c=yt&&yt.cur;if(!c||!yt.lg.save||ytShelf(c))return false;const sec=c.sec0+Math.round(yt.lg.sec-c.s0);if(sec<5||sec===c.sec0)return false;const a=ypAll();a[c.v]=[ypHex(c.b),sec,key(today())];ypPut(a);return true}
 addEventListener('pagehide',ytKeep);document.addEventListener('visibilitychange',()=>{if(document.hidden)ytKeep()});
-function ytLinkOpts(lg){const now=st.bc.filter(b=>!b.st);return `<option value="+vid"${lg.save?' selected':''}>Add to Titles when I finish it</option><option value=""${!lg.save&&!lg.link?' selected':''}>Don't add to Titles</option>`+tfOpts(lg)+now.map(b=>`<option value="${esc(b.t)}"${!lg.save&&b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')}
+function ytLinkOpts(lg){const now=nlTitles();return `<option value="+vid"${lg.save?' selected':''}>Add to Titles when I finish it</option><option value=""${!lg.save&&!lg.link?' selected':''}>Don't add to Titles</option>`+tfOpts(lg)+now.map(b=>`<option value="${esc(b.t)}"${!lg.save&&b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')}
 // The video now in the player: its title goes on the bar and on the time it logs. The one before is saved to Titles first.
 function ytNow(v){let d={};try{d=yt.p.getVideoData()||{}}catch(e){}if(yt.cur&&yt.cur.v!==v)ytRec();const t=d.title||(yt.cur?'':yt.name)||'YouTube video';
   lgCommit(yt.lg,false);yt.lg.name=t;const k=ypAll()[v]||[];yt.cur={v,t,ch:d.author||'',s0:yt.lg.sec,ok:!!d.title,b:ypBits(k[0]),sec0:+k[1]||0};const b=$('ytT');if(b)b.textContent=t}
@@ -13131,8 +13180,9 @@ const qcPins=()=>{const P=st.tdy||{};return st.bc.filter(x=>!x.st&&P[x.t]&&qcKin
 function qcUsed(){const m=new Map(),put=(t,at)=>{if(t&&at>(m.get(t)||0))m.set(t,at)};
   (st.tl||[]).forEach(e=>put(e[1],parse(e[0]).getTime()));(st.ss||[]).forEach(s=>put(s[9]||s[5],s[8]||s[2]||parse(s[1]).getTime()));if(qsTimerOn())put(st.timer.t,Infinity);
   return x=>Math.max(m.get(x.t)||0,+(qsPos(x)[0]||{}).t||0)}
-function qcList(){const pin=qcPins(),used=qcUsed(),now=st.bc.map((x,i)=>({x,i,k:qcKind(x.y)})).filter(o=>!o.x.st&&o.k>=0),out=now.filter(o=>pin.includes(o.x));
-  now.filter(o=>!pin.includes(o.x)).map(o=>[used(o.x),o]).sort((a,b)=>a[0]===b[0]?a[1].i-b[1].i:b[0]-a[0]).forEach(([,o])=>{if(out.length<QC_MAX&&!out.some(z=>z.k===o.k))out.push(o)});
+// Only titles in Now (nlSplit in library.js), which come with the last used first.
+function qcList(){const pin=qcPins(),now=nlSplit().now.map(([x,i])=>({x,i,k:qcKind(x.y)})).filter(o=>o.k>=0),out=now.filter(o=>pin.includes(o.x));
+  now.filter(o=>!pin.includes(o.x)).forEach(o=>{if(out.length<QC_MAX&&!out.some(z=>z.k===o.k))out.push(o)});
   return out.sort((a,b)=>a.k-b.k||a.i-b.i)}
 // The switch in a title's ⋯ menu. A fourth one takes the place of the one turned on longest ago.
 const qcFull=()=>{const p=qcPins();return p.length===QC_MAX?p[QC_MAX-1]:null};
@@ -13255,7 +13305,7 @@ function histOpen(id){const s=(st.ss||[]).find(x=>x[0]===id);if(!s)return;let ca
     <div class="lseg hiseg" role="group" aria-label="What it was">${[1,2,0].map(c=>`<button type="button" data-cat="${c}" aria-selected="${c===cat}">${c===0?'SRS':SS_CAT[c]}</button>`).join('')}</div>
     <label class="hif">Minutes<input id="hiM" inputmode="numeric" value="${s[4]}"></label>
     <label class="hif">Title<input id="hiT" value="${esc(s[5])}" placeholder="${esc(SS_CAT[s[3]])}" list="hiTl" autocomplete="off"></label>
-    <datalist id="hiTl">${st.bc.filter(b=>!b.st).map(b=>`<option value="${esc(b.t)}">`).join('')}</datalist>
+    <datalist id="hiTl">${nlTitles().map(b=>`<option value="${esc(b.t)}">`).join('')}</datalist>
     <p class="mute small" id="hiNote" style="margin:6px 0 0">${s[9]?'This time also counts toward '+esc(s[9])+' on the Titles tab.':''}</p>
     <div class="obnav"><button type="button" class="prim" data-act="save">Save</button></div>
     <button type="button" class="textbtn" data-act="del">Delete this session</button>`,(e,close)=>{
@@ -13402,7 +13452,7 @@ const stmN=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s™®:�
 const stmTitle=n=>{const x=n&&st.bc.find(b=>!b.st&&ttNames(b).some(t=>stmN(t)===stmN(n)));return x?x.t:''};
 async function stmTick(a,on){const x=stmList&&stmList.games.find(y=>y[0]===a),g=Object.assign({},stmG()),e=g[a],name=x?x[1]:e?e.n:'';stmBusy=String(a);stmMsg='';stmDraw();
   try{const j=await stmCall('/tick',{method:'POST',body:JSON.stringify({app:a,on:on?1:0})});stmBase(j);const G=Object.assign({},stmG());
-    if(on){let t=stmTitle(name),n=0;if(!t&&!onList(name)){st.bc.unshift({t:name,y:'Game',v:0,r:0});t=name;n=1}G[a]=Object.assign({n:name,t,c:stmStart(a)},n?{a:1}:{})}
+    if(on){let t=stmTitle(name),n=0;if(!t&&!onList(name)){st.bc.unshift({t:name,y:'Game',v:0,r:0});t=name;n=1}if(t)nlSet(t);G[a]=Object.assign({n:name,t,c:stmStart(a)},n?{a:1}:{})}
     // A title that ticking added goes again if it was never used.
     else{delete G[a];if(e&&e.a&&!stmP()[a]){const i=st.bc.findIndex(b=>b.t===e.t&&b.y==='Game'&&!b.min&&!b.r&&!b.st);if(i>=0)st.bc.splice(i,1)}}
     stmSet({g:G});refresh()}
@@ -13412,7 +13462,7 @@ const stmHr=m=>m<1?'Not played yet':m<60?m+' min':(m<600?Math.round(m/6)/10:Math
 const stmJaOf=a=>{const v=stmList&&stmList.ja&&stmList.ja.get(+a);return v==null?-1:v};
 function stmRow(a,name,m,e){const dis=stmBusy===String(a)?' disabled':'';return`<div class="stmg"><label class="chkrow"><input type="checkbox" data-stm="${a}"${!e===!!dis?' checked':''}${dis}><span>${esc(name)}${m==null?'':`<small class="mute">${stmHr(m)}${['',' · Japanese',' · Japanese voices'][stmJaOf(a)]||''}</small>`}</span></label>${e?`<div class="stmo">
     <div class="seg" role="group" aria-label="What ${esc(name)} counts as">${[2,1].map(c=>`<button type="button" data-stmc="${a}|${c}" aria-pressed="${(e.c===1?1:2)===c}">${SS_CAT[c]}</button>`).join('')}</div>
-    <label class="srsl">Counts toward<select data-stmt="${a}">${st.bc.filter(b=>!b.st).map(b=>`<option value="${esc(b.t)}"${b.t===e.t?' selected':''}>${esc(b.t)}</option>`).join('')}<option value=""${st.bc.some(b=>b.t===e.t&&!b.st)?'':' selected'}>No specific title</option></select></label>${stmPastRow(a,'',e)}</div>`:''}</div>`}
+    <label class="srsl">Counts toward<select data-stmt="${a}">${nlTitles().map(b=>`<option value="${esc(b.t)}"${b.t===e.t?' selected':''}>${esc(b.t)}</option>`).join('')}<option value=""${st.bc.some(b=>b.t===e.t&&!b.st)?'':' selected'}>No specific title</option></select></label>${stmPastRow(a,'',e)}</div>`:''}</div>`}
 function stmDraw(){const f=$('stmSet');if(!f)return;f.hidden=!(everSigned()&&(stmHas||Object.keys(stmP()).length));if(f.hidden)return;setVals();const box=$('stmBox'),S=stmSt(),say_=`<p class="small" role="status" style="margin:10px 0 0">${esc(stmMsg)}</p>`,word=/\D/.test(stmBusy)?stmBusy:'';
   if(document.activeElement&&document.activeElement.id==='stmFind')return; // someone is typing in Find
   if(!stmHas){box.innerHTML=stmPastList();return}
@@ -13805,7 +13855,7 @@ const TOUR=[
   {tab:'read',sel:'#imSeg',h:'Immersion 多読多聴',x:'Free stories, articles, YouTube and podcasts, sorted by level. N6 is the easiest.'},
   {tab:'read',sec:'watch',sel:'#im-watch .imwp',h:'Watch & listen 視聴',x:()=>'Play a YouTube video or your own video file here. Add subtitles and you can tap the words. '+(st.kana?'Hands-free listening on Today plays':'Once you know kana, Hands-free listening on Today plays')+' podcasts one after another, for walks and chores.'},
   {tab:'read',sel:'#dictBtn',h:'Dictionary 辞書',x:'Look up a word or translate a sentence from any page. You can also tap words in books, manga and subtitles.'},
-  {tab:'library',sel:['#libAdd','#lmode','#lnow .lempty'],h:'Titles 作品',x:()=>'What you read, watch and play. Press +\u00a0Add to find a title, or to open your own book or manga and read it in the app.'+(clGet()?' The class library is there too.':'')},
+  {tab:'library',sel:['#libAdd','#lmode','#lnow .lempty'],h:'Titles 作品',x:()=>'What you read, watch and play. Press +\u00a0Add to find a title, or to open your own book or manga and read it in the app. Now has what you opened lately, and Library is for what you want to get to later.'+(clGet()?' The class library is there too.':'')},
   {tab:'stats',sel:'#subnav',h:'Stats 記録',x:()=>'Your stage, practice tests, badges and charts, and a recap of each month.'},
   {sel:['#sync','#gear'],h:'Settings 設定',x:()=>(tSigned()?'':'Sign in here to save your progress to your Google Drive. ')+(csGet().s&&!csShOn()?'You can share your progress with me here too. ':'')+'This tour is at the bottom if you want to see it again.'}];
 let tourOn=null;
@@ -14591,7 +14641,7 @@ function titleList(box,src,items,note){const have=new Set([...st.finished.map(f=
   // Titles already in the log get any missing level, pages, series or cover from the import right away (nothing is overwritten).
   {let n=0;upd.forEach(([x,f])=>{const m=f[3]||{};let ch=false;Object.entries(x.m).forEach(([k,v])=>{if(v&&!m[k]){m[k]=v;ch=true}});if(m.c)delete m.nc;if(ch){f[3]=m;n++}});if(n){refresh();box.querySelector('[data-k=updmsg]').textContent=`Added levels, pages and covers to ${n} ${n===1?'title':'titles'} already in your log.`}}
   box.querySelector('[data-k=go]').onclick=e=>{const pick=boxes.filter(c=>c.checked&&!c.disabled).map(c=>all[+c.dataset.i]);if(!pick.length){box.querySelector('[data-k=st]').textContent='Nothing checked.';return}
-    let nf_=0,nc=0;pick.flatMap(x=>x.vols?x.vols.filter(v=>!v.dup):[x]).forEach(x=>{if(x.st==='done'){const m=x.m||{};st.finished.push([x.d||'',x.y,x.t,...(Object.keys(m).length?[m]:[])]);nf_++}else{const m=x.m||{},b={t:x.t,y:x.y,v:x.v,r:Math.min(x.r,x.v)};if(x.u&&x.u!==defU(x.y))b.u=x.u;if(m.c)b.c=m.c;if(m.lv)b.lv=m.lv;if(m.s)b.s=m.s;st.bc.push(b);nc++}x.dup=true});
+    let nf_=0,nc=0;pick.flatMap(x=>x.vols?x.vols.filter(v=>!v.dup):[x]).forEach(x=>{if(x.st==='done'){const m=x.m||{};st.finished.push([x.d||'',x.y,x.t,...(Object.keys(m).length?[m]:[])]);nf_++}else{const m=x.m||{},b={t:x.t,y:x.y,v:x.v,r:Math.min(x.r,x.v)};if(x.u&&x.u!==defU(x.y))b.u=x.u;if(m.c)b.c=m.c;if(m.lv)b.lv=m.lv;if(m.s)b.s=m.s;st.bc.push(b);nlSet(b.t);nc++}x.dup=true});
     pick.forEach(x=>x.dup=true);st.finished.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);refresh();csDone({al:'anilist'}[src]||src);
     boxes.forEach(c=>{const x=all[+c.dataset.i];if(x.dup){c.checked=false;c.disabled=true}});
     box.querySelector('[data-k=st]').textContent=`Added ${nf_} finished${nc?` and ${nc} in progress`:''}. They're on Titles.`;confetti(e.target.getBoundingClientRect(),50,1.2)}}
@@ -15174,7 +15224,7 @@ function subSync(t){const g=grpOf(t),sn=$('subnav');if(!sn)return;const on=g?GRP
   sn.setAttribute('aria-label',g==='study'?'Study':'Stats')}
 function show(t){if(t==='tstats'){try{libMode='fin';libSave()}catch(e){}t='library'}if(t==='year')t='recap';if(t==='tests')t='progress';if(GRP[t])t=subPick(t);else{const g=grpOf(t);if(g&&!subOn(t))t=subPick(g)}
   const g=grpOf(t);if(g)try{localStorage.setItem(STORE+'-sub-'+g,t)}catch(e){}
-  tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(g||t)));subSync(t);const wasP=$('p-'+t).hidden;document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+t);if(wasP)mvTab($('p-'+t));if(wkPick){wkPick=null;goalDay()}try{gdDraw()}catch(e){}if(t==='today')try{qsDraw()}catch(e){}try{runBar()}catch(e){}try{gFsSync()}catch(e){}try{localStorage.setItem(STORE+'-tab',t)}catch(e){};if(t==='charts')requestAnimationFrame(()=>{try{inDraw()}catch(e){}draw();heatmap()});if(t==='hist')histDraw();if(t==='library'){libDraw();setTimeout(()=>{try{readDraw()}catch(e){}},0)}if(t==='recap')try{wrRecap()}catch(e){}if(t==='read')setTimeout(()=>imDraw(),0);if(t==='kana')setTimeout(()=>knDraw(),0);if(t==='grammar')setTimeout(()=>{try{grDraw()}catch(e){}},0);if(t==='progress')setTimeout(()=>{try{swDraw()}catch(e){}try{lbDraw()}catch(e){}},0);if(t==='shadow')setTimeout(()=>{try{shPanel()}catch(e){}},0);if(t==='words')setTimeout(()=>{try{srsDraw()}catch(e){}try{mnDraw()}catch(e){}},0);scrollTo(0,0)}
+  tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(g||t)));subSync(t);const wasP=$('p-'+t).hidden;document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+t);if(wasP)mvTab($('p-'+t));if(wkPick){wkPick=null;goalDay()}try{gdDraw()}catch(e){}if(t==='today')try{qsDraw()}catch(e){}try{runBar()}catch(e){}try{gFsSync()}catch(e){}try{localStorage.setItem(STORE+'-tab',t)}catch(e){};if(t==='charts')requestAnimationFrame(()=>{try{inDraw()}catch(e){}draw();heatmap()});if(t==='hist')histDraw();if(t==='library'){if(wasP)lnOrd=null;libDraw();setTimeout(()=>{try{readDraw()}catch(e){}},0)}if(t==='recap')try{wrRecap()}catch(e){}if(t==='read')setTimeout(()=>imDraw(),0);if(t==='kana')setTimeout(()=>knDraw(),0);if(t==='grammar')setTimeout(()=>{try{grDraw()}catch(e){}},0);if(t==='progress')setTimeout(()=>{try{swDraw()}catch(e){}try{lbDraw()}catch(e){}},0);if(t==='shadow')setTimeout(()=>{try{shPanel()}catch(e){}},0);if(t==='words')setTimeout(()=>{try{srsDraw()}catch(e){}try{mnDraw()}catch(e){}},0);scrollTo(0,0)}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.tab));
 $('subnav').onclick=e=>{const b=e.target.closest('[data-sub]');if(b)show(b.dataset.sub)};
 st=load();setDate(today());try{const t=localStorage.getItem(STORE+'-tab');if(t)show(t)}catch(e){}
@@ -15305,7 +15355,7 @@ async function ensureSheet(){let id=ls.get(K.sid);freshSheet=false;
   else{id=await newSheet();freshSheet=true;ls.del(K.base)}
   ls.set(K.sid,id);sheetChecked=true;return id}
 
-const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wr','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','say','lbr','lbv','mgoal','ygoal','rgoal','rcp','srs','ui','mine','gset','steam','stp','tdy','ren','rmd'];
+const PROF=['goal','wgoal','words','kanji','kana','pace','bd','wr','wH','kH','noPath','mock','dc','tl','pos','drv','pre','rsHide','kanaL','gramL','shc','sw','genkiL','shd','say','lbr','lbv','mgoal','ygoal','rgoal','rcp','srs','ui','mine','gset','steam','stp','tdy','opn','ren','rmd'];
 // Things other parts of the app keep in this browser's storage (places, checkmarks, reader and menu settings), synced on the sheet's
 // Profile tab as dev:<name> rows. Objects merge entry by entry, so a place saved on the phone and a checkmark made on the tablet both survive.
 // keep: fields that stay on each device (Game text's port belongs to that computer's text hooker, and its lines to that session).
@@ -15333,7 +15383,7 @@ function devMerge(L,B,R){const P=x=>{try{return x===undefined?undefined:JSON.par
     for(const k of new Set([...Object.keys(l),...Object.keys(b),...Object.keys(r)])){const m=J(l[k])!==J(b[k]),v=m&&J(r[k])!==J(b[k])&&(r[k]==='done'||l[k]&&r[k]&&r[k].at>l[k].at)?r[k]:m?l[k]:r[k];if(v!==undefined)o[k]=v}return o}
   return JSON.stringify(l)!==JSON.stringify(b)?l:r}
 // Settings read once when the app opens are picked up again after a sync brings in a change.
-function devApplied(ns){try{if(ns.includes('lib')&&typeof libMode!=='undefined'){const o=devGet('lib')||{};libMode=o.m==='fin'?'fin':'now';libGroup=o.g!==false}}catch(e){}
+function devApplied(ns){try{if(ns.includes('lib')&&typeof libMode!=='undefined'){const o=devGet('lib')||{};libMode=o.m==='fin'||o.m==='lib'?o.m:'now';libGroup=o.g!==false}}catch(e){}
   try{if(ns.includes('aty')&&typeof atyPick!=='undefined')atyPick=devGet('aty')||'all'}catch(e){}
   try{if(ns.includes('tour')||ns.includes('touroffer')||ns.includes('cls'))tourOfferDraw();if(ns.includes('guides'))gdDraw()}catch(e){}try{if(ns.includes('wkc'))wkShow()}catch(e){}}
 // A change to any of them starts a sync, the same as a change to the log.
@@ -15557,6 +15607,7 @@ const PMERGE={gramL:mergeGram,genkiL:mergeGenki,kanaL:mergeKana,shd:mergeShd,say
   steam:(l,b,r)=>merge3(l,b,r,(x,y,z,k)=>k==='g'||k==='b'?merge3(x,z,y,mine3):x),   // Steam games ticked, one at a time
   stp:mergeSet,                                                                       // past Steam hours, one game at a time, so two devices adding the same one add it once
   tdy:mergeSet,                                                                       // titles kept on Today, one at a time
+  opn:(l,b,r)=>merge3(l,b,r,(x,y)=>Math.max(x||0,y||0)),                             // when each title was last opened: the later time
   rmd:(l,b,r)=>merge3(l,b,r,(x,y)=>Math.max(x||0,y||0)),                             // titles removed everywhere: when
   rsHide:(l,b,r)=>mergeList(l,b,r,x=>x,mine3),                                       // titles left out of reading speed
   srs:mergeSet,mine:mergeSet,rcp:mergeSet,ui:mergeSet,shc:mergeSet};                 // settings, one switch at a time
@@ -15838,7 +15889,7 @@ function cardOf(s){const m=new Map();(s.days||[]).forEach(r=>{if(+r[1]||+r[2]||+
   for(let d=ks.length?parse(ks[0]):new Date(t);d<=t;d.setDate(d.getDate()+1)){const v=m.get(pshK(d))||[0,0,0];ser.push({d:new Date(d),srs:v[0],lis:v[1],read:v[2]})}
   const sk=streaks(ser),m0=monday(t),wk=ser.filter(x=>pshK(x.d)>=m0),a30=ser.slice(-30),sum=(a,f)=>a.reduce((p,x)=>p+f(x),0);
   const rec=[];for(let i=13;i>=0;i--){const d=new Date(t);d.setDate(d.getDate()-i);const v=m.get(pshK(d))||[0,0,0];rec.push([pshK(d),v[1],v[2],v[0]])}
-  const now=(s.bc||[]).filter(b=>!b.st).slice(0,12).map(b=>[String(b.t),String(b.y||''),+b.r||0,+b.v||0,b.u||'']);
+  const now=(s===st?nlSplit().now.map(e=>e[0]):(s.bc||[]).filter(b=>!b.st)).slice(0,12).map(b=>[String(b.t),String(b.y||''),+b.r||0,+b.v||0,b.u||'']);
   return{n:'',stg:stageOf(s),path:s.noPath?'off':'on',w:+s.words||0,k:+s.kanji||0,g:+s.goal||0,sk:sk.cur,best:sk.best,
     wl:sum(wk,x=>x.lis),wr:sum(wk,x=>x.read),ws:sum(wk,x=>x.srs),a30:Math.round(sum(a30,x=>x.lis+x.read+x.srs)/Math.max(1,a30.length)),
     h:Math.round((sum(ser,x=>x.lis+x.read+x.srs)/60+preOf(s))*10)/10,last:ks.length?ks[ks.length-1]:'',fin:(s.finished||[]).length,lb:0,lbn:'',rec,now}}

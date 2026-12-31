@@ -18,7 +18,7 @@ const TOUR=[
   {tab:'read',sel:'#imSeg',h:'Immersion 多読多聴',x:'Free stories, articles, YouTube and podcasts, sorted by level. N6 is the easiest.'},
   {tab:'read',sec:'watch',sel:'#im-watch .imwp',h:'Watch & listen 視聴',x:()=>'Play a YouTube video or your own video file here. Add subtitles and you can tap the words. '+(st.kana?'Hands-free listening on Today plays':'Once you know kana, Hands-free listening on Today plays')+' podcasts one after another, for walks and chores.'},
   {tab:'read',sel:'#dictBtn',h:'Dictionary 辞書',x:'Look up a word or translate a sentence from any page. You can also tap words in books, manga and subtitles.'},
-  {tab:'library',sel:['#libAdd','#lmode','#lnow .lempty'],h:'Titles 作品',x:()=>'What you read, watch and play. Press +\u00a0Add to find a title, or to open your own book or manga and read it in the app.'+(clGet()?' The class library is there too.':'')},
+  {tab:'library',sel:['#libAdd','#lmode','#lnow .lempty'],h:'Titles 作品',x:()=>'What you read, watch and play. Press +\u00a0Add to find a title, or to open your own book or manga and read it in the app. Now has what you opened lately, and Library is for what you want to get to later.'+(clGet()?' The class library is there too.':'')},
   {tab:'stats',sel:'#subnav',h:'Stats 記録',x:()=>'Your stage, practice tests, badges and charts, and a recap of each month.'},
   {sel:['#sync','#gear'],h:'Settings 設定',x:()=>(tSigned()?'':'Sign in here to save your progress to your Google Drive. ')+(csGet().s&&!csShOn()?'You can share your progress with me here too. ':'')+'This tour is at the bottom if you want to see it again.'}];
 let tourOn=null;

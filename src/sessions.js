@@ -81,7 +81,7 @@ function histOpen(id){const s=(st.ss||[]).find(x=>x[0]===id);if(!s)return;let ca
     <div class="lseg hiseg" role="group" aria-label="What it was">${[1,2,0].map(c=>`<button type="button" data-cat="${c}" aria-selected="${c===cat}">${c===0?'SRS':SS_CAT[c]}</button>`).join('')}</div>
     <label class="hif">Minutes<input id="hiM" inputmode="numeric" value="${s[4]}"></label>
     <label class="hif">Title<input id="hiT" value="${esc(s[5])}" placeholder="${esc(SS_CAT[s[3]])}" list="hiTl" autocomplete="off"></label>
-    <datalist id="hiTl">${st.bc.filter(b=>!b.st).map(b=>`<option value="${esc(b.t)}">`).join('')}</datalist>
+    <datalist id="hiTl">${nlTitles().map(b=>`<option value="${esc(b.t)}">`).join('')}</datalist>
     <p class="mute small" id="hiNote" style="margin:6px 0 0">${s[9]?'This time also counts toward '+esc(s[9])+' on the Titles tab.':''}</p>
     <div class="obnav"><button type="button" class="prim" data-act="save">Save</button></div>
     <button type="button" class="textbtn" data-act="del">Delete this session</button>`,(e,close)=>{

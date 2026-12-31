@@ -44,9 +44,9 @@ const tfSlim=h=>{const o={};for(const k of ['t','y','c','src','eps','vols','page
 const tfOne=(h,p)=>h.y==='Manga'&&!h.one&&p&&p.vol>0,tfT=(h,p)=>tfOne(h,p)?`${h.t} ${p.vol}`:h.t;
 const tfIs=(t,b)=>ttNames(b).some(n=>n===t||lnowKey(n).length>1&&lnowKey(n)===lnowKey(t));
 // Adds it to Now, or picks up the one that's already in Titles. Gives back the title's name.
-function tfAdd(h,p){const t=tfT(h,p),one=tfOne(h,p),was=st.bc.find(b=>!b.st&&tfIs(t,b))||st.bc.find(b=>tfIs(t,b));if(was){if(was.st){delete was.st;banner(`Added ${was.t} to Titles.`)}refresh();return was.t}
+function tfAdd(h,p){const t=tfT(h,p),one=tfOne(h,p),was=st.bc.find(b=>!b.st&&tfIs(t,b))||st.bc.find(b=>tfIs(t,b));if(was){nlSet(was.t);if(was.st){delete was.st;banner(`Added ${was.t} to Titles.`)}refresh();return was.t}
   const u=one||h.one&&(h.pages||h.y==='Manga'||h.y==='Novel')?'pages':h.y==='Manga'||h.y==='Novel'&&h.series?'vols':defU(h.y),b={t,y:h.y,v:(one?p.pages:u==='pages'?h.pages:u==='eps'&&h.y!=='Podcast'?h.eps:u==='vols'?h.vols:0)||0,r:0};
-  if(u!==defU(h.y))b.u=u;if(h.c)b.c=h.c;if(one)b.s=h.t;st.bc.unshift(b);banner(`Added ${t} to Titles.`);refresh();return t}
+  if(u!==defU(h.y))b.u=u;if(h.c)b.c=h.c;if(one)b.s=h.t;st.bc.unshift(b);nlSet(t);banner(`Added ${t} to Titles.`);refresh();return t}
 // Minutes that are saved already move to another title. got: {session: minutes} (ssGot). Gives back where they are now.
 function tfMove(got,o){const out={};for(const id in got||{}){const s=(st.ss||[]).find(x=>x[0]===id);if(!s)continue;const m=Math.min(got[id],s[4]),all=m===s[4],c=s[3],to={t:o.t||s[5],src:s[6],link:o.link,d:s[1],start:all?s[2]:0,end:s[8]};
     ssTake({[id]:m});ssLog(c,m,to);ssGot(out,ssPut)}refresh();return out}
