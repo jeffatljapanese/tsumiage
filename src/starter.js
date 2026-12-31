@@ -29,7 +29,8 @@ function gkLeft(k){if(!GKW||!gkHas(k))return[];const o=((st.srs||{}).dkx||[]).jo
 // Words and kanji still to come in a deck, for its row under Decks.
 function gkMore(k){const l=gkLeft(k),km=sKMap(),ks=new Set();if(sPref().kf)for(const x of l)for(const ch of x.k)if(!km.has(ch))ks.add(ch);return{w:l.length,k:ks.size}}
 // On a new account, once: nothing logged, no titles and no cards. Called for an empty sheet (sync) and for "this device only" (welcome screen).
-async function gkStart(){await SR.ready;if(gkOn()||(st.srs||{}).dko||st.days.length||st.words||st.kana||st.finished.length||st.bc.length||SR.cards.size)return;
+// nw: still a new account, whatever is in it: signed in from the welcome screen seconds ago, or in its first week without decks (suMissed).
+async function gkStart(nw){await SR.ready;if(gkOn()||(st.srs||{}).dko||!nw&&(st.days.length||st.words||st.kana||st.finished.length||st.bc.length||SR.cards.size))return;
   st.srs=Object.assign({},st.srs,{sd:Date.now(),first1:1,dko:[SME,'mined','first','genki1','genki2'],dkx:GKK?['first','genki1','genki2']:['genki2']},GKK?{gw:1}:{});save();gkSoon()}
 // The first deck that's waiting for kana, while its tick is off.
 const gkKana=()=>{const k=gkHas('first')?'first':'genki1';return gkOn()&&!!st.srs.gw&&(st.srs.dkx||[]).includes(k)?k:''};

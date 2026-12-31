@@ -1947,7 +1947,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 601</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 602</p>
     </section>
   </div>
 </div>
@@ -2037,7 +2037,7 @@ function save(){if(TAB.quiet)return;
   if(window.__syncReady)afterSave()}
 // New students see a simpler app: Charts shows up after 14 days with study, records after 7.
 function trim(){const n=st.days.filter(r=>r[1]||r[2]||r[3]).length,pc=$('p-charts');if(pc)pc.classList.toggle('few',n<14);const rc=$('recCard');if(rc)rc.hidden=n<7;const hb=document.querySelector('#subnav [data-sub=hist]');if(hb)hb.dataset.off=(st.ss||[]).length?'':'1';try{kanaNav()}catch(e){}}
-function refresh(){try{filmFix()}catch(e){}st.days.sort((a,b)=>a[0]<b[0]?-1:1);map=new Map(st.days.map(r=>[r[0],r.slice(1)]));log.finished=st.finished;fill();stats();goal();stage();bookclub();badges();share();mockDraw();try{gdDraw()}catch(e){}records();speedCard();if(!$('p-charts').hidden)heatmap();save();draw();trim();try{if(!$('p-shadow').hidden)shPanel()}catch(e){}try{swDraw(true)}catch(e){}try{lbDraw(true).catch(()=>{})}catch(e){}try{qsDraw()}catch(e){}try{insRefresh()}catch(e){}try{if(!$('p-recap').hidden)wrRecap()}catch(e){}}
+function refresh(){try{filmFix()}catch(e){}try{kKnow()}catch(e){}st.days.sort((a,b)=>a[0]<b[0]?-1:1);map=new Map(st.days.map(r=>[r[0],r.slice(1)]));log.finished=st.finished;fill();stats();goal();stage();bookclub();badges();share();mockDraw();try{gdDraw()}catch(e){}records();speedCard();if(!$('p-charts').hidden)heatmap();save();draw();trim();try{if(!$('p-shadow').hidden)shPanel()}catch(e){}try{swDraw(true)}catch(e){}try{lbDraw(true).catch(()=>{})}catch(e){}try{qsDraw()}catch(e){}try{insRefresh()}catch(e){}try{if(!$('p-recap').hidden)wrRecap()}catch(e){}}
 
 function toMin(s){s=String(s??'').trim().toLowerCase();if(!s)return 0;let m;
   if(m=s.match(/^(\d+):(\d{1,2})$/))return +m[1]*60+ +m[2];
@@ -2314,10 +2314,21 @@ function ttlApply(delta){const sel=$('fT');if(!sel||!sel.value)return null;const
 // c. only for his students: Class setup (classup.js), with their study so far from other apps (after "Yes" to kana), sharing and the leaderboard. It comes before t, since an import fills in t;
 // t. only after "Yes" to kana: what they're reading or watching now, known words and kanji, and a small link to bring in history from other apps (Settings > Account and data > Import).
 // Titles already finished can still be added on Titles, and imports stay in Settings. The tour doesn't start by itself: Today offers it once (tour.js).
-function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e){}if(st.days.length||st.words||st.kana||st.finished.length||st.bc.length)return;
-  try{localStorage.setItem(STORE+'-setup','1');localStorage.setItem(STORE+'-touroffer','1')}catch(e){}
+// When it opens: as soon as sync knows the account is new (sync.js), not once the first save is done, which takes half a minute on a slow connection.
+// '-setup' in this browser: 0, a new account that still has to be asked, whatever it logged in the meantime; 2, answered. (1, from before v602, only said that
+// it had opened.) Closed or cut off by a reload before the kana question is answered, it comes back the next time the app opens. The answer to the student
+// question syncs (cls), so another device doesn't ask again. While something else is open, it waits for that to close.
+// suMissed: everything logged is from the last week. Before v602, time logged during the first save meant no setup and no starter decks, so an account
+// that young gets what it doesn't have yet.
+const suMissed=()=>!!st.days.length&&st.days.every(r=>r[0]>=key(new Date(today().getTime()-7*864e5)));
+const SUK=STORE+'-setup';let suUp=false,suT=0;
+function suBusy(){try{const a=document.activeElement;return !!(sv||upOpen()||sh||pod||tourOn||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||!$('settings').hidden||!$('welcome').hidden||!$('dictOv').hidden||a&&a.matches('input,textarea,select')||document.querySelector('.lscrim,.wrst,.kncheer,.picker-dialog'))}catch(e){return true}}
+function maybeSetup(nw){clearTimeout(suT);const k=ls.get(SUK);if(nw&&k!=='2')ls.set(SUK,'0');
+  if(suUp||k==='2'||csGet().s!=null||!nw&&k!=='0'&&!suMissed()&&(st.days.length||st.words||st.kana||st.finished.length||st.bc.length))return;
+  if(suBusy()){suT=setTimeout(maybeSetup,1000);return}
+  suUp=true;try{localStorage.setItem(STORE+'-touroffer','1')}catch(e){}
   // Steps: a, first questions; i, the import menu (can read kana); c, class setup (Jeff's students); t, titles and counts, only what the imports didn't bring.
-  let step='a',kana=null,goal=st.goal||30,stu=null,ask=null;const pick=new Set();
+  let step='a',kana=st.kana||null,goal=st.goal||30,stu=null,ask=null;const pick=new Set();
   const need=()=>({t:!st.bc.some(x=>!x.st),w:!st.words&&!imCounted()});
   const flow=()=>{const n=need();return['a',...(kana?['i']:[]),...(stu?['c']:[]),...(kana&&(step==='t'||n.t||n.w)?['t']:[])]},nth=()=>{const f=flow(),i=f.indexOf(step);return f.length>1?`Step ${i+1} of ${f.length}`:''},last=()=>flow().at(-1)===step;
   const sh=lsheet('<div id="ob"></div>',(e,close)=>{const s=sh.el,b=e.target.closest('button');if(!e.target.closest('button,a,input'))return;if(step==='c'&&csTap(e,draw)||!b)return;
@@ -2327,15 +2338,15 @@ function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e
     if(b.dataset.g){goal=+b.dataset.g;s.querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
     if(b.id==='obAdd')return libAddSearch();
     // The end: straight into the tour.
-    const end=()=>{close();try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();refresh();setTimeout(()=>tourStart(true),250)};
+    const end=()=>{close();try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();refresh();if(!ls.get(STORE+'-tour'))setTimeout(()=>tourStart(true),250)};
     const go=d=>{keep();const n=flow()[flow().indexOf(step)+d];if(!n)return end();step=n;if(n==='t')ask=need();csUp=stu&&step!=='t'?{draw}:null;sh.el.querySelector('.lsheet').scrollTop=0;draw()};
     if(b.id==='obBack')return go(-1);
     if(b.id==='obNext'){if(step==='i'&&pick.size)return imRun(sh,pick,()=>{pick.clear();go(1)});go(1)}},
-    // Closing with × keeps what was answered, since setup doesn't open again. The tour's offer is then on Today.
+    // Closing with × keeps what was answered. Once the kana question is, setup doesn't open again. The tour's offer is then on Today.
     ()=>{keep();csUp=null;refresh();tourOfferDraw()});
   const num=id=>{const i=sh.el.querySelector(id);return i?Math.max(0,parseInt(i.value.replace(/,/g,''),10)||0):null};
   // Save what's chosen or typed on the current step before moving on.
-  function keep(){if(step==='a'){if(kana!==null)st.kana=kana;st.goal=goal;if(stu!==null)csPut({s:stu?1:0});refresh()}
+  function keep(){if(step==='a'){if(kana!==null){st.kana=kana;ls.set(SUK,'2')}st.goal=goal;if(stu!==null)csPut({s:stu?1:0});refresh()}
     if(step==='t'){const w=num('#suW'),j=num('#suJ');if(w){st.words=w;st.wH=snap(st.wH,w)}if(j){st.kanji=j;st.kH=snap(st.kH,j)}refresh()}}
   // The main button says Skip while there's nothing on the step to keep. On the first step it waits for both Yes or No answers.
   const nextTxt=()=>step==='i'?pick.size?`Next: ${IMN[IMA.map(x=>x[0]).find(k=>pick.has(k))]}`:'Skip':step==='c'?csAny()?'Next':'Skip':step==='t'?st.bc.some(x=>!x.st)&&ask.t||num('#suW')||num('#suJ')?'Next':'Skip':'Next';
@@ -6419,7 +6430,8 @@ function gkLeft(k){if(!GKW||!gkHas(k))return[];const o=((st.srs||{}).dkx||[]).jo
 // Words and kanji still to come in a deck, for its row under Decks.
 function gkMore(k){const l=gkLeft(k),km=sKMap(),ks=new Set();if(sPref().kf)for(const x of l)for(const ch of x.k)if(!km.has(ch))ks.add(ch);return{w:l.length,k:ks.size}}
 // On a new account, once: nothing logged, no titles and no cards. Called for an empty sheet (sync) and for "this device only" (welcome screen).
-async function gkStart(){await SR.ready;if(gkOn()||(st.srs||{}).dko||st.days.length||st.words||st.kana||st.finished.length||st.bc.length||SR.cards.size)return;
+// nw: still a new account, whatever is in it: signed in from the welcome screen seconds ago, or in its first week without decks (suMissed).
+async function gkStart(nw){await SR.ready;if(gkOn()||(st.srs||{}).dko||!nw&&(st.days.length||st.words||st.kana||st.finished.length||st.bc.length||SR.cards.size))return;
   st.srs=Object.assign({},st.srs,{sd:Date.now(),first1:1,dko:[SME,'mined','first','genki1','genki2'],dkx:GKK?['first','genki1','genki2']:['genki2']},GKK?{gw:1}:{});save();gkSoon()}
 // The first deck that's waiting for kana, while its tick is off.
 const gkKana=()=>{const k=gkHas('first')?'first':'genki1';return gkOn()&&!!st.srs.gw&&(st.srs.dkx||[]).includes(k)?k:''};
@@ -9894,6 +9906,15 @@ const kCurCol=()=>KALL.find(c=>kStep(c.id)!=='done');
 function kNext(){const L=kLr();if(!L.intro)return{t:'intro'};const c=kCurCol();if(c)return{t:'col',c};
   if(!L.part)return{t:'part'};if(!L.sent)return{t:'sent'};if(!L.grad)return{t:'test'};return{t:'grad'}}
 const kGrad=()=>!!kLr().grad;
+// Every column ticked, most of them or the last ones by marking them as known: that counts as knowing kana, the same as Yes in setup (st.kana). Someone who
+// went through the lessons takes the final test instead. all: the day it came from the ticks, so unticking a column takes it back. Checked at every refresh,
+// so it also holds for ticks made before v602 or on another device. Answers 1 when kana became known, -1 when it was taken back.
+function kAll(){let n=0,a='',b='';for(const c of KALL){if(!kDone(c.id))return false;const x=kCol(c.id),w=x.w||x.d||'';if(x.kn){n++;if(w>a)a=w}else if(w>b)b=w}return n*2>KALL.length||!!n&&a>=b}
+function kKnow(){const on=kGrad()||kAll();
+  if(on&&!st.kana){const L=KL();st.kana=true;if(!L.grad){L.all=key(today());L.tab=true}kanaNav();return 1}
+  if(!on&&kLr().all){delete KL().all;if(st.kana){st.kana=false;kanaNav();return -1}}return 0}
+// After a column is marked or unmarked. say: what to say when that didn't change whether kana is known.
+function kMarked(say){const k=kKnow();k?refresh():save();const m=k>0?`Kana marked as known.${st.noPath?'':` You're on ${STAGES[curStage()].n} now.`}`:k<0?"Kana isn't marked as known anymore.":say;if(m)banner(m)}
 const kStarted=()=>!!kLr().intro||KALL.some(c=>{const x=kCol(c.id);return x.l||x.a||x.d||x.w});
 const kToday=()=>KALL.filter(c=>{const x=kCol(c.id);return x.w===key(today())&&!x.kn}).length;
 // Every kana the student has drilled, for the daily review.
@@ -9938,7 +9959,7 @@ function knHome(){const L=kLr();
 const kNameH=c=>c.sec==='b'||c.sec==='dk'||c.sec==='hk'?`the <span lang="ja">${c.ks[0]}</span> column`:c.sec==='yo'?`<span lang="ja">${c.ks[0]}</span>`:esc(c.t||c.ks[0]);
 function knKnown(){const sec=Object.keys(KSECS);
   const tile=c=>`<button type="button" class="kntile${kDone(c.id)?' done':''}" data-kn="${c.id}" aria-pressed="${kDone(c.id)}" lang="ja"><b>${esc(c.t&&c.sec!=='b'?c.t:c.ks.slice(0,c.sec==='yo'?3:5).join(''))}</b><span>${kDone(c.id)?'✓ known':c.s==='h'?'hiragana':c.s==='k'?'katakana':'both'}</span></button>`;
-  return kBack('Done')+`<section class="card"><h3>Columns you already know</h3><p class="small">Tap each column you can already read and write. The lessons skip them. Tap again to undo.</p></section>`+
+  return kBack('Done')+`<section class="card"><h3>Columns you already know</h3><p class="small">Tap each column you can already read and write. The lessons skip them. Mark them all to move on to Stage I. Tap again to undo.</p></section>`+
    sec.map(s=>`<section class="card"><h4 class="knh4">${KSECS[s]}</h4><div class="kntiles kn2col">${KALL.filter(c=>c.sec===s).map(tile).join('')}</div></section>`).join('')}
 
 // ---------- One column: listen, write, drill, read ----------
@@ -10128,7 +10149,7 @@ function kClose(){$('knDrill').hidden=true;$('knDrill').innerHTML='';document.bo
     const w=t.closest('.knwt');if(w){w.parentNode.classList.toggle('on');return}
     const ip=t.closest('[data-ip]');if(ip){const n=+ip.dataset.ip;kTrGo('i',(kV.v==='intro'?kV.p:KL().ip)||0,n);if(kV.v==='intro')kV.p=n;else{KL().ip=n;save()}knDraw();scrollTo(0,0);return}
     const rw=t.closest('[data-rw]');if(rw){if(rw.dataset.rw==='ans')kRW.open=true;else kRW=null;knDraw();return}
-    const kn=t.closest('[data-kn]');if(kn){const id=kn.dataset.kn,L=KL();if(kDone(id))delete L.c[id];else{mark([id],['l','wr','a','d','w']);L.c[id].kn=1;if(!L.intro)L.intro=key(today())}save();knDraw();return}
+    const kn=t.closest('[data-kn]');if(kn){const id=kn.dataset.kn,L=KL();if(kDone(id))delete L.c[id];else{mark([id],['l','wr','a','d','w']);L.c[id].kn=1;if(!L.intro)L.intro=key(today())}kMarked();knDraw();return}
     const g=t.closest('[data-go]');if(g){const v=g.dataset.go,L=KL();
       if(v==='start'){L.intro=L.intro||key(today());save();go({v:'home'});return}
       if(v==='keep'){kKeep=key(today());go({v:'home'});return}
@@ -10148,7 +10169,7 @@ function kClose(){$('knDrill').hidden=true;$('knDrill').innerHTML='';document.bo
       if(dr.dataset.drill==='col')kDrill(c.ks,lab,()=>{mark([id],P?['l','wr','a']:['l','wr','a','d']);after(P?'drill':'words',id)});
       else kDrill([...P.ks,...c.ks],`${P.ks[0]} and ${c.ks[0]} mixed`,()=>{mark([P.id],['l','wr','a','d']);mark([id],['l','wr','a','d']);after('words',id)});return}
     if(t.closest('[data-fin]')&&id){mark([id],['l','wr','a','d','w']);kV.step=null;save();go({v:'home'});return}
-    if(t.closest('[data-know]')&&id){mark([id],['l','wr','a','d','w']);KL().c[id].kn=1;kV.step=null;save();banner(`Marked ${KNC[id].ks[0]} as known.`);go(kV.v==='col'?{v:kGrad()?'chart':'home'}:{v:'home'});return}
+    if(t.closest('[data-know]')&&id){mark([id],['l','wr','a','d','w']);KL().c[id].kn=1;kV.step=null;kMarked(`Marked ${KNC[id].ks[0]} as known.`);go(kV.v==='col'?{v:kGrad()?'chart':'home'}:{v:'home'});return}
     if(t.closest('[data-tnext]')&&kT){kT.wrong=false;kT.i++;kTestFin();knDraw();const i=$('kntIn');if(i)i.focus();return}
     const tm=t.closest('[data-tm]');if(tm){const tid=tm.dataset.tm;
       if(kTm&&kTm.id===tid){const s=Math.round((Date.now()-kTm.t)/1000),L=KL(),b=L.best[tid];kTm=null;if(s>=5&&(!b||s<b))L.best[tid]=s;save();banner(`${Math.floor(s/60)}:${pad(s%60)}${b&&s>=b?`. Your best is ${Math.floor(b/60)}:${pad(b%60)}.`:s>=5?'. New best.':''}`)}
@@ -15389,7 +15410,7 @@ async function api(url,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};
   if(!r.ok){const t=await r.text();throw new Error(r.status+' '+t.slice(0,160))}
   return opt.raw?r:r.status===204?null:opt.blob?r.blob():r.json()}
 
-let freshSheet=false,sheetChecked=false;
+let freshSheet=false,sheetChecked=false,wNew=false; // wNew: signing in from the welcome screen
 async function newSheet(props){const s=await api(SHEETS,{method:'POST',body:JSON.stringify({properties:{title:'Tsumiage'},sheets:[
     {properties:{title:'Days',gridProperties:{frozenRowCount:1}}},{properties:{title:'Library',gridProperties:{frozenRowCount:1}}},{properties:{title:'Profile'}}]})});
   await api(`https://www.googleapis.com/drive/v3/files/${s.spreadsheetId}`,{method:'PATCH',body:JSON.stringify({appProperties:Object.assign({tsumiageApp:'1'},props)})});return s.spreadsheetId}
@@ -15621,7 +15642,7 @@ function mergeKana(l,b,r){const day=(m,n)=>!m||!n?m||n:m<n?m:n,most=(m,n)=>Math.
   const group=(p,q,s)=>p&&q?merge3(p,s,q,(m,n,o,f)=>f==='wn'?merge3(m,o,n,most):day(m,n)):null;
   const card=(p,q,s)=>{if(!p||!q)return p||q;const w=(p.l||0)>=(q.l||0)?p:q,o=Object.assign({},w);['n','f','m'].forEach(i=>o[i]=addUp(p[i],q[i],s&&s[i]));return o};
   return merge3(l,b,r,(x,y,z,k)=>k==='c'?merge3(x,z,y,group):k==='k'?merge3(x,z,y,card):k==='best'?merge3(x,z,y,(m,n)=>!m||!n?m||n:Math.min(m,n)):k==='pr'?merge3(x,z,y,mine3)
-    :k==='test'&&x&&y?Object.assign({},x.d>=y.d?x:y,{best:most(x.best,y.best)}):k==='ip'?most(x,y):k==='intro'||k==='grad'?day(x,y):k==='dq'||k==='part'||k==='sent'?(x>y?x:y):x)}
+    :k==='test'&&x&&y?Object.assign({},x.d>=y.d?x:y,{best:most(x.best,y.best)}):k==='ip'?most(x,y):k==='intro'||k==='grad'||k==='all'?day(x,y):k==='dq'||k==='part'||k==='sent'?(x>y?x:y):x)}
 // A count that went up on both devices: both amounts, on top of what it was. With no earlier count to go by, the higher one.
 const addUp=(x,y,z)=>{x=+x||0;y=+y||0;return z==null?Math.max(x,y):Math.max(0,x+y-z)};
 // The shadowing list (st.shd): words and sentences one by one, the times added up. One taken off the list on either device stays off.
@@ -15706,9 +15727,13 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!tokenOk()){setSync('warn',rkHas()&&!navigator.onLine?'Offline':'Tap to reconnect');return}}
   if(!navigator.onLine){setSync('warn','Offline');return}
   if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');const turnOver=await tabTurn();
-  try{const stmP=stmAsk();const had=ls.get(K.sid),rs=had?wasReset(had):Promise.resolve();rs.catch(()=>{});if(!sheetChecked)await rs;const id=await ensureSheet();if(!had)await oldHere(id);await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);await rs;if(R&&!R.empty&&!ls.get(K.base))await gkMeet(R);
+  try{const stmP=stmAsk();const had=ls.get(K.sid),rs=had?wasReset(had):Promise.resolve();rs.catch(()=>{});if(!sheetChecked)await rs;const id=await ensureSheet();if(!had)await oldHere(id);
+    // A new account: its starter decks and setup come first, before the rest of the first save.
+    if(freshSheet){inSync=true;try{await gkStart(wNew)}finally{inSync=false}setTimeout(maybeSetup,0,true)}
+    await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);await rs;if(R&&!R.empty&&!ls.get(K.base))await gkMeet(R);
     if(R){const over=await pvBase(id,R);inSync=true;merge(R,over);quiet=true;refresh();quiet=false;inSync=false;if(window.posPulled)posPulled()}
-    if(!R||R.empty){inSync=true;try{await gkStart()}finally{inSync=false}}
+    {const m=suMissed();if(!R||R.empty||m){inSync=true;try{await gkStart(m)}finally{inSync=false}}}
+    setTimeout(maybeSetup,0,!!(R&&R.empty));
     // Steam time goes in after the sheet's, so what another device already collected is known.
     if(stmP){const j=await stmP;inSync=quiet=true;try{if(stmIn(j))refresh()}catch(e){stmAck=[];console.warn('steam',e)}finally{inSync=quiet=false}}
     let L=proj(st),tv=svNote(R),n=pvNext();
@@ -15794,7 +15819,7 @@ async function syncDone(){const end=Date.now()+60e3,nap=()=>new Promise(r=>setTi
 // Books and manga the person added here. Their files are only in this browser.
 // off: only those with no copy in Google Drive.
 async function filesHere(off){try{const [a,b]=await Promise.all([rMetaAll(),mMetaAll()]);return[...a,...b].filter(m=>!/^(az|wp|tdk):/.test(m.id)&&!(off&&sdHas(m))).length}catch(e){return 0}}
-async function connect(first){try{await requestToken(first);$('welcome').hidden=true;await sync();pshDraw();if(first)maybeSetup()}catch(e){signErr(e)}}
+async function connect(first){try{await requestToken(first);$('welcome').hidden=true;await sync();pshDraw();if(first&&!syncing)maybeSetup()}catch(e){signErr(e)}}
 function signErr(e){if(e&&(e.type==='popup_closed'||e.error==='access_denied'))banner('Sign-in was canceled. Your log is still saved on this device.',true);
     else if(e&&e.type==='popup_failed_to_open')banner('Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.',true);
     else if(!(e&&e.message==='gis'))banner('Could not sign in. Try again in a moment.',true)}
@@ -15854,8 +15879,8 @@ $('gear').onclick=openSettings;
 $('srsSetGo').onclick=()=>setGo('sfRev');$('setClose').onclick=closeSettings;
 $('settings').onclick=e=>{if(bgTap(e,$('settings')))closeSettings()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();closeSettings()}});
-$('wSign').onclick=()=>connect(true);
-$('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;gkStart();maybeSetup()};
+$('wSign').onclick=()=>{wNew=true;connect(true)};
+$('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;gkStart();maybeSetup(true)};
 $('aSign').onclick=()=>connect(!everSigned());
 // The same button where signing in is the next step: Sharing, and the imports that read from Drive.
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-sign]');if(!b||b.disabled)return;b.disabled=true;await connect(!everSigned());b.disabled=false;if(!tokenOk())return;pshDraw();const p=b.closest('#csvPrev,#mkPickSt');if(p)p.textContent=''});
@@ -15910,7 +15935,8 @@ function upOpen(){const o=rd||mg||sc||yt;return !!(o||opN||opWait)&&(upUse||Date
 function upBusy(){try{return !!(sv||upOpen()||sh||pod||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
 const upDo=()=>{if(upNow)location.reload();else if(upWait)upWait.postMessage('skip')};
 function upToast(){$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{upMine=true;upDo()};if(!$('toast').querySelector('.notex'))noteX($('toast'),()=>{$('toast').hidden=true})}
-function upTook(first){if(upMine||!upBusy()){location.reload();return true}if(!first){upNow=true;upToast();upTry()}return false}
+// first: the app was just saved for offline use, on someone's first visit. With Google's window open, a reload would lose the sign-in.
+function upTook(first){if(upMine||!upBusy()&&!(first&&tcWait)){location.reload();return true}if(!first){upNow=true;upToast();upTry()}return false}
 function upTry(){if(!(upWait||upNow)||document.visibilityState!=='visible'||Date.now()-upBack>20000)return false;clearTimeout(upT);if(upBusy()){upT=setTimeout(upTry,2000);return false}upDo();return true}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(reg=>{
   const ask=w=>{upWait=w;upNow=false;if(!upTry())upToast()};
@@ -15932,7 +15958,7 @@ if(!everSigned()&&ls.get(K.local)!=='1'&&!st.days.length)$('welcome').hidden=fal
 setSync(everSigned()?(live()?'busy':'warn'):'local',everSigned()?(live()?'Saving…':'Tap to reconnect'):'');
 signReady();rkSoon();
 wipeP.then(()=>{if(wipeSay){$('wNote').textContent=wipeSay;$('wNote').hidden=false}});
-if(everSigned())sync();
+if(everSigned())sync();else if(ls.get(K.local)==='1')setTimeout(maybeSetup,600);
 window.__syncReady=true;
 opStart();
 // ---------- Sharing progress with Jeff, and Jeff's class list ----------

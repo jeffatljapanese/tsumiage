@@ -102,10 +102,21 @@ function ttlApply(delta){const sel=$('fT');if(!sel||!sel.value)return null;const
 // c. only for his students: Class setup (classup.js), with their study so far from other apps (after "Yes" to kana), sharing and the leaderboard. It comes before t, since an import fills in t;
 // t. only after "Yes" to kana: what they're reading or watching now, known words and kanji, and a small link to bring in history from other apps (Settings > Account and data > Import).
 // Titles already finished can still be added on Titles, and imports stay in Settings. The tour doesn't start by itself: Today offers it once (tour.js).
-function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e){}if(st.days.length||st.words||st.kana||st.finished.length||st.bc.length)return;
-  try{localStorage.setItem(STORE+'-setup','1');localStorage.setItem(STORE+'-touroffer','1')}catch(e){}
+// When it opens: as soon as sync knows the account is new (sync.js), not once the first save is done, which takes half a minute on a slow connection.
+// '-setup' in this browser: 0, a new account that still has to be asked, whatever it logged in the meantime; 2, answered. (1, from before v602, only said that
+// it had opened.) Closed or cut off by a reload before the kana question is answered, it comes back the next time the app opens. The answer to the student
+// question syncs (cls), so another device doesn't ask again. While something else is open, it waits for that to close.
+// suMissed: everything logged is from the last week. Before v602, time logged during the first save meant no setup and no starter decks, so an account
+// that young gets what it doesn't have yet.
+const suMissed=()=>!!st.days.length&&st.days.every(r=>r[0]>=key(new Date(today().getTime()-7*864e5)));
+const SUK=STORE+'-setup';let suUp=false,suT=0;
+function suBusy(){try{const a=document.activeElement;return !!(sv||upOpen()||sh||pod||tourOn||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||!$('settings').hidden||!$('welcome').hidden||!$('dictOv').hidden||a&&a.matches('input,textarea,select')||document.querySelector('.lscrim,.wrst,.kncheer,.picker-dialog'))}catch(e){return true}}
+function maybeSetup(nw){clearTimeout(suT);const k=ls.get(SUK);if(nw&&k!=='2')ls.set(SUK,'0');
+  if(suUp||k==='2'||csGet().s!=null||!nw&&k!=='0'&&!suMissed()&&(st.days.length||st.words||st.kana||st.finished.length||st.bc.length))return;
+  if(suBusy()){suT=setTimeout(maybeSetup,1000);return}
+  suUp=true;try{localStorage.setItem(STORE+'-touroffer','1')}catch(e){}
   // Steps: a, first questions; i, the import menu (can read kana); c, class setup (Jeff's students); t, titles and counts, only what the imports didn't bring.
-  let step='a',kana=null,goal=st.goal||30,stu=null,ask=null;const pick=new Set();
+  let step='a',kana=st.kana||null,goal=st.goal||30,stu=null,ask=null;const pick=new Set();
   const need=()=>({t:!st.bc.some(x=>!x.st),w:!st.words&&!imCounted()});
   const flow=()=>{const n=need();return['a',...(kana?['i']:[]),...(stu?['c']:[]),...(kana&&(step==='t'||n.t||n.w)?['t']:[])]},nth=()=>{const f=flow(),i=f.indexOf(step);return f.length>1?`Step ${i+1} of ${f.length}`:''},last=()=>flow().at(-1)===step;
   const sh=lsheet('<div id="ob"></div>',(e,close)=>{const s=sh.el,b=e.target.closest('button');if(!e.target.closest('button,a,input'))return;if(step==='c'&&csTap(e,draw)||!b)return;
@@ -115,15 +126,15 @@ function maybeSetup(){try{if(localStorage.getItem(STORE+'-setup'))return}catch(e
     if(b.dataset.g){goal=+b.dataset.g;s.querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
     if(b.id==='obAdd')return libAddSearch();
     // The end: straight into the tour.
-    const end=()=>{close();try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();refresh();setTimeout(()=>tourStart(true),250)};
+    const end=()=>{close();try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();refresh();if(!ls.get(STORE+'-tour'))setTimeout(()=>tourStart(true),250)};
     const go=d=>{keep();const n=flow()[flow().indexOf(step)+d];if(!n)return end();step=n;if(n==='t')ask=need();csUp=stu&&step!=='t'?{draw}:null;sh.el.querySelector('.lsheet').scrollTop=0;draw()};
     if(b.id==='obBack')return go(-1);
     if(b.id==='obNext'){if(step==='i'&&pick.size)return imRun(sh,pick,()=>{pick.clear();go(1)});go(1)}},
-    // Closing with × keeps what was answered, since setup doesn't open again. The tour's offer is then on Today.
+    // Closing with × keeps what was answered. Once the kana question is, setup doesn't open again. The tour's offer is then on Today.
     ()=>{keep();csUp=null;refresh();tourOfferDraw()});
   const num=id=>{const i=sh.el.querySelector(id);return i?Math.max(0,parseInt(i.value.replace(/,/g,''),10)||0):null};
   // Save what's chosen or typed on the current step before moving on.
-  function keep(){if(step==='a'){if(kana!==null)st.kana=kana;st.goal=goal;if(stu!==null)csPut({s:stu?1:0});refresh()}
+  function keep(){if(step==='a'){if(kana!==null){st.kana=kana;ls.set(SUK,'2')}st.goal=goal;if(stu!==null)csPut({s:stu?1:0});refresh()}
     if(step==='t'){const w=num('#suW'),j=num('#suJ');if(w){st.words=w;st.wH=snap(st.wH,w)}if(j){st.kanji=j;st.kH=snap(st.kH,j)}refresh()}}
   // The main button says Skip while there's nothing on the step to keep. On the first step it waits for both Yes or No answers.
   const nextTxt=()=>step==='i'?pick.size?`Next: ${IMN[IMA.map(x=>x[0]).find(k=>pick.has(k))]}`:'Skip':step==='c'?csAny()?'Next':'Skip':step==='t'?st.bc.some(x=>!x.st)&&ask.t||num('#suW')||num('#suJ')?'Next':'Skip':'Next';

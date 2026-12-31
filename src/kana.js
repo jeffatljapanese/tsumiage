@@ -344,6 +344,15 @@ const kCurCol=()=>KALL.find(c=>kStep(c.id)!=='done');
 function kNext(){const L=kLr();if(!L.intro)return{t:'intro'};const c=kCurCol();if(c)return{t:'col',c};
   if(!L.part)return{t:'part'};if(!L.sent)return{t:'sent'};if(!L.grad)return{t:'test'};return{t:'grad'}}
 const kGrad=()=>!!kLr().grad;
+// Every column ticked, most of them or the last ones by marking them as known: that counts as knowing kana, the same as Yes in setup (st.kana). Someone who
+// went through the lessons takes the final test instead. all: the day it came from the ticks, so unticking a column takes it back. Checked at every refresh,
+// so it also holds for ticks made before v602 or on another device. Answers 1 when kana became known, -1 when it was taken back.
+function kAll(){let n=0,a='',b='';for(const c of KALL){if(!kDone(c.id))return false;const x=kCol(c.id),w=x.w||x.d||'';if(x.kn){n++;if(w>a)a=w}else if(w>b)b=w}return n*2>KALL.length||!!n&&a>=b}
+function kKnow(){const on=kGrad()||kAll();
+  if(on&&!st.kana){const L=KL();st.kana=true;if(!L.grad){L.all=key(today());L.tab=true}kanaNav();return 1}
+  if(!on&&kLr().all){delete KL().all;if(st.kana){st.kana=false;kanaNav();return -1}}return 0}
+// After a column is marked or unmarked. say: what to say when that didn't change whether kana is known.
+function kMarked(say){const k=kKnow();k?refresh():save();const m=k>0?`Kana marked as known.${st.noPath?'':` You're on ${STAGES[curStage()].n} now.`}`:k<0?"Kana isn't marked as known anymore.":say;if(m)banner(m)}
 const kStarted=()=>!!kLr().intro||KALL.some(c=>{const x=kCol(c.id);return x.l||x.a||x.d||x.w});
 const kToday=()=>KALL.filter(c=>{const x=kCol(c.id);return x.w===key(today())&&!x.kn}).length;
 // Every kana the student has drilled, for the daily review.
@@ -388,7 +397,7 @@ function knHome(){const L=kLr();
 const kNameH=c=>c.sec==='b'||c.sec==='dk'||c.sec==='hk'?`the <span lang="ja">${c.ks[0]}</span> column`:c.sec==='yo'?`<span lang="ja">${c.ks[0]}</span>`:esc(c.t||c.ks[0]);
 function knKnown(){const sec=Object.keys(KSECS);
   const tile=c=>`<button type="button" class="kntile${kDone(c.id)?' done':''}" data-kn="${c.id}" aria-pressed="${kDone(c.id)}" lang="ja"><b>${esc(c.t&&c.sec!=='b'?c.t:c.ks.slice(0,c.sec==='yo'?3:5).join(''))}</b><span>${kDone(c.id)?'✓ known':c.s==='h'?'hiragana':c.s==='k'?'katakana':'both'}</span></button>`;
-  return kBack('Done')+`<section class="card"><h3>Columns you already know</h3><p class="small">Tap each column you can already read and write. The lessons skip them. Tap again to undo.</p></section>`+
+  return kBack('Done')+`<section class="card"><h3>Columns you already know</h3><p class="small">Tap each column you can already read and write. The lessons skip them. Mark them all to move on to Stage I. Tap again to undo.</p></section>`+
    sec.map(s=>`<section class="card"><h4 class="knh4">${KSECS[s]}</h4><div class="kntiles kn2col">${KALL.filter(c=>c.sec===s).map(tile).join('')}</div></section>`).join('')}
 
 // ---------- One column: listen, write, drill, read ----------
@@ -578,7 +587,7 @@ function kClose(){$('knDrill').hidden=true;$('knDrill').innerHTML='';document.bo
     const w=t.closest('.knwt');if(w){w.parentNode.classList.toggle('on');return}
     const ip=t.closest('[data-ip]');if(ip){const n=+ip.dataset.ip;kTrGo('i',(kV.v==='intro'?kV.p:KL().ip)||0,n);if(kV.v==='intro')kV.p=n;else{KL().ip=n;save()}knDraw();scrollTo(0,0);return}
     const rw=t.closest('[data-rw]');if(rw){if(rw.dataset.rw==='ans')kRW.open=true;else kRW=null;knDraw();return}
-    const kn=t.closest('[data-kn]');if(kn){const id=kn.dataset.kn,L=KL();if(kDone(id))delete L.c[id];else{mark([id],['l','wr','a','d','w']);L.c[id].kn=1;if(!L.intro)L.intro=key(today())}save();knDraw();return}
+    const kn=t.closest('[data-kn]');if(kn){const id=kn.dataset.kn,L=KL();if(kDone(id))delete L.c[id];else{mark([id],['l','wr','a','d','w']);L.c[id].kn=1;if(!L.intro)L.intro=key(today())}kMarked();knDraw();return}
     const g=t.closest('[data-go]');if(g){const v=g.dataset.go,L=KL();
       if(v==='start'){L.intro=L.intro||key(today());save();go({v:'home'});return}
       if(v==='keep'){kKeep=key(today());go({v:'home'});return}
@@ -598,7 +607,7 @@ function kClose(){$('knDrill').hidden=true;$('knDrill').innerHTML='';document.bo
       if(dr.dataset.drill==='col')kDrill(c.ks,lab,()=>{mark([id],P?['l','wr','a']:['l','wr','a','d']);after(P?'drill':'words',id)});
       else kDrill([...P.ks,...c.ks],`${P.ks[0]} and ${c.ks[0]} mixed`,()=>{mark([P.id],['l','wr','a','d']);mark([id],['l','wr','a','d']);after('words',id)});return}
     if(t.closest('[data-fin]')&&id){mark([id],['l','wr','a','d','w']);kV.step=null;save();go({v:'home'});return}
-    if(t.closest('[data-know]')&&id){mark([id],['l','wr','a','d','w']);KL().c[id].kn=1;kV.step=null;save();banner(`Marked ${KNC[id].ks[0]} as known.`);go(kV.v==='col'?{v:kGrad()?'chart':'home'}:{v:'home'});return}
+    if(t.closest('[data-know]')&&id){mark([id],['l','wr','a','d','w']);KL().c[id].kn=1;kV.step=null;kMarked(`Marked ${KNC[id].ks[0]} as known.`);go(kV.v==='col'?{v:kGrad()?'chart':'home'}:{v:'home'});return}
     if(t.closest('[data-tnext]')&&kT){kT.wrong=false;kT.i++;kTestFin();knDraw();const i=$('kntIn');if(i)i.focus();return}
     const tm=t.closest('[data-tm]');if(tm){const tid=tm.dataset.tm;
       if(kTm&&kTm.id===tid){const s=Math.round((Date.now()-kTm.t)/1000),L=KL(),b=L.best[tid];kTm=null;if(s>=5&&(!b||s<b))L.best[tid]=s;save();banner(`${Math.floor(s/60)}:${pad(s%60)}${b&&s>=b?`. Your best is ${Math.floor(b/60)}:${pad(b%60)}.`:s>=5?'. New best.':''}`)}

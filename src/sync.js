@@ -97,7 +97,7 @@ async function api(url,opt={}){if(!tokenOk()&&!(await renew()))throw{auth:true};
   if(!r.ok){const t=await r.text();throw new Error(r.status+' '+t.slice(0,160))}
   return opt.raw?r:r.status===204?null:opt.blob?r.blob():r.json()}
 
-let freshSheet=false,sheetChecked=false;
+let freshSheet=false,sheetChecked=false,wNew=false; // wNew: signing in from the welcome screen
 async function newSheet(props){const s=await api(SHEETS,{method:'POST',body:JSON.stringify({properties:{title:'Tsumiage'},sheets:[
     {properties:{title:'Days',gridProperties:{frozenRowCount:1}}},{properties:{title:'Library',gridProperties:{frozenRowCount:1}}},{properties:{title:'Profile'}}]})});
   await api(`https://www.googleapis.com/drive/v3/files/${s.spreadsheetId}`,{method:'PATCH',body:JSON.stringify({appProperties:Object.assign({tsumiageApp:'1'},props)})});return s.spreadsheetId}
@@ -329,7 +329,7 @@ function mergeKana(l,b,r){const day=(m,n)=>!m||!n?m||n:m<n?m:n,most=(m,n)=>Math.
   const group=(p,q,s)=>p&&q?merge3(p,s,q,(m,n,o,f)=>f==='wn'?merge3(m,o,n,most):day(m,n)):null;
   const card=(p,q,s)=>{if(!p||!q)return p||q;const w=(p.l||0)>=(q.l||0)?p:q,o=Object.assign({},w);['n','f','m'].forEach(i=>o[i]=addUp(p[i],q[i],s&&s[i]));return o};
   return merge3(l,b,r,(x,y,z,k)=>k==='c'?merge3(x,z,y,group):k==='k'?merge3(x,z,y,card):k==='best'?merge3(x,z,y,(m,n)=>!m||!n?m||n:Math.min(m,n)):k==='pr'?merge3(x,z,y,mine3)
-    :k==='test'&&x&&y?Object.assign({},x.d>=y.d?x:y,{best:most(x.best,y.best)}):k==='ip'?most(x,y):k==='intro'||k==='grad'?day(x,y):k==='dq'||k==='part'||k==='sent'?(x>y?x:y):x)}
+    :k==='test'&&x&&y?Object.assign({},x.d>=y.d?x:y,{best:most(x.best,y.best)}):k==='ip'?most(x,y):k==='intro'||k==='grad'||k==='all'?day(x,y):k==='dq'||k==='part'||k==='sent'?(x>y?x:y):x)}
 // A count that went up on both devices: both amounts, on top of what it was. With no earlier count to go by, the higher one.
 const addUp=(x,y,z)=>{x=+x||0;y=+y||0;return z==null?Math.max(x,y):Math.max(0,x+y-z)};
 // The shadowing list (st.shd): words and sentences one by one, the times added up. One taken off the list on either device stays off.
@@ -414,9 +414,13 @@ async function sync(){if(!everSigned()){setSync('local');return}
     if(!tokenOk()){setSync('warn',rkHas()&&!navigator.onLine?'Offline':'Tap to reconnect');return}}
   if(!navigator.onLine){setSync('warn','Offline');return}
   if(syncing){again=true;return}syncing=true;setSync('busy','Saving…');const turnOver=await tabTurn();
-  try{const stmP=stmAsk();const had=ls.get(K.sid),rs=had?wasReset(had):Promise.resolve();rs.catch(()=>{});if(!sheetChecked)await rs;const id=await ensureSheet();if(!had)await oldHere(id);await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);await rs;if(R&&!R.empty&&!ls.get(K.base))await gkMeet(R);
+  try{const stmP=stmAsk();const had=ls.get(K.sid),rs=had?wasReset(had):Promise.resolve();rs.catch(()=>{});if(!sheetChecked)await rs;const id=await ensureSheet();if(!had)await oldHere(id);
+    // A new account: its starter decks and setup come first, before the rest of the first save.
+    if(freshSheet){inSync=true;try{await gkStart(wNew)}finally{inSync=false}setTimeout(maybeSetup,0,true)}
+    await ensureReadTab(id);try{await srsTabs(id)}catch(e){ls.del(SK2.tab)}const R=freshSheet?null:await pull(id);await rs;if(R&&!R.empty&&!ls.get(K.base))await gkMeet(R);
     if(R){const over=await pvBase(id,R);inSync=true;merge(R,over);quiet=true;refresh();quiet=false;inSync=false;if(window.posPulled)posPulled()}
-    if(!R||R.empty){inSync=true;try{await gkStart()}finally{inSync=false}}
+    {const m=suMissed();if(!R||R.empty||m){inSync=true;try{await gkStart(m)}finally{inSync=false}}}
+    setTimeout(maybeSetup,0,!!(R&&R.empty));
     // Steam time goes in after the sheet's, so what another device already collected is known.
     if(stmP){const j=await stmP;inSync=quiet=true;try{if(stmIn(j))refresh()}catch(e){stmAck=[];console.warn('steam',e)}finally{inSync=quiet=false}}
     let L=proj(st),tv=svNote(R),n=pvNext();
@@ -502,7 +506,7 @@ async function syncDone(){const end=Date.now()+60e3,nap=()=>new Promise(r=>setTi
 // Books and manga the person added here. Their files are only in this browser.
 // off: only those with no copy in Google Drive.
 async function filesHere(off){try{const [a,b]=await Promise.all([rMetaAll(),mMetaAll()]);return[...a,...b].filter(m=>!/^(az|wp|tdk):/.test(m.id)&&!(off&&sdHas(m))).length}catch(e){return 0}}
-async function connect(first){try{await requestToken(first);$('welcome').hidden=true;await sync();pshDraw();if(first)maybeSetup()}catch(e){signErr(e)}}
+async function connect(first){try{await requestToken(first);$('welcome').hidden=true;await sync();pshDraw();if(first&&!syncing)maybeSetup()}catch(e){signErr(e)}}
 function signErr(e){if(e&&(e.type==='popup_closed'||e.error==='access_denied'))banner('Sign-in was canceled. Your log is still saved on this device.',true);
     else if(e&&e.type==='popup_failed_to_open')banner('Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.',true);
     else if(!(e&&e.message==='gis'))banner('Could not sign in. Try again in a moment.',true)}
@@ -562,8 +566,8 @@ $('gear').onclick=openSettings;
 $('srsSetGo').onclick=()=>setGo('sfRev');$('setClose').onclick=closeSettings;
 $('settings').onclick=e=>{if(bgTap(e,$('settings')))closeSettings()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden&&!document.querySelector('.lscrim:not([hidden])')){e.stopImmediatePropagation();closeSettings()}});
-$('wSign').onclick=()=>connect(true);
-$('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;gkStart();maybeSetup()};
+$('wSign').onclick=()=>{wNew=true;connect(true)};
+$('wLocal').onclick=()=>{ls.set(K.local,'1');$('welcome').hidden=true;gkStart();maybeSetup(true)};
 $('aSign').onclick=()=>connect(!everSigned());
 // The same button where signing in is the next step: Sharing, and the imports that read from Drive.
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-sign]');if(!b||b.disabled)return;b.disabled=true;await connect(!everSigned());b.disabled=false;if(!tokenOk())return;pshDraw();const p=b.closest('#csvPrev,#mkPickSt');if(p)p.textContent=''});
@@ -618,7 +622,8 @@ function upOpen(){const o=rd||mg||sc||yt;return !!(o||opN||opWait)&&(upUse||Date
 function upBusy(){try{return !!(sv||upOpen()||sh||pod||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
 const upDo=()=>{if(upNow)location.reload();else if(upWait)upWait.postMessage('skip')};
 function upToast(){$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{upMine=true;upDo()};if(!$('toast').querySelector('.notex'))noteX($('toast'),()=>{$('toast').hidden=true})}
-function upTook(first){if(upMine||!upBusy()){location.reload();return true}if(!first){upNow=true;upToast();upTry()}return false}
+// first: the app was just saved for offline use, on someone's first visit. With Google's window open, a reload would lose the sign-in.
+function upTook(first){if(upMine||!upBusy()&&!(first&&tcWait)){location.reload();return true}if(!first){upNow=true;upToast();upTry()}return false}
 function upTry(){if(!(upWait||upNow)||document.visibilityState!=='visible'||Date.now()-upBack>20000)return false;clearTimeout(upT);if(upBusy()){upT=setTimeout(upTry,2000);return false}upDo();return true}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(reg=>{
   const ask=w=>{upWait=w;upNow=false;if(!upTry())upToast()};
@@ -640,6 +645,6 @@ if(!everSigned()&&ls.get(K.local)!=='1'&&!st.days.length)$('welcome').hidden=fal
 setSync(everSigned()?(live()?'busy':'warn'):'local',everSigned()?(live()?'Saving…':'Tap to reconnect'):'');
 signReady();rkSoon();
 wipeP.then(()=>{if(wipeSay){$('wNote').textContent=wipeSay;$('wNote').hidden=false}});
-if(everSigned())sync();
+if(everSigned())sync();else if(ls.get(K.local)==='1')setTimeout(maybeSetup,600);
 window.__syncReady=true;
 opStart();
