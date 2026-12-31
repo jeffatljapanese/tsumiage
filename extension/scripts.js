@@ -5,7 +5,7 @@ self.tsScripts = self.tsScripts || (() => {
   const LOOK = ['https://news.web.nhk/*', 'https://*.nhk.or.jp/*', 'https://*.syosetu.com/*', 'https://*.kakuyomu.jp/*', 'https://*.yomujp.com/*', 'https://*.jgrpg-sakura.com/*', 'https://*.note.com/*', 'https://*.japantv.app/*', 'https://*.supernative.tv/*', 'https://*.librivox.org/*'];
   const READ = LOOK.slice(0, 7), YT = ['https://www.youtube.com/*', 'https://m.youtube.com/*', 'https://www.youtube-nocookie.com/embed/*'];
   // Prime Video, Disney+, Hulu and HBO Max. On amazon.com only the video pages, never the shop.
-  const PV = ['https://www.primevideo.com/*', 'https://www.amazon.com/gp/video/*'], DP = ['https://www.disneyplus.com/*'], PLAY = PV.concat(DP, 'https://www.hulu.com/*', 'https://play.hbomax.com/*');
+  const PV = ['https://www.primevideo.com/*', 'https://www.amazon.com/gp/video/*'], DP = ['https://www.disneyplus.com/*'], PLAY = PV.concat(DP, 'https://www.hulu.com/*', 'https://www.hbomax.com/*', 'https://hbomax.com/*', 'https://play.hbomax.com/*');
   const list = [
     { id: 'nf-page', matches: ['https://www.netflix.com/*'], js: ['page.js'], world: 'MAIN' },
     { id: 'nf', matches: ['https://www.netflix.com/*'], js: ['place.js', 'pop-host.js', 'netflix.js'] },

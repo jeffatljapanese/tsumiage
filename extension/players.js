@@ -51,8 +51,21 @@ self.tsPlayer = (() => {
   } : site('hbomax.com') ? {
     id: 'hb', name: 'HBO Max',
     on: () => /\/(watch|play|player)(\/|$)/.test(location.pathname), vid: /\/(?:watch|play|player)\/([\w/-]+)/,
-    lines: '[class*="CaptionWindow"]', hide: '[class*="CaptionWindow"]',
-    show: () => ({ title: page(/\s*[|•-]\s*(?:HBO\s*)?Max.*$|^(?:HBO\s*)?Max\s*[|•-]\s*|^(?:HBO\s*)?Max$/i), ep: '' })
+    lines: '[class*="CaptionWindow"],[class*="TextCue"],[data-testid="caption_renderer_overlay"]', hide: '[class*="CaptionWindow"],[class*="TextCue"],[data-testid="caption_renderer_overlay"]',
+    // The page's title is the episode's name ("Gator"). The show's name stands over "S1 E1: Gator" in the player, while its buttons show.
+    show() {
+      const name = page(/\s*[|•-]\s*(?:HBO\s*)?Max.*$|^(?:HBO\s*)?Max\s*[|•-]\s*|^(?:HBO\s*)?Max$/i), EP = /^S\s*(\d+)\s*E\s*(\d+)\s*:?\s*(.*)$/i;
+      if (name) for (const e of document.querySelectorAll('div,p,span,h1,h2,h3')) {
+        if (e.childElementCount > 4 || e.textContent.length > 160) continue;
+        const m = txt(e).match(EP);
+        if (!m || m[3] !== name) continue;
+        for (let p = e, i = 0; i < 4 && p; i++, p = p.parentElement) {
+          const t = txt(p.previousElementSibling);
+          if (t && t.length < 100 && !EP.test(t)) return { title: t, ep: 'S' + m[1] + 'E' + m[2] + ' ' + name, sure: true };
+        }
+      }
+      return { title: name, ep: '' };
+    }
   } : null;
   if (!S) return null;
   deep = !!S.deep;

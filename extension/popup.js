@@ -15,7 +15,7 @@ const LISTED = tsScripts.looks;
 const READS = tsScripts.reads;
 const listed = h => LISTED.find(d => h === d || h.endsWith('.' + d));
 // Prime Video, Disney+, Hulu and HBO Max: tapping is on from the start, and time is counted show by show.
-const PLAYS = [['primevideo.com', 'Prime Video'], ['amazon.com', 'Prime Video', /^\/gp\/video\//], ['disneyplus.com', 'Disney+'], ['hulu.com', 'Hulu'], ['play.hbomax.com', 'HBO Max']];
+const PLAYS = [['primevideo.com', 'Prime Video'], ['amazon.com', 'Prime Video', /^\/gp\/video\//], ['disneyplus.com', 'Disney+'], ['hulu.com', 'Hulu'], ['hbomax.com', 'HBO Max'], ['play.hbomax.com', 'HBO Max']];
 const NETFLIX = /(^|\.)netflix\.com$/, TADOKU = /(^|\.)tadoku\.org$/;
 
 // The page the student is on. On Firefox for Android the toolbar popup can open as a tab of its own, so the page
