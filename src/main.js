@@ -139,24 +139,29 @@ function tShow(){const ms=tFull(),s=Math.floor(ms/1000),h=Math.floor(s/3600),mm=
 function tLoop(){clearInterval(tick);if(tEl().start)tick=setInterval(tShow,1000);tShow();try{qsDraw()}catch(e){}try{outDraw()}catch(e){}}
 $('tGo').onclick=()=>{if(st.timer&&st.timer.pod&&pod){podToggle();return}const t=tEl();if(t.start){t.acc+=Date.now()-t.start;t.start=0}else t.start=Date.now();t.cat=tcat;st.timer=t;save();tLoop()};
 segs.forEach(b=>b.onclick=()=>{setCat(b.dataset.cat);if(st.timer){st.timer.cat=tcat;save()}});
-// Stop and save. A timer started without a title asks which title the time was for, when titles are in Now (SRS and
+// Stop and save. A timer that opening a page started has that page's name (n), so its time is saved under it, and toward the title in Now
+// with the same name if there is one. A timer started by hand without a title asks which title the time was for, when titles are in Now (SRS and
 // Grammar time never asks). The timer is paused, not cleared, while the question is open, so leaving the app then loses
 // nothing; closing the question saves the time with no title. tAfter runs once the time is saved (the top bar's Save uses it).
-let tAfter=null;
+// tAsking: the question while it's open.
+let tAfter=null,tAsking=null;
 const tNote=nm=>{const d=key(today());return(m,c,t,got)=>{const lk=t&&st.bc.some(b=>b.t===t&&!b.st)?t:'';savedNote({m,cat:c,to:lk,from:lk?'':nm,got,undo:()=>ssBack(d,c,m,lk)});outDraw()}};
-$('tStop').onclick=()=>{if(podT()){tAfter=null;if(pod)pod.a.pause();podSave();banner('Saved your listening time.');return}
+$('tStop').onclick=()=>{if(tAsking)return;if(podT()){const m=Math.round(tFull()/60000),nm=podT().nm||podT().t||'';tAfter=null;outHold=true;try{if(pod)pod.a.pause();podSave()}finally{outHold=false}outSaid(m,1,nm);outDraw();banner('Saved your listening time.');return}
   const t=tEl(),mins=Math.round(tElapsed()/60000),cat=+t.cat,L=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st);
   // Time saved on Today gets the same note as the readers and players: what was saved, and Undo.
   if(!tAfter)tAfter=tNote(t.n||t.t||'');
-  if(mins>=1&&st.timer&&!t.t&&cat!==0&&L.length){if(t.start){t.acc+=Date.now()-t.start;t.start=0}save();tLoop();tAsk(L,mins,cat);return}
+  if(st.timer&&!t.t&&t.n&&cat!==0){const x=extMatch(t.n);if(x)t.t=x}
+  if(mins>=1&&st.timer&&!t.t&&!t.n&&cat!==0&&L.length){if(t.start){t.acc+=Date.now()-t.start;t.start=0}save();tLoop();tAsk(L,mins,cat);return}
   tDone()};
-function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;if(st.timer){if(x)st.timer.t=x;tDone()}};
-  lsheet(`<h3>Which title was this for?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 10px">${hm(mins)} of ${['SRS and Grammar','Listening','Reading'][cat]}</p>
+function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;tAsking=null;if(st.timer){if(x)st.timer.t=x;tDone()}};
+  tAsking=lsheet(`<h3>Which title was this for?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 10px">${hm(mins)} of ${['SRS and Grammar','Listening','Reading'][cat]}</p>
     <div class="lopt">${L.map(([b,i])=>`<button type="button" data-ti="${i}">${esc(b.t)}<small>${esc(tylOf(b))}</small></button>`).join('')}<button type="button" data-ti="">No specific title<small>Saves the time to the day only</small></button></div>`,
-    (e,close)=>{const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(L.find(z=>z[1]===+b.dataset.ti)||[{}])[0].t||'';fin(x);close()},()=>fin(''))}
-function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl().t,after=tAfter;tAfter=null;ssNext={d:key(today()),start:Date.now()-tElapsed(),n:tEl().n,src:tEl().src};st.timer=null;tLoop();
-  if(mins<1){ssNext=null;save();if(after)after(mins,cat,tt);return}
-  setDate(today());$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();addTime(cat,mins);if(after)after(mins,cat,tt,ssGot({},ssPut))}
+    (e,close)=>{const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(L.find(z=>z[1]===+b.dataset.ti)||[{}])[0].t||'';fin(x);close()},()=>fin(''));try{outDraw()}catch(e){}}
+// outHold: the small window waits until the time is saved, then says so (outSaid).
+function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl().t,tn=tEl().n,after=tAfter;tAfter=null;ssNext={d:key(today()),start:Date.now()-tElapsed(),n:tn,src:tEl().src};st.timer=null;outHold=true;
+  try{tLoop();if(mins<1){ssNext=null;save()}
+    else{setDate(today());$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();addTime(cat,mins)}}finally{outHold=false}
+  outSaid(mins,cat,tn||tt||'');if(after)after(mins,cat,tt,mins<1?undefined:ssGot({},ssPut))}
 // A blank or 0 daily or weekly goal turns it off (stored as 0). Missing (older saves, older sheets) still means the default.
 const dGoal=()=>{const g=st.goal;return g==null?30:+g||0},
   // The weekly goal follows the daily one, at five days of it, until the student types their own (st.wgoal, in hours; 0 is off).

@@ -1933,7 +1933,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 591</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 592</p>
     </section>
   </div>
 </div>
@@ -2081,24 +2081,29 @@ function tShow(){const ms=tFull(),s=Math.floor(ms/1000),h=Math.floor(s/3600),mm=
 function tLoop(){clearInterval(tick);if(tEl().start)tick=setInterval(tShow,1000);tShow();try{qsDraw()}catch(e){}try{outDraw()}catch(e){}}
 $('tGo').onclick=()=>{if(st.timer&&st.timer.pod&&pod){podToggle();return}const t=tEl();if(t.start){t.acc+=Date.now()-t.start;t.start=0}else t.start=Date.now();t.cat=tcat;st.timer=t;save();tLoop()};
 segs.forEach(b=>b.onclick=()=>{setCat(b.dataset.cat);if(st.timer){st.timer.cat=tcat;save()}});
-// Stop and save. A timer started without a title asks which title the time was for, when titles are in Now (SRS and
+// Stop and save. A timer that opening a page started has that page's name (n), so its time is saved under it, and toward the title in Now
+// with the same name if there is one. A timer started by hand without a title asks which title the time was for, when titles are in Now (SRS and
 // Grammar time never asks). The timer is paused, not cleared, while the question is open, so leaving the app then loses
 // nothing; closing the question saves the time with no title. tAfter runs once the time is saved (the top bar's Save uses it).
-let tAfter=null;
+// tAsking: the question while it's open.
+let tAfter=null,tAsking=null;
 const tNote=nm=>{const d=key(today());return(m,c,t,got)=>{const lk=t&&st.bc.some(b=>b.t===t&&!b.st)?t:'';savedNote({m,cat:c,to:lk,from:lk?'':nm,got,undo:()=>ssBack(d,c,m,lk)});outDraw()}};
-$('tStop').onclick=()=>{if(podT()){tAfter=null;if(pod)pod.a.pause();podSave();banner('Saved your listening time.');return}
+$('tStop').onclick=()=>{if(tAsking)return;if(podT()){const m=Math.round(tFull()/60000),nm=podT().nm||podT().t||'';tAfter=null;outHold=true;try{if(pod)pod.a.pause();podSave()}finally{outHold=false}outSaid(m,1,nm);outDraw();banner('Saved your listening time.');return}
   const t=tEl(),mins=Math.round(tElapsed()/60000),cat=+t.cat,L=st.bc.map((b,i)=>[b,i]).filter(([b])=>!b.st);
   // Time saved on Today gets the same note as the readers and players: what was saved, and Undo.
   if(!tAfter)tAfter=tNote(t.n||t.t||'');
-  if(mins>=1&&st.timer&&!t.t&&cat!==0&&L.length){if(t.start){t.acc+=Date.now()-t.start;t.start=0}save();tLoop();tAsk(L,mins,cat);return}
+  if(st.timer&&!t.t&&t.n&&cat!==0){const x=extMatch(t.n);if(x)t.t=x}
+  if(mins>=1&&st.timer&&!t.t&&!t.n&&cat!==0&&L.length){if(t.start){t.acc+=Date.now()-t.start;t.start=0}save();tLoop();tAsk(L,mins,cat);return}
   tDone()};
-function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;if(st.timer){if(x)st.timer.t=x;tDone()}};
-  lsheet(`<h3>Which title was this for?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 10px">${hm(mins)} of ${['SRS and Grammar','Listening','Reading'][cat]}</p>
+function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;tAsking=null;if(st.timer){if(x)st.timer.t=x;tDone()}};
+  tAsking=lsheet(`<h3>Which title was this for?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 10px">${hm(mins)} of ${['SRS and Grammar','Listening','Reading'][cat]}</p>
     <div class="lopt">${L.map(([b,i])=>`<button type="button" data-ti="${i}">${esc(b.t)}<small>${esc(tylOf(b))}</small></button>`).join('')}<button type="button" data-ti="">No specific title<small>Saves the time to the day only</small></button></div>`,
-    (e,close)=>{const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(L.find(z=>z[1]===+b.dataset.ti)||[{}])[0].t||'';fin(x);close()},()=>fin(''))}
-function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl().t,after=tAfter;tAfter=null;ssNext={d:key(today()),start:Date.now()-tElapsed(),n:tEl().n,src:tEl().src};st.timer=null;tLoop();
-  if(mins<1){ssNext=null;save();if(after)after(mins,cat,tt);return}
-  setDate(today());$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();addTime(cat,mins);if(after)after(mins,cat,tt,ssGot({},ssPut))}
+    (e,close)=>{const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(L.find(z=>z[1]===+b.dataset.ti)||[{}])[0].t||'';fin(x);close()},()=>fin(''));try{outDraw()}catch(e){}}
+// outHold: the small window waits until the time is saved, then says so (outSaid).
+function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl().t,tn=tEl().n,after=tAfter;tAfter=null;ssNext={d:key(today()),start:Date.now()-tElapsed(),n:tn,src:tEl().src};st.timer=null;outHold=true;
+  try{tLoop();if(mins<1){ssNext=null;save()}
+    else{setDate(today());$('fT').value='';if(tt){const o=[...$('fT').options].find(o=>o.value&&(st.bc[+o.value]||{}).t===tt);if(o)$('fT').value=o.value}ttlShow();addTime(cat,mins)}}finally{outHold=false}
+  outSaid(mins,cat,tn||tt||'');if(after)after(mins,cat,tt,mins<1?undefined:ssGot({},ssPut))}
 // A blank or 0 daily or weekly goal turns it off (stored as 0). Missing (older saves, older sheets) still means the default.
 const dGoal=()=>{const g=st.goal;return g==null?30:+g||0},
   // The weekly goal follows the daily one, at five days of it, until the student types their own (st.wgoal, in hours; 0 is off).
@@ -7935,6 +7940,21 @@ function extPost(o){window.postMessage(Object.assign({from:'tsumiage-app'},o),lo
 const extCards=()=>{const a=[];for(const c of SR.cards.values())if(!c.x&&c.t!=='k')a.push(c.w+'|'+(c.r||''));return a};
 function extSeen(tok){try{const a=JSON.parse(localStorage.getItem(EXT_SEEN)||'[]');if(a.includes(tok))return true;a.push(tok);localStorage.setItem(EXT_SEEN,JSON.stringify(a.slice(-60)))}catch(e){}return false}
 const extNorm=s=>String(s||'').toLowerCase().replace(/[\s:：・'’!！?？.,、。\-–—]/g,'');
+// A title in Now with the same name.
+const extMatch=t=>{const b=t&&st.bc.find(x=>!x.st&&extNorm(x.t)===extNorm(t));return b?b.t:''};
+// Pages opened from Immersion on the reading websites, the last 20 on this device: {h site, n name, at, last, got}. The extension knows only the site,
+// so its time there gets the name of the page last opened on it, up to when the student has been off that site for 30 minutes.
+const EXT_OP=STORE+'-exop';
+function extOps(f){let a=[];try{a=JSON.parse(localStorage.getItem(EXT_OP)||'[]')}catch(e){}if(!Array.isArray(a))a=[];if(f){f(a);try{localStorage.setItem(EXT_OP,JSON.stringify(a.slice(-20)))}catch(e){}}return a}
+function extOpened(h,n){const now=Date.now();extOps(a=>a.push({h,n,at:now,last:now}))}
+function extNamed(o){const h=outReadSite(String(o.src||'')),end=+o.end||0;if(!h||!end)return null;let r=null;
+  extOps(a=>{r=a.filter(x=>x.h===h&&x.at<=end).pop()||null;if(!r)return;if(r.sid!==o.sid&&Math.max(+o.start||0,r.at)-r.last>SS_GAP){r=null;return}r.sid=o.sid;r.got=1;r.last=Math.max(r.last,end)});return r}
+// Back from such a page and the extension added nothing (its Count reading time is off, or it couldn't read the page): one note, so the time isn't lost unseen.
+// The extension hands over whole minutes, so the first 2 minutes don't count as nothing.
+function extBack(){const due=()=>{const r=extOps().pop();return r&&!r.got&&!r.said&&!document.hidden&&!outOn()&&Date.now()-r.at>12e4&&Date.now()-r.at<108e5?r:null};
+  if(due())setTimeout(()=>{const r=due();if(!r)return;extOps(a=>{const x=a.pop();x.said=1;a.push(x)});
+    banner(`The extension added no time for ${r.n}.`,false,['Add time',()=>{show('today');$('manFold').open=true;setDate(today());setAcat(2);$('fA').focus()}])},8000)}
+addEventListener('focus',extBack);document.addEventListener('visibilitychange',extBack);
 async function extTake(m){await SR.ready;const tok=String(m.tok||'').slice(0,40);if(!tok)return;
   if(extSeen(tok)){extPost({type:'ack',tok,cards:extCards()});return}
   const cut=(s,n)=>String(s==null?'':s).slice(0,n),now=Date.now(),added=[];let mins=0,rds=0;
@@ -7943,12 +7963,12 @@ async function extTake(m){await SR.ready;const tok=String(m.tok||'').slice(0,40)
   if(added.length){await sPutCards(added);if(sPref().kf){try{await srsKanjiFor(added)}catch(e){}}}
   // Watch time counts as Listening and time on the reading websites (cat 2) as Reading, as a session, and toward a title on the Titles tab when the names match.
   // Older extension versions send minutes by day and show (m.t); newer ones send sessions (m.s).
-  const match=t=>{const b=t&&st.bc.find(x=>!x.st&&extNorm(x.t)===extNorm(t));return b?b.t:''};
   for(const o of (Array.isArray(m.t)?m.t:[]).slice(0,400)){if(!o||!/^\d{4}-\d\d-\d\d$/.test(o.d))continue;const n=Math.round(+o.m||0);if(!(n>0&&n<=1440))continue;
-    ssLog(1,n,{d:o.d,t:cut(o.t,120),src:'Netflix',link:match(o.t),past:o.d!==key(today())});mins+=n}
+    ssLog(1,n,{d:o.d,t:cut(o.t,120),src:'Netflix',link:extMatch(o.t),past:o.d!==key(today())});mins+=n}
   for(const o of (Array.isArray(m.s)?m.s:[]).slice(0,400)){if(!o||!/^\d{4}-\d\d-\d\d$/.test(o.d))continue;const n=Math.round(+o.m||0);if(!(n>0&&n<=1440))continue;
     const start=+o.start||0,end=+o.end||0,okT=start>0&&end>=start&&end-start<2*864e5;
-    const rd=o.cat===2;ssLog(rd?2:1,n,{d:o.d,id:cut(o.sid,30)||undefined,t:cut(o.t,120),src:cut(o.src,60),link:match(o.t),start:okT?start:0,end:okT?end:0,past:!okT});if(rd)rds+=n;else mins+=n}
+    const rd=o.cat===2,p=rd&&okT?extNamed(o):null,t=p?p.n:o.t;
+    ssLog(rd?2:1,n,{d:o.d,id:cut(o.sid,30)+(p?'.'+p.at.toString(36):'')||undefined,t:cut(t,120),src:cut(o.src,60),link:extMatch(t),start:okT?(p?Math.max(start,Math.min(p.at,end)):start):0,end:okT?end:0,past:!okT});if(rd)rds+=n;else mins+=n}
   if(mins||rds)refresh();const wd=added.length?added.length+(added.length===1?' word':' words'):'';
   const also=[mins&&rds?`${rds} min of Reading`:'',wd?`${wd} to review`:''].filter(Boolean).join(' and ');
   if(added.length||mins||rds)srsChanged();if(mins||rds)savedNote({m:mins||rds,cat:mins?1:2,from:'the extension',more:also?`Also ${also}.`:''});else if(wd)banner(`From the extension: ${wd}.`)
@@ -8002,7 +8022,7 @@ async function extRows(m){await SR.ready;const L=k=>Array.isArray(m[k])?m[k]:[],
   extPost({type:'rowsOk',keys:m.k&&typeof m.k==='object'?m.k:{},gone})}
 window.addEventListener('message',e=>{if(e.source!==window||e.origin!==location.origin)return;const m=e.data;if(!m||m.from!=='tsumiage-ext')return;
   if(m.type==='ping'){$('extOn').hidden=false;$('extDl').textContent='Download again';EX.v=+m.v||1;setVals()}
-  if(m.type==='ping'){SR.ready.then(()=>extPost({type:'hello',v:4,cards:EX.v>1?[]:extCards()}));EX.tm=-1;extTimer()}else if(m.type==='items')extTake(m).catch(()=>{});
+  if(m.type==='ping'){SR.ready.then(()=>extPost({type:'hello',v:4,cards:EX.v>1?[]:extCards()}));EX.tm=-1;extTimer();extBack()}else if(m.type==='items')extTake(m).catch(()=>{});
   else if(m.type==='rows')EX.q=(EX.q||Promise.resolve()).then(()=>extRows(m)).catch(()=>{});
   else if(m.type==='have'&&m.have&&typeof m.have==='object'){EX.h=new Map(Object.entries(m.have));EX.r.clear();EX.p='';extCopy().catch(()=>{})}});
 SR.ready.then(()=>extPost({type:'hello',v:4,cards:extCards()}));
@@ -13762,11 +13782,15 @@ document.addEventListener('click',e=>{const x=e.target.closest('[data-gdx]');if(
 // small window is up, later links open in one tap. Phones and other browsers can't float a window over another site:
 // there the bar at the top of Tsumiage shows the time, with Pause and Save, when the student comes back.
 const OUT_CAT=['SRS and Grammar','Listening','Reading'];
-let outWin=null,outPend=null,outNoPop=false,outMsg=null,extHere=false;
+let outWin=null,outPend=null,outNoPop=false,outMsg=null,outHold=false,extHere=false;
 const outCan=()=>!outNoPop&&'documentPictureInPicture' in window;
 const outHost=u=>{try{return new URL(u).hostname.replace(/^(www\d*|m)\./,'')}catch(e){return ''}};
 // The extension counts these sites itself, so the timer stays off there and the time isn't counted twice.
 const outExtSite=u=>/(^|\.)(youtube\.com|youtu\.be|netflix\.com|crunchyroll\.com|twitch\.tv)$/.test(outHost(u));
+// The reading websites where the extension counts reading time (READ in extension/scripts.js, put in by build.py, so there's one list). Its clock stops
+// when the student leaves the page, and this app's timer can't see that, so the timer stays off there too. NHK's two addresses are one site.
+const OUT_READS=["news.web.nhk", "nhk.or.jp", "syosetu.com", "kakuyomu.jp", "yomujp.com", "jgrpg-sakura.com", "note.com"];
+const outReadSite=h=>{const d=OUT_READS.find(d=>h===d||h.endsWith('.'+d));return !d?'':/nhk/.test(d)?'nhk':d};
 const outOn=()=>!!(st.timer&&(st.timer.start||st.timer.acc||st.timer.dn));
 const outMin=m=>m<60?m+' min':hm(m);
 function outClock(){const ms=st.timer?tFull():0,s=Math.floor(ms/1000),h=Math.floor(s/3600);
@@ -13777,6 +13801,9 @@ function outStart(u,cat,name){
   banner(outWin?`Opened ${name}. The timer is running for ${OUT_CAT[cat]||'Listening'}.`:`Opened ${name} in a new tab. The timer is running for ${OUT_CAT[cat]||'Listening'}. Pause or save it at the top of Tsumiage when you're back.`)}
 function outOpen(u,cat,name){cat=+cat||1;
   if(extHere&&outExtSite(u)){window.open(u,'_blank','noopener');banner(`Opened ${name}. The Tsumiage extension counts your time there as Listening.`);return}
+  // Not with this app's timer in use, running or paused: the extension waits for that one, and it goes on as before.
+  if(cat===2&&extHere&&EX.v>1&&!outOn()&&!outPdf(u)&&outReadSite(outHost(u))){outPend=null;extTimer();extOpened(outReadSite(outHost(u)),name);window.open(u,'_blank','noopener');outDraw();
+    banner(`Opened ${name}. The Tsumiage extension counts your reading there, and it saves by itself.`);return}
   if(outWin){window.open(u,'_blank','noopener');outStart(u,cat,name);return}
   if(!outCan()){outSheet(u,cat,name);return}
   outPend={u,cat,name};outPop()}
@@ -13798,8 +13825,10 @@ function outSheet(u,cat,name){const was=outOn(),h=outHost(u),site=OUT_SITE[h]||h
   const draw=()=>{const x=st.timer;if(!x)return;recPill(sh.el.querySelector('#osRec'),{sec:Math.floor((x.acc+(x.start?Date.now()-x.start:0))/1000),on:!!x.start,verb:OUT_VERB[+x.cat]||'listening',to:OUT_CAT[+x.cat]||'Listening'});
     const on=!!x.start,h1=!on?'Your timer is paused':was?'Your timer is running':'Timer started',t1=on?`It keeps running while you're on ${site}. Pause or save it at the top of Tsumiage when you're back.`:x.pod?`Your time on ${site} isn't counted until you save your podcast's time.`:`Press Resume to count your time on ${site}.`,a=sh.el.querySelector('#osH'),b=sh.el.querySelector('#osTx');if(a.textContent!==h1)a.textContent=h1;if(b.textContent!==t1)b.textContent=t1},tk=setInterval(draw,500);draw()}
 function outPause(){const t=st.timer;if(!t||t.pod)return;if(t.start){t.acc+=Date.now()-t.start;t.start=0}else t.start=Date.now();save();tLoop();outDraw()}
-function outSave(){if(!st.timer)return;const m=Math.round(tFull()/60000),c=+st.timer.cat,nm=st.timer.n||st.timer.t||'';
-  if(outWin)outMsg={m:m<1?'Nothing added':'Saved '+outMin(m),l:(OUT_CAT[c]||'Listening')+(nm?' · '+nm:''),until:Date.now()+2500};
+// What the small window says once the time is saved (tDone and podcasts call this after saving), before it closes. Its own clock closes it,
+// because a browser slows down the clocks of a page that's behind another one.
+function outSaid(m,c,nm){if(!outWin)return;outMsg={m:m<1?'Under a minute, nothing added':'Saved '+outMin(m),l:(OUT_CAT[c]||'Listening')+(nm?' · '+nm:''),until:Date.now()+4000};outWin.setTimeout(outDraw,4100)}
+function outSave(){if(!st.timer||tAsking)return;const nm=st.timer.n||st.timer.t||'';
   // The note comes once the time is saved, after the title question if the timer had no title.
   tAfter=tNote(nm);
   // Grammar practice started this timer: Save also closes the set or Conjugation, the same as its ×, like the readers and players.
@@ -13827,12 +13856,16 @@ function outBuild(w){const d=w.document,v=n=>getComputedStyle(document.documentE
   d.body.innerHTML='<div class="ow"><div class="ol" id="ol"></div><div class="ob" id="ob"></div></div>';
   d.body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
     if(a==='go'&&outPend){const p=outPend;outPend=null;window.open(p.u,'_blank','noopener');outStart(p.u,p.cat,p.name)}
-    else if(a==='pause')outPause();else if(a==='save')outSave()})}
-function outDraw(){runBar();if(!outWin)return;if(outMsg&&(outOn()||outPend||Date.now()>outMsg.until))outMsg=null;const msg=outMsg&&outMsg.m,lbl=outMsg&&outMsg.l;const d=outWin.document,t=st.timer,on=outOn(),p=outPend,cat=p?p.cat:t?+t.cat:1,name=p?p.name:t&&(t.n||t.t)||'';
+    else if(a==='pause')outPause();else if(a==='save'){outSave();if(tAsking)outFront()}
+    // The title question is open in Tsumiage, which may be behind the site.
+    else if(a==='pick')outFront();else if(a==='none'&&tAsking)tAsking.close()})}
+function outFront(){try{window.focus()}catch(e){}}
+function outDraw(){runBar();if(!outWin||outHold)return;if(outMsg&&(outOn()||outPend||Date.now()>outMsg.until))outMsg=null;const msg=outMsg&&outMsg.m,lbl=outMsg&&outMsg.l;const d=outWin.document,t=st.timer,on=outOn(),p=outPend,cat=p?p.cat:t?+t.cat:1,name=p?p.name:t&&(t.n||t.t)||'';
   if(!on&&!p&&!msg){outWin.close();return}
-  d.getElementById('ol').textContent=msg?lbl||'':(OUT_CAT[cat]||'Listening')+(name?' · '+name:'')+(on&&!t.start&&!p?' · Paused':'');
-  const ob=d.getElementById('ob'),k=msg?'m'+msg:p?'p':t.start?'on':'off';
-  if(ob._k!==k){ob._k=k;ob.innerHTML=msg?`<div class="oc">${esc(msg)}</div>`:p?'<button type="button" class="p" data-a="go">Open</button>':
+  const ask=on&&!p&&tAsking;
+  d.getElementById('ol').textContent=msg?lbl||'':ask?'Which title was this for?':(OUT_CAT[cat]||'Listening')+(name?' · '+name:'')+(on&&!t.start&&!p?' · Paused':'');
+  const ob=d.getElementById('ob'),k=msg?'m'+msg:p?'p':ask?'ask':t.start?'on':'off';
+  if(ob._k!==k){ob._k=k;ob.innerHTML=msg?`<div class="oc">${esc(msg)}</div>`:p?'<button type="button" class="p" data-a="go">Open</button>':ask?'<button type="button" class="p" data-a="pick">Choose title</button><button type="button" data-a="none">No title</button>':
     `<button type="button" class="pill${t.start?'':' off'}" data-a="pause" aria-label="${t.start?'Pause':'Resume'}"><i class="d"></i><b id="oc"></b><span class="k">${t.start?'Pause':'Resume'}</span></button><button type="button" class="p" data-a="save">Save</button>`}
   const c=d.getElementById('oc');if(c)c.textContent=outClock()}
 // The bar at the top of every page but Today (Today has the full timer). A podcast's own player shows its time instead.

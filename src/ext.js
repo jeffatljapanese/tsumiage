@@ -7,6 +7,21 @@ function extPost(o){window.postMessage(Object.assign({from:'tsumiage-app'},o),lo
 const extCards=()=>{const a=[];for(const c of SR.cards.values())if(!c.x&&c.t!=='k')a.push(c.w+'|'+(c.r||''));return a};
 function extSeen(tok){try{const a=JSON.parse(localStorage.getItem(EXT_SEEN)||'[]');if(a.includes(tok))return true;a.push(tok);localStorage.setItem(EXT_SEEN,JSON.stringify(a.slice(-60)))}catch(e){}return false}
 const extNorm=s=>String(s||'').toLowerCase().replace(/[\s:：・'’!！?？.,、。\-–—]/g,'');
+// A title in Now with the same name.
+const extMatch=t=>{const b=t&&st.bc.find(x=>!x.st&&extNorm(x.t)===extNorm(t));return b?b.t:''};
+// Pages opened from Immersion on the reading websites, the last 20 on this device: {h site, n name, at, last, got}. The extension knows only the site,
+// so its time there gets the name of the page last opened on it, up to when the student has been off that site for 30 minutes.
+const EXT_OP=STORE+'-exop';
+function extOps(f){let a=[];try{a=JSON.parse(localStorage.getItem(EXT_OP)||'[]')}catch(e){}if(!Array.isArray(a))a=[];if(f){f(a);try{localStorage.setItem(EXT_OP,JSON.stringify(a.slice(-20)))}catch(e){}}return a}
+function extOpened(h,n){const now=Date.now();extOps(a=>a.push({h,n,at:now,last:now}))}
+function extNamed(o){const h=outReadSite(String(o.src||'')),end=+o.end||0;if(!h||!end)return null;let r=null;
+  extOps(a=>{r=a.filter(x=>x.h===h&&x.at<=end).pop()||null;if(!r)return;if(r.sid!==o.sid&&Math.max(+o.start||0,r.at)-r.last>SS_GAP){r=null;return}r.sid=o.sid;r.got=1;r.last=Math.max(r.last,end)});return r}
+// Back from such a page and the extension added nothing (its Count reading time is off, or it couldn't read the page): one note, so the time isn't lost unseen.
+// The extension hands over whole minutes, so the first 2 minutes don't count as nothing.
+function extBack(){const due=()=>{const r=extOps().pop();return r&&!r.got&&!r.said&&!document.hidden&&!outOn()&&Date.now()-r.at>12e4&&Date.now()-r.at<108e5?r:null};
+  if(due())setTimeout(()=>{const r=due();if(!r)return;extOps(a=>{const x=a.pop();x.said=1;a.push(x)});
+    banner(`The extension added no time for ${r.n}.`,false,['Add time',()=>{show('today');$('manFold').open=true;setDate(today());setAcat(2);$('fA').focus()}])},8000)}
+addEventListener('focus',extBack);document.addEventListener('visibilitychange',extBack);
 async function extTake(m){await SR.ready;const tok=String(m.tok||'').slice(0,40);if(!tok)return;
   if(extSeen(tok)){extPost({type:'ack',tok,cards:extCards()});return}
   const cut=(s,n)=>String(s==null?'':s).slice(0,n),now=Date.now(),added=[];let mins=0,rds=0;
@@ -15,12 +30,12 @@ async function extTake(m){await SR.ready;const tok=String(m.tok||'').slice(0,40)
   if(added.length){await sPutCards(added);if(sPref().kf){try{await srsKanjiFor(added)}catch(e){}}}
   // Watch time counts as Listening and time on the reading websites (cat 2) as Reading, as a session, and toward a title on the Titles tab when the names match.
   // Older extension versions send minutes by day and show (m.t); newer ones send sessions (m.s).
-  const match=t=>{const b=t&&st.bc.find(x=>!x.st&&extNorm(x.t)===extNorm(t));return b?b.t:''};
   for(const o of (Array.isArray(m.t)?m.t:[]).slice(0,400)){if(!o||!/^\d{4}-\d\d-\d\d$/.test(o.d))continue;const n=Math.round(+o.m||0);if(!(n>0&&n<=1440))continue;
-    ssLog(1,n,{d:o.d,t:cut(o.t,120),src:'Netflix',link:match(o.t),past:o.d!==key(today())});mins+=n}
+    ssLog(1,n,{d:o.d,t:cut(o.t,120),src:'Netflix',link:extMatch(o.t),past:o.d!==key(today())});mins+=n}
   for(const o of (Array.isArray(m.s)?m.s:[]).slice(0,400)){if(!o||!/^\d{4}-\d\d-\d\d$/.test(o.d))continue;const n=Math.round(+o.m||0);if(!(n>0&&n<=1440))continue;
     const start=+o.start||0,end=+o.end||0,okT=start>0&&end>=start&&end-start<2*864e5;
-    const rd=o.cat===2;ssLog(rd?2:1,n,{d:o.d,id:cut(o.sid,30)||undefined,t:cut(o.t,120),src:cut(o.src,60),link:match(o.t),start:okT?start:0,end:okT?end:0,past:!okT});if(rd)rds+=n;else mins+=n}
+    const rd=o.cat===2,p=rd&&okT?extNamed(o):null,t=p?p.n:o.t;
+    ssLog(rd?2:1,n,{d:o.d,id:cut(o.sid,30)+(p?'.'+p.at.toString(36):'')||undefined,t:cut(t,120),src:cut(o.src,60),link:extMatch(t),start:okT?(p?Math.max(start,Math.min(p.at,end)):start):0,end:okT?end:0,past:!okT});if(rd)rds+=n;else mins+=n}
   if(mins||rds)refresh();const wd=added.length?added.length+(added.length===1?' word':' words'):'';
   const also=[mins&&rds?`${rds} min of Reading`:'',wd?`${wd} to review`:''].filter(Boolean).join(' and ');
   if(added.length||mins||rds)srsChanged();if(mins||rds)savedNote({m:mins||rds,cat:mins?1:2,from:'the extension',more:also?`Also ${also}.`:''});else if(wd)banner(`From the extension: ${wd}.`)
@@ -74,7 +89,7 @@ async function extRows(m){await SR.ready;const L=k=>Array.isArray(m[k])?m[k]:[],
   extPost({type:'rowsOk',keys:m.k&&typeof m.k==='object'?m.k:{},gone})}
 window.addEventListener('message',e=>{if(e.source!==window||e.origin!==location.origin)return;const m=e.data;if(!m||m.from!=='tsumiage-ext')return;
   if(m.type==='ping'){$('extOn').hidden=false;$('extDl').textContent='Download again';EX.v=+m.v||1;setVals()}
-  if(m.type==='ping'){SR.ready.then(()=>extPost({type:'hello',v:4,cards:EX.v>1?[]:extCards()}));EX.tm=-1;extTimer()}else if(m.type==='items')extTake(m).catch(()=>{});
+  if(m.type==='ping'){SR.ready.then(()=>extPost({type:'hello',v:4,cards:EX.v>1?[]:extCards()}));EX.tm=-1;extTimer();extBack()}else if(m.type==='items')extTake(m).catch(()=>{});
   else if(m.type==='rows')EX.q=(EX.q||Promise.resolve()).then(()=>extRows(m)).catch(()=>{});
   else if(m.type==='have'&&m.have&&typeof m.have==='object'){EX.h=new Map(Object.entries(m.have));EX.r.clear();EX.p='';extCopy().catch(()=>{})}});
 SR.ready.then(()=>extPost({type:'hello',v:4,cards:extCards()}));
