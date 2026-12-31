@@ -96,7 +96,13 @@ function cleanCard(c){c=c&&typeof c==='object'?c:{};const o={};CARD_N.forEach(k=
 const cnt=(x,n=1e6)=>Math.max(0,Math.min(n,Math.round(num(x)))),cnts=(a,n)=>(Array.isArray(a)?a:[]).slice(0,n).map(v=>cnt(v));
 function cleanX(x){if(!x||typeof x!=='object'||!isDay(x.at))return null;
   return{at:String(x.at),les:cnt(x.les,999),gd:cnt(x.gd),miss:(Array.isArray(x.miss)?x.miss:[]).filter(Array.isArray).slice(0,3).map(r=>[cnt(r[0]),cnt(r[1])]),wk:cnts(x.wk,13),due:cnts(x.due,30),rn:cnt(x.rn),ro:cnt(x.ro),
-    nw:(Array.isArray(x.nw)?x.nw:[]).filter(r=>Array.isArray(r)&&/^\d{4}-\d\d$/.test(String(r[0]))).slice(0,2).map(r=>[String(r[0]),r[1]==null?null:cnt(r[1])])}}
+    nw:(Array.isArray(x.nw)?x.nw:[]).filter(r=>Array.isArray(r)&&/^\d{4}-\d\d$/.test(String(r[0]))).slice(0,2).map(r=>[String(r[0]),r[1]==null?null:cnt(r[1])]),...cleanSet(x.set)}}
+// What Jeff can ask to fix (src/fixset.js): kana known, kana finished on the Kana page, counts set by Jiten, and the starter decks that are on.
+const FXD=['first','genki1','genki2'],FXK=['ka','w','k',...FXD],FXA=['yes','no','own','same','undo'],FIX_DAYS=30;
+function cleanSet(s){if(!s||typeof s!=='object')return{};const b=v=>num(v)?1:0,d=s.dk&&typeof s.dk==='object'?s.dk:{},dk={};FXD.forEach(k=>{if(k in d)dk[k]=b(d[k])});return{set:{ka:b(s.ka),kl:b(s.kl),jx:b(s.jx),dk}}}
+// An ask: [what it was, what it should be] for each setting. Only these settings, as whole numbers within limits. The same as fxClean in src/fixset.js.
+function cleanFix(f){const o={};if(f&&typeof f==='object')FXK.forEach(k=>{const a=f[k];if(!Array.isArray(a))return;const mx=k==='w'||k==='k'?1e5:1,n=a.slice(0,2).map(v=>typeof v==='number'&&Number.isInteger(v)&&v>=0&&v<=mx?v:null);if(n.length===2&&n[0]!=null&&n[1]!=null&&n[0]!==n[1])o[k]=n});return o}
+const fixOf=r=>{const P=(s,d)=>{try{return JSON.parse(s)||d}catch(e){return d}};return r?{id:r.id,f:P(r.f,{}),at:r.at,a:r.a||'',kept:P(r.kept,[])}:null},fixOld=()=>new Date(Date.now()-FIX_DAYS*864e5).toISOString();
 const ymd=d=>d.toISOString().slice(0,10);
 // The asker's own date, so "past 7 days" matches their calendar. Kept within a day of the server's.
 function dayOf(s){const t=Date.now();if(/^\d{4}-\d\d-\d\d$/.test(s||'')){const d=Date.parse(s+'T12:00:00Z');if(Math.abs(d-t)<36*36e5)return s}return ymd(new Date(t))}
@@ -114,6 +120,8 @@ async function classSetup(env){await env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS removed (email TEXT PRIMARY KEY, at TEXT)'),
   // Who Jeff has added to the class. Until then someone who shares is on his list only: not on the leaderboard, not in the class goal.
   env.DB.prepare('CREATE TABLE IF NOT EXISTS added (email TEXT PRIMARY KEY, at TEXT)'),
+  // Settings Jeff asked a student to change, the newest for each, with their answer (a) once there is one.
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS fixes (email TEXT PRIMARY KEY, id TEXT, f TEXT, at TEXT, a TEXT, kept TEXT)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)')])}
 async function boardOn(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='board'").first();return!!(r&&r.v==='1')}
 
@@ -132,41 +140,55 @@ async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req
       const name=str(b.name,40).trim();if(!name)return J({err:'name'},400);
       // Jeff took this student off his list: they come back only when they tick Share with Jeff again.
       if(b.start)await env.DB.prepare('DELETE FROM removed WHERE email=?').bind(email).run();
-      else if(await env.DB.prepare('SELECT 1 FROM removed WHERE email=?').bind(email).first())return J({ok:1,removed:1,x:1});
+      else if(await env.DB.prepare('SELECT 1 FROM removed WHERE email=?').bind(email).first())return J({ok:1,removed:1,x:2});
       const c=cleanCard(b.card);
       // An older version of the app on another device sends no x: the one kept here stays until a newer version sends the next.
       if(!c.x){const was=await env.DB.prepare('SELECT card FROM shares WHERE email=?').bind(email).first();try{const x=cleanX(JSON.parse(was.card).x);if(x)c.x=x}catch(e){}}
       c.n=name;const now=new Date().toISOString();c.up=now;
       await env.DB.prepare('INSERT INTO shares (email, name, card, lb, first, up) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET name=excluded.name, card=excluded.card, lb=excluded.lb, up=excluded.up')
         .bind(email,name,JSON.stringify(c),c.lb,now,now).run();
-      // x: 1 tells the app this Worker keeps x.
-      return J({ok:1,x:1})}
-    if(m==='DELETE'){await env.DB.batch([env.DB.prepare('DELETE FROM shares WHERE email=?').bind(email),env.DB.prepare('DELETE FROM added WHERE email=?').bind(email),env.DB.prepare('DELETE FROM students WHERE email=?').bind(email),env.DB.prepare('DELETE FROM removed WHERE email=?').bind(email)]);return J({ok:1})}
+      // x: 2 tells the app this Worker keeps x, with set in it.
+      return J({ok:1,x:2})}
+    if(m==='DELETE'){await env.DB.batch([env.DB.prepare('DELETE FROM shares WHERE email=?').bind(email),env.DB.prepare('DELETE FROM fixes WHERE email=?').bind(email),env.DB.prepare('DELETE FROM added WHERE email=?').bind(email),env.DB.prepare('DELETE FROM students WHERE email=?').bind(email),env.DB.prepare('DELETE FROM removed WHERE email=?').bind(email)]);return J({ok:1})}
     if(m==='GET'){const r=await env.DB.prepare('SELECT up FROM shares WHERE email=?').bind(email).first();return J({on:!!r,up:r?r.up:''})}}
   if(p==='/class'){if(!admin)return J({err:'admin'},403);
     // g: Jeff turned on Google page reading for them, gn: the pages they've had read this month.
     if(m==='GET'){
       // A summary nobody has updated for a year goes, with everything else kept under that address. If they study again, their app sends a new one.
       const yr=new Date(Date.now()-365*864e5).toISOString(),gone=t=>env.DB.prepare(`DELETE FROM ${t} WHERE email IN (SELECT email FROM shares WHERE up<?)`).bind(yr);
-      await env.DB.batch([gone('added'),gone('students'),env.DB.prepare('DELETE FROM shares WHERE up<?').bind(yr)]);
+      await env.DB.batch([gone('added'),gone('students'),gone('fixes'),env.DB.prepare('DELETE FROM fixes WHERE at<?').bind(fixOld()),env.DB.prepare('DELETE FROM shares WHERE up<?').bind(yr)]);
       const r=await env.DB.prepare('SELECT s.email, s.card, s.first, s.up, a.email AS ok, t.email AS g, COALESCE(u.n,0) AS gn FROM shares s LEFT JOIN added a ON a.email=s.email LEFT JOIN students t ON t.email=s.email LEFT JOIN usage u ON u.email=s.email AND u.month=? ORDER BY s.name').bind(MONTH()).all();
-      return J({students:(r.results||[]).map(x=>{let c={};try{c=JSON.parse(x.card)}catch(e){}return{email:x.email,first:x.first,up:x.up,card:c,ok:x.ok||admins.includes(x.email)?1:0,g:x.g?1:0,gn:x.gn}}),board:await boardOn(env),google:!!vKey(env)})}
-    if(m==='POST'){const b=await req.json().catch(()=>({})),e=str(b&&b.add,200).toLowerCase();if(!e||!(await env.DB.prepare('SELECT 1 FROM shares WHERE email=?').bind(e).first()))return J({err:'email'},400);
+      const fx=new Map(((await env.DB.prepare('SELECT * FROM fixes').all()).results||[]).map(x=>[x.email,x]));
+      return J({students:(r.results||[]).map(x=>{let c={};try{c=JSON.parse(x.card)}catch(e){}return{email:x.email,first:x.first,up:x.up,card:c,ok:x.ok||admins.includes(x.email)?1:0,g:x.g?1:0,gn:x.gn,fix:fixOf(fx.get(x.email))}}),board:await boardOn(env),google:!!vKey(env)})}
+    if(m==='POST'){const b=await req.json().catch(()=>({}))||{};
+      // Asks a student who shares to change settings. It waits here for their own app, which asks them. A newer ask takes the place of the last.
+      if(b.fix||b.unfix){const e=str(b.fix?b.fix.email:b.unfix,200).toLowerCase();
+        if(b.unfix){await env.DB.prepare("DELETE FROM fixes WHERE email=? AND a=''").bind(e).run();return J({ok:1,fix:fixOf(await env.DB.prepare('SELECT * FROM fixes WHERE email=?').bind(e).first())})}
+        if(!(await env.DB.prepare('SELECT 1 FROM shares WHERE email=?').bind(e).first()))return J({err:'email'},400);
+        const f=cleanFix(b.fix.f);if(!Object.keys(f).length)return J({err:'fix'},400);const r={id:String(Date.now()),f:JSON.stringify(f),at:new Date().toISOString(),a:'',kept:'[]'};
+        await env.DB.prepare('INSERT OR REPLACE INTO fixes (email, id, f, at, a, kept) VALUES (?, ?, ?, ?, ?, ?)').bind(e,r.id,r.f,r.at,r.a,r.kept).run();return J({ok:1,fix:fixOf(r)})}
+      const e=str(b.add,200).toLowerCase();if(!e||!(await env.DB.prepare('SELECT 1 FROM shares WHERE email=?').bind(e).first()))return J({err:'email'},400);
       await env.DB.prepare('INSERT OR IGNORE INTO added (email, at) VALUES (?, ?)').bind(e,new Date().toISOString()).run();return J({ok:1})}
     if(m==='DELETE'){const e=str(url.searchParams.get('email'),200).toLowerCase();if(!e)return J({err:'email'},400);
-      await env.DB.batch([env.DB.prepare('DELETE FROM added WHERE email=?').bind(e),env.DB.prepare('DELETE FROM shares WHERE email=?').bind(e),env.DB.prepare('DELETE FROM students WHERE email=?').bind(e),env.DB.prepare('INSERT OR REPLACE INTO removed (email, at) VALUES (?, ?)').bind(e,new Date().toISOString())]);return J({ok:1})}}
+      await env.DB.batch([env.DB.prepare('DELETE FROM added WHERE email=?').bind(e),env.DB.prepare('DELETE FROM shares WHERE email=?').bind(e),env.DB.prepare('DELETE FROM fixes WHERE email=?').bind(e),env.DB.prepare('DELETE FROM students WHERE email=?').bind(e),env.DB.prepare('INSERT OR REPLACE INTO removed (email, at) VALUES (?, ?)').bind(e,new Date().toISOString())]);return J({ok:1})}}
   if(p==='/board'){
     if(m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>({}));
       await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('board', ?)").bind(b&&b.on?'1':'0').run();return J({on:!!(b&&b.on)})}
     if(m==='GET'){const on=await boardOn(env),goal=await goalGet(env);const today=dayOf(url.searchParams.get('today'));
-      const r=await env.DB.prepare('SELECT s.email, s.card, s.lb, a.email AS ok FROM shares s LEFT JOIN added a ON a.email=s.email').all(),rows=[];let sum=0,mine=null,wait=0;
+      const r=await env.DB.prepare('SELECT s.email, s.card, s.lb, a.email AS ok FROM shares s LEFT JOIN added a ON a.email=s.email').all(),rows=[],mineRow=(r.results||[]).some(x=>x.email===email);let sum=0,mine=null,wait=0;
       for(const x of r.results||[]){if(!x.ok&&!admins.includes(x.email)){if(x.email===email)wait=1;continue}let c={};try{c=JSON.parse(x.card)}catch(e){}const w=week(c,today);sum+=w.m;if(x.email===email)mine=x;if(!x.lb)continue;rows.push({r:0,n:c.lbn||String(c.n||'').split(/\s+/)[0]||'Student',d:w.d,m:w.m,s:streakOn(c,today),me:x.email===email})}
       rows.sort((a,b)=>b.d-a.d||b.m-a.m||a.n.localeCompare(b.n));rows.forEach((x,i)=>{const q=rows[i-1];x.r=q&&q.d===x.d&&q.m===x.m?q.r:i+1});
       // The class goal bar counts everyone Jeff has added who shares, on the board or not, as one total in whole hours. Only students who share see it.
       const cg=admin||mine?{goal,tm:goal?Math.floor(sum/60)*60:0}:{goal:0,tm:0};
       // The ranking is only for students on it. They see the top 10 and their own spot. Only names, days, minutes and streaks leave the database.
       const see=on&&(admin||mine&&mine.lb),show=!see?[]:admin?rows:rows.filter((x,i)=>i<BOARD_TOP||x.me);
-      return J({on,today,wait,total:see?rows.length:0,...cg,rows:show.map(x=>[x.r,x.n,x.d,x.m,x.me?1:0,x.s])})}}
+      // Settings Jeff asked this student, and nobody else, to change, until they answer.
+      const fr=mineRow?await env.DB.prepare("SELECT * FROM fixes WHERE email=? AND a='' AND at>?").bind(email,fixOld()).first():null,fix=fr?{fix:{id:fr.id,f:fixOf(fr).f}}:{};
+      return J({on,today,wait,...fix,total:see?rows.length:0,...cg,rows:show.map(x=>[x.r,x.n,x.d,x.m,x.me?1:0,x.s])})}}
+  // A student's answer to the last ask. Yes can still turn into undo. Any other answer after the first is ignored.
+  if(p==='/fix'&&m==='POST'){const b=await req.json().catch(()=>({}))||{},a=String(b.a||'');if(!FXA.includes(a))return J({err:'answer'},400);
+    const kept=JSON.stringify((Array.isArray(b.kept)?b.kept:[]).filter(k=>FXK.includes(k)).slice(0,6));
+    await env.DB.prepare("UPDATE fixes SET a=?, kept=? WHERE email=? AND id=? AND (a='' OR a='yes' AND ?='undo')").bind(a,kept,email,str(b.id,20),a).run();return J({ok:1})}
   if(p==='/goal'&&m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>({})),h=Math.round(Math.max(0,Math.min(10000,+(b&&b.h)||0)));
     if(h)await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('goal', ?)").bind(String(h)).run();else await env.DB.prepare("DELETE FROM settings WHERE k='goal'").run();
     return J({goal:h})}
