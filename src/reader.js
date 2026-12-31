@@ -81,7 +81,7 @@ const rPref=()=>{let p={};try{p=JSON.parse(localStorage.getItem(STORE+'-rdr')||'
 const rClock=s=>{s=Math.floor(s);return Math.floor(s/3600)?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60):Math.floor(s/60)+':'+pad(s%60)};
 // Reading time goes to today's Reading total and, if linked, to the title. Whole minutes are added as they build up; leftovers of 30 seconds or more round up when you close.
 function rCommit(final){if(!rd)return;rsNote(rd);const left=rd.sec-rd.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;rd.done+=m*60;
-  ssLog(2,m,{t:rd.meta.title||rd.meta.name||'',src:'Book reader',link:rd.meta.link});refresh();opSave()}
+  ssLog(2,m,{t:rd.meta.title||rd.meta.name||'',src:'Book reader',link:rd.meta.link});rd.got=ssGot(rd.got||{},ssPut);refresh();opSave()}
 // One timer pill for every reader and player: a dot, what is being logged, the time, and Pause or Resume. Save sits right after it.
 // On a phone the words hide, so the pill is the dot, the time and Pause.
 function recPill(el,p){if(!el)return;const off=!p.on,w=off?p.off||'Paused':'Logging '+p.verb+' time';el.classList.toggle('off',off);
@@ -163,7 +163,7 @@ function rNowLink(m,y){if(m.at0)return false;if(m.link&&st.bc.some(b=>b.t===m.li
   // One manga volume counts pages (the reader fills them in), not volumes.
   if(!b){b={t,y,v:0,r:0};if(y==='Manga'&&isVolT(t)){b.u='pages';if(m.pages)b.v=m.pages}st.bc.unshift(b)}else if(b.st)delete b.st;m.link=b.t;refresh();return true}
 function rLinkOpts(m,none){const now=st.bc.filter(b=>!b.st);const has=now.some(b=>b.t===m.link);
-  return `<option value="">${none||"Don't count toward a title"}</option>`+now.map(b=>`<option value="${esc(b.t)}"${b.t===m.link?' selected':''}>${esc(b.t)}</option>`).join('')+(m.title&&!now.some(b=>b.t===m.title)?`<option value="+add">Add “${esc(m.title)}” to Titles</option>`:'')+(m.link&&!has?`<option value="${esc(m.link)}" selected>${esc(m.link)}</option>`:'')}
+  return `<option value="">${none||"Don't count toward a title"}</option>`+tfOpts(m)+now.map(b=>`<option value="${esc(b.t)}"${b.t===m.link?' selected':''}>${esc(b.t)}</option>`).join('')+(m.title&&!now.some(b=>b.t===m.title)&&!tfRaw(m)?`<option value="+add">Add “${esc(m.title)}” to Titles</option>`:'')+(m.link&&!has?`<option value="${esc(m.link)}" selected>${esc(m.link)}</option>`:'')}
 // op: the record of a book that was open when the app was closed in the background (reopen.js). It opens at its own line, with its timer going on.
 async function rOpen(id,sp,op){if(opTwo())return;const o=op||{};opIn.add(o);opN++;try{await rOpen1(id,sp,op)}finally{opN--;opIn.delete(o)}}
 async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh();else if(!op)await posFresh();const m=(await rMetaAll()).find(x=>x.id===id),f=await rFileGet(id);if(op&&(op.x||!m||!f))return;if(op){m.pos=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}if(!m||!f){banner('That book is no longer saved in this browser. Open the file again.','stay');return}
@@ -176,7 +176,7 @@ async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh()
     <div class="rscr${pref.v?' v':''}" id="rScr" tabindex="0"><div class="rtxt" id="rTxt" style="--rf:${pref.fs}px"><p class="mute">Opening…</p></div></div>
     <div class="rst" id="rSt"><i class="rpg" aria-hidden="true"><i id="rPg"></i></i><span id="rStx" role="status"></span></div><button type="button" class="posjump" id="rJump" hidden></button>`;
   document.body.append(wrap);rd={meta:m,pref,urls:[],leaves:[],sec:0,done:0,pos:m.pos||0,p0:m.pos||0,idle:false,held:!!sp,last:Date.now(),sid:'b'+Date.now(),d0:key(today()),chs:0,hi:m.pos||0,pgA:0,dHi:null};opIn.clear();
-  if(op)op.on=1,Object.assign(rd,{sec:op.sec,done:op.done,held:!!op.held,chs:op.ch||0,hi:Math.max(op.hi||0,rd.pos),pgA:op.pg||0,p0:op.p0||0,sid:op.sid,d0:op.d0});
+  if(op)op.on=1,Object.assign(rd,{sec:op.sec,done:op.done,held:!!op.held,chs:op.ch||0,hi:Math.max(op.hi||0,rd.pos),pgA:op.pg||0,p0:op.p0||0,sid:op.sid,d0:op.d0,got:op.got||{}});
   if(rNowLink(m,'Novel'))$('rLink').innerHTML=rLinkOpts(m,'Reading only');
   // Closed again, or stopped with × (op.x), before the book was ready: the rest of the opening stops here.
   const me=rd,off=()=>rd!==me||!!(op&&op.x)&&(rd=null,wrap.remove(),me.urls.forEach(u=>URL.revokeObjectURL(u)),true);
@@ -206,7 +206,8 @@ async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh()
   rSegBind('rDir',x=>{rMark();rd.pref.v=x==='v';rPrefSet(rd.pref);sc.classList.toggle('v',rd.pref.v);rKeep()});
   // The window changing size (full screen too, a moment after the switch) lays the page out again.
   const rz=()=>{if(!wrap.isConnected)return removeEventListener('resize',rz);if(rd&&rd.sp!=null&&Math.abs(rd.sp-rd.anS)>2)return;rKeep()};addEventListener('resize',rz);
-  $('rLink').onchange=e=>{let v=e.target.value;if(v==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Novel',v:0,r:0});v=t;refresh();banner(`Added ${t} to Titles.`)}m.link=v||null;m.nolink=!v;rMetaPut(m).catch(()=>{});$('rLink').innerHTML=rLinkOpts(m,'Reading only')};
+  rTfOpen(rd,wrap,'Novel',()=>rLinkOpts(m,'Reading only'),'#rLink',rMetaPut);
+  $('rLink').onchange=e=>{let v=e.target.value;if(tfTap(m,v))return;if(v==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Novel',v:0,r:0});v=t;refresh();banner(`Added ${t} to Titles.`)}m.link=v||null;m.nolink=!v;rMetaPut(m).catch(()=>{});$('rLink').innerHTML=rLinkOpts(m,'Reading only')};
   rStatus()}
 // One chooser takes every kind of file (EPUB, CBZ, ZIP, page images, .mokuro). Phones hide files the accept list doesn't name,
 // so it lists the comic-book types too, and application/octet-stream for pickers that don't know .cbz.

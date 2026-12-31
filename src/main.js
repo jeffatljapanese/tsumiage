@@ -155,8 +155,10 @@ $('tStop').onclick=()=>{if(tAsking)return;if(podT()){const m=Math.round(tFull()/
   tDone()};
 function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;tAsking=null;if(st.timer){if(x)st.timer.t=x;tDone()}};
   tAsking=lsheet(`<h3>Which title was this for?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 10px">${hm(mins)} of ${['SRS and Grammar','Listening','Reading'][cat]}</p>
-    <div class="lopt">${L.map(([b,i])=>`<button type="button" data-ti="${i}">${esc(b.t)}<small>${esc(tylOf(b))}</small></button>`).join('')}<button type="button" data-ti="">No specific title<small>Saves the time to the day only</small></button></div>`,
-    (e,close)=>{const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(L.find(z=>z[1]===+b.dataset.ti)||[{}])[0].t||'';fin(x);close()},()=>fin(''));try{outDraw()}catch(e){}}
+    <div class="lopt"><button type="button" data-tf>Search for a title<small>Add one that isn't here yet</small></button>${L.map(([b,i])=>`<button type="button" data-ti="${i}">${esc(b.t)}<small>${esc(tylOf(b))}</small></button>`).join('')}<button type="button" data-ti="">No specific title<small>Saves the time to the day only</small></button></div>`,
+    (e,close)=>{
+      // One that isn't in the list: found and added right here, and the time goes to it.
+      if(e.target.closest('[data-tf]'))return tfFind({q:''},'all',t=>{fin(t);close()});const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(L.find(z=>z[1]===+b.dataset.ti)||[{}])[0].t||'';fin(x);close()},()=>fin(''));try{outDraw()}catch(e){}}
 // outHold: the small window waits until the time is saved, then says so (outSaid).
 function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl().t,tn=tEl().n,after=tAfter;tAfter=null;ssNext={d:key(today()),start:Date.now()-tElapsed(),n:tn,src:tEl().src};st.timer=null;outHold=true;
   try{tLoop();if(mins<1){ssNext=null;save()}

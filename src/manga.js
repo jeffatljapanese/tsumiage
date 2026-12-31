@@ -380,7 +380,7 @@ function mStatus(){if(!mg)return;const sp=mg.sec>=60&&mg.ch?Math.round(mg.ch/(mg
   rRecPill(mg,$('mRec'));const why=gvSay();$('mSt').textContent=(why?why+' · ':'')+(mg.idle?'Logging paused after 5 minutes with no activity, and those last 3 minutes were taken off. Press Resume to go on. · ':'')+(mg.ocrMsg?mg.ocrMsg+' · ':(!mg.pref.auto&&!mg.meta.mk&&(mg.hinted===undefined||mg.hinted===(mg.meta.page||0))?(mg.hinted=mg.meta.page||0,'This manga has no text yet. To read it, turn on Scan all pages in the ⋯ menu. · '):''))+
     `Page ${last+1} of ${mg.names.length}`+(pv?` · ${pv} page${pv===1?'':'s'} and ${mg.ch.toLocaleString()} characters this session`:'')+(sp?` · ${sp.toLocaleString()} per minute`:'')}
 function mCommit(final){if(!mg)return;rsNote(mg);const left=mg.sec-mg.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;mg.done+=m*60;
-  ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh();opSave()}
+  ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});mg.got=ssGot(mg.got||{},ssPut);refresh();opSave()}
 async function mClose(){if(!mg)return;mVisit();vsDone(mg.meta,'page');const w=mg.meta.at0?null:fnManga(),met=mtLine(mg);dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
   // A title counted in pages takes the page you stopped on, so its bar moves and other devices see it. Reaching the last page shows Mark finished.
   {const b=lk&&!m.at0&&st.bc.find(b=>b.t===lk&&!b.st);if(b&&uOf(b)==='pages'){if(!b.v&&m.pages)b.v=m.pages;const p=(m.page||0)+1;if(p>(b.r||0)){b.r=b.v?Math.min(b.v,p):p;refresh()}}}m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
@@ -457,7 +457,7 @@ async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();co
     <div class="rmenu" hidden>${rSegH('mScr','Pages',[['s','Scroll'],['f','Flip']],pref.scroll?'s':'f')}${rSegH('mTwo','At a time',[['1','One page'],['2','Two pages']],pref.two?'2':'1',pref.scroll)}${rSegH('mDir','Direction',[['r','Right to left'],['l','Left to right']],pref.rtl?'r':'l')}${rColH('mTh')}<button type="button" class="rsw" id="mAuto" role="switch" aria-checked="${!!pref.auto}" title="Find and read every speech bubble on each page"><span>Scan all pages</span><i aria-hidden="true"></i></button><div id="mGvW" class="rgv" hidden><button type="button" class="rsw" id="mGv" role="switch" aria-checked="${!!pref.gv}" aria-describedby="mGvT"><span>Read with Google</span><i aria-hidden="true"></i></button><small id="mGvT"></small></div><label class="rmlink">Counts toward<select id="mLink" aria-label="Count reading time toward">${rLinkOpts(m)}</select></label></div></span></div>
     <div class="mview" id="mView" tabindex="0"></div><div class="rst" id="mSt" role="status"></div><button type="button" class="posjump" id="mJump" hidden></button>`;
   document.body.append(wrap);const z=await rUnzip(f.buf);if(op&&op.x){wrap.remove();return}mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:!!sp,last:Date.now(),seq:0,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};opIn.clear();
-  if(op)op.on=1,Object.assign(mg,{sec:op.sec,done:op.done,held:!!op.held,ch:op.ch||0,tp:op.tp||0,sid:op.sid,d0:op.d0,viewed:new Set(op.vw),counted:new Map(op.ct)});
+  if(op)op.on=1,Object.assign(mg,{sec:op.sec,done:op.done,held:!!op.held,ch:op.ch||0,tp:op.tp||0,sid:op.sid,d0:op.d0,got:op.got||{},viewed:new Set(op.vw),counted:new Map(op.ct)});
   if(rNowLink(m,'Manga'))$('mLink').innerHTML=rLinkOpts(m);
   if(!m.fp){try{const n=mg.names,a=await z.get(n[0]),b=await z.get(n[n.length-1]),L=x=>x?(x.byteLength||x.length||0):0;m.fp='m'+fpHash(n.length+'|'+n.map(x=>x.split('/').pop()).join('/')+'|'+L(a)+'|'+L(b));mMetaPut(m).catch(()=>{})}catch(e){}}
   drvNote(m,mg.names.length);if(!m.cov)rdCover(z,mg.names[0]).then(c=>{if(c){m.cov=c;mMetaPut(m).catch(()=>{})}});
@@ -497,7 +497,8 @@ async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();co
   $('mFull').onclick=()=>mFocus();
   rSegBind('mTwo',x=>{mg.pref.two=x==='2';mPrefSet(mg.pref);mShow()});
   rSegBind('mDir',x=>{mg.pref.rtl=x==='r';mPrefSet(mg.pref);mShow()});
-  $('mLink').onchange=e=>{let val=e.target.value;if(val==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Manga',v:0,r:0});val=t;refresh();banner(`Added ${t} to Titles.`)}m.link=val||null;m.nolink=!val;mMetaPut(m).catch(()=>{});$('mLink').innerHTML=rLinkOpts(m)};
+  rTfOpen(mg,wrap,'Manga',()=>rLinkOpts(m),'#mLink',mMetaPut);
+  $('mLink').onchange=e=>{let val=e.target.value;if(tfTap(m,val))return;if(val==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:m.tdk?'Graded reader':'Manga',v:0,r:0});val=t;refresh();banner(`Added ${t} to Titles.`)}m.link=val||null;m.nolink=!val;mMetaPut(m).catch(()=>{});$('mLink').innerHTML=rLinkOpts(m)};
   window.addEventListener('resize',()=>{if(!mg)return;if(mg.pref.scroll){mKeep();document.querySelectorAll('#mView .mpg').forEach(w=>w._draw&&w._draw())}else mShow()});
   document.addEventListener('fullscreenchange',()=>{if(mg&&!document.fullscreenElement&&wrap.classList.contains('focus')&&mg.fsOn)mFocus(false)});mStatus()}
 window.addEventListener('pagehide',()=>{if(mg){mCommit(true);mPosWrite(true);mMetaPut(mg.meta).catch(()=>{})}});

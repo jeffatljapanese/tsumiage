@@ -1937,7 +1937,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 595</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 596</p>
     </section>
   </div>
 </div>
@@ -2101,8 +2101,10 @@ $('tStop').onclick=()=>{if(tAsking)return;if(podT()){const m=Math.round(tFull()/
   tDone()};
 function tAsk(L,mins,cat){let done=false;const fin=x=>{if(done)return;done=true;tAsking=null;if(st.timer){if(x)st.timer.t=x;tDone()}};
   tAsking=lsheet(`<h3>Which title was this for?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0 0 10px">${hm(mins)} of ${['SRS and Grammar','Listening','Reading'][cat]}</p>
-    <div class="lopt">${L.map(([b,i])=>`<button type="button" data-ti="${i}">${esc(b.t)}<small>${esc(tylOf(b))}</small></button>`).join('')}<button type="button" data-ti="">No specific title<small>Saves the time to the day only</small></button></div>`,
-    (e,close)=>{const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(L.find(z=>z[1]===+b.dataset.ti)||[{}])[0].t||'';fin(x);close()},()=>fin(''));try{outDraw()}catch(e){}}
+    <div class="lopt"><button type="button" data-tf>Search for a title<small>Add one that isn't here yet</small></button>${L.map(([b,i])=>`<button type="button" data-ti="${i}">${esc(b.t)}<small>${esc(tylOf(b))}</small></button>`).join('')}<button type="button" data-ti="">No specific title<small>Saves the time to the day only</small></button></div>`,
+    (e,close)=>{
+      // One that isn't in the list: found and added right here, and the time goes to it.
+      if(e.target.closest('[data-tf]'))return tfFind({q:''},'all',t=>{fin(t);close()});const b=e.target.closest('[data-ti]');if(!b)return;const x=b.dataset.ti===''?'':(L.find(z=>z[1]===+b.dataset.ti)||[{}])[0].t||'';fin(x);close()},()=>fin(''));try{outDraw()}catch(e){}}
 // outHold: the small window waits until the time is saved, then says so (outSaid).
 function tDone(){const mins=Math.round(tElapsed()/60000),cat=+tEl().cat,tt=tEl().t,tn=tEl().n,after=tAfter;tAfter=null;ssNext={d:key(today()),start:Date.now()-tElapsed(),n:tn,src:tEl().src};st.timer=null;outHold=true;
   try{tLoop();if(mins<1){ssNext=null;save()}
@@ -2711,12 +2713,12 @@ const LK={n:0,w:0,up:{}};
 async function lkFetch(k,u,o){const hit=w=>{LK.n++;LK.w=Math.max(LK.w,w||0)};let r;try{r=await fetch(u,o)}catch(e){if(k==='wiki'||LK.up[k])hit();throw e}
   if(r.status===429||r.status===503||k==='apple'&&r.status===403){hit(+(r.headers.get('Retry-After')||0)*1000);throw new Error(k+' '+r.status)}LK.up[k]=1;return r}
 const wdPic=async o=>{if(o.en)try{const p=await(await lkFetch('wiki','https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(o.en))).json();o.c=p.thumbnail&&p.thumbnail.source}catch(e){}};
-// np: no covers, which take a request each.
-async function wdSearch(q,np){const s=await(await lkFetch('wiki','https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=ja&uselang=ja&type=item&limit=7&search='+encodeURIComponent(q))).json();const ids=(s.search||[]).map(x=>x.id);if(!ids.length)return[];
+// np: no covers, which take a request each. mt: the name Wikidata found it by.
+async function wdSearch(q,np){const s=await(await lkFetch('wiki','https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=ja&uselang=ja&type=item&limit=7&search='+encodeURIComponent(q))).json();const ids=(s.search||[]).map(x=>x.id),mt=Object.fromEntries((s.search||[]).map(x=>[x.id,(x.match||{}).text]));if(!ids.length)return[];
   const e=await(await lkFetch('wiki','https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=sitelinks|descriptions|labels&sitefilter=enwiki&languages=en|ja&ids='+ids.join('|'))).json();
   const out=[];for(const id of ids){const it=e.entities[id]||{},d=((it.descriptions||{}).en||{}).value||'',lab=((it.labels||{}).ja||{}).value||'';if(!lab)continue;
     const y=/video game|visual novel/i.test(d)?'Game':/film|movie/i.test(d)?'Movie':/television|tv series|drama/i.test(d)?'Drama':/novel|book/i.test(d)?'Novel':null;if(!y)continue;
-    out.push({id,t:lab,y,sub:d,en:((it.sitelinks||{}).enwiki||{}).title,src:'Wikipedia'})}
+    out.push({id,t:lab,mt:mt[id],y,sub:d,en:((it.sitelinks||{}).enwiki||{}).title,src:'Wikipedia'})}
   if(!np)await Promise.all(out.map(wdPic));return out}
 // ---------- near matches ----------
 // Wikidata's lookup only finds the start of an exact name, and it files a film made from a novel under the novel. So the same
@@ -2908,42 +2910,46 @@ let atyPick='all';try{atyPick=localStorage.getItem(STORE+'-aty')||'all'}catch(e)
 // + Add is one sheet: search for a title to track (time logged to something read or watched anywhere), or, under it, read a file
 // in Tsumiage (it gets a card in Now too), and last, add finished titles as a list. Both hide while a search shows results.
 $('libAdd').onclick=()=>libAddSearch({files:true});
-function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'}<button class="x" data-close aria-label="Close">×</button></h3><div class="lchips" id="aty" style="margin:0 0 10px">${ATY.map(([k,l])=>`<button data-ty="${k}" aria-pressed="${k===atyPick}">${l}</button>`).join('')}</div><input id="lq" placeholder="Search manga, books, anime, movies, dorama, games, podcasts" autocomplete="off" aria-label="Search for a title"><p class="mute small" style="margin:6px 0 0">For a YouTube channel, paste a link to one of its videos. For a film or show, an IMDb link works too.</p><div id="lrs" aria-live="polite"></div><button class="textbtn" id="lman" style="margin-top:10px;color:var(--pur)">Can't find it? Add it yourself</button>${o.files?rdFileRow()+'<button type="button" class="textbtn" id="lfin" style="margin-top:14px;color:var(--pur)">Add finished titles as a list</button>':''}`,
-  (e,close)=>{if(o.files&&rdFileGo(e.target.closest('button'),close))return;if(e.target.id==='lfin'){close();return flOpen()}const tb=e.target.closest('[data-ty]');if(tb){atyPick=tb.dataset.ty;try{localStorage.setItem(STORE+'-aty',atyPick)}catch(e){}sh.el.querySelectorAll('[data-ty]').forEach(b=>b.setAttribute('aria-pressed',b===tb));sh.el.querySelector('#lq').focus();return run()}
-    if(e.target.id==='lman'){close();const v=sh.el.querySelector('#lq').value.trim();return addPick({t:imIs(v)?'':v,y:ATYDEF[atyPick]||'Manga',src:'',manual:true})}const b=e.target.closest('.lres');if(b){close();addPick(hits[+b.dataset.i])}});
+// The search itself. f: a chip's key, or 'series' (anime and dorama). live: false once the answer isn't wanted anymore, and then it gives null. bad: AniList didn't answer.
+async function ttSearch(q,f,live=()=>true){const yt=/(?:youtube\.com\/|youtu\.be\/)/i.test(q),on=(...ks)=>f==='all'||ks.includes(f)||f==='series'&&(ks.includes('anime')||ks.includes('show')),z=()=>[];
+  // AniList didn't answer: the note under an empty search says so, not that the title doesn't exist.
+  let alBad=false;const az=()=>{alBad=true;return[]};
+  const gmP=!yt&&on('game')?gmSearch(q).catch(z):[];
+  // With Games picked, the page search is only needed when no game has the name typed.
+  const nearP=yt||!on('book','movie','show','game')?[]:f==='game'?gmP.then(g=>g.some(h=>h.n>2)?[]:nearSearch(q,f)).catch(z):nearSearch(q,f==='series'?'show':f).catch(z);
+  const parts=yt?[await ytLookup(q).catch(z)]:await Promise.all([
+    on('manga','book')?alSearch(q,f==='all'?null:'MANGA').catch(az):on('anime','movie')?alSearch(q,'ANIME').catch(az):[],
+    on('manga','book')?gbSearch(q).catch(z):[],on('web')?podSearch(q).catch(z):[],on('book','movie','show')?wdSearch(q).catch(z):[],
+    on('movie')?itSearch(q,'movie').catch(z):[],on('show')?itSearch(q,'tvSeason').catch(z):[],on('game')?vnSearch(q).catch(z):[]]);
+  let near=await nearP;const gm=await gmP;if(!live())return null;
+  // Romaji or English search: if any source found the Japanese title, look that up in Google Books too, so the Japanese edition shows.
+  const JPS=/[\u3040-\u30ff\u4e00-\u9fff]/;if(!yt&&!JPS.test(q)&&on('manga','book')){const jt=[...new Set(parts.flat().map(h=>h.t).filter(t=>t&&JPS.test(t)))].slice(0,2);
+    if(jt.length){const more=await Promise.all(jt.map(t=>gbSearch(t).catch(z)));if(!live())return null;parts.push(...more)}}
+  let all=parts.flat();
+  // Under All, the closest games join the near matches, in place of the ones Wikidata's own lookup gave.
+  if(f==='all'&&gm.length){all=all.filter(h=>h.y!=='Game'||h.src!=='Wikipedia');near=gm.filter(h=>h.n>1).slice(0,3).map(h=>({...h,gm:true})).concat(near.filter(h=>!gm.some(g=>g.wid===h.wid&&h.y==='Game')))}
+  const seen=new Set();all=all.filter(h=>{const k=(h.t||'').replace(/\s+/g,'')+'|'+(h.isbn||h.src);if(seen.has(k))return false;seen.add(k);return true});
+  // Japanese titles first, then titles that contain the words searched for, then the rest, keeping each source's own order.
+  const qw=q.toLowerCase().split(/\s+/).filter(w=>w.length>2);const sc=h=>(JPS.test(h.t||'')?2:0)+(qw.some(w=>(h.t||'').toLowerCase().includes(w))?1:0);
+  all=all.map((h,i)=>[h,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(x=>x[0]);if(!yt)all=f==='game'?gmMerge(q,gm,near,all):nmMerge(q,all,near);if(!yt&&f==='all')all=nmClose(q,all,near);
+  return{hits:all.filter(h=>yt||f==='all'||(f==='series'?['Anime','Drama']:ATYOK[f]||[]).includes(h.y)),bad:alBad}}
+// o.pick: from a player's title menu (addhere.js). A tap on a result hands it over, and the type picked doesn't become + Add's own. o.q: filled in. o.then: once it's closed.
+function libAddSearch(o={}){let own=o.ty||'all',man=false;const ty=()=>o.pick?own:atyPick;const sh=lsheet(`<h3>${o.files?'Add':'Track a title'}<button class="x" data-close aria-label="Close">×</button></h3><div class="lchips" id="aty" style="margin:0 0 10px">${ATY.map(([k,l])=>`<button data-ty="${k}" aria-pressed="${k===ty()}">${l}</button>`).join('')}</div><input id="lq" placeholder="Search manga, books, anime, movies, dorama, games, podcasts" autocomplete="off" aria-label="Search for a title"><p class="mute small" style="margin:6px 0 0">For a YouTube channel, paste a link to one of its videos. For a film or show, an IMDb link works too.</p><div id="lrs" aria-live="polite"></div><button class="textbtn" id="lman" style="margin-top:10px;color:var(--pur)">Can't find it? Add it yourself</button>${o.files?rdFileRow()+'<button type="button" class="textbtn" id="lfin" style="margin-top:14px;color:var(--pur)">Add finished titles as a list</button>':''}`,
+  (e,close)=>{if(o.files&&rdFileGo(e.target.closest('button'),close))return;if(e.target.id==='lfin'){close();return flOpen()}const tb=e.target.closest('[data-ty]');if(tb){own=tb.dataset.ty;if(!o.pick){atyPick=own;try{localStorage.setItem(STORE+'-aty',own)}catch(e){}}sh.el.querySelectorAll('[data-ty]').forEach(b=>b.setAttribute('aria-pressed',b===tb));sh.el.querySelector('#lq').focus();return run()}
+    if(e.target.id==='lman'){const v=sh.el.querySelector('#lq').value.trim();man=true;close();return addPick({t:imIs(v)?'':v,y:ATYDEF[ty()]||'Manga',src:'',manual:true},o)}const b=e.target.closest('.lres');if(b){const h=hits[+b.dataset.i];close();if(o.pick)o.pick(h);else addPick(h)}},()=>{if(o.then&&!man)o.then()});
   let hits=[],tm,seq=0;const rs=sh.el.querySelector('#lrs');
   const show=none=>{rs.innerHTML=hits.length?hits.map((h,i)=>`<button class="lres" data-i="${i}">${coverHTML(h.t,h.c)}<span><b>${esc(h.t)}</b><span class="lsrc">${h.src}</span><br><span class="mute small">${esc(h.sub||h.y)}</span></span></button>`).join(''):none};
   const run=async()=>{const q=sh.el.querySelector('#lq').value.trim(),my=++seq,lf=sh.el.querySelector('#lfiles'),lfin=sh.el.querySelector('#lfin');if(lf)lf.hidden=q.length>=2;if(lfin)lfin.hidden=q.length>=2;if(q.length<2){rs.innerHTML='';hits=[];return}rs.innerHTML='<p class="mute small">Searching…</p>';
     const im=imIs(q);if(im){let r;try{r=await imdbFind(q)}catch(e){r={msg:'Couldn\'t look up that link. Check your connection and try again.'}}if(my!==seq)return;hits=r.hit?[r.hit]:[];return show(`<p class="mute small">${esc(r.msg||'')}</p>`)}
-    const yt=/(?:youtube\.com\/|youtu\.be\/)/i.test(q);const f=atyPick,on=(...ks)=>f==='all'||ks.includes(f),z=()=>[];
-    // AniList didn't answer: the note under an empty search says so, not that the title doesn't exist.
-    let alBad=false;const az=()=>{alBad=true;return[]};
-    const gmP=!yt&&on('game')?gmSearch(q).catch(z):[];
-    // With Games picked, the page search is only needed when no game has the name typed.
-    const nearP=yt||!on('book','movie','show','game')?[]:f==='game'?gmP.then(g=>g.some(h=>h.n>2)?[]:nearSearch(q,f)).catch(z):nearSearch(q,f).catch(z);
-    const parts=yt?[await ytLookup(q).catch(z)]:await Promise.all([
-      on('manga','book')?alSearch(q,f==='all'?null:'MANGA').catch(az):on('anime','movie')?alSearch(q,'ANIME').catch(az):[],
-      on('manga','book')?gbSearch(q).catch(z):[],on('web')?podSearch(q).catch(z):[],on('book','movie','show')?wdSearch(q).catch(z):[],
-      on('movie')?itSearch(q,'movie').catch(z):[],on('show')?itSearch(q,'tvSeason').catch(z):[],on('game')?vnSearch(q).catch(z):[]]);
-    let near=await nearP;const gm=await gmP;if(my!==seq)return;
-    // Romaji or English search: if any source found the Japanese title, look that up in Google Books too, so the Japanese edition shows.
-    const JPS=/[\u3040-\u30ff\u4e00-\u9fff]/;if(!yt&&!JPS.test(q)&&on('manga','book')){const jt=[...new Set(parts.flat().map(h=>h.t).filter(t=>t&&JPS.test(t)))].slice(0,2);
-      if(jt.length){const more=await Promise.all(jt.map(t=>gbSearch(t).catch(z)));if(my!==seq)return;parts.push(...more)}}
-    let all=parts.flat();
-    // Under All, the closest games join the near matches, in place of the ones Wikidata's own lookup gave.
-    if(f==='all'&&gm.length){all=all.filter(h=>h.y!=='Game'||h.src!=='Wikipedia');near=gm.filter(h=>h.n>1).slice(0,3).map(h=>({...h,gm:true})).concat(near.filter(h=>!gm.some(g=>g.wid===h.wid&&h.y==='Game')))}
-    const seen=new Set();all=all.filter(h=>{const k=(h.t||'').replace(/\s+/g,'')+'|'+(h.isbn||h.src);if(seen.has(k))return false;seen.add(k);return true});
-    // Japanese titles first, then titles that contain the words searched for, then the rest, keeping each source's own order.
-    const qw=q.toLowerCase().split(/\s+/).filter(w=>w.length>2);const sc=h=>(JPS.test(h.t||'')?2:0)+(qw.some(w=>(h.t||'').toLowerCase().includes(w))?1:0);
-    all=all.map((h,i)=>[h,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(x=>x[0]);if(!yt)all=f==='game'?gmMerge(q,gm,near,all):nmMerge(q,all,near);if(!yt&&f==='all')all=nmClose(q,all,near);
-    hits=all.filter(h=>yt||f==='all'||(ATYOK[f]||[]).includes(h.y));
+    const yt=/(?:youtube\.com\/|youtu\.be\/)/i.test(q),f=ty(),JPS=/[\u3040-\u30ff\u4e00-\u9fff]/,r=await ttSearch(q,f,()=>my===seq);if(!r)return;hits=r.hits;const alBad=r.bad;
     show(yt?`<p class="mute small">YouTube didn't give a title for that link. Try another video from the same channel, or add it yourself.</p>`:alBad?`<p class="mute small">The search isn't answering right now. Try again in a minute, or add it yourself.</p>`:`<p class="mute small">Nothing found${f==='all'?'':' under '+ATY.find(x=>x[0]===f)[1]}. ${!JPS.test(q)?'Try the Japanese title':f==='all'?'Check the spelling':'Try All'}, or add it yourself.</p>`)};
-  sh.el.querySelector('#lq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)}};
-function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga=h.y==='Manga'&&!h.one&&!h.manual;
+  sh.el.querySelector('#lq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)};if(o.q){sh.el.querySelector('#lq').value=o.q;run()}}
+// o.pick, o.then: for a player, as in libAddSearch. The title goes into Now, so there's no choice of finished.
+function addPick(h,o={}){const done=o.pick;let stt='now',scope=h.one?'one':'series';const isSeriesManga=h.y==='Manga'&&!h.one&&!h.manual;
   const sh=lsheet(`<h3>${h.manual?'Add it yourself':esc(h.t)}<button class="x" data-close aria-label="Close">×</button></h3>
    ${h.manual?`<input id="at" placeholder="Title" value="${esc(h.t||'')}" aria-label="Title" style="margin-bottom:10px">`:`<div class="lhead">${coverHTML(h.t,h.c)}<div class="small mute">${esc(h.sub||h.y)}<br>From ${esc(h.src)}</div></div>`}
    <div class="lform2"><label>Type<select id="ay">${tyOpts(h.y)}</select></label></div>
-   <div class="lopt" id="ao1"><button data-s="now" aria-pressed="true">Reading or watching it now</button><button data-s="done" aria-pressed="false">I finished it</button></div>
+   <div class="lopt" id="ao1"${done?' hidden':''}><button data-s="now" aria-pressed="true">Reading or watching it now</button><button data-s="done" aria-pressed="false">I finished it</button></div>
    <div class="lopt" id="ao2"${isSeriesManga?'':' hidden'}><button data-c="series" aria-pressed="true">The whole series<small id="aovn">Count volumes${h.vols?', '+h.vols+' in all':''}</small></button><button data-c="one" aria-pressed="false">One volume<small>Count pages in that volume</small></button></div>
    <div id="adp" hidden>${dpick('ad','','day')}
      <label class="chkrow"><input type="checkbox" id="atc"><span>Add its time</span></label>
@@ -2961,7 +2967,7 @@ function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga
         undoBar(`Added ${title} to Finished${ss?`, and ${hm(mins)} of ${ANM[c]} on ${finLabel(d)}`:` with ${hm(mins)}`}.`,()=>{let i=st.finished.indexOf(fe);if(i<0)i=st.finished.findIndex(f=>f[2]===title&&f[1]===fe[1]&&f[0]===fe[0]);if(i>=0)st.finished.splice(i,1);if(ss)ssEdit(ss[0],{del:1})})}
       refresh();return confetti(center(),60,1.2)}
     const u=s.querySelector('#au').value,open=y==='YouTube'||y==='Podcast'||u==='none',v=parseInt(s.querySelector('#av').value,10)||0;if(!(v>0)&&!open){s.querySelector('#av').classList.add('bad');s.querySelector('#av').focus();return}
-    const it={t:title,y,v,r:0};if(u!==defU(y))it.u=u;if(h.c)it.c=h.c;if(h.lv)it.lv=h.lv;if(isSeriesManga&&scope==='one')it.s=t;st.bc.unshift(it);close();banner(`Added ${title} to Titles.`);refresh()});
+    const it={t:title,y,v,r:0};if(u!==defU(y))it.u=u;if(h.c)it.c=h.c;if(h.lv)it.lv=h.lv;if(isSeriesManga&&scope==='one')it.s=t;{const b=done&&st.bc.find(b=>b.t===title);if(b)delete b.st;else st.bc.unshift(it)}close();banner(`Added ${title} to Titles.`);refresh();if(done)done(title)},o.then);
   // Add its time: off until it's ticked. A film's or show's length is looked up the first time, and typed over or typed in if it isn't found.
   const Q=i=>sh.el.querySelector(i),AT='Minutes or hours: 45, 1:30 or 1.5h',atCat=y=>['book','manga','game'].includes(KIND(y))?2:1,atDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=key(today());let atGot={},atAuto='',atY='';
   const atSay=(t,bad)=>{Q('#ath').textContent=t;Q('#ath').classList.toggle('err',!!bad);Q('#atl').classList.toggle('bad',!!bad)};
@@ -3105,7 +3111,7 @@ const rPref=()=>{let p={};try{p=JSON.parse(localStorage.getItem(STORE+'-rdr')||'
 const rClock=s=>{s=Math.floor(s);return Math.floor(s/3600)?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60):Math.floor(s/60)+':'+pad(s%60)};
 // Reading time goes to today's Reading total and, if linked, to the title. Whole minutes are added as they build up; leftovers of 30 seconds or more round up when you close.
 function rCommit(final){if(!rd)return;rsNote(rd);const left=rd.sec-rd.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;rd.done+=m*60;
-  ssLog(2,m,{t:rd.meta.title||rd.meta.name||'',src:'Book reader',link:rd.meta.link});refresh();opSave()}
+  ssLog(2,m,{t:rd.meta.title||rd.meta.name||'',src:'Book reader',link:rd.meta.link});rd.got=ssGot(rd.got||{},ssPut);refresh();opSave()}
 // One timer pill for every reader and player: a dot, what is being logged, the time, and Pause or Resume. Save sits right after it.
 // On a phone the words hide, so the pill is the dot, the time and Pause.
 function recPill(el,p){if(!el)return;const off=!p.on,w=off?p.off||'Paused':'Logging '+p.verb+' time';el.classList.toggle('off',off);
@@ -3187,7 +3193,7 @@ function rNowLink(m,y){if(m.at0)return false;if(m.link&&st.bc.some(b=>b.t===m.li
   // One manga volume counts pages (the reader fills them in), not volumes.
   if(!b){b={t,y,v:0,r:0};if(y==='Manga'&&isVolT(t)){b.u='pages';if(m.pages)b.v=m.pages}st.bc.unshift(b)}else if(b.st)delete b.st;m.link=b.t;refresh();return true}
 function rLinkOpts(m,none){const now=st.bc.filter(b=>!b.st);const has=now.some(b=>b.t===m.link);
-  return `<option value="">${none||"Don't count toward a title"}</option>`+now.map(b=>`<option value="${esc(b.t)}"${b.t===m.link?' selected':''}>${esc(b.t)}</option>`).join('')+(m.title&&!now.some(b=>b.t===m.title)?`<option value="+add">Add “${esc(m.title)}” to Titles</option>`:'')+(m.link&&!has?`<option value="${esc(m.link)}" selected>${esc(m.link)}</option>`:'')}
+  return `<option value="">${none||"Don't count toward a title"}</option>`+tfOpts(m)+now.map(b=>`<option value="${esc(b.t)}"${b.t===m.link?' selected':''}>${esc(b.t)}</option>`).join('')+(m.title&&!now.some(b=>b.t===m.title)&&!tfRaw(m)?`<option value="+add">Add “${esc(m.title)}” to Titles</option>`:'')+(m.link&&!has?`<option value="${esc(m.link)}" selected>${esc(m.link)}</option>`:'')}
 // op: the record of a book that was open when the app was closed in the background (reopen.js). It opens at its own line, with its timer going on.
 async function rOpen(id,sp,op){if(opTwo())return;const o=op||{};opIn.add(o);opN++;try{await rOpen1(id,sp,op)}finally{opN--;opIn.delete(o)}}
 async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh();else if(!op)await posFresh();const m=(await rMetaAll()).find(x=>x.id===id),f=await rFileGet(id);if(op&&(op.x||!m||!f))return;if(op){m.pos=op.p||0;m.pt=Math.max(m.pt||0,op.at||0)}if(!m||!f){banner('That book is no longer saved in this browser. Open the file again.','stay');return}
@@ -3200,7 +3206,7 @@ async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh()
     <div class="rscr${pref.v?' v':''}" id="rScr" tabindex="0"><div class="rtxt" id="rTxt" style="--rf:${pref.fs}px"><p class="mute">Opening…</p></div></div>
     <div class="rst" id="rSt"><i class="rpg" aria-hidden="true"><i id="rPg"></i></i><span id="rStx" role="status"></span></div><button type="button" class="posjump" id="rJump" hidden></button>`;
   document.body.append(wrap);rd={meta:m,pref,urls:[],leaves:[],sec:0,done:0,pos:m.pos||0,p0:m.pos||0,idle:false,held:!!sp,last:Date.now(),sid:'b'+Date.now(),d0:key(today()),chs:0,hi:m.pos||0,pgA:0,dHi:null};opIn.clear();
-  if(op)op.on=1,Object.assign(rd,{sec:op.sec,done:op.done,held:!!op.held,chs:op.ch||0,hi:Math.max(op.hi||0,rd.pos),pgA:op.pg||0,p0:op.p0||0,sid:op.sid,d0:op.d0});
+  if(op)op.on=1,Object.assign(rd,{sec:op.sec,done:op.done,held:!!op.held,chs:op.ch||0,hi:Math.max(op.hi||0,rd.pos),pgA:op.pg||0,p0:op.p0||0,sid:op.sid,d0:op.d0,got:op.got||{}});
   if(rNowLink(m,'Novel'))$('rLink').innerHTML=rLinkOpts(m,'Reading only');
   // Closed again, or stopped with × (op.x), before the book was ready: the rest of the opening stops here.
   const me=rd,off=()=>rd!==me||!!(op&&op.x)&&(rd=null,wrap.remove(),me.urls.forEach(u=>URL.revokeObjectURL(u)),true);
@@ -3230,7 +3236,8 @@ async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh()
   rSegBind('rDir',x=>{rMark();rd.pref.v=x==='v';rPrefSet(rd.pref);sc.classList.toggle('v',rd.pref.v);rKeep()});
   // The window changing size (full screen too, a moment after the switch) lays the page out again.
   const rz=()=>{if(!wrap.isConnected)return removeEventListener('resize',rz);if(rd&&rd.sp!=null&&Math.abs(rd.sp-rd.anS)>2)return;rKeep()};addEventListener('resize',rz);
-  $('rLink').onchange=e=>{let v=e.target.value;if(v==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Novel',v:0,r:0});v=t;refresh();banner(`Added ${t} to Titles.`)}m.link=v||null;m.nolink=!v;rMetaPut(m).catch(()=>{});$('rLink').innerHTML=rLinkOpts(m,'Reading only')};
+  rTfOpen(rd,wrap,'Novel',()=>rLinkOpts(m,'Reading only'),'#rLink',rMetaPut);
+  $('rLink').onchange=e=>{let v=e.target.value;if(tfTap(m,v))return;if(v==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Novel',v:0,r:0});v=t;refresh();banner(`Added ${t} to Titles.`)}m.link=v||null;m.nolink=!v;rMetaPut(m).catch(()=>{});$('rLink').innerHTML=rLinkOpts(m,'Reading only')};
   rStatus()}
 // One chooser takes every kind of file (EPUB, CBZ, ZIP, page images, .mokuro). Phones hide files the accept list doesn't name,
 // so it lists the comic-book types too, and application/octet-stream for pickers that don't know .cbz.
@@ -3730,7 +3737,7 @@ function mStatus(){if(!mg)return;const sp=mg.sec>=60&&mg.ch?Math.round(mg.ch/(mg
   rRecPill(mg,$('mRec'));const why=gvSay();$('mSt').textContent=(why?why+' · ':'')+(mg.idle?'Logging paused after 5 minutes with no activity, and those last 3 minutes were taken off. Press Resume to go on. · ':'')+(mg.ocrMsg?mg.ocrMsg+' · ':(!mg.pref.auto&&!mg.meta.mk&&(mg.hinted===undefined||mg.hinted===(mg.meta.page||0))?(mg.hinted=mg.meta.page||0,'This manga has no text yet. To read it, turn on Scan all pages in the ⋯ menu. · '):''))+
     `Page ${last+1} of ${mg.names.length}`+(pv?` · ${pv} page${pv===1?'':'s'} and ${mg.ch.toLocaleString()} characters this session`:'')+(sp?` · ${sp.toLocaleString()} per minute`:'')}
 function mCommit(final){if(!mg)return;rsNote(mg);const left=mg.sec-mg.done-(final?0:RHOLD),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;mg.done+=m*60;
-  ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});refresh();opSave()}
+  ssLog(2,m,{t:mg.meta.title||mg.meta.name||'',src:'Manga reader',link:mg.meta.link});mg.got=ssGot(mg.got||{},ssPut);refresh();opSave()}
 async function mClose(){if(!mg)return;mVisit();vsDone(mg.meta,'page');const w=mg.meta.at0?null:fnManga(),met=mtLine(mg);dictAway();clearInterval(mg.tick);mCommit(true);mPosWrite(true);const m=mg.meta,added=Math.round(mg.done/60),lk=m.link&&st.bc.some(b=>b.t===m.link&&!b.st)?m.link:'';m.sec=(m.sec||0)+mg.sec;
   // A title counted in pages takes the page you stopped on, so its bar moves and other devices see it. Reaching the last page shows Mark finished.
   {const b=lk&&!m.at0&&st.bc.find(b=>b.t===lk&&!b.st);if(b&&uOf(b)==='pages'){if(!b.v&&m.pages)b.v=m.pages;const p=(m.page||0)+1;if(p>(b.r||0)){b.r=b.v?Math.min(b.v,p):p;refresh()}}}m.ch=(m.ch||0)+mg.ch;rsNote(mg);await mMetaPut(m).catch(()=>{});
@@ -3807,7 +3814,7 @@ async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();co
     <div class="rmenu" hidden>${rSegH('mScr','Pages',[['s','Scroll'],['f','Flip']],pref.scroll?'s':'f')}${rSegH('mTwo','At a time',[['1','One page'],['2','Two pages']],pref.two?'2':'1',pref.scroll)}${rSegH('mDir','Direction',[['r','Right to left'],['l','Left to right']],pref.rtl?'r':'l')}${rColH('mTh')}<button type="button" class="rsw" id="mAuto" role="switch" aria-checked="${!!pref.auto}" title="Find and read every speech bubble on each page"><span>Scan all pages</span><i aria-hidden="true"></i></button><div id="mGvW" class="rgv" hidden><button type="button" class="rsw" id="mGv" role="switch" aria-checked="${!!pref.gv}" aria-describedby="mGvT"><span>Read with Google</span><i aria-hidden="true"></i></button><small id="mGvT"></small></div><label class="rmlink">Counts toward<select id="mLink" aria-label="Count reading time toward">${rLinkOpts(m)}</select></label></div></span></div>
     <div class="mview" id="mView" tabindex="0"></div><div class="rst" id="mSt" role="status"></div><button type="button" class="posjump" id="mJump" hidden></button>`;
   document.body.append(wrap);const z=await rUnzip(f.buf);if(op&&op.x){wrap.remove();return}mg={meta:m,pref,z,names:mNames(z),urls:[],seen:new Set(),sec:0,done:0,ch:0,idle:false,held:!!sp,last:Date.now(),seq:0,viewed:new Set(),counted:new Map(),q:[],qRun:false,sid:'m'+Date.now(),d0:key(today()),tp:0};opIn.clear();
-  if(op)op.on=1,Object.assign(mg,{sec:op.sec,done:op.done,held:!!op.held,ch:op.ch||0,tp:op.tp||0,sid:op.sid,d0:op.d0,viewed:new Set(op.vw),counted:new Map(op.ct)});
+  if(op)op.on=1,Object.assign(mg,{sec:op.sec,done:op.done,held:!!op.held,ch:op.ch||0,tp:op.tp||0,sid:op.sid,d0:op.d0,got:op.got||{},viewed:new Set(op.vw),counted:new Map(op.ct)});
   if(rNowLink(m,'Manga'))$('mLink').innerHTML=rLinkOpts(m);
   if(!m.fp){try{const n=mg.names,a=await z.get(n[0]),b=await z.get(n[n.length-1]),L=x=>x?(x.byteLength||x.length||0):0;m.fp='m'+fpHash(n.length+'|'+n.map(x=>x.split('/').pop()).join('/')+'|'+L(a)+'|'+L(b));mMetaPut(m).catch(()=>{})}catch(e){}}
   drvNote(m,mg.names.length);if(!m.cov)rdCover(z,mg.names[0]).then(c=>{if(c){m.cov=c;mMetaPut(m).catch(()=>{})}});
@@ -3847,7 +3854,8 @@ async function mOpen1(id,sp,op){if(sp)posFresh();else if(!op)await posFresh();co
   $('mFull').onclick=()=>mFocus();
   rSegBind('mTwo',x=>{mg.pref.two=x==='2';mPrefSet(mg.pref);mShow()});
   rSegBind('mDir',x=>{mg.pref.rtl=x==='r';mPrefSet(mg.pref);mShow()});
-  $('mLink').onchange=e=>{let val=e.target.value;if(val==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:'Manga',v:0,r:0});val=t;refresh();banner(`Added ${t} to Titles.`)}m.link=val||null;m.nolink=!val;mMetaPut(m).catch(()=>{});$('mLink').innerHTML=rLinkOpts(m)};
+  rTfOpen(mg,wrap,'Manga',()=>rLinkOpts(m),'#mLink',mMetaPut);
+  $('mLink').onchange=e=>{let val=e.target.value;if(tfTap(m,val))return;if(val==='+add'){const t=tagless(m.title);st.bc.unshift({t,y:m.tdk?'Graded reader':'Manga',v:0,r:0});val=t;refresh();banner(`Added ${t} to Titles.`)}m.link=val||null;m.nolink=!val;mMetaPut(m).catch(()=>{});$('mLink').innerHTML=rLinkOpts(m)};
   window.addEventListener('resize',()=>{if(!mg)return;if(mg.pref.scroll){mKeep();document.querySelectorAll('#mView .mpg').forEach(w=>w._draw&&w._draw())}else mShow()});
   document.addEventListener('fullscreenchange',()=>{if(mg&&!document.fullscreenElement&&wrap.classList.contains('focus')&&mg.fsOn)mFocus(false)});mStatus()}
 window.addEventListener('pagehide',()=>{if(mg){mCommit(true);mPosWrite(true);mMetaPut(mg.meta).catch(()=>{})}});
@@ -4791,6 +4799,87 @@ function fnMerge(L,B,R){const P=s=>{try{const o=JSON.parse(s||'null');return o==
 function fnMerge1(l,b,r,L,B,R){const all=fnAll(),bf=JSON.parse(B.lib).fin,at=(a,v)=>{const [d,t]=fnRec(v);return t&&a.find(f=>f[0]===d&&f[2]===t&&!bf.some(g=>g[0]===d&&g[1]===f[1]&&g[2]===t))},lf=JSON.parse(L.lib).fin;
   for(const k of Object.keys(all)){if(l[k]===r[k]||fnRec(b[k])[1])continue;const x=at(lf,l[k]),y=at(R.fin,r[k]);if(!x||!y||x[1]!==y[1])continue;const no=all[k]===l[k]?y:x;
     const i=st.finished.findIndex(f=>f[0]===no[0]&&f[1]===no[1]&&f[2]===no[2]);if(i>=0)st.finished.splice(i,1)}}
+// ---------- Add a title without leaving the player ----------
+// What someone opens often isn't in Titles yet. Every player's and reader's title menu, and the timer's question (tAsk in main.js), can add it on the spot:
+// - "Add 私をスキーに連れてって": a video file (or a book set to Reading only) is searched for by its file's name, in the background, with the search + Add uses.
+//   Only a title with that very name counts, and it's added with a tap, never by itself.
+// - "Search for a title": the usual search over the player, with the cleaned-up name filled in. The player comes back with the title picked.
+// Either way the whole sitting counts toward the title, also the minutes already saved. Each name is searched for once and remembered in this browser,
+// together with the title picked for it, so the next episode counts toward it without asking. No match, no answer or offline: the menu stays as it is.
+// Articles (Wikipedia) and the picture books from Immersion aren't searched for.
+const TFK=STORE+'-tfind',TF=new WeakMap(),TF_KEEP=300;
+const tfAll=()=>{try{return JSON.parse(localStorage.getItem(TFK)||'{}')||{}}catch(e){return{}}};
+function tfPut(k,o){const a=tfAll(),ks=Object.keys(a);a[k]=Object.assign(a[k]||{},o,{at:Date.now()});if(ks.length>TF_KEEP)ks.sort((x,y)=>a[x].at-a[y].at).slice(0,ks.length-TF_KEEP).forEach(x=>delete a[x]);try{localStorage.setItem(TFK,JSON.stringify(a))}catch(e){}}
+const TF_EXT=/\.(mkv|mp4|m4v|webm|mov|avi|cbz|zip|epub)$/i,
+  // Where a release's tags start (1080p, BluRay, x264): nothing after that is the title.
+  TF_TAG=/[\s(]+(?:\d{3,4}[pi]|[48]k|uhd|blu-?ray|bd-?rip|br-?rip|web-?dl|web-?rip|hdtv|hd-?rip|dvd-?rip|dvd|remux|[xh] ?26[45]|hevc|avc|aac\S*|flac|ac3|dts\S*|10-?bit|hi10p?|dual[ -]audio|multi[ -]?subs?)(?![\p{L}\p{N}])[\s\S]*$/iu,
+  TF_END=/[\s\-–_,(]+(?:ja|jpn?|japanese|eng?|english|subs?|subbed|raw|bd|web|nf|amzn|criterion|remastered|uncut|upscaled|digital|complete|batch)\)?$/i,
+  TF_NO=/^(?:video|movie|film|vid|img|mov|dsc|output|download|untitled|recording|screen ?recording|new|test)[\s\d_\-()]*$/i;
+// A file's name as a search: q the title, yr its year, ep it's an episode, sea its season (from 2), vol a book's volume, names what a match may be called.
+function tfRead(name,k){let s=String(name||'').normalize('NFKC').replace(TF_EXT,'').replace(/_+/g,' ').trim();if(!/\s/.test(s)&&/[.]\S+[.]/.test(s))s=s.replace(/\.+/g,' ');
+  s=tagless(s).replace(/\[((?:19|20)\d\d)\]/g,'($1)').replace(/^【([^】]*)】/,'$1 ').replace(/\s*(?:\[[^\]]*\]|【[^】]*】)/g,' ').trim();let ep=false,sea=0,vol=0,yr='';
+  if(k==='video'){const e=s.match(/[\s\-–]*(?:\bS(\d{1,2})[ .]?E\d{1,3}(?!\d)|\b(\d{1,2})x\d{2,3}\b|第\s*\d{1,3}\s*話|#\s*\d{1,3}(?!\d)|\b(?:ep|episode)[ .]?\d{1,3}\b|\s-\s\d{1,3}(?:v\d)?(?=\s|\(|$))/i);if(e){ep=true;sea=+(e[1]||e[2]||0);s=s.slice(0,e.index)}
+    s=s.replace(/[\s\-–(]*(?:\bS(?:eason ?)?0?(\d{1,2})\b|\b(\d)(?:nd|rd|th) season\b|第\s*(\d)\s*期|シーズン\s*(\d))\)?/i,(m,a,b,c,d,i)=>{if(!i)return m;ep=true;sea=+(a||b||c||d);return' '})}
+  else{const t=fnName(nmTidy(s).replace(/\s*\([^)]*\)\s*$/g,''));if(isVolT(t)){vol=volOf(t)||0;s=rdSeries(t)}}
+  {const y=[...s.matchAll(/([\s(])((?:19|20)\d\d)(?=[\s)]|$)/g)].filter(m=>m.index>0),m=y.filter(m=>m[1]==='(').pop()||y.pop();if(m){yr=m[2];s=s.slice(0,m.index)}}
+  s=s.replace(TF_TAG,'');for(let i=0;i<6&&TF_END.test(s);i++)s=s.replace(TF_END,'');
+  if(k==='video'&&(ep?/\s\d{1,3}$/:/\s(?:0\d{1,2}|[1-9]\d)$/).test(s)){ep=true;s=s.replace(/\s\d+$/,'')}
+  // Another name in brackets, or after a dash. A Japanese name is the one to look for.
+  const alt=[];s=s.replace(/\(([^)]*)(?:\)|$)/g,(m,x)=>{if(x.trim())alt.push(x.trim());return' '}).replace(/\s+/g,' ').replace(/^[\s\-–.,]+|[\s\-–.,]+$/g,'');
+  const seg=s.split(/\s+[-–|/]\s+|[|/]/).map(x=>x.trim()).filter(Boolean),all=[...seg,...alt],ja=all.filter(x=>NM_JA.test(x)),q=ja.length&&ja.length<all.length?ja[0]:s;
+  const ok=nmKey(q).length>1&&!/^\d+$/.test(nmKey(q))&&!noName(q)&&!TF_NO.test(q);return{q:ok?q:'',yr,ep,sea:sea>1?sea:0,vol,names:ok?[...new Set([q,...(k==='video'?[]:seg)])]:[]}}
+// The one hit that is surely it, or null: its name is the file's name, and nothing else found has that name as another title or another kind.
+const tfDig=s=>gmDig(gmNum(s)).filter(n=>n<1900||n>2100),tfTail=s=>{const m=gmNum(s).match(/(\d+)\D?$/);return m?+m[1]:null};
+function tfBest(hits,p){const nm=h=>[h.t,...(h.names||[]),h.alt,h.mt].filter(Boolean),S=p.sea?[`${p.q} Season ${p.sea}`,`${p.q} ${p.sea}`,`${p.q} 第${p.sea}期`,p.q+' '+['','','2nd','3rd'][p.sea]+' Season'].map(nmKey):null;
+  const same=h=>{if(S)return nm(h).some(n=>S.includes(nmKey(n)));if(p.names.some(q=>nm(h).some(n=>nmKey(n)===nmKey(q))))return true;
+    // Found by its page's other names (n), or a letter off. The numbers have to agree: Dragon Quest isn't Dragon Quest II.
+    if(!(h.n>2))return false;const d=tfDig(p.q),t=tfTail(h.t);return d.length?nm(h).some(n=>d.every(x=>tfDig(n).includes(x))):t==null||nm(h).some(n=>nmScore(p.q,[n])>2&&tfTail(n)==null)};
+  const yrs=h=>(String(h.sub||'').match(/(?:19|20)\d\d/g)||[]).map(Number);
+  let a=hits.filter(h=>h.t&&same(h)&&!(h.src==='Wikipedia'&&h.y==='Drama'&&/anime|manga/i.test(h.sub||''))&&(NM_JA.test(h.t)||h.src==='AniList'||!h.fo&&p.yr&&yrs(h).includes(+p.yr)));
+  // Apple files anime under TV shows, so its word on the kind doesn't count when AniList has the same name.
+  a=a.filter(h=>!(h.src==='Apple TV'&&a.some(o=>o.src!=='Apple TV'&&nmKey(o.t)===nmKey(h.t))));
+  if(p.yr){const near=a.filter(h=>yrs(h).some(y=>Math.abs(y-p.yr)<2));a=near.length?near:a.filter(h=>!yrs(h).length)}
+  if(a.some(h=>!h.fo))a=a.filter(h=>!h.fo);if(new Set(a.map(h=>nmKey(h.t)+h.y)).size!==1)return null;return a.find(h=>h.c&&!(p.vol&&h.one))||a[0]}
+const tfSlim=h=>{const o={};for(const k of ['t','y','c','src','eps','vols','pages','one','series'])if(h[k])o[k]=h[k];return o};
+// The title a hit goes under in Titles. One volume of a manga is a title of its own, as in + Add.
+const tfOne=(h,p)=>h.y==='Manga'&&!h.one&&p&&p.vol>0,tfT=(h,p)=>tfOne(h,p)?`${h.t} ${p.vol}`:h.t;
+const tfIs=(t,b)=>ttNames(b).some(n=>n===t||lnowKey(n).length>1&&lnowKey(n)===lnowKey(t));
+// Adds it to Now, or picks up the one that's already in Titles. Gives back the title's name.
+function tfAdd(h,p){const t=tfT(h,p),one=tfOne(h,p),was=st.bc.find(b=>!b.st&&tfIs(t,b))||st.bc.find(b=>tfIs(t,b));if(was){if(was.st){delete was.st;banner(`Added ${was.t} to Titles.`)}refresh();return was.t}
+  const u=one||h.one&&(h.pages||h.y==='Manga'||h.y==='Novel')?'pages':h.y==='Manga'||h.y==='Novel'&&h.series?'vols':defU(h.y),b={t,y:h.y,v:(one?p.pages:u==='pages'?h.pages:u==='eps'&&h.y!=='Podcast'?h.eps:u==='vols'?h.vols:0)||0,r:0};
+  if(u!==defU(h.y))b.u=u;if(h.c)b.c=h.c;if(one)b.s=h.t;st.bc.unshift(b);banner(`Added ${t} to Titles.`);refresh();return t}
+// Minutes that are saved already move to another title. got: {session: minutes} (ssGot). Gives back where they are now.
+function tfMove(got,o){const out={};for(const id in got||{}){const s=(st.ss||[]).find(x=>x[0]===id);if(!s)continue;const m=Math.min(got[id],s[4]),all=m===s[4],c=s[3],to={t:o.t||s[5],src:s[6],link:o.link,d:s[1],start:all?s[2]:0,end:s[8]};
+    ssTake({[id]:m});ssLog(c,m,to);ssGot(out,ssPut)}refresh();return out}
+// What one open thing knows. o: the player's or reader's own record (a WeakMap, so nothing of this is saved with it). kd: 'video', 'read', or ''
+// for one with no name to go by. live(): it's still open. sel(): its menu. set(title): the player's part once a title is picked. link(): the one it counts for now. draw(): redraws its menu.
+function tfOpen(o,x){const p=x.name?tfRead(x.name,x.kd):{q:'',names:[],vol:0};if(x.pages)p.pages=x.pages;const T={...x,p,m:null,no:false,key:p.q?`${x.kd}|${nmKey(p.q)}|${p.yr}|${p.sea}|${x.kd==='video'?+p.ep:p.vol}`:''};TF.set(o,T);T.draw();
+  if(!x.kd||!T.key||x.link())return;const c=tfAll()[T.key]||{},b=c.p&&st.bc.find(b=>!b.st&&ttNames(b).includes(c.p));if(b)return x.set(b.t);T.no=c.p==='';
+  if(c.h)return tfGot(T,c.h);if(c.no&&Date.now()-c.no<30*864e5||navigator.onLine===false||tfHad(T))return;
+  const n=LK.n;ttSearch(p.q,x.kd==='video'?p.ep?'series':'movie':x.y==='Manga'?'manga':'book').then(r=>{const h=tfBest(r.hits,p);if(h)tfPut(T.key,{h:tfSlim(h)});else if(!r.bad&&LK.n===n)tfPut(T.key,{no:Date.now()});if(h)tfGot(T,tfSlim(h))}).catch(()=>{})}
+// Finished before, under this name: it isn't offered again.
+const TF_KD={video:['Movie','Anime','Drama'],read:['Manga','Novel','Graded reader']};
+const tfFin=(T,t)=>st.finished.some(f=>TF_KD[T.kd].includes(f[1])&&(f[2]===t||lnowKey(f[2])===lnowKey(t))),tfHad=T=>T.p.names.some(q=>tfFin(T,tfT({t:q,y:T.y},T.p)));
+// Found. One that's in Now already is picked, as a file named after it is, unless the menu was used. Otherwise it's offered. Titles go by
+// their name, so one with the same name of another kind (the manga of an anime) isn't picked, and a second one isn't offered.
+function tfGot(T,h){if(!T.live()||T.link()||T.used)return;const t=tfT(h,T.p),b=st.bc.find(b=>!b.st&&tfIs(t,b));if(b){if(!T.no&&KIND(b.y)===KIND(h.y))T.set(b.t);return}if(tfFin(T,t))return;T.m=h;tfDraw(T)}
+// A menu that's open isn't changed under someone's finger: it waits until it closes or is opened again.
+function tfDraw(T){const s=T.sel();if(!s)return;let open=false;try{open=s.matches(':open')}catch(e){open=document.activeElement===s}if(!open)return T.draw();
+  const go=()=>{for(const k of ['blur','change','pointerdown'])s.removeEventListener(k,go);if(T.live())T.draw()};for(const k of ['blur','change','pointerdown'])s.addEventListener(k,go)}
+// The two lines, under the menu's first one.
+const tfOpts=o=>{const T=TF.get(o);return T?(T.m?`<option value="+tf">Add ${esc(tfT(T.m,T.p))}</option>`:'')+'<option value="+find">Search for a title</option>':''};
+// A pick in the menu. True when it was one of the two lines.
+function tfTap(o,v){const T=TF.get(o);if(!T)return false;T.used=true;const done=t=>{if(!T.live())return;T.m=null;if(T.key)tfPut(T.key,{p:t});T.set(t)};
+  if(v==='+tf'&&T.m){done(tfAdd(T.m,T.p));return true}if(v!=='+find'){
+    // Another title picked than the one remembered for this name: that one from now on, or none.
+    if(T.key){const c=tfAll()[T.key];if(c&&(c.p||c.h)&&(!v||v[0]!=='+'))tfPut(T.key,{p:v})}return false}T.draw();const go=T.hold&&T.hold();tfFind(T.p,T.ty||(T.kd==='video'&&!T.p.ep?'movie':'all'),done,go);return true}
+// The search, over whatever is open. then: runs when it closes, picked or not.
+function tfFind(p,ty,done,then){libAddSearch({q:p.q,ty,then,pick:h=>done(typeof h==='string'?h:tfAdd(h,p))})}
+// The book and manga readers. Books and manga with a title go into Titles when they're opened (rNowLink), so there the search is only for one set to Reading only.
+// Articles aren't titles: nothing is offered for them.
+const tfArt=m=>/^wp:/.test(m.id||''),tfRaw=m=>{const T=TF.get(m);return tfArt(m)||!!(T&&T.m)&&nmKey(tfT(T.m,T.p))===nmKey(m.title)};
+function rTfOpen(o,wrap,y,opts,id,put){const m=o.meta,sel=()=>wrap.querySelector(id);if(m.at0||tfArt(m))return;
+  tfOpen(m,{kd:m.tdk?'':'read',name:m.tdk?'':m.title||m.name,y,ty:y==='Manga'?'manga':'book',pages:y==='Manga'?m.pages:0,live:()=>wrap.isConnected,sel,link:()=>m.link,draw:()=>{sel().innerHTML=opts()},set(t){m.link=t;m.nolink=false;put(m).catch(()=>{});o.got=tfMove(o.got,{link:t});this.draw();opSave()}});}
 // ---------- Immersion tab: Read, Watch and Listen ----------
 // Read holds free texts by level (your own files live on Titles, readtab.js). Aozora Bunko works and Japanese Wikipedia
 // articles are turned into a small EPUB in the browser and open in the book reader, so reading time, characters and
@@ -5023,8 +5112,8 @@ const rdOpenNow=()=>rdLive(rd)||rdLive(mg);
 // there, so this goes by the clock, and while something plays it can't count more than the video or audio actually moved on.
 function lgTick(lg,pos,rate){if(!lg)return;const now=Date.now(),gap=lg.at?Math.max(0,(now-lg.at)/1000):1,mv=pos!=null&&lg.pos!=null?(pos-lg.pos)/(rate||1):null;lg.at=now;lg.pos=pos;
   if(!lg.on||lg.aud&&rdOpenNow())return;lg.sec+=Math.min(gap,mv>0?mv+1.5:1.5);if(lg.sec-lg.done>=60)lgCommit(lg,false)}
-function lgOpts(lg,addName,y){const now=st.bc.filter(b=>!b.st);return `<option value="">Don't count toward a title</option>`+now.map(b=>`<option value="${esc(b.t)}"${b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')+(addName&&!now.some(b=>b.t===addName)?`<option value="+add">Add “${esc(addName)}” to Titles as ${esc(y)}</option>`:'')}
-function lgPick(lg,sel,addName,y){let v=sel.value;if(v==='+add'){if(!onList(addName))st.bc.unshift({t:addName,y,v:0,r:0});v=addName;refresh();banner(`Added ${addName} to Titles.`)}lg.link=v||null;sel.innerHTML=lgOpts(lg,addName,y)}
+function lgOpts(lg,addName,y){const now=st.bc.filter(b=>!b.st);return `<option value="">Don't count toward a title</option>`+tfOpts(lg)+now.map(b=>`<option value="${esc(b.t)}"${b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')+(addName&&!now.some(b=>b.t===addName)?`<option value="+add">Add “${esc(addName)}” to Titles as ${esc(y)}</option>`:'')}
+function lgPick(lg,sel,addName,y){let v=sel.value;if(tfTap(lg,v))return;if(v==='+add'){if(!onList(addName))st.bc.unshift({t:addName,y,v:0,r:0});v=addName;refresh();banner(`Added ${addName} to Titles.`)}lg.link=v||null;sel.innerHTML=lgOpts(lg,addName,y)}
 const lgClock=s=>Math.floor(s/60)+':'+pad(s%60);
 
 // ---- YouTube: the official embedded player (IFrame Player API) ----
@@ -5044,7 +5133,9 @@ async function ytOpen(o,name,addName){ytClose();if(o.sp)vsOn(o.sp);const lg=lgNe
     <div class="mute small ytnote"><span id="ytSubNote"></span> <details class="ytkeys"><summary>Keyboard shortcuts</summary><span class="mute small ytkeyl">Space play or pause · ← → 5 seconds · Shift ← → back or next line · R replay the line · L loop it · V hide the line · B black bar · Z X move the subtitles earlier or later · [ ] slower or faster · M mute · F full screen. Click outside the video first.</span></details></div>
       <button type="button" id="ytSubX" class="ytrm" hidden>Remove subtitles</button></div>`;
   document.body.append(w);yt={lg,w,o,name,add:addName,fin0:JSON.stringify(st.finished),yp0:ypAll(),t:setInterval(ytTick,1000),sub:setInterval(subTick,200),kd:ytKey};
-  $('ytX').onclick=()=>ytClose();$('ytRec').onclick=ytHold;$('ytFs').onclick=ytFull;$('ytFsX').onclick=ytFull;subBind();ybBind();subUi();document.addEventListener('keydown',ytKey);$('ytLink').onchange=e=>{const v=e.target.value;lg.save=v==='+vid';lg.link=lg.save?null:v||null;e.target.innerHTML=ytLinkOpts(lg)};
+  $('ytX').onclick=()=>ytClose();$('ytRec').onclick=ytHold;$('ytFs').onclick=ytFull;$('ytFsX').onclick=ytFull;subBind();ybBind();subUi();document.addEventListener('keydown',ytKey);$('ytLink').onchange=e=>{const v=e.target.value;if(tfTap(lg,v))return;lg.save=v==='+vid';lg.link=lg.save?null:v||null;e.target.innerHTML=ytLinkOpts(lg)};
+  if(!o.sp)tfOpen(lg,{kd:'',live:()=>w.isConnected,sel:()=>w.querySelector('#ytLink'),link:()=>lg.link,draw:()=>{w.querySelector('#ytLink').innerHTML=ytLinkOpts(lg)},hold:()=>{let on=false;try{on=yt.p.getPlayerState()===1;if(on)yt.p.pauseVideo()}catch(e){}return()=>{if(on&&yt&&yt.w===w)try{yt.p.playVideo()}catch(e){}}},
+    set(t){lg.save=false;lg.link=t;lg.got=tfMove(lg.got,{link:t});this.draw();opSave()}});
   try{const YT=await ytLoad();if(!yt||yt.w!==w)return;const pv={rel:0,playsinline:1,fs:0,iv_load_policy:3,hl:'ja',cc_lang_pref:'ja',cc_load_policy:1};if(o.t>1)pv.start=Math.floor(o.t);if(o.list&&!o.v){pv.listType='playlist';pv.list=o.list}else if(o.list)pv.list=o.list;if(o.ids&&o.ids.length)pv.playlist=o.ids.join(',');
     yt.p=new YT.Player('ytP',{width:'100%',height:'100%',videoId:o.v||undefined,playerVars:pv,events:{onReady:()=>{if(yt)yt.ready=true;ytSay();ycPost({type:'ping'})},onStateChange:e=>{lg.on=e.data===1||e.data===2&&!!yt&&!!(yt.hp||yt.lp);if(yt)yt.look=lg.on&&e.data!==1;if(e.data===1&&yt)yt.lp=false;if(e.data===0||e.data===2)lgCommit(lg,false);if(e.data===0){try{const v=yt.p.getVideoData().video_id;if(v){if(yt&&yt.cur&&yt.cur.v===v)yt.cur.end=true;imDoneSet('ytv:'+v,true);imDoneUi('ytv:'+v,true)}}catch(_){}}ytSay()},onError:()=>{const v=ytVid();$('ytSt').innerHTML="YouTube can't play this here. The owner may have turned off playing on other sites."+(/^[\w-]{11}$/.test(v)?` <a href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener">Watch it on YouTube</a>`:'')}}})}
   catch(e){$('ytSt').textContent="The YouTube player didn't load. Check your connection and try again."}}
@@ -5075,7 +5166,7 @@ const ytShelf=c=>st.finished.find(f=>{const m=meta(f);return f[1]==='YouTube'&&(
 // Stopped partway: what was watched is kept. Also run when the page is closed or put away, so nothing is lost there.
 function ytKeep(){const c=yt&&yt.cur;if(!c||!yt.lg.save||ytShelf(c))return false;const sec=c.sec0+Math.round(yt.lg.sec-c.s0);if(sec<5||sec===c.sec0)return false;const a=ypAll();a[c.v]=[ypHex(c.b),sec,key(today())];ypPut(a);return true}
 addEventListener('pagehide',ytKeep);document.addEventListener('visibilitychange',()=>{if(document.hidden)ytKeep()});
-function ytLinkOpts(lg){const now=st.bc.filter(b=>!b.st);return `<option value="+vid"${lg.save?' selected':''}>Add to Titles when I finish it</option><option value=""${!lg.save&&!lg.link?' selected':''}>Don't add to Titles</option>`+now.map(b=>`<option value="${esc(b.t)}"${!lg.save&&b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')}
+function ytLinkOpts(lg){const now=st.bc.filter(b=>!b.st);return `<option value="+vid"${lg.save?' selected':''}>Add to Titles when I finish it</option><option value=""${!lg.save&&!lg.link?' selected':''}>Don't add to Titles</option>`+tfOpts(lg)+now.map(b=>`<option value="${esc(b.t)}"${!lg.save&&b.t===lg.link?' selected':''}>${esc(b.t)}</option>`).join('')}
 // The video now in the player: its title goes on the bar and on the time it logs. The one before is saved to Titles first.
 function ytNow(v){let d={};try{d=yt.p.getVideoData()||{}}catch(e){}if(yt.cur&&yt.cur.v!==v)ytRec();const t=d.title||(yt.cur?'':yt.name)||'YouTube video';
   lgCommit(yt.lg,false);yt.lg.name=t;const k=ypAll()[v]||[];yt.cur={v,t,ch:d.author||'',s0:yt.lg.sec,ok:!!d.title,b:ypBits(k[0]),sec0:+k[1]||0};const b=$('ytT');if(b)b.textContent=t}
@@ -5186,6 +5277,7 @@ function podPlay(id,i,link,o={}){const v=pc[id],x=imFind(id);if(!v||!v.eps[i])re
   // The bar follows the episode again as soon as it's let go of.
   $('pbSeek').onpointerdown=()=>{P.drag=1;for(const k of ['pointerup','pointercancel'])addEventListener(k,()=>{P.drag=0},{once:true})};$('pbSeek').onchange=()=>{P.drag=0};
   $('pbX').onclick=podClose;$('pbLink').onchange=ev=>{lgPick(lg,ev.target,tt,ty);podRelink()};
+  tfOpen(lg,{kd:'',live:()=>pod===P,sel:()=>$('pbLink'),link:()=>lg.link,draw:()=>{$('pbLink').innerHTML=lgOpts(lg,tt,ty)},set(t){lg.link=t;this.draw();podRelink()}});
   // Headphone buttons and the lock screen. They count as a sign that someone is listening.
   if('mediaSession' in navigator)for(const [k,f] of [['play',podResume],['pause',podPause],['seekbackward',by(-15)],['seekforward',by(30)],['nexttrack',P.go?()=>podNext(true):null]])
     try{navigator.mediaSession.setActionHandler(k,f&&(()=>{if(pod!==P)return;P.touch=Date.now();f()}))}catch(err){}
@@ -12748,6 +12840,8 @@ function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();if(o
   // Pick up an unfinished scene, or start where the last finished one ended, or where the video was.
   const cur=saved.cur;if(cur&&cur.s!=null){sc.s=cur.s;sc.e=cur.e;sc.resume=cur.step||0}if(o.t>1)sc.at=o.t;else if(!sc.resume&&sc.done.length)sc.at=sc.done[sc.done.length-1][1];
   $('scX').onclick=scClose;$('scFs').onclick=$('scFsX').onclick=scFull;$('scLink').onchange=e=>lgPick(lg,e.target,o.add,'YouTube');
+  if(!o.sp)tfOpen(lg,{kd:'video',name:o.name,live:()=>w.isConnected,sel:()=>w.querySelector('#scLink'),link:()=>lg.link,draw:()=>{w.querySelector('#scLink').innerHTML=lgOpts(lg,o.add,'YouTube')},
+    hold:()=>{const on=scPlaying();if(on)scPause();return()=>{if(on&&sc&&sc.w===w)scPlay()}},set(t){lg.link=t;lg.got=tfMove(lg.got,{link:t});this.draw();opSave()}});
   sc.tick=setInterval(scPoll,100);sc.sec=setInterval(()=>{let pos=null,rate=1;try{if(scPlaying()){pos=scT();rate=sc.p.playbackRate||1}}catch(e){}lgTick(lg,pos,rate);scRecSay()},1000);$('scRec').onclick=()=>{if(!sc||!sc.ready)return;if(scPlaying())scPause();else scPlay();scBtn();scRecSay()};
   sc.kd=e=>{if(!sc||document.querySelector('.lscrim')||/^(INPUT|SELECT|TEXTAREA)$/.test((e.target||{}).tagName||''))return;
     if(e.key==='Escape'){const m=$('scSubM');if(m.open){e.preventDefault();m.open=false;return}const big=w.classList.contains('ytbig');if(big&&dPop)return;e.preventDefault();big?scFull():scClose()}else if(e.key==='f'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();scFull()}else if(e.key===' '&&e.target.tagName!=='BUTTON'){const b=w.querySelector('#scC .scmain');if(b){e.preventDefault();b.click()}else if(sc.step<0&&e.target.tagName!=='VIDEO'&&sc.ready){e.preventDefault();scPlaying()?scPause():scPlay()}}
@@ -12934,7 +13028,8 @@ function gmOpen(){if(gm)return;if(typeof ytClose==='function')ytClose();if(sc)sc
   gm={w,lg,lines:(pref.lines||[]).slice(-GMAX),ws:null,up:false,held:false,idle:false,any:false,last:Date.now(),fs:pref.fs||26,title:lg.name,S:w.querySelector('#gmS'),L:w.querySelector('#gmL'),H:w.querySelector('#gmH'),St:w.querySelector('#gmSt'),away:w.querySelector('#gmAway')};
   rMenuBind(w.querySelector('.rtools'));
   $('gmX').onclick=gmClose;$('gmRec').onclick=()=>{if(!gm.any)return;gm.held=!gm.held;gm.idle=false;gm.last=Date.now();gmSay()};
-  $('gmLink').onchange=e=>{lgPick(lg,e.target);lg.name=lg.link||'Game';gm.title=lg.name;gmSave({link:lg.link||''});gmSay()};
+  $('gmLink').onchange=e=>{if(['+tf','+find'].includes(e.target.value))return lgPick(lg,e.target);lgPick(lg,e.target);lg.name=lg.link||'Game';gm.title=lg.name;gmSave({link:lg.link||''});gmSay()};
+  tfOpen(lg,{kd:'',ty:'game',live:()=>w.isConnected,sel:()=>w.querySelector('#gmLink'),link:()=>lg.link,draw:()=>{w.querySelector('#gmLink').innerHTML=lgOpts(lg)},set(t){lg.link=lg.name=gm.title=t;lg.got=tfMove(lg.got,{t,link:t});this.draw();gmSave({link:t});gmSay()}});
   $('gmClr').onclick=()=>{gm.lines=[];gmSave({lines:[]});gmDraw();w.querySelector('.rmore').click()};
   $('gmPortIn').onchange=e=>{const p=Math.round(+e.target.value);if(!(p>0&&p<65536)){e.target.value=gmPort();return}gmSave({port:p});gmConnect(true)};
   const size=d=>{gm.fs=Math.max(16,Math.min(48,gm.fs+d));gm.L.style.setProperty('--gf',gm.fs+'px');gmSave({fs:gm.fs})};
@@ -12996,7 +13091,7 @@ function gmTick(){if(!gm)return;const lg=gm.lg;if(!gm.any||gm.held)return gmSay(
   lg.sec++;if(lg.sec-lg.done>=60+GIDLE)gmCommit(false);gmSay()}
 // Whole minutes go to Reading as they build up, holding back the last few so time you were away can still come off.
 function gmCommit(final){const lg=gm.lg,left=lg.sec-lg.done-(final?0:GIDLE),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;lg.done+=m*60;
-  ssLog(2,m,{t:lg.name,src:'Game',link:lg.link});refresh()}
+  ssLog(2,m,{t:lg.name,src:'Game',link:lg.link});ssGot(lg.got,ssPut);refresh()}
 function gmSay(){if(!gm)return;$('gmT').textContent=gm.title;[$('gmRec'),gm.rec2].forEach(r=>{if(!r)return;recPill(r,{sec:gm.lg.sec,on:gm.any&&!gm.held&&!gm.idle,verb:'reading',to:'Reading',off:!gm.any?'Waiting for text':gm.held?'Paused':'Paused, you seemed away'});
   // Until a line comes there's nothing to pause or resume.
   const k=r.querySelector('.rrk');if(k)k.hidden=!gm.any;if(!gm.any)r.setAttribute('aria-label','Waiting for text. Time starts with the first line')})}
@@ -14118,7 +14213,7 @@ const opIn=new Set(),opTwo=()=>!!(mg||rd)||[...opIn].some(o=>!o.x);
 let opN=0,opWait=null,opOwn=null,opLast=null,opAt=0,opC=0,opLeft=0;
 // What's open, as a record. A visit from a card's source (spot.js) isn't kept: the review under it is gone too.
 function opNow(){const o=mg||rd||sc||yt;if(!o||vs)return null;const g=o.lg||o,r={sec:g.sec,done:g.done,mt:[...(o.met||[])]};
-  if(mg||rd){Object.assign(r,{id:o.meta.id,n:tagless(o.meta.title||o.meta.name||''),link:o.meta.link||'',held:o.held,sid:o.sid,d0:o.d0,p0:o.p0,hb:$(mg?'mgr':'rdr').classList.contains('hb')});
+  if(mg||rd){Object.assign(r,{id:o.meta.id,n:tagless(o.meta.title||o.meta.name||''),link:o.meta.link||'',held:o.held,sid:o.sid,d0:o.d0,p0:o.p0,hb:$(mg?'mgr':'rdr').classList.contains('hb'),got:o.got||{}});
     if(mg)return Object.assign(r,{k:'m',p:mg.meta.page||0,an:mg.pref.scroll&&mg.anc?{i:mg.anc.i,o:mg.anc.o}:null,ch:mg.ch,tp:mg.tp,vw:[...mg.viewed],ct:[...mg.counted]});
     rMark();const a=rd.an;return Object.assign(r,{k:'b',p:rd.pos,an:a?{l:rd.leaves.indexOf(a.el),i:a.i,d:a.d}:null,ch:rd.chs,hi:rd.hi,pg:rd.pgA})}
   Object.assign(r,{n:o.title||o.name||'',ln:g.name,link:g.link||'',got:g.got});

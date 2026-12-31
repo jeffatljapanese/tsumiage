@@ -26,7 +26,8 @@ function gmOpen(){if(gm)return;if(typeof ytClose==='function')ytClose();if(sc)sc
   gm={w,lg,lines:(pref.lines||[]).slice(-GMAX),ws:null,up:false,held:false,idle:false,any:false,last:Date.now(),fs:pref.fs||26,title:lg.name,S:w.querySelector('#gmS'),L:w.querySelector('#gmL'),H:w.querySelector('#gmH'),St:w.querySelector('#gmSt'),away:w.querySelector('#gmAway')};
   rMenuBind(w.querySelector('.rtools'));
   $('gmX').onclick=gmClose;$('gmRec').onclick=()=>{if(!gm.any)return;gm.held=!gm.held;gm.idle=false;gm.last=Date.now();gmSay()};
-  $('gmLink').onchange=e=>{lgPick(lg,e.target);lg.name=lg.link||'Game';gm.title=lg.name;gmSave({link:lg.link||''});gmSay()};
+  $('gmLink').onchange=e=>{if(['+tf','+find'].includes(e.target.value))return lgPick(lg,e.target);lgPick(lg,e.target);lg.name=lg.link||'Game';gm.title=lg.name;gmSave({link:lg.link||''});gmSay()};
+  tfOpen(lg,{kd:'',ty:'game',live:()=>w.isConnected,sel:()=>w.querySelector('#gmLink'),link:()=>lg.link,draw:()=>{w.querySelector('#gmLink').innerHTML=lgOpts(lg)},set(t){lg.link=lg.name=gm.title=t;lg.got=tfMove(lg.got,{t,link:t});this.draw();gmSave({link:t});gmSay()}});
   $('gmClr').onclick=()=>{gm.lines=[];gmSave({lines:[]});gmDraw();w.querySelector('.rmore').click()};
   $('gmPortIn').onchange=e=>{const p=Math.round(+e.target.value);if(!(p>0&&p<65536)){e.target.value=gmPort();return}gmSave({port:p});gmConnect(true)};
   const size=d=>{gm.fs=Math.max(16,Math.min(48,gm.fs+d));gm.L.style.setProperty('--gf',gm.fs+'px');gmSave({fs:gm.fs})};
@@ -88,7 +89,7 @@ function gmTick(){if(!gm)return;const lg=gm.lg;if(!gm.any||gm.held)return gmSay(
   lg.sec++;if(lg.sec-lg.done>=60+GIDLE)gmCommit(false);gmSay()}
 // Whole minutes go to Reading as they build up, holding back the last few so time you were away can still come off.
 function gmCommit(final){const lg=gm.lg,left=lg.sec-lg.done-(final?0:GIDLE),m=Math.floor(left/60)+(final&&left%60>=30?1:0);if(m<1)return;lg.done+=m*60;
-  ssLog(2,m,{t:lg.name,src:'Game',link:lg.link});refresh()}
+  ssLog(2,m,{t:lg.name,src:'Game',link:lg.link});ssGot(lg.got,ssPut);refresh()}
 function gmSay(){if(!gm)return;$('gmT').textContent=gm.title;[$('gmRec'),gm.rec2].forEach(r=>{if(!r)return;recPill(r,{sec:gm.lg.sec,on:gm.any&&!gm.held&&!gm.idle,verb:'reading',to:'Reading',off:!gm.any?'Waiting for text':gm.held?'Paused':'Paused, you seemed away'});
   // Until a line comes there's nothing to pause or resume.
   const k=r.querySelector('.rrk');if(k)k.hidden=!gm.any;if(!gm.any)r.setAttribute('aria-label','Waiting for text. Time starts with the first line')})}

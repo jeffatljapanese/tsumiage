@@ -511,12 +511,12 @@ const LK={n:0,w:0,up:{}};
 async function lkFetch(k,u,o){const hit=w=>{LK.n++;LK.w=Math.max(LK.w,w||0)};let r;try{r=await fetch(u,o)}catch(e){if(k==='wiki'||LK.up[k])hit();throw e}
   if(r.status===429||r.status===503||k==='apple'&&r.status===403){hit(+(r.headers.get('Retry-After')||0)*1000);throw new Error(k+' '+r.status)}LK.up[k]=1;return r}
 const wdPic=async o=>{if(o.en)try{const p=await(await lkFetch('wiki','https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(o.en))).json();o.c=p.thumbnail&&p.thumbnail.source}catch(e){}};
-// np: no covers, which take a request each.
-async function wdSearch(q,np){const s=await(await lkFetch('wiki','https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=ja&uselang=ja&type=item&limit=7&search='+encodeURIComponent(q))).json();const ids=(s.search||[]).map(x=>x.id);if(!ids.length)return[];
+// np: no covers, which take a request each. mt: the name Wikidata found it by.
+async function wdSearch(q,np){const s=await(await lkFetch('wiki','https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&language=ja&uselang=ja&type=item&limit=7&search='+encodeURIComponent(q))).json();const ids=(s.search||[]).map(x=>x.id),mt=Object.fromEntries((s.search||[]).map(x=>[x.id,(x.match||{}).text]));if(!ids.length)return[];
   const e=await(await lkFetch('wiki','https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=sitelinks|descriptions|labels&sitefilter=enwiki&languages=en|ja&ids='+ids.join('|'))).json();
   const out=[];for(const id of ids){const it=e.entities[id]||{},d=((it.descriptions||{}).en||{}).value||'',lab=((it.labels||{}).ja||{}).value||'';if(!lab)continue;
     const y=/video game|visual novel/i.test(d)?'Game':/film|movie/i.test(d)?'Movie':/television|tv series|drama/i.test(d)?'Drama':/novel|book/i.test(d)?'Novel':null;if(!y)continue;
-    out.push({id,t:lab,y,sub:d,en:((it.sitelinks||{}).enwiki||{}).title,src:'Wikipedia'})}
+    out.push({id,t:lab,mt:mt[id],y,sub:d,en:((it.sitelinks||{}).enwiki||{}).title,src:'Wikipedia'})}
   if(!np)await Promise.all(out.map(wdPic));return out}
 // ---------- near matches ----------
 // Wikidata's lookup only finds the start of an exact name, and it files a film made from a novel under the novel. So the same
@@ -708,42 +708,46 @@ let atyPick='all';try{atyPick=localStorage.getItem(STORE+'-aty')||'all'}catch(e)
 // + Add is one sheet: search for a title to track (time logged to something read or watched anywhere), or, under it, read a file
 // in Tsumiage (it gets a card in Now too), and last, add finished titles as a list. Both hide while a search shows results.
 $('libAdd').onclick=()=>libAddSearch({files:true});
-function libAddSearch(o={}){const sh=lsheet(`<h3>${o.files?'Add':'Track a title'}<button class="x" data-close aria-label="Close">×</button></h3><div class="lchips" id="aty" style="margin:0 0 10px">${ATY.map(([k,l])=>`<button data-ty="${k}" aria-pressed="${k===atyPick}">${l}</button>`).join('')}</div><input id="lq" placeholder="Search manga, books, anime, movies, dorama, games, podcasts" autocomplete="off" aria-label="Search for a title"><p class="mute small" style="margin:6px 0 0">For a YouTube channel, paste a link to one of its videos. For a film or show, an IMDb link works too.</p><div id="lrs" aria-live="polite"></div><button class="textbtn" id="lman" style="margin-top:10px;color:var(--pur)">Can't find it? Add it yourself</button>${o.files?rdFileRow()+'<button type="button" class="textbtn" id="lfin" style="margin-top:14px;color:var(--pur)">Add finished titles as a list</button>':''}`,
-  (e,close)=>{if(o.files&&rdFileGo(e.target.closest('button'),close))return;if(e.target.id==='lfin'){close();return flOpen()}const tb=e.target.closest('[data-ty]');if(tb){atyPick=tb.dataset.ty;try{localStorage.setItem(STORE+'-aty',atyPick)}catch(e){}sh.el.querySelectorAll('[data-ty]').forEach(b=>b.setAttribute('aria-pressed',b===tb));sh.el.querySelector('#lq').focus();return run()}
-    if(e.target.id==='lman'){close();const v=sh.el.querySelector('#lq').value.trim();return addPick({t:imIs(v)?'':v,y:ATYDEF[atyPick]||'Manga',src:'',manual:true})}const b=e.target.closest('.lres');if(b){close();addPick(hits[+b.dataset.i])}});
+// The search itself. f: a chip's key, or 'series' (anime and dorama). live: false once the answer isn't wanted anymore, and then it gives null. bad: AniList didn't answer.
+async function ttSearch(q,f,live=()=>true){const yt=/(?:youtube\.com\/|youtu\.be\/)/i.test(q),on=(...ks)=>f==='all'||ks.includes(f)||f==='series'&&(ks.includes('anime')||ks.includes('show')),z=()=>[];
+  // AniList didn't answer: the note under an empty search says so, not that the title doesn't exist.
+  let alBad=false;const az=()=>{alBad=true;return[]};
+  const gmP=!yt&&on('game')?gmSearch(q).catch(z):[];
+  // With Games picked, the page search is only needed when no game has the name typed.
+  const nearP=yt||!on('book','movie','show','game')?[]:f==='game'?gmP.then(g=>g.some(h=>h.n>2)?[]:nearSearch(q,f)).catch(z):nearSearch(q,f==='series'?'show':f).catch(z);
+  const parts=yt?[await ytLookup(q).catch(z)]:await Promise.all([
+    on('manga','book')?alSearch(q,f==='all'?null:'MANGA').catch(az):on('anime','movie')?alSearch(q,'ANIME').catch(az):[],
+    on('manga','book')?gbSearch(q).catch(z):[],on('web')?podSearch(q).catch(z):[],on('book','movie','show')?wdSearch(q).catch(z):[],
+    on('movie')?itSearch(q,'movie').catch(z):[],on('show')?itSearch(q,'tvSeason').catch(z):[],on('game')?vnSearch(q).catch(z):[]]);
+  let near=await nearP;const gm=await gmP;if(!live())return null;
+  // Romaji or English search: if any source found the Japanese title, look that up in Google Books too, so the Japanese edition shows.
+  const JPS=/[\u3040-\u30ff\u4e00-\u9fff]/;if(!yt&&!JPS.test(q)&&on('manga','book')){const jt=[...new Set(parts.flat().map(h=>h.t).filter(t=>t&&JPS.test(t)))].slice(0,2);
+    if(jt.length){const more=await Promise.all(jt.map(t=>gbSearch(t).catch(z)));if(!live())return null;parts.push(...more)}}
+  let all=parts.flat();
+  // Under All, the closest games join the near matches, in place of the ones Wikidata's own lookup gave.
+  if(f==='all'&&gm.length){all=all.filter(h=>h.y!=='Game'||h.src!=='Wikipedia');near=gm.filter(h=>h.n>1).slice(0,3).map(h=>({...h,gm:true})).concat(near.filter(h=>!gm.some(g=>g.wid===h.wid&&h.y==='Game')))}
+  const seen=new Set();all=all.filter(h=>{const k=(h.t||'').replace(/\s+/g,'')+'|'+(h.isbn||h.src);if(seen.has(k))return false;seen.add(k);return true});
+  // Japanese titles first, then titles that contain the words searched for, then the rest, keeping each source's own order.
+  const qw=q.toLowerCase().split(/\s+/).filter(w=>w.length>2);const sc=h=>(JPS.test(h.t||'')?2:0)+(qw.some(w=>(h.t||'').toLowerCase().includes(w))?1:0);
+  all=all.map((h,i)=>[h,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(x=>x[0]);if(!yt)all=f==='game'?gmMerge(q,gm,near,all):nmMerge(q,all,near);if(!yt&&f==='all')all=nmClose(q,all,near);
+  return{hits:all.filter(h=>yt||f==='all'||(f==='series'?['Anime','Drama']:ATYOK[f]||[]).includes(h.y)),bad:alBad}}
+// o.pick: from a player's title menu (addhere.js). A tap on a result hands it over, and the type picked doesn't become + Add's own. o.q: filled in. o.then: once it's closed.
+function libAddSearch(o={}){let own=o.ty||'all',man=false;const ty=()=>o.pick?own:atyPick;const sh=lsheet(`<h3>${o.files?'Add':'Track a title'}<button class="x" data-close aria-label="Close">×</button></h3><div class="lchips" id="aty" style="margin:0 0 10px">${ATY.map(([k,l])=>`<button data-ty="${k}" aria-pressed="${k===ty()}">${l}</button>`).join('')}</div><input id="lq" placeholder="Search manga, books, anime, movies, dorama, games, podcasts" autocomplete="off" aria-label="Search for a title"><p class="mute small" style="margin:6px 0 0">For a YouTube channel, paste a link to one of its videos. For a film or show, an IMDb link works too.</p><div id="lrs" aria-live="polite"></div><button class="textbtn" id="lman" style="margin-top:10px;color:var(--pur)">Can't find it? Add it yourself</button>${o.files?rdFileRow()+'<button type="button" class="textbtn" id="lfin" style="margin-top:14px;color:var(--pur)">Add finished titles as a list</button>':''}`,
+  (e,close)=>{if(o.files&&rdFileGo(e.target.closest('button'),close))return;if(e.target.id==='lfin'){close();return flOpen()}const tb=e.target.closest('[data-ty]');if(tb){own=tb.dataset.ty;if(!o.pick){atyPick=own;try{localStorage.setItem(STORE+'-aty',own)}catch(e){}}sh.el.querySelectorAll('[data-ty]').forEach(b=>b.setAttribute('aria-pressed',b===tb));sh.el.querySelector('#lq').focus();return run()}
+    if(e.target.id==='lman'){const v=sh.el.querySelector('#lq').value.trim();man=true;close();return addPick({t:imIs(v)?'':v,y:ATYDEF[ty()]||'Manga',src:'',manual:true},o)}const b=e.target.closest('.lres');if(b){const h=hits[+b.dataset.i];close();if(o.pick)o.pick(h);else addPick(h)}},()=>{if(o.then&&!man)o.then()});
   let hits=[],tm,seq=0;const rs=sh.el.querySelector('#lrs');
   const show=none=>{rs.innerHTML=hits.length?hits.map((h,i)=>`<button class="lres" data-i="${i}">${coverHTML(h.t,h.c)}<span><b>${esc(h.t)}</b><span class="lsrc">${h.src}</span><br><span class="mute small">${esc(h.sub||h.y)}</span></span></button>`).join(''):none};
   const run=async()=>{const q=sh.el.querySelector('#lq').value.trim(),my=++seq,lf=sh.el.querySelector('#lfiles'),lfin=sh.el.querySelector('#lfin');if(lf)lf.hidden=q.length>=2;if(lfin)lfin.hidden=q.length>=2;if(q.length<2){rs.innerHTML='';hits=[];return}rs.innerHTML='<p class="mute small">Searching…</p>';
     const im=imIs(q);if(im){let r;try{r=await imdbFind(q)}catch(e){r={msg:'Couldn\'t look up that link. Check your connection and try again.'}}if(my!==seq)return;hits=r.hit?[r.hit]:[];return show(`<p class="mute small">${esc(r.msg||'')}</p>`)}
-    const yt=/(?:youtube\.com\/|youtu\.be\/)/i.test(q);const f=atyPick,on=(...ks)=>f==='all'||ks.includes(f),z=()=>[];
-    // AniList didn't answer: the note under an empty search says so, not that the title doesn't exist.
-    let alBad=false;const az=()=>{alBad=true;return[]};
-    const gmP=!yt&&on('game')?gmSearch(q).catch(z):[];
-    // With Games picked, the page search is only needed when no game has the name typed.
-    const nearP=yt||!on('book','movie','show','game')?[]:f==='game'?gmP.then(g=>g.some(h=>h.n>2)?[]:nearSearch(q,f)).catch(z):nearSearch(q,f).catch(z);
-    const parts=yt?[await ytLookup(q).catch(z)]:await Promise.all([
-      on('manga','book')?alSearch(q,f==='all'?null:'MANGA').catch(az):on('anime','movie')?alSearch(q,'ANIME').catch(az):[],
-      on('manga','book')?gbSearch(q).catch(z):[],on('web')?podSearch(q).catch(z):[],on('book','movie','show')?wdSearch(q).catch(z):[],
-      on('movie')?itSearch(q,'movie').catch(z):[],on('show')?itSearch(q,'tvSeason').catch(z):[],on('game')?vnSearch(q).catch(z):[]]);
-    let near=await nearP;const gm=await gmP;if(my!==seq)return;
-    // Romaji or English search: if any source found the Japanese title, look that up in Google Books too, so the Japanese edition shows.
-    const JPS=/[\u3040-\u30ff\u4e00-\u9fff]/;if(!yt&&!JPS.test(q)&&on('manga','book')){const jt=[...new Set(parts.flat().map(h=>h.t).filter(t=>t&&JPS.test(t)))].slice(0,2);
-      if(jt.length){const more=await Promise.all(jt.map(t=>gbSearch(t).catch(z)));if(my!==seq)return;parts.push(...more)}}
-    let all=parts.flat();
-    // Under All, the closest games join the near matches, in place of the ones Wikidata's own lookup gave.
-    if(f==='all'&&gm.length){all=all.filter(h=>h.y!=='Game'||h.src!=='Wikipedia');near=gm.filter(h=>h.n>1).slice(0,3).map(h=>({...h,gm:true})).concat(near.filter(h=>!gm.some(g=>g.wid===h.wid&&h.y==='Game')))}
-    const seen=new Set();all=all.filter(h=>{const k=(h.t||'').replace(/\s+/g,'')+'|'+(h.isbn||h.src);if(seen.has(k))return false;seen.add(k);return true});
-    // Japanese titles first, then titles that contain the words searched for, then the rest, keeping each source's own order.
-    const qw=q.toLowerCase().split(/\s+/).filter(w=>w.length>2);const sc=h=>(JPS.test(h.t||'')?2:0)+(qw.some(w=>(h.t||'').toLowerCase().includes(w))?1:0);
-    all=all.map((h,i)=>[h,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(x=>x[0]);if(!yt)all=f==='game'?gmMerge(q,gm,near,all):nmMerge(q,all,near);if(!yt&&f==='all')all=nmClose(q,all,near);
-    hits=all.filter(h=>yt||f==='all'||(ATYOK[f]||[]).includes(h.y));
+    const yt=/(?:youtube\.com\/|youtu\.be\/)/i.test(q),f=ty(),JPS=/[\u3040-\u30ff\u4e00-\u9fff]/,r=await ttSearch(q,f,()=>my===seq);if(!r)return;hits=r.hits;const alBad=r.bad;
     show(yt?`<p class="mute small">YouTube didn't give a title for that link. Try another video from the same channel, or add it yourself.</p>`:alBad?`<p class="mute small">The search isn't answering right now. Try again in a minute, or add it yourself.</p>`:`<p class="mute small">Nothing found${f==='all'?'':' under '+ATY.find(x=>x[0]===f)[1]}. ${!JPS.test(q)?'Try the Japanese title':f==='all'?'Check the spelling':'Try All'}, or add it yourself.</p>`)};
-  sh.el.querySelector('#lq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)}};
-function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga=h.y==='Manga'&&!h.one&&!h.manual;
+  sh.el.querySelector('#lq').oninput=()=>{clearTimeout(tm);tm=setTimeout(run,450)};if(o.q){sh.el.querySelector('#lq').value=o.q;run()}}
+// o.pick, o.then: for a player, as in libAddSearch. The title goes into Now, so there's no choice of finished.
+function addPick(h,o={}){const done=o.pick;let stt='now',scope=h.one?'one':'series';const isSeriesManga=h.y==='Manga'&&!h.one&&!h.manual;
   const sh=lsheet(`<h3>${h.manual?'Add it yourself':esc(h.t)}<button class="x" data-close aria-label="Close">×</button></h3>
    ${h.manual?`<input id="at" placeholder="Title" value="${esc(h.t||'')}" aria-label="Title" style="margin-bottom:10px">`:`<div class="lhead">${coverHTML(h.t,h.c)}<div class="small mute">${esc(h.sub||h.y)}<br>From ${esc(h.src)}</div></div>`}
    <div class="lform2"><label>Type<select id="ay">${tyOpts(h.y)}</select></label></div>
-   <div class="lopt" id="ao1"><button data-s="now" aria-pressed="true">Reading or watching it now</button><button data-s="done" aria-pressed="false">I finished it</button></div>
+   <div class="lopt" id="ao1"${done?' hidden':''}><button data-s="now" aria-pressed="true">Reading or watching it now</button><button data-s="done" aria-pressed="false">I finished it</button></div>
    <div class="lopt" id="ao2"${isSeriesManga?'':' hidden'}><button data-c="series" aria-pressed="true">The whole series<small id="aovn">Count volumes${h.vols?', '+h.vols+' in all':''}</small></button><button data-c="one" aria-pressed="false">One volume<small>Count pages in that volume</small></button></div>
    <div id="adp" hidden>${dpick('ad','','day')}
      <label class="chkrow"><input type="checkbox" id="atc"><span>Add its time</span></label>
@@ -761,7 +765,7 @@ function addPick(h){let stt='now',scope=h.one?'one':'series';const isSeriesManga
         undoBar(`Added ${title} to Finished${ss?`, and ${hm(mins)} of ${ANM[c]} on ${finLabel(d)}`:` with ${hm(mins)}`}.`,()=>{let i=st.finished.indexOf(fe);if(i<0)i=st.finished.findIndex(f=>f[2]===title&&f[1]===fe[1]&&f[0]===fe[0]);if(i>=0)st.finished.splice(i,1);if(ss)ssEdit(ss[0],{del:1})})}
       refresh();return confetti(center(),60,1.2)}
     const u=s.querySelector('#au').value,open=y==='YouTube'||y==='Podcast'||u==='none',v=parseInt(s.querySelector('#av').value,10)||0;if(!(v>0)&&!open){s.querySelector('#av').classList.add('bad');s.querySelector('#av').focus();return}
-    const it={t:title,y,v,r:0};if(u!==defU(y))it.u=u;if(h.c)it.c=h.c;if(h.lv)it.lv=h.lv;if(isSeriesManga&&scope==='one')it.s=t;st.bc.unshift(it);close();banner(`Added ${title} to Titles.`);refresh()});
+    const it={t:title,y,v,r:0};if(u!==defU(y))it.u=u;if(h.c)it.c=h.c;if(h.lv)it.lv=h.lv;if(isSeriesManga&&scope==='one')it.s=t;{const b=done&&st.bc.find(b=>b.t===title);if(b)delete b.st;else st.bc.unshift(it)}close();banner(`Added ${title} to Titles.`);refresh();if(done)done(title)},o.then);
   // Add its time: off until it's ticked. A film's or show's length is looked up the first time, and typed over or typed in if it isn't found.
   const Q=i=>sh.el.querySelector(i),AT='Minutes or hours: 45, 1:30 or 1.5h',atCat=y=>['book','manga','game'].includes(KIND(y))?2:1,atDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=key(today());let atGot={},atAuto='',atY='';
   const atSay=(t,bad)=>{Q('#ath').textContent=t;Q('#ath').classList.toggle('err',!!bad);Q('#atl').classList.toggle('bad',!!bad)};
