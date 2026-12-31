@@ -19,7 +19,7 @@ function lbTick(){try{lbLoad(false)}catch(e){}try{swDraw(false)}catch(e){}}
 
 async function lbLoad(force){if(lbBusy||!cloudOk()||!tokenOk()||!navigator.onLine)return;const c=st.shc||{};if(!c.on&&!c.lb&&!(await lbJeff()))return;
   if(!force&&Date.now()-lbAt<5*60e3)return;lbBusy=true;lbAt=Date.now();
-  try{const j=await cloud('/board?today='+pshK(today()));lbOnNow=!!j.on;
+  try{const j=await cloud('/board?today='+pshK(today()));lbOnNow=!!j.on;try{fxGot(j)}catch(e){console.warn('fix',e)}
     lbData={on:!!j.on,wait:j.wait?1:0,total:+j.total||0,goal:+j.goal||0,tm:+j.tm||0,at:Date.now(),rows:(j.rows||[]).map(x=>[+x[0]||0,String(x[1]||''),+x[2]||0,+x[3]||0,x[4]?1:0,+x[5]||0])};ls.set(LBD_KEY,JSON.stringify(lbData))}
   catch(e){console.warn('leaderboard',e)}
   lbBusy=false;lbDraw(true)}

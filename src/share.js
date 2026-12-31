@@ -19,7 +19,7 @@ function cardOf(s){const m=new Map();(s.days||[]).forEach(r=>{if(+r[1]||+r[2]||+
     wl:sum(wk,x=>x.lis),wr:sum(wk,x=>x.read),ws:sum(wk,x=>x.srs),a30:Math.round(sum(a30,x=>x.lis+x.read+x.srs)/Math.max(1,a30.length)),
     h:Math.round((sum(ser,x=>x.lis+x.read+x.srs)/60+preOf(s))*10)/10,last:ks.length?ks[ks.length-1]:'',fin:(s.finished||[]).length,lb:0,lbn:'',rec,now}}
 // The second part of the summary, x: the lesson, grammar, reviews, new words and the hours of each week, all worked out here, so no card, sentence or
-// answer is sent. at is the day it was made. What this device doesn't know is left out, and the Worker keeps the last x when an older version sends none.
+// answer is sent. set is what Jeff can ask to fix (fixset.js). at is the day it was made. What this device doesn't know is left out, and the Worker keeps the last x when an older version sends none.
 // les: the furthest lesson started in Chapters (a tick, a finished drill set, or one left partway), or the next one once everything in it is done. Only
 // opening a lesson doesn't count. 1-23 is Genki, 101-112 Quartet. gd: grammar points done, on their own or in their lesson's mixed set.
 // miss: up to 3 points with 2 or more sentences missed and not answered right since (sr in grammar.js), as [point, sentences].
@@ -41,22 +41,22 @@ function cardRevs(){const now=Date.now(),t0=sMid(now),k=sGen+'|'+t0;if(cxC&&cxC.
 // wk: minutes in each of the last 13 weeks, Monday to Sunday, this week last. It starts with the first week that has any time.
 function cardX(){const m=new Map(),t=key(today()),m0=monday(today());st.days.forEach(r=>{const n=(+r[1]||0)+(+r[2]||0)+(+r[3]||0);if(n>0&&r[0]<=t){const k=monday(parse(r[0]));m.set(k,(m.get(k)||0)+n)}});
   const wk=[];if(m.size){const a=[...m.keys()].sort()[0];for(let i=12;i>=0;i--){const k=dayAdd(m0,-7*i);if(k>=a)wk.push(Math.round(m.get(k)||0))}}
-  return Object.assign({at:t,wk},cardGram(),cardRevs())}
+  return Object.assign({at:t,wk,set:fxSet()},cardGram(),cardRevs())}
 const myCard=()=>{const c=st.shc||{};return Object.assign(cardOf(st),{x:cardX(),n:c.n||'',lb:c.lb?1:0,lbn:c.lb?String(c.n||'').slice(0,24):'',sid:ls.get(K.sid)||''})};
 
 // ----- sending your summary -----
 const cloudOk=()=>!!cloudBase();
 async function cardWrite(force,start){const c=st.shc;if(!c||!c.on||!c.n||!cloudOk()||!tokenOk())return;const v=myCard(),h=JSON.stringify(v);if(!force&&ls.get(PSH_KEY)===h)return;
-  // A Worker from before x answers without x: the summary goes again at the next sync, so the new part isn't lost while the two are updated.
-  const r=await cloud('/share',{method:'PUT',body:JSON.stringify({name:c.n,card:v,start:start?1:0})});if(r&&r.x)ls.set(PSH_KEY,h)}
-// Someone who shared before v600 hears once that there's more in it now (st.shc.v, synced). It waits for the sync to end and while they study.
+  // A Worker from before x or its newest part (x: 2) answers with less: the summary goes again at the next sync, so the new part isn't lost while the two are updated.
+  const r=await cloud('/share',{method:'PUT',body:JSON.stringify({name:c.n,card:v,start:start?1:0})});if(r&&(r.x>=2||r.removed))ls.set(PSH_KEY,h)}
+// Someone who shared before there was more in it hears once (st.shc.v, synced): 2 is v600, 3 is Fix settings. It waits for the sync to end and while they study.
 let cnT=0;
-function cardNews(){const c=st.shc;if(!c||!c.on||c.v>=2||lbIsJeff||document.hidden||bdBusy())return;c.v=2;save();
-  banner(`Jeff can now see your lesson, reviews and grammar too${c.lb?', and the leaderboard shows your streak':''}.`,false,['See what',()=>setGo('sfShare')])}
+function cardNews(){const c=st.shc;if(!c||!c.on||c.v>=3||lbIsJeff||document.hidden||bdBusy())return;const was=c.v;c.v=3;save();
+  banner(was>=2?'Jeff can now see which starter decks you have on, and ask to fix your settings.':`Jeff can now see your lesson, reviews, grammar and starter decks too, and ask to fix your settings${c.lb?'. The leaderboard shows your streak':''}.`,false,['See what',()=>setGo('sfShare')])}
 // Runs after each sync.
 async function cardSync(){try{await cardWrite(false)}catch(e){if(e&&e.auth&&!tokenOk())throw e;console.warn('progress summary',e)}try{lbTick()}catch(e){}try{await lbJeff();clearTimeout(cnT);cnT=setTimeout(()=>{try{cardNews()}catch(e){}},1500)}catch(e){}}
 async function pshTo(){const c=st.shc||{};const n=$('pshName').value.trim().slice(0,24)||c.n;if(!n)throw{msg:'Type your name first, so Jeff knows whose progress it is.'};
-  c.n=n;c.on=1;c.v=2;st.shc=c;save();
+  c.n=n;c.on=1;c.v=3;st.shc=c;save();
   try{await cardWrite(true,true);await tchSheet(true)}catch(e){c.on=0;st.shc=c;save();throw e}}
 async function pshStop(){const c=st.shc||{};
   // Stopping deletes your summary from the Worker at once, takes you off the leaderboard and ends Jeff's view of your log.
@@ -85,7 +85,7 @@ $('pshJeff').onchange=()=>{const on=$('pshJeff').checked;$('pshJeff').checked=!o
 // ----- Progress tab: Jeff's class list -----
 // Every student who shares with Jeff, from the Worker in one request. Only Jeff's account sees this card.
 let swG=false,swRows=[],swHtml='',swBusy=false,swAt=0,swSort='n',swOpen=null,swUp=0;
-try{const x=JSON.parse(ls.get(SW_KEY));if(x&&Array.isArray(x.r)){swRows=x.r.map(r=>Object.assign({},r,{gn:+r.gn||0,c:cardNorm(r.c)}));swUp=+x.at||0;swG=!!x.g}}catch(e){}
+try{const x=JSON.parse(ls.get(SW_KEY));if(x&&Array.isArray(x.r)){swRows=x.r.map(r=>Object.assign({},r,{gn:+r.gn||0,c:cardNorm(r.c),fix:fxNorm(r.fix)}));swUp=+x.at||0;swG=!!x.g}}catch(e){}
 const minTxt=m=>{m=Math.round(m||0);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
 const dayTxt=k=>{if(!k)return'not yet';const d=Math.round((today()-parse(k))/864e5);return d<=0?'today':d===1?'yesterday':d<7?d+' days ago':parse(k).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const stgTxt=c=>c.path==='off'?'Off path':STAGES[c.stg]?STAGES[c.stg].n.replace('Stage ',''):'';
@@ -97,7 +97,8 @@ function cardNorm(o){o=o&&typeof o==='object'?o:{};const c={};['stg','w','k','g'
   c.now=(Array.isArray(o.now)?o.now:[]).filter(Array.isArray).map(r=>[String(r[0]),String(r[1]||''),+r[2]||0,+r[3]||0,String(r[4]||'')]);
   const x=o.x&&typeof o.x==='object'?o.x:{},ns=(a,n)=>(Array.isArray(a)?a:[]).slice(0,n).map(v=>+v||0),dk=swDay(x.at);
   c.x={at:dk?x.at:'',les:+x.les||0,gd:+x.gd||0,rn:+x.rn||0,ro:+x.ro||0,wk:dk?ns(x.wk,13):[],due:dk?ns(x.due,30):[],miss:(Array.isArray(x.miss)?x.miss:[]).filter(Array.isArray).map(r=>[+r[0]||0,+r[1]||0]).slice(0,3),
-    nw:(Array.isArray(x.nw)?x.nw:[]).filter(r=>Array.isArray(r)&&/^\d{4}-\d\d$/.test(r[0])).map(r=>[r[0],r[1]==null?null:+r[1]||0]).slice(0,2)};return c}
+    nw:(Array.isArray(x.nw)?x.nw:[]).filter(r=>Array.isArray(r)&&/^\d{4}-\d\d$/.test(r[0])).map(r=>[r[0],r[1]==null?null:+r[1]||0]).slice(0,2)};
+  const s=x.set;if(dk&&s&&typeof s==='object'){const b=v=>+v?1:0,d=s.dk||{};c.x.set={ka:b(s.ka),kl:b(s.kl),jx:b(s.jx),dk:{}};FXD.forEach(k=>{if(k in d)c.x.set.dk[k]=b(d[k])})}return c}
 // A summary is as old as the student's last save. These work out what it says for the day Jeff looks, so someone who went quiet doesn't keep an old week or streak.
 // This week: [listening, reading, SRS and grammar], from Monday.
 const swWk=c=>{const m0=monday(today()),L=(c.rec||[]).filter(r=>r[0]>=m0);return[1,2,3].map(i=>L.reduce((p,r)=>p+r[i],0))},swWkT=c=>swWk(c).reduce((a,b)=>a+b,0);
@@ -112,7 +113,7 @@ const swRem=c=>{const x=c.x||{};return x.rn>=20?Math.round(x.ro/x.rn*100)+'%':''
 function swWeeks(c){const x=c.x||{};if(!x.wk||!x.wk.length)return[];const a=dayMon(x.at),m0=monday(today()),L=x.wk.map((m,i)=>[dayAdd(a,-7*(x.wk.length-1-i)),m]);for(let k=dayAdd(a,7);k<=m0&&L.length<200;k=dayAdd(k,7))L.push([k,0]);return L.slice(-13)}
 const swLes=l=>!l?'':l>100?'Quartet L'+(l-100):'Genki L'+l,swMiss=c=>((c.x||{}).miss||[]).filter(m=>GDRILLS[m[0]]).map(m=>gPlain(GDRILLS[m[0]].t)),swMo=k=>parse(k+'-01').toLocaleDateString('en-US',{month:'long'});
 async function swLoad(force){if(swBusy||!everSigned()||!tokenOk()||!navigator.onLine||!cloudOk()||!(await lbJeff()))return;if(!force&&Date.now()-swAt<5*60e3)return;swBusy=true;swAt=Date.now();swState('Updating…');
-  try{const j=await cloud('/class');swRows=(j.students||[]).map(x=>({e:String(x.email||''),f:String(x.first||''),c:cardNorm(x.card),ok:x.ok!==0,g:!!x.g,gn:+x.gn||0}));swG=!!j.google;swUp=Date.now();
+  try{const j=await cloud('/class');swRows=(j.students||[]).map(x=>({e:String(x.email||''),f:String(x.first||''),c:cardNorm(x.card),ok:x.ok!==0,g:!!x.g,gn:+x.gn||0,fix:fxNorm(x.fix)}));swG=!!j.google;swUp=Date.now();
     swSave();lbOnNow=!!j.board;swState('')}
   catch(e){swState(e&&e.auth?'Reconnect to Google to update.':"Couldn't update. Check your connection.")}
   swBusy=false;swDraw(true)}
@@ -134,7 +135,7 @@ function swDraw(noLoad){const card=$('swCard');if(!card)return;const signed=ever
   const html=`<thead><tr>${SW_COLS.map(([k,l])=>`<th class="sw-${k}"><button type="button" data-sws="${k}" aria-pressed="${swSort===k}">${l}</button></th>`).join('')}<th class="sw-go"></th></tr></thead><tbody>`+rows.map(x=>{const c=x.c,id=x.e;
     const nm=esc(c.n||'Someone'),no=!c.last,quiet=no?!swNew(x):(today()-parse(c.last))/864e5>=4;
     return`<tr class="swr${swOpen===id?' open':''}" data-swi="${esc(id)}" tabindex="0" aria-expanded="${swOpen===id}"><td class="sw-n"><b>${nm}</b>${swWait(x)?` <button type="button" class="swadd" data-swadd="${esc(id)}" aria-label="Add ${nm} to the class">Add to class</button>`:swNew(x)?' <span class="swnew">New</span>':''}</td><td class="sw-stg">${esc(stgTxt(c))}</td><td class="sw-les">${swLes(c.x.les)}</td><td class="sw-w">${c.w||!no?c.w.toLocaleString():''}</td><td class="sw-wk">${no?'':minTxt(swWkT(c)).replace(/ (h|min)/g,"&nbsp;$1")}</td><td class="sw-a30">${no?'':minTxt(c.a30)}</td><td class="sw-sk">${no?'':swSk(c)?'🔥 '+swSk(c):'0'}</td><td class="sw-last${quiet?' quiet':no?' mute':''}">${dayTxt(c.last)}</td><td class="sw-go"><i aria-hidden="true"></i></td></tr>`
-      +(swOpen===id?`<tr class="swd"><td colspan="9">${swDetail(c)}${swG?`<label class="chkrow"><input type="checkbox" data-swg="${esc(id)}"${x.g?' checked':''}><span>Read manga pages with Google${x.gn?`<br><small class="mute">${x.gn} ${x.gn===1?'page':'pages'} this month</small>`:''}</span></label>`:''}<div class="acctbtns" style="margin-top:12px">${/^[\w-]+$/.test(c.sid)?`<a class="btnlink" href="https://docs.google.com/spreadsheets/d/${c.sid}/edit" target="_blank" rel="noopener">Open their log</a>`:''}<button type="button" data-swrm="${esc(id)}">Remove</button></div></td></tr>`:'')}).join('')+'</tbody>';
+      +(swOpen===id?`<tr class="swd"><td colspan="9">${swDetail(c)}${swG?`<label class="chkrow"><input type="checkbox" data-swg="${esc(id)}"${x.g?' checked':''}><span>Read manga pages with Google${x.gn?`<br><small class="mute">${x.gn} ${x.gn===1?'page':'pages'} this month</small>`:''}</span></label>`:''}${fxLine(x)}<div class="acctbtns" style="margin-top:12px">${fxBtn(x)}${/^[\w-]+$/.test(c.sid)?`<a class="btnlink" href="https://docs.google.com/spreadsheets/d/${c.sid}/edit" target="_blank" rel="noopener">Open their log</a>`:''}<button type="button" data-swrm="${esc(id)}">Remove</button></div></td></tr>`:'')}).join('')+'</tbody>';
   // Only redrawn when something changed, so a row that has focus keeps it.
   if(html!==swHtml){$('swTbl').innerHTML=html;swHtml=html}}
 // The detail for one person. Also used in Settings to show students exactly what they share.
@@ -160,7 +161,7 @@ function swDetail(c,self){const mx=Math.max(c.g||0,...(c.rec||[]).map(r=>r[1]+r[
     ${wks}
     ${now?`<div class="small" style="margin-top:12px"><b>Titles under Now</b></div><ul class="swnow small">${now}</ul>`:''}
     <div class="mute small" style="margin-top:8px">${no?'Nothing logged yet':`${c.fin} ${c.fin===1?'title':'titles'} finished · last studied ${dayTxt(c.last)}`}${self?'':c.whole?' · from their whole sheet':c.up?' · updated '+ago(Date.parse(c.up)):''}</div></div>`}
-$('swTbl').onclick=async e=>{const s=e.target.closest('[data-sws]');if(s){swSort=s.dataset.sws;swDraw(true);return}
+$('swTbl').onclick=async e=>{if(fxTap(e))return;const s=e.target.closest('[data-sws]');if(s){swSort=s.dataset.sws;swDraw(true);return}
   const ad=e.target.closest('[data-swadd]');if(ad){const id=ad.dataset.swadd,x=swRows.find(r=>r.e===id);if(!x)return;ad.disabled=true;
     try{await cloud('/class',{method:'POST',body:JSON.stringify({add:id})});x.ok=true;swSave();swState(`Added ${x.c.n||'this student'} to the class.`);lbAt=0;lbLoad(true)}
     catch(err){swState(err&&err.auth?'Reconnect to Google first.':"Couldn't add them. Check your connection.")}swHtml='';swDraw(true);return}
