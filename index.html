@@ -780,14 +780,12 @@ html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun
 
 .dkrow{padding:12px 0;border-bottom:1px solid var(--line)}.dkrow:last-child{border-bottom:0}.dkrow.off .dkn{color:var(--mute)}
 .dkt{display:flex;align-items:center;gap:10px;min-height:40px}.dkt .dkn{flex:1;min-width:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
-.dkles{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:40px;padding:0;border:0;background:none;color:var(--ink);text-align:left}
-.dkles>span{flex:none;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:400;color:var(--mute)}.dkles>span::after{content:"›";font-size:20px;line-height:1;transition:transform .15s}.dkles[aria-expanded=true]>span::after{transform:rotate(90deg)}
 .dklp{margin-top:10px}.dklp p{margin:0 0 4px}.lpl{list-style:none;margin:0;padding:0;font-size:14px}.lpl li{display:grid;grid-template-columns:5.2em 1fr 2.8em;gap:10px;align-items:center;min-height:30px;break-inside:avoid}
 .lpl .trk{margin:0;height:8px}.dklp .lpl li .trk{background:var(--line)!important}.lpl .fill{display:block}.lpl b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}@media(min-width:620px){.lpl{columns:2;column-gap:32px}}
 .dkmore{flex:none;width:40px;min-height:40px;padding:0;border:0;background:none;color:var(--mute);font-size:20px;line-height:1}
-.dkst{margin:0 0 6px}.dkmvs{display:flex;gap:6px;flex:none;margin-left:auto}.dkmv:disabled{visibility:hidden}
+.dkst{margin:0 0 6px}.dkview{padding-top:14px}.dkvh{display:flex;align-items:center;gap:8px}.dkvh .kjback{flex:none;margin:0 0 0 -14px}.dkvh h3{margin:0;min-width:0;font-size:18px;overflow-wrap:anywhere}.dkview .ycfs{margin:12px 0 0}.dkview .ycfs{gap:5px}.dkview .ycf{padding:0 8px}#dkvS{margin:2px 0 0}#dkvC{flex:1;min-width:0}#dkvC span{font-weight:400;color:var(--mute)}.dkmvs{display:flex;gap:6px;flex:none;margin-left:auto}.dkmv:disabled{visibility:hidden}
 .dkacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.dkacts button{min-height:40px;padding:0 14px;font-size:14px;font-weight:500}
-.dkn{font-weight:600;text-align:left}
+.dkn{min-height:40px;padding:0;border:0;background:none;color:var(--ink);text-align:left}@media (hover:hover){.dkn:hover{text-decoration:underline;text-underline-offset:3px}}
 .dkctl{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}.dkctl .chkrow{margin:0;flex:1;min-width:0}.dkctl .chkrow span{white-space:nowrap}
 .dkt .dkin{flex:1;min-width:0;min-height:40px}.kjdk{align-self:center}.dkmv{min-width:44px;min-height:40px;padding:0}
 .sehist{margin:8px 0}.sehf{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:8px 0}.sehf span{display:block;color:var(--mute);font-size:12px}
@@ -819,7 +817,7 @@ html[data-theme=paper] .sebox{--sun:#d97b62}html[data-theme=pnight] .sebox{--sun
 .srvmo{width:100%;margin-top:4px}.srvmo>summary{font-size:15px;color:var(--mute);cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;list-style:none}.srvmo>summary::-webkit-details-marker{display:none}.srvmo>summary::before{content:'▸'}.srvmo[open]>summary::before{content:'▾'}.srvmo .srvcmp,.srvmo .srvseen{margin-top:4px;margin-bottom:10px}
 .tbe{font-size:15px;color:var(--mute);filter:blur(5px);cursor:pointer;transition:filter .15s;margin-top:4px}
 .tbe:hover,.tbe.on{filter:none}.tbm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--mute)}.tbm button{min-height:36px;padding:0 12px}
-.srsk{color:var(--amb);font-size:12px;margin-left:4px}.srsmore summary{margin-top:14px}
+.srsk{color:var(--amb);font-size:12px;font-style:normal;margin-right:6px;vertical-align:1px}.srsmore summary{margin-top:14px}
 .srsrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.srsrow button{min-height:42px}.danger{color:var(--red)!important;border-color:var(--red)!important}
 .srslist{display:flex;flex-direction:column;margin-top:10px}.srsc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px;min-height:0;background:none}
 .srscw{font-size:17px}.srscm{grid-column:1;font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.srscd{grid-row:1/3;grid-column:2;align-self:center}
@@ -1173,7 +1171,7 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
 .ycbt{display:flex;align-items:center;gap:12px}.ycbt b{flex:1;font-size:14px}.ycbt .linkbtn{color:var(--pur);font-size:14px;min-height:36px}
 .ycbb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ycbb button{flex:1 1 calc(25% - 6px);min-width:max-content;min-height:44px;padding:0 4px;font-size:14px}
 /* Room under the list, so a search or a tab with few cards doesn't pull the page, and the tabs, down. */
-#p-words:has(#srsCardsFold[open]){padding-bottom:50vh}#srsCardsFold{scroll-margin-top:calc(var(--toph,0px) + 24px)}.lsheet:focus{outline:none}
+#p-words:has(#srsCardsFold[open]),#p-words:has(#dkView:not([hidden])){padding-bottom:50vh}#srsCardsFold,#dkView{scroll-margin-top:calc(var(--toph,0px) + 24px)}.lsheet:focus{outline:none}
 .ycundo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:61;display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line2);border-radius:10px;padding:8px 8px 8px 14px;box-shadow:0 8px 30px rgba(0,0,0,.45);width:max-content;max-width:calc(100% - 24px);font-size:14px}
 .ycundo button{flex:none;min-height:36px}@media(min-width:760px){.ycundo{bottom:24px}}
 .ycpick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.ycpick button{min-height:40px}
@@ -1510,9 +1508,17 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     <section class="card wide3">
       <details class="fold" id="srsDeckFold"><summary><span>Decks<small>New cards come from the top deck first</small></span></summary><div class="fbox">
-      <div id="wlLists" class="wllists"></div>
+      <div id="dkAll"><div id="wlLists" class="wllists"></div>
       <p class="mute small" style="margin:10px 0 0">With Study new cards off, cards you've started still come up for review.</p>
-      <button type="button" class="btnlink wlopen" id="wlOpen">Add a word list</button>
+      <button type="button" class="btnlink wlopen" id="wlOpen">Add a word list</button></div>
+      <div id="dkView" class="dkview" hidden>
+        <div class="dkvh"><button type="button" class="kjback" id="dkBack" aria-label="Back to your decks">‹</button><h3 id="dkvN"></h3></div>
+        <p id="dkvS" class="mute small"></p>
+        <details class="srsmore" id="dkvL" hidden><summary>Lessons</summary><div class="dklp"></div></details>
+        <div class="ycfs" id="dkvT" role="group" aria-label="Which cards"><button type="button" class="ycf on" data-t="" aria-pressed="true">All</button><button type="button" class="ycf" data-t="due" aria-pressed="false">Due</button><button type="button" class="ycf" data-t="new" aria-pressed="false">New</button><button type="button" class="ycf" data-t="lrn" aria-pressed="false">Learning</button><button type="button" class="ycf" data-t="acq" aria-pressed="false">Acquired</button></div>
+        <div class="ychead" id="dkvH"><b id="dkvC" class="small" role="status"></b><button type="button" class="linkbtn" id="dkvSel">Change several</button></div>
+        <div id="dkList" class="srslist"></div>
+      </div>
       </div></details>
     </section>
     <section class="card wide3">
@@ -1936,7 +1942,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 598</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 599</p>
     </section>
   </div>
 </div>
@@ -6450,10 +6456,10 @@ async function gkFill1(){await SR.ready;if(!gkReady())return;
       sGen++}
     if(l.length)break}
   if(put.length){await sPutCards(put);srsChanged()}}
-// A starter deck in Your cards: under its cards, the words still to come, to look at. They aren't cards yet, so there's nothing to select or edit.
+// A starter deck opened under Decks, or picked in Filters: under its cards, the words still to come, to look at. They aren't cards yet, so there's nothing to select or edit.
 const GKROW=c=>c.map(x=>`<div class="srsc"><span class="srscw" lang="ja"><b>${esc(x.w)}</b>${x.r&&x.r!==x.w?` <span class="mute">${esc(x.r)}</span>`:''}</span><span class="srscm">${esc(x.m)}</span></div>`).join('');
 let gkShown=100;$('srsList').addEventListener('click',e=>{if(e.target.closest('[data-gkmore]')){gkShown+=100;ycDraw(true)}});
-function gkRows(cs){if(!YC.dk||YC.st.size||YC.ty==='k'||YC.add||YC.tag||YC.x.size||YC.sel||cs.length>YC.n)return'';const s=YC.q.trim().toLowerCase(),h=dHira(YC.q.trim()),
+function gkRows(cs){if(!YC.dk||YC.st.size&&!(YC.dv&&ycTab()==='new')||YC.ty==='k'||YC.add||YC.tag||YC.x.size||YC.sel||cs.length>YC.n)return'';const s=YC.q.trim().toLowerCase(),h=dHira(YC.q.trim()),
     l=gkLeft(YC.dk).filter(x=>!s||x.w.includes(YC.q.trim())||dHira(x.r).includes(h)||x.m.toLowerCase().includes(s));if(!l.length)return'';
   return`<p class="mute small gkh">${l.length.toLocaleString()} more word${l.length===1?'':'s'} to come</p>`+GKROW(l.slice(0,gkShown))+(l.length>gkShown?`<div class="ycmore"><button type="button" class="linkbtn" data-gkmore>Show more (${(l.length-gkShown).toLocaleString()} left)</button></div>`:'')}
 // ---------- SRS: word cards and reviews ----------
@@ -6489,13 +6495,15 @@ const SLS=[1,10],SRS_RL=[10];
 // tm: the timer on the front of review cards.
 // no: where new cards come in a session: after reviews, mixed in, or before. w: FSRS parameters fitted to your reviews (srsplus.js).
 const sPref=()=>{sApplyW();return Object.assign({nw:10,ret:.9,kf:1,an:1,tb:1,kp:1,au:1,tm:1,co:2,mx:0,lc:8,no:'after'},st.srs||{})};
-// Decks: each word card belongs to one deck, from where it came: a word list, Jiten, mined from reading or watching, or added by hand.
+// Decks: each word card belongs to one deck, from where it came: a word list, Jiten, or the mining deck, which takes every other
+// word: from reading or watching, from a popup, the extension or the Dictionary box. Up to v598 a word with no source had its own deck, Added by you (own):
+// its cards are in the mining deck now, worked out here, so nothing in a card changes. A card moved into it by hand carries wl 'own'.
 // Decks only decide which new cards come up and in what order; every card you've started stays in your reviews.
 // Cards brought in from another flashcard app.
 const sImpd=c=>c.src==='Jiten'||c.src==='JPDB'||c.src==='WaniKani';
-const sDeckOf=c=>c.wl||(c.src==='Jiten'?'jiten':c.src==='JPDB'?'jpdb':c.src==='WaniKani'?'wk':/^Genki L\d/.test(c.src||'')?'genki':c.src?'mined':'own');
+const sDeckOf=c=>c.wl&&c.wl!=='own'?c.wl:(c.src==='Jiten'?'jiten':c.src==='JPDB'?'jpdb':c.src==='WaniKani'?'wk':/^Genki L\d/.test(c.src||'')?'genki':'mined');
 // Cards of the first deck keep 'First kanji L1' as their saved source, whatever the deck is called here.
-const SDKN={first:'First kanji and vocab',genki1:'Genki I',genki2:'Genki II',genki:'Genki',quartet:'Quartet',jiten:'From Jiten',jpdb:'From JPDB',wk:'From WaniKani',mined:'Mined from reading and watching',own:'Added by you'};
+const SDKN={first:'First kanji and vocab',genki1:'Genki I',genki2:'Genki II',genki:'Genki',quartet:'Quartet',jiten:'From Jiten',jpdb:'From JPDB',wk:'From WaniKani',mined:'Mined from reading and watching'};
 // The name deck (key me): every account has it, at the top of the deck list until the student moves it, even with no cards,
 // so priority words have a place to go. It's named from the first name on the Google sign-in ("Jeff's deck"), saved as the
 // deck's name so it syncs and can be renamed; before a sign-in it's "My deck". Cards go in with c.wl='me', like a word list.
@@ -6513,7 +6521,7 @@ function sDeckBase(){const m=new Map([[SME,{k:SME,a:-Infinity,n:0,nw:0,lrn:0,due
   return ds.sort((a,b)=>a.i-b.i||a.a-b.a)}
 // A kanji card sits in the deck of the words that use it: the top deck among new words that need it (that's where it comes up),
 // else the deck of the first word added that uses it. A kanji's parts follow the kanji built from them. A kanji no word uses keeps
-// its own deck (a word list, From Jiten, or Added by you). Worked out again whenever cards or deck settings change.
+// its own deck (a word list, From Jiten, or the mining deck). Worked out again whenever cards or deck settings change.
 let sGen=0,sKjM=null,sKjK='';
 function sKjDecks(){const pr=sPref(),k=sGen+'|'+(pr.dko||[]).join()+'|'+(pr.dkx||[]).join();if(sKjM&&sKjK===k)return sKjM;
   const ds=sDeckBase(),rk=new Map(ds.map((d,i)=>[d.k,d.off?1e6+i:i])),m=new Map(),best=new Map(),cs=sLive(),km=sKMap();
@@ -7384,14 +7392,14 @@ function srsJitenWire(){if(!sJfill){sJfill=1;SR.ready.then(()=>sIdle(()=>{const 
   const miss=sMissGet(),need=sLive().filter(c=>c.t!=='k'&&!c.m&&sImpd(c)&&!miss.has(c.id));if(need.length)srsMeanings(need).catch(()=>{})}))}}
 
 // Words page.
-// Deck rows: name, counts, new cards on or off, move up or down, show its cards, and for word lists, remove the unstarted cards.
-// Lessons inside a book deck: each with a bar and a percentage, opened by a tap on the deck's name. No decks of their own, so nothing more to set.
+// Deck rows: name (a tap opens the deck, dkvOpen in cards.js), counts, new cards on or off, move up or down, and for word lists, remove the unstarted cards.
+// Lessons inside a book deck: each with a bar and a percentage, folded at the top of the opened deck. No decks of their own, so nothing more to set.
 // A word counts once it has been started, or is known already (acquired). It's out of the lesson's whole word list, and a card from any deck
 // counts for it, because a word the student has elsewhere gets no second card. Blacklisted and deleted words are left out; kanji cards aren't counted.
 const LPS=/^(?:Genki|First kanji|Quartet I{1,2}) L(\d+)$/,lpL=c=>{const m=c.t==='k'||sImpd(c)?null:LPS.exec(c.src||'');return m?+m[1]:0},lpOn=c=>c.sus===2||c.q.st!==0||c.q.reps>0,lpOpen=new Set(),
   lpBook=k=>gkHas(k)||k==='genki'; // decks whose words are in dict/starter.json
 // Only book decks: a lesson word moved to the name deck, or in a file of the student's own, doesn't give that deck lessons.
-function lpDecks(){const s=new Set(Object.keys(GKS).filter(gkHas));for(const c of sLive())if(lpL(c)){const k=sDeckOf(c);if(k!==SME&&k!=='own'&&k!=='mined'&&k!=='jiten'&&k!=='jpdb'&&!k.startsWith('f:'))s.add(k)}return s}
+function lpDecks(){const s=new Set(Object.keys(GKS).filter(gkHas));for(const c of sLive())if(lpL(c)){const k=sDeckOf(c);if(k!==SME&&k!=='mined'&&k!=='jiten'&&k!=='jpdb'&&!k.startsWith('f:'))s.add(k)}return s}
 // [lesson, words started, words] for each lesson of a deck. A starter deck goes by its word list. In a list added by hand, a lesson is the words
 // that were added, with the ones that already had a card in another deck.
 function lpRows(k){const m=new Map(),put=(l,on)=>{const v=m.get(l)||[0,0];v[1]++;if(on)v[0]++;m.set(l,v)},g=GKW&&lpBook(k)?gkMatch():null;
@@ -7410,18 +7418,20 @@ function lpHtml(k){if(!GKW&&!gkErr&&lpBook(k)){gkLoad().catch(()=>{}).then(sDkDr
   const r=lpRows(k);if(!r.length)return`<p class="mute small">${gkErr?"Couldn't load the words. Check your connection.":'No words here yet.'}</p>`;
   return`<p class="mute small">Words you've started or already know</p><ul class="lpl">${r.map(([l,a,n])=>{const p=lpPct(a,n),t=`${a} of ${n} word${n===1?'':'s'}`;
     return`<li title="${t}"><span>${k==='first'?'Level':'Lesson'} ${l}</span><span class="trk" role="img" aria-label="${t}"><i class="fill" style="width:${p}%"></i></span><b>${p}%</b></li>`}).join('')}</ul>`}
+const sDkCounts=d=>{const f=v=>v.toLocaleString(),g=gkHas(d.k)&&GKW?gkMore(d.k):{w:0,k:0},n=(d.n||0)+g.w;
+  return gkHas(d.k)&&!GKW?gkErr?"Couldn't load the words. Check your connection.":'Loading…':`${f(n)} word${n===1?'':'s'} · ${f((d.kj||0)+g.k)} kanji · ${f((d.nw||0)+g.w)} new · ${f((d.due||0)+(d.lrn||0))} due`};
 function sDkDraw(){const el=$('wlLists');if(!el)return;if(!GKW&&!gkErr&&Object.keys(GKS).some(gkHas))gkLoad().catch(()=>{}).then(sDkDraw);
-  const ds=sDecks(),lp=lpDecks(),f=v=>v.toLocaleString();
-  // Every row is laid out the same: name (it opens the lessons in a book deck) with a ⋯ for its other actions, one line of counts (always the same four), then the
+  const ds=sDecks();
+  // Every row is laid out the same: name (it opens the deck) with a ⋯ for its other actions, one line of counts (always the same four), then the
   // new-cards tick with the order arrows. An arrow that can't move is hidden, not greyed, so it doesn't read as a button.
   el.innerHTML=ds.length?ds.map((d,i)=>{const nm=esc(sDeckName(d.k)),k=esc(d.k),g=gkHas(d.k)&&GKW?gkMore(d.k):{w:0,k:0},n=(d.n||0)+g.w,nw=(d.nw||0)+g.w,rm=(d.k==='genki'||d.k==='quartet'||d.k.startsWith('f:')||GKS[d.k])&&nw;
-    return `<div class="dkrow${d.off?' off':''}"><div class="dkt">${lp.has(d.k)?`<button type="button" class="dkles" data-lp="${k}" aria-expanded="${lpOpen.has(d.k)}"><b class="dkn">${nm}</b><span>${d.k==='first'?'Levels':'Lessons'}</span></button>`:`<b class="dkn">${nm}</b>`}<button type="button" class="dkmore" data-dkx="${k}" aria-label="More for ${nm}" aria-expanded="false">⋯</button></div>
-      <div class="dkst mute small">${gkHas(d.k)&&!GKW?gkErr?"Couldn't load the words. Check your connection.":'Loading…':`${f(n)} word${n===1?'':'s'} · ${f((d.kj||0)+g.k)} kanji · ${f(nw)} new · ${f((d.due||0)+(d.lrn||0))} due`}</div>
+    return `<div class="dkrow${d.off?' off':''}"><div class="dkt"><button type="button" class="dkn" data-dks="${k}">${nm}</button><button type="button" class="dkmore" data-dkx="${k}" aria-label="More for ${nm}" aria-expanded="false">⋯</button></div>
+      <div class="dkst mute small">${sDkCounts(d)}</div>
       <div class="dkctl"><label class="chkrow"><input type="checkbox" data-dko="${k}"${d.off?'':' checked'}><span>Study new cards</span></label>
         <span class="dkmvs"><button type="button" class="dkmv" data-dkm="-1" data-dk="${k}" aria-label="Move ${nm} up"${i?'':' disabled'}>↑</button><button type="button" class="dkmv" data-dkm="1" data-dk="${k}" aria-label="Move ${nm} down"${i<ds.length-1?'':' disabled'}>↓</button></span></div>
-      <div class="dkacts" hidden><button type="button" data-dks="${k}">Show cards</button><button type="button" data-dkr="${k}">Rename</button>${rm?`<button type="button" data-wlrm="${k}">Remove ${nw===n?'list':'unstarted'}</button>`:''}</div>${lp.has(d.k)&&lpOpen.has(d.k)?`<div class="dklp">${lpHtml(d.k)}</div>`:''}</div>`}).join('')
+      <div class="dkacts" hidden><button type="button" data-dkr="${k}">Rename</button>${rm?`<button type="button" data-wlrm="${k}">Remove ${nw===n?'list':'unstarted'}</button>`:''}</div></div>`}).join('')
     :'<p class="mute small">No decks yet. Your decks show up here as you add cards: each word list is a deck, and so are words you mine, words from Jiten and words you add yourself.</p>';
-  if(YC.dk&&!ds.some(d=>d.k===YC.dk))YC.dk=''}
+  if(YC.dk&&!ds.some(d=>d.k===YC.dk))YC.dk='';dkvDraw()}
 async function srsMeName(){try{if(!tokenOk()||(sPref().dkn||{})[SME])return;
   const r=await api('https://www.googleapis.com/drive/v3/about?fields=user(displayName)'),f=lbFirst(r&&r.user&&r.user.displayName);
   if(f&&!(sPref().dkn||{})[SME])sDkSet({dkn:Object.assign({},sPref().dkn,{[SME]:f+"'s deck"})})}catch(e){}}
@@ -7445,10 +7455,8 @@ function srsCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=[['Wo
   {const W=matchMedia('(min-width:1100px)'),F=[...p.querySelectorAll('.wide3>details.fold')],one=k=>{if(W.matches&&k&&k.open)F.forEach(f=>{if(f!==k)f.open=false})};
     F.forEach(f=>f.addEventListener('toggle',()=>one(f)));const fit=()=>one(F.find(f=>f.open));if(W.addEventListener)W.addEventListener('change',fit)}
   $('srsGo').onclick=async()=>{await SR.ready;await gkFill();await srsKanjiAll();srsReview(null,sBackSet(srsCounts()))};
-  $('wlLists').addEventListener('click',e=>{const b=e.target.closest('[data-lp]');if(!b)return;const k=b.dataset.lp;lpOpen.has(k)?lpOpen.delete(k):lpOpen.add(k);sDkDraw();
-    const n=[...$('wlLists').querySelectorAll('[data-lp]')].find(x=>x.dataset.lp===k);if(n)n.focus({preventScroll:true})});
   $('wlLists').addEventListener('click',e=>{const x=e.target.closest('[data-dkx]');if(!x)return;const a=x.closest('.dkrow').querySelector('.dkacts'),open=a.hidden;a.hidden=!open;x.setAttribute('aria-expanded',String(open))});
-  $('wlLists').addEventListener('click',e=>{const s=e.target.closest('[data-dks]');if(s){ycDeck(s.dataset.dks);const f=$('srsCardsFold');f.open=true;srsDraw();if(f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'start'});return}
+  $('wlLists').addEventListener('click',e=>{const s=e.target.closest('[data-dks]');if(s){dkvOpen(s.dataset.dks);return}
     const m=e.target.closest('[data-dkm]');if(m){const ks=sDecks().map(d=>d.k),i=ks.indexOf(m.dataset.dk),j=i+ +m.dataset.dkm;if(i<0||j<0||j>=ks.length)return;[ks[i],ks[j]]=[ks[j],ks[i]];sDkSet({dko:ks});
       const b=[...$('wlLists').querySelectorAll('[data-dkm]')].find(x=>x.dataset.dk===m.dataset.dk&&x.dataset.dkm===m.dataset.dkm);if(b&&!b.disabled)b.focus()}});
   $('wlLists').addEventListener('click',e=>{const r=e.target.closest('[data-dkr]');if(!r)return;const k=r.dataset.dkr,row=r.closest('.dkrow'),hd=row.querySelector('.dkt');row.querySelector('.dkacts').hidden=true;
@@ -7575,7 +7583,8 @@ async function srsSync(id){await SR.ready;const t0=Date.now();
 // you scroll. Tap a card for its info, or change several together from the ⋯ menu or by pressing and holding one.
 // st: the states shown (none = all; one that has a tab is that tab). sort: '' = the usual order for the tab. was: the tab to go back to
 // after a search. more: how many cards match the search outside the tab and filters.
-const YC={st:new Set(),ty:'',dk:'',add:0,tag:'',x:new Set(),sort:'',dir:1,q:'',n:100,sel:null,list:[],was:null,more:0};
+const ycNewState=()=>({st:new Set(),ty:'',dk:'',add:0,tag:'',x:new Set(),sort:'',dir:1,q:'',n:100,sel:null,list:[],was:null,more:0});
+let YC=ycNewState();
 const YCT=[['','All'],['due','Due'],['new','New'],['lrn','Learning'],['acq','Acquired']];
 const YCS={due:'Due',new:'New',lrn:'Learning',rev:'In reviews',acq:'Acquired',sus:'Suspended',bl:'Blacklisted',bur:'Buried'};
 const YCX={lch:'Leeches',dup:'Duplicates',today:'Reviewed today'};
@@ -7587,15 +7596,13 @@ const ycDir0=k=>/^(lap|dif|reps|add)$/.test(k)?-1:1,ycDirN=()=>YCSORT[YC.sort][Y
 const ycTab=()=>!YC.st.size?'':YC.st.size===1&&YCT.some(t=>t[0]&&YC.st.has(t[0]))?[...YC.st][0]:null;
 const ycFn=()=>(ycTab()==null?YC.st.size:0)+(YC.ty?1:0)+(YC.dk?1:0)+(YC.add?1:0)+(YC.tag?1:0)+YC.x.size;
 function ycClear(){YC.st.clear();YC.ty='';YC.dk='';YC.add=0;YC.tag='';YC.x.clear();YC.sort='';YC.was=null}
-// Show one deck's cards, from Decks.
-function ycDeck(k){ycClear();YC.dk=k;YC.q='';$('srsFind').value=''}
 // The usual order for what's on: All and Acquired newest first, New in the order the cards come up, the rest soonest due first.
 const ycUsual=()=>{const t=ycTab();return t==='new'?'nu':t==='due'||t==='lrn'||YC.st.has('rev')?'due':'add'};
 const YCUS={nu:'next up first',due:'soonest due first',add:'newest first'};
 // The count line says what the tab's cards are, since Learning and Acquired don't explain themselves.
 const YCWH={due:' to review now',new:' not studied yet',lrn:' you just started or just forgot',acq:' you know, out of your reviews'};
 // Newest first, but a word list added in one go (its cards sit seconds apart) reads from its first word, not its last.
-function ycNewest(cs){const by=new Map(),at=new Map();for(const c of cs){const k=c.wl&&c.wl!==SME&&c.wl!=='mined'?c.wl:'';if(!k){at.set(c,{a:c.a,i:0});continue}by.has(k)?by.get(k).push(c):by.set(k,[c])}
+function ycNewest(cs){const by=new Map(),at=new Map();for(const c of cs){const k=c.wl&&c.wl!==SME&&c.wl!=='mined'&&c.wl!=='own'?c.wl:'';if(!k){at.set(c,{a:c.a,i:0});continue}by.has(k)?by.get(k).push(c):by.set(k,[c])}
   let i=0;for(const g of by.values()){let b=null,l=0;for(const c of g.sort((p,q)=>p.a-q.a)){if(!b||c.a-l>36e5)b={a:0,i:++i};b.a=l=c.a;at.set(c,b)}}
   return cs.sort((p,q)=>{const x=at.get(p),y=at.get(q);return x===y?p.a-q.a:y.a-x.a||x.i-y.i})}
 const ycOn=(c,n=Date.now())=>!c.sus&&!(c.bur>n);
@@ -7665,22 +7672,44 @@ function ycDraw(keep){const box=$('srsList');if(!box)return;const now=Date.now()
   if(!keep)YC.n=100;YC.list=ycFilter();const cs=YC.list,f=v=>v.toLocaleString();
   const ch=$('ycChips'),t=ycTab(),nf=ycFn()+(YC.sort?1:0);ch.innerHTML=ycChipsHtml();ch.hidden=!ch.innerHTML;$('ycFn').textContent=nf?` (${nf})`:'';$('ycFilt').classList.toggle('on',!!nf);
   $('ycTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
-  $('ycCount').innerHTML=`${f(cs.length)} card${cs.length===1?'':'s'}${t&&cs.length?`<span>${YCWH[t]}</span>`:YC.sort||cs.length<2?'':`<span>, ${ycUsual()==='add'&&/^(genki|f:)/.test(YC.dk)?'in list order':YCUS[ycUsual()]}</span>`}`;
-  const gk=gkRows(cs),no=cs.length||gk?'':ycNone();
-  box.innerHTML=(YC.more?ycMoreRow(cs.length||gk):'')+(cs.length?cs.slice(0,YC.n).map(c=>ycRow(c,km,now)).join('')+(cs.length>YC.n?`<div class="ycmore" id="ycMore"><button type="button" class="linkbtn" data-ycmore>Show more (${f(cs.length-YC.n)} left)</button></div>`:''):no?`<p class="mute">${no}</p>`:'')+gk;
-  const m=$('ycMore');if(m&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();YC.n+=100;ycDraw(true)}},{rootMargin:'400px'});io.observe(m)}
+  $('ycCount').innerHTML=ycCountHtml(cs,t);
+  const gk=gkRows(cs),no=cs.length||gk?'':ycNone();ycList(box,cs,gk,no,km,now,()=>ycDraw(true));
   ycBulkBar()}
+// What the list shows, in words: how many cards, and in what order.
+function ycCountHtml(cs,t){const f=v=>v.toLocaleString();return `${f(cs.length)} card${cs.length===1?'':'s'}${t&&cs.length?`<span>${YCWH[t]}</span>`:YC.sort||cs.length<2?'':`<span>, ${ycUsual()==='add'&&/^(genki|f:)/.test(YC.dk)?'in list order':YCUS[ycUsual()]}</span>`}`}
+// The rows themselves, for Your cards and for a deck opened under Decks. 100 more load as the end comes near.
+function ycList(box,cs,gk,no,km,now,again){const S=YC,f=v=>v.toLocaleString(),a=document.activeElement,at=a&&box.contains(a)&&a.dataset.c;
+  box.innerHTML=(YC.more?ycMoreRow(cs.length||gk):'')+(cs.length?cs.slice(0,YC.n).map(c=>ycRow(c,km,now)).join('')+(cs.length>YC.n?`<div class="ycmore"><button type="button" class="linkbtn" data-ycmore>Show more (${f(cs.length-YC.n)} left)</button></div>`:''):no?`<p class="mute">${no}</p>`:'')+gk;
+  if(at){const r=[...box.querySelectorAll('[data-c]')].find(x=>x.dataset.c===at);if(r)r.focus({preventScroll:true})} // the row the keyboard is on
+  const b=box.querySelector('[data-ycmore]'),m=b&&b.parentNode;if(m&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();S.n+=100;again()}},{rootMargin:'400px'});io.observe(m)}}
+// ----- a deck opened under Decks: its name, its cards, and Due, New, Learning or Acquired to show only those (v599) -----
+// It has its own list state (DV), so Your cards keeps its search and filters. dkvIn lends that state to the functions Your cards uses.
+let DV=null;const dkvIn=fn=>{const o=YC;YC=DV;try{return fn()}finally{YC=o}},dkvOn=()=>!!DV&&!$('p-words').hidden&&$('srsDeckFold').open;
+// Closing it takes its step off the browser's history (back.js), and the browser would then scroll to where the page was a moment after opening: 'manual' stops that.
+function dkvOpen(k){history.scrollRestoration='manual';DV=Object.assign(ycNewState(),{dk:k,dv:1,y:scrollY});if(ycS!==YC)ycSelOff();gkShown=100;dkvDraw();const v=$('dkView'),t=v.getBoundingClientRect().top;
+  $('dkBack').focus({preventScroll:true});if(t<100||t>innerHeight/2)v.scrollIntoView({block:'start'})}
+// Back to the decks, where they were on the screen.
+function dkvClose(){if(!DV)return;const {dk,y}=DV;DV=null;ycSelOff();dkvDraw();const b=[...$('wlLists').querySelectorAll('[data-dks]')].find(x=>x.dataset.dks===dk);if(b)b.focus({preventScroll:true});scrollTo(0,y);setTimeout(()=>{if(!DV)history.scrollRestoration='auto'},1500)}
+function dkvDraw(){const v=$('dkView');v.hidden=!DV;$('dkAll').hidden=!!DV;if(!DV){$('dkList').innerHTML='';return}
+  const k=DV.dk,d=sDecks().find(d=>d.k===k);if(!d){DV=null;ycSelOff();return dkvDraw()} // its last card went somewhere else
+  $('dkvN').textContent=sDeckName(k);$('dkvS').textContent=sDkCounts(d);
+  const L=$('dkvL'),lp=lpDecks().has(k);L.hidden=!lp;if(lp){L.open=lpOpen.has(k);L.querySelector('summary').textContent=k==='first'?'Levels':'Lessons';L.querySelector('.dklp').innerHTML=L.open?lpHtml(k):''}
+  dkvIn(()=>{const now=Date.now(),t=ycTab();$('dkvT').querySelectorAll('button').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+    const cs=YC.list=ycFilter(),gk=gkRows(cs);$('dkvC').innerHTML=ycCountHtml(cs,t);$('dkvH').hidden=!cs.length;ycList($('dkList'),cs,gk,cs.length||gk?'':t?YCNO[t]:'No cards in this deck yet.',sKMap(),now,dkvDraw)});if(DV.sel&&!d.n&&!d.kj)ycSelOff();ycBulkBar()}
 // ----- select cards and act on them together -----
-function ycSelStart(id){YC.sel=new Set(id?[id]:[]);ycDraw(true)}
-function ycSelEnd(){YC.sel=null;$('ycBulk').hidden=true;document.body.classList.remove('ycbulking');ycDraw(true)}
-function ycBulkBar(){const b=$('ycBulk');if(!b)return;const on=!!YC.sel&&!$('p-words').hidden;b.hidden=!on;document.body.classList.toggle('ycbulking',on);$('ycMenu').hidden=!!YC.sel;if(!on)return;
-  const n=YC.sel.size,cs=ycSelCards(),allSus=n&&cs.every(c=>c.sus===1),allAcq=n&&cs.every(c=>c.sus===2);
-  $('ycBn').textContent=n?`${n.toLocaleString()} ticked`:'Tick the cards to change';const all=$('ycAll');all.hidden=YC.list.every(c=>YC.sel.has(c.id));all.textContent=`Tick all ${YC.list.length.toLocaleString()}`;
+// ycS is the list being ticked: Your cards (YC) or the opened deck (DV), one at a time.
+let ycS=YC;const ycSelDraw=()=>ycS===DV?dkvDraw():ycDraw(true);
+function ycSelStart(id,S=YC){if(ycS!==S&&ycS.sel)ycSelEnd();ycS=S;S.sel=new Set(id?[id]:[]);ycSelDraw()}
+function ycSelEnd(){ycS.sel=null;ycSelDraw()}
+function ycSelOff(){if(ycS===YC)return;ycS.sel=null;ycS=YC;ycBulkBar()} // the opened deck is closing
+function ycBulkBar(){const b=$('ycBulk');if(!b)return;const on=!!ycS.sel&&!$('p-words').hidden&&(ycS===YC||dkvOn());b.hidden=!on;document.body.classList.toggle('ycbulking',on);$('ycMenu').hidden=!!YC.sel;$('dkvSel').hidden=!!(DV&&DV.sel);if(!on)return;
+  const n=ycS.sel.size,cs=ycSelCards(),allSus=n&&cs.every(c=>c.sus===1),allAcq=n&&cs.every(c=>c.sus===2);
+  $('ycBn').textContent=n?`${n.toLocaleString()} ticked`:'Tick the cards to change';const all=$('ycAll');all.hidden=ycS.list.every(c=>ycS.sel.has(c.id));all.textContent=`Tick all ${ycS.list.length.toLocaleString()}`;
   $('ycBSus').textContent=allSus?'Unsuspend':'Suspend';$('ycBAcq').textContent=allAcq?'Unacquire':'Acquire';
   b.querySelectorAll('[data-yb]').forEach(x=>x.disabled=!n);document.body.style.setProperty('--ycb',b.offsetHeight+'px')}
 // Sheets opened from Your cards take the keyboard with them, and give it back to the card or button they came from.
-function ycSheet(html,click){const a=document.activeElement,id=a&&a.dataset&&a.dataset.c,sh=lsheet(html,click,()=>setTimeout(()=>{if(document.activeElement!==document.body||document.querySelector('.lscrim:not([hidden])'))return;
-    const b=a&&a.isConnected&&a!==document.body?a:id&&[...$('srsList').querySelectorAll('[data-c]')].find(x=>x.dataset.c===id);if(b)b.focus({preventScroll:true})}));
+function ycSheet(html,click){const a=document.activeElement,id=a&&a.dataset&&a.dataset.c,L=a&&a.closest&&a.closest('.srslist')||$('srsList'),sh=lsheet(html,click,()=>setTimeout(()=>{if(document.activeElement!==document.body||document.querySelector('.lscrim:not([hidden])'))return;
+    const b=a&&a.isConnected&&a!==document.body?a:id&&[...L.querySelectorAll('[data-c]')].find(x=>x.dataset.c===id);if(b)b.focus({preventScroll:true})}));
   const s=sh.el.querySelector('.lsheet');s.tabIndex=-1;s.focus({preventScroll:true});return sh}
 // The ⋯ menu: what's needed now and then, each with what it does.
 function ycMenu(){ycSheet(`<h3>Your cards<button class="x" data-close aria-label="Close">×</button></h3><div class="ycacts ycmenu">
@@ -7691,12 +7720,12 @@ let ycUndoT=0;
 async function ycApply(cs,fn,msg){if(!cs.length)return;const before=cs.map(c=>JSON.parse(JSON.stringify(c))),now=Date.now();
   cs.forEach(c=>{fn(c);c.u=now});await sPutCards(cs);srsChanged();ycUndoShow(msg,before);
   // Ticks stay for another action while every ticked card is still on show. Otherwise they all come off, so the next action can't reach a card out of sight.
-  if(YC.sel&&YC.sel.size){const on=new Set(YC.list.map(c=>c.id));if([...YC.sel].some(id=>!on.has(id))){YC.sel=new Set();ycDraw(true)}}}
+  if(ycS.sel&&ycS.sel.size){const on=new Set(ycS.list.map(c=>c.id));if([...ycS.sel].some(id=>!on.has(id))){ycS.sel=new Set();ycSelDraw()}}}
 function ycUndoShow(msg,before){const u=$('ycUndo');u.querySelector('span').textContent=msg;u.hidden=false;clearTimeout(ycUndoT);ycUndoT=setTimeout(()=>u.hidden=true,9000);
   u.querySelector('button').onclick=async()=>{u.hidden=true;const now=Date.now();before.forEach(c=>{c.u=now;SR.cards.set(c.id,c)});await sPutCards(before);srsChanged()}}
 const ycN=(n,w)=>`${n.toLocaleString()} card${n===1?'':'s'}${w?' '+w:''}`;
 // Every ticked card, also ones a later search doesn't show, so what's done matches the number ticked.
-const ycSelCards=()=>sLive().filter(c=>YC.sel&&YC.sel.has(c.id));
+const ycSelCards=()=>sLive().filter(c=>ycS.sel&&ycS.sel.has(c.id));
 // One place for each action, used by the bottom bar (many cards) and by a card's info sheet (one card).
 const YCA={
   sus:cs=>{const un=cs.every(c=>c.sus===1);return ycApply(cs,c=>{c.sus=un?0:1},un?`Unsuspended ${ycN(cs.length)}.`:`Suspended ${ycN(cs.length)}. ${cs.length===1?'It stays':'They stay'} out of your reviews until you unsuspend ${cs.length===1?'it':'them'}.`)},
@@ -7786,6 +7815,9 @@ function ycFilters(){const ds=sDecks(),tags=ycAllTags(),ch=(g,k,t,on)=>`<button 
     E('#ycFc').textContent=YC.list.length?`Show ${ycN(YC.list.length)}`:'No cards match'};
   const redraw=()=>{const y=sh.el.querySelector('.lsheet').scrollTop,a=document.activeElement,at=a&&sh.el.contains(a)?a.id?'#'+a.id:a.dataset.g?`[data-g="${a.dataset.g}"][data-k="${a.dataset.k}"]`:'':'';ycDraw();sh.el.querySelector('.lsheet').innerHTML=body();sh.el.querySelector('.lsheet').scrollTop=y;wire();const f=at&&sh.el.querySelector(at);if(f)f.focus({preventScroll:true})};wire()}
 (function ycBind(){if(!$('srsList'))return;
+  $('dkBack').onclick=dkvClose;$('dkvT').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||!DV)return;DV.st=new Set(b.dataset.t?[b.dataset.t]:[]);DV.n=100;dkvDraw()};
+  $('dkvL').addEventListener('toggle',()=>{if(!DV)return;const o=$('dkvL').open;if(o===lpOpen.has(DV.dk))return;o?lpOpen.add(DV.dk):lpOpen.delete(DV.dk);dkvDraw()});
+  $('dkList').onclick=e=>{const t=e.target;if(t.closest('[data-ycmore]')){DV.n+=100;dkvDraw();return}if(t.closest('[data-gkmore]')){gkShown+=100;dkvDraw();return}dkTap(e)};$('dkvSel').onclick=()=>ycSelStart('',DV);$('srsDeckFold').addEventListener('toggle',()=>ycBulkBar());
   let qt;$('srsFind').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{YC.q=e.target.value;
     // Typing always looks through every card, so the tab goes to All. Clearing the search goes back to the tab that was on.
     if(YC.q.trim()){const t=ycTab();if(t){YC.was=t;YC.st.clear()}}else if(YC.was){YC.st=new Set([YC.was]);YC.was=null}ycDraw()},200)};
@@ -7793,16 +7825,18 @@ function ycFilters(){const ds=sDecks(),tags=ycAllTags(),ch=(g,k,t,on)=>`<button 
   $('ycFilt').onclick=ycFilters;$('ycMenu').onclick=ycMenu;
   $('ycChips').onclick=e=>{const b=e.target.closest('[data-ycrm]');if(!b)return;const g=b.dataset.ycrm,k=b.dataset.k;
     if(g==='st')YC.st.delete(k);else if(g==='x')YC.x.delete(k);else if(g==='add')YC.add=0;else YC[g]='';ycDraw()};
-  // Press and hold a card to start selecting.
-  let ht=0,hx=0,hy=0,held=false;const L=$('srsList');
-  L.addEventListener('pointerdown',e=>{held=false;const b=e.target.closest('[data-c]');if(!b||YC.sel)return;hx=e.clientX;hy=e.clientY;clearTimeout(ht);ht=setTimeout(()=>{held=true;ycSelStart(b.dataset.c);try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}},500)});
+  // Press and hold a card to start selecting. Gives back what a tap on a card does: ticks it while selecting, else opens it. S: the list's state.
+  const wire=(L,S)=>{let ht=0,hx=0,hy=0,held=false;
+  L.addEventListener('pointerdown',e=>{held=false;const b=e.target.closest('[data-c]');if(!b||S().sel)return;hx=e.clientX;hy=e.clientY;clearTimeout(ht);ht=setTimeout(()=>{held=true;ycSelStart(b.dataset.c,S());try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}},500)});
   L.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-hx)+Math.abs(e.clientY-hy)>10)clearTimeout(ht)});['pointerup','pointercancel','pointerleave'].forEach(t=>L.addEventListener(t,()=>clearTimeout(ht)));
-  L.addEventListener('contextmenu',e=>{if(e.target.closest('[data-c]')&&(held||YC.sel))e.preventDefault()});
-  L.onclick=e=>{if(e.target.closest('[data-ycall]')){ycClear();ycDraw();return}if(e.target.closest('[data-ycmore]')){YC.n+=100;ycDraw(true);return}const b=e.target.closest('[data-c]');if(!b)return;
-    if(held){held=false;return}if(YC.sel){const id=b.dataset.c;YC.sel.has(id)?YC.sel.delete(id):YC.sel.add(id);const on=YC.sel.has(id);b.classList.toggle('on',on);b.setAttribute('aria-checked',on);ycBulkBar();return}ycInfo(b.dataset.c)};
-  $('ycAll').onclick=()=>{YC.list.forEach(c=>YC.sel.add(c.id));ycDraw(true)};$('ycBX').onclick=ycSelEnd;
-  const done=()=>{YC.sel=new Set([...YC.sel].filter(id=>{const c=SR.cards.get(id);return c&&!c.x}));ycBulkBar()};
-  $('ycBulk').addEventListener('click',async e=>{const b=e.target.closest('[data-yb]');if(!b||!YC.sel||!YC.sel.size)return;const a=b.dataset.yb,cs=ycSelCards();
+  L.addEventListener('contextmenu',e=>{if(e.target.closest('[data-c]')&&(held||S().sel))e.preventDefault()});
+  return e=>{const b=e.target.closest('[data-c]');if(!b)return;const s=S().sel;
+    if(held){held=false;return}if(s){const id=b.dataset.c;s.has(id)?s.delete(id):s.add(id);const on=s.has(id);b.classList.toggle('on',on);b.setAttribute('aria-checked',on);ycBulkBar();return}ycInfo(b.dataset.c)}};
+  const L=$('srsList'),ycTap=wire(L,()=>YC),dkTap=wire($('dkList'),()=>DV);
+  L.onclick=e=>{if(e.target.closest('[data-ycall]')){ycClear();ycDraw();return}if(e.target.closest('[data-ycmore]')){YC.n+=100;ycDraw(true);return}ycTap(e)};
+  $('ycAll').onclick=()=>{ycS.list.forEach(c=>ycS.sel.add(c.id));ycSelDraw()};$('ycBX').onclick=ycSelEnd;
+  const done=()=>{if(!ycS.sel)return;ycS.sel=new Set([...ycS.sel].filter(id=>{const c=SR.cards.get(id);return c&&!c.x}));ycBulkBar()};
+  $('ycBulk').addEventListener('click',async e=>{const b=e.target.closest('[data-yb]');if(!b||!ycS.sel||!ycS.sel.size)return;const a=b.dataset.yb,cs=ycSelCards();
     if(a==='more'){ycMoreSheet(cs,()=>done(),1);return}if(a==='move'){ycMove(cs);return}await YCA[a](cs);done()})})();
 // ---------- SRS additions (v226) ----------
 // Your own schedule: FSRS-7 parameters fitted to your review history, kept in st.srs.w (synced with your settings). Default when unset.
@@ -9066,10 +9100,10 @@ async function dUndoParts(u){const now=Date.now(),l=u.cs.map(c=>SR.cards.get(c.i
 // Genki and Quartet decks hold their book's own words, so they aren't in the list, except when the word already sits in one.
 const dkBook=k=>!!GKS[k]||k==='genki'||k==='quartet';
 // Every word you add from here starts in the mining deck. One from reading or watching is there by its source, and one from the Dictionary box, with
-// no source, is put there (wl). Added by you holds the dictionary words from before that, and shows only while it has some.
+// no source, is put there (wl), so a device still on v598 or older shows it there too.
 const dkIn=ctx=>ctx&&ctx.src?'':'mined';
-// The deck a card is in by itself, with no wl.
-const dkOwn=c=>!c.src?'own':sMined(c)?'mined':'';
+// The deck a card's source puts it in by itself, with no wl.
+const dkOwn=c=>sMined(c)?'mined':'';
 function dkRow(cs,add){const c=cs[0],at=sDeckOf(c),off=new Set(sPref().dkx||[]),ks=sDeckBase().map(d=>d.k).filter(k=>k===at||!dkBook(k));for(const k of [!c.src||sMined(c)?'mined':'',at])if(k&&!ks.includes(k))ks.push(k);
   return `<label class="dldk"><span>${add?'Added to':'Deck'}</span><select data-dk>${ks.map(k=>`<option value="${esc(k)}"${k===at?' selected':''}>${esc(sDeckName(k))}${off.has(k)?' (new cards off)':''}</option>`).join('')}<option value="+">New deck…</option></select></label>`}
 // Back in the deck it would be in by itself, a word has no wl again, as if it had never moved. Kanji cards follow their words.
@@ -14177,7 +14211,7 @@ document.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(
 // ---------- the phone's back button ----------
 // Back closes what's open inside Tsumiage, one step at a time, top first: the word popup, the tour, a sheet, a month's or year's story,
 // the dictionary, Settings, then a full screen (a review, a grammar set, a player, a reader; full view first). With nothing open, back on a
-// page inside Grammar or Kana goes up a page, like that page's own Back button, back on any tab goes to Today, and back on Today leaves the app.
+// deck opened under Decks goes to the decks, back on a page inside Grammar or Kana goes up a page, like that page's own Back button, back on any tab goes to Today, and back on Today leaves the app.
 // A mouse's back button and Alt+Left do the same.
 // Each open step holds one entry in the browser's history ({tsd: depth}), added soon after the tap that opened
 // it. Closing something with its own button takes its entry back off, so back never has to be pressed twice.
@@ -14202,7 +14236,8 @@ const BACK=[
   [()=>mg,()=>mClose()],
   [()=>rd&&$('rdr').classList.contains('focus'),()=>rFocus(false)],
   [()=>rd,()=>rClose()],
-  [()=>opWait&&!mg&&!rd&&!sc&&!yt,()=>opStop()]
+  [()=>opWait&&!mg&&!rd&&!sc&&!yt,()=>opStop()],
+  [()=>dkvOn(),()=>dkvClose()]
 ];
 // A reader or player opened from a card's source (spot.js) lies over the review, so back closes it first.
 const BKR=BACK.findIndex(x=>String(x[0])==='()=>sv'),bkL=()=>vs?[...BACK.slice(0,BKR),...BACK.slice(BKR+1),BACK[BKR]]:BACK;

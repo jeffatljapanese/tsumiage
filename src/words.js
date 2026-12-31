@@ -111,10 +111,10 @@ async function dUndoParts(u){const now=Date.now(),l=u.cs.map(c=>SR.cards.get(c.i
 // Genki and Quartet decks hold their book's own words, so they aren't in the list, except when the word already sits in one.
 const dkBook=k=>!!GKS[k]||k==='genki'||k==='quartet';
 // Every word you add from here starts in the mining deck. One from reading or watching is there by its source, and one from the Dictionary box, with
-// no source, is put there (wl). Added by you holds the dictionary words from before that, and shows only while it has some.
+// no source, is put there (wl), so a device still on v598 or older shows it there too.
 const dkIn=ctx=>ctx&&ctx.src?'':'mined';
-// The deck a card is in by itself, with no wl.
-const dkOwn=c=>!c.src?'own':sMined(c)?'mined':'';
+// The deck a card's source puts it in by itself, with no wl.
+const dkOwn=c=>sMined(c)?'mined':'';
 function dkRow(cs,add){const c=cs[0],at=sDeckOf(c),off=new Set(sPref().dkx||[]),ks=sDeckBase().map(d=>d.k).filter(k=>k===at||!dkBook(k));for(const k of [!c.src||sMined(c)?'mined':'',at])if(k&&!ks.includes(k))ks.push(k);
   return `<label class="dldk"><span>${add?'Added to':'Deck'}</span><select data-dk>${ks.map(k=>`<option value="${esc(k)}"${k===at?' selected':''}>${esc(sDeckName(k))}${off.has(k)?' (new cards off)':''}</option>`).join('')}<option value="+">New deck…</option></select></label>`}
 // Back in the deck it would be in by itself, a word has no wl again, as if it had never moved. Kanji cards follow their words.

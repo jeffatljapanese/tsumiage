@@ -220,9 +220,17 @@
     </section>
     <section class="card wide3">
       <details class="fold" id="srsDeckFold"><summary><span>Decks<small>New cards come from the top deck first</small></span></summary><div class="fbox">
-      <div id="wlLists" class="wllists"></div>
+      <div id="dkAll"><div id="wlLists" class="wllists"></div>
       <p class="mute small" style="margin:10px 0 0">With Study new cards off, cards you've started still come up for review.</p>
-      <button type="button" class="btnlink wlopen" id="wlOpen">Add a word list</button>
+      <button type="button" class="btnlink wlopen" id="wlOpen">Add a word list</button></div>
+      <div id="dkView" class="dkview" hidden>
+        <div class="dkvh"><button type="button" class="kjback" id="dkBack" aria-label="Back to your decks">‹</button><h3 id="dkvN"></h3></div>
+        <p id="dkvS" class="mute small"></p>
+        <details class="srsmore" id="dkvL" hidden><summary>Lessons</summary><div class="dklp"></div></details>
+        <div class="ycfs" id="dkvT" role="group" aria-label="Which cards"><button type="button" class="ycf on" data-t="" aria-pressed="true">All</button><button type="button" class="ycf" data-t="due" aria-pressed="false">Due</button><button type="button" class="ycf" data-t="new" aria-pressed="false">New</button><button type="button" class="ycf" data-t="lrn" aria-pressed="false">Learning</button><button type="button" class="ycf" data-t="acq" aria-pressed="false">Acquired</button></div>
+        <div class="ychead" id="dkvH"><b id="dkvC" class="small" role="status"></b><button type="button" class="linkbtn" id="dkvSel">Change several</button></div>
+        <div id="dkList" class="srslist"></div>
+      </div>
       </div></details>
     </section>
     <section class="card wide3">

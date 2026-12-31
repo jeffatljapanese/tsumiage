@@ -4,7 +4,8 @@
 // you scroll. Tap a card for its info, or change several together from the ⋯ menu or by pressing and holding one.
 // st: the states shown (none = all; one that has a tab is that tab). sort: '' = the usual order for the tab. was: the tab to go back to
 // after a search. more: how many cards match the search outside the tab and filters.
-const YC={st:new Set(),ty:'',dk:'',add:0,tag:'',x:new Set(),sort:'',dir:1,q:'',n:100,sel:null,list:[],was:null,more:0};
+const ycNewState=()=>({st:new Set(),ty:'',dk:'',add:0,tag:'',x:new Set(),sort:'',dir:1,q:'',n:100,sel:null,list:[],was:null,more:0});
+let YC=ycNewState();
 const YCT=[['','All'],['due','Due'],['new','New'],['lrn','Learning'],['acq','Acquired']];
 const YCS={due:'Due',new:'New',lrn:'Learning',rev:'In reviews',acq:'Acquired',sus:'Suspended',bl:'Blacklisted',bur:'Buried'};
 const YCX={lch:'Leeches',dup:'Duplicates',today:'Reviewed today'};
@@ -16,15 +17,13 @@ const ycDir0=k=>/^(lap|dif|reps|add)$/.test(k)?-1:1,ycDirN=()=>YCSORT[YC.sort][Y
 const ycTab=()=>!YC.st.size?'':YC.st.size===1&&YCT.some(t=>t[0]&&YC.st.has(t[0]))?[...YC.st][0]:null;
 const ycFn=()=>(ycTab()==null?YC.st.size:0)+(YC.ty?1:0)+(YC.dk?1:0)+(YC.add?1:0)+(YC.tag?1:0)+YC.x.size;
 function ycClear(){YC.st.clear();YC.ty='';YC.dk='';YC.add=0;YC.tag='';YC.x.clear();YC.sort='';YC.was=null}
-// Show one deck's cards, from Decks.
-function ycDeck(k){ycClear();YC.dk=k;YC.q='';$('srsFind').value=''}
 // The usual order for what's on: All and Acquired newest first, New in the order the cards come up, the rest soonest due first.
 const ycUsual=()=>{const t=ycTab();return t==='new'?'nu':t==='due'||t==='lrn'||YC.st.has('rev')?'due':'add'};
 const YCUS={nu:'next up first',due:'soonest due first',add:'newest first'};
 // The count line says what the tab's cards are, since Learning and Acquired don't explain themselves.
 const YCWH={due:' to review now',new:' not studied yet',lrn:' you just started or just forgot',acq:' you know, out of your reviews'};
 // Newest first, but a word list added in one go (its cards sit seconds apart) reads from its first word, not its last.
-function ycNewest(cs){const by=new Map(),at=new Map();for(const c of cs){const k=c.wl&&c.wl!==SME&&c.wl!=='mined'?c.wl:'';if(!k){at.set(c,{a:c.a,i:0});continue}by.has(k)?by.get(k).push(c):by.set(k,[c])}
+function ycNewest(cs){const by=new Map(),at=new Map();for(const c of cs){const k=c.wl&&c.wl!==SME&&c.wl!=='mined'&&c.wl!=='own'?c.wl:'';if(!k){at.set(c,{a:c.a,i:0});continue}by.has(k)?by.get(k).push(c):by.set(k,[c])}
   let i=0;for(const g of by.values()){let b=null,l=0;for(const c of g.sort((p,q)=>p.a-q.a)){if(!b||c.a-l>36e5)b={a:0,i:++i};b.a=l=c.a;at.set(c,b)}}
   return cs.sort((p,q)=>{const x=at.get(p),y=at.get(q);return x===y?p.a-q.a:y.a-x.a||x.i-y.i})}
 const ycOn=(c,n=Date.now())=>!c.sus&&!(c.bur>n);
@@ -94,22 +93,44 @@ function ycDraw(keep){const box=$('srsList');if(!box)return;const now=Date.now()
   if(!keep)YC.n=100;YC.list=ycFilter();const cs=YC.list,f=v=>v.toLocaleString();
   const ch=$('ycChips'),t=ycTab(),nf=ycFn()+(YC.sort?1:0);ch.innerHTML=ycChipsHtml();ch.hidden=!ch.innerHTML;$('ycFn').textContent=nf?` (${nf})`:'';$('ycFilt').classList.toggle('on',!!nf);
   $('ycTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
-  $('ycCount').innerHTML=`${f(cs.length)} card${cs.length===1?'':'s'}${t&&cs.length?`<span>${YCWH[t]}</span>`:YC.sort||cs.length<2?'':`<span>, ${ycUsual()==='add'&&/^(genki|f:)/.test(YC.dk)?'in list order':YCUS[ycUsual()]}</span>`}`;
-  const gk=gkRows(cs),no=cs.length||gk?'':ycNone();
-  box.innerHTML=(YC.more?ycMoreRow(cs.length||gk):'')+(cs.length?cs.slice(0,YC.n).map(c=>ycRow(c,km,now)).join('')+(cs.length>YC.n?`<div class="ycmore" id="ycMore"><button type="button" class="linkbtn" data-ycmore>Show more (${f(cs.length-YC.n)} left)</button></div>`:''):no?`<p class="mute">${no}</p>`:'')+gk;
-  const m=$('ycMore');if(m&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();YC.n+=100;ycDraw(true)}},{rootMargin:'400px'});io.observe(m)}
+  $('ycCount').innerHTML=ycCountHtml(cs,t);
+  const gk=gkRows(cs),no=cs.length||gk?'':ycNone();ycList(box,cs,gk,no,km,now,()=>ycDraw(true));
   ycBulkBar()}
+// What the list shows, in words: how many cards, and in what order.
+function ycCountHtml(cs,t){const f=v=>v.toLocaleString();return `${f(cs.length)} card${cs.length===1?'':'s'}${t&&cs.length?`<span>${YCWH[t]}</span>`:YC.sort||cs.length<2?'':`<span>, ${ycUsual()==='add'&&/^(genki|f:)/.test(YC.dk)?'in list order':YCUS[ycUsual()]}</span>`}`}
+// The rows themselves, for Your cards and for a deck opened under Decks. 100 more load as the end comes near.
+function ycList(box,cs,gk,no,km,now,again){const S=YC,f=v=>v.toLocaleString(),a=document.activeElement,at=a&&box.contains(a)&&a.dataset.c;
+  box.innerHTML=(YC.more?ycMoreRow(cs.length||gk):'')+(cs.length?cs.slice(0,YC.n).map(c=>ycRow(c,km,now)).join('')+(cs.length>YC.n?`<div class="ycmore"><button type="button" class="linkbtn" data-ycmore>Show more (${f(cs.length-YC.n)} left)</button></div>`:''):no?`<p class="mute">${no}</p>`:'')+gk;
+  if(at){const r=[...box.querySelectorAll('[data-c]')].find(x=>x.dataset.c===at);if(r)r.focus({preventScroll:true})} // the row the keyboard is on
+  const b=box.querySelector('[data-ycmore]'),m=b&&b.parentNode;if(m&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();S.n+=100;again()}},{rootMargin:'400px'});io.observe(m)}}
+// ----- a deck opened under Decks: its name, its cards, and Due, New, Learning or Acquired to show only those (v599) -----
+// It has its own list state (DV), so Your cards keeps its search and filters. dkvIn lends that state to the functions Your cards uses.
+let DV=null;const dkvIn=fn=>{const o=YC;YC=DV;try{return fn()}finally{YC=o}},dkvOn=()=>!!DV&&!$('p-words').hidden&&$('srsDeckFold').open;
+// Closing it takes its step off the browser's history (back.js), and the browser would then scroll to where the page was a moment after opening: 'manual' stops that.
+function dkvOpen(k){history.scrollRestoration='manual';DV=Object.assign(ycNewState(),{dk:k,dv:1,y:scrollY});if(ycS!==YC)ycSelOff();gkShown=100;dkvDraw();const v=$('dkView'),t=v.getBoundingClientRect().top;
+  $('dkBack').focus({preventScroll:true});if(t<100||t>innerHeight/2)v.scrollIntoView({block:'start'})}
+// Back to the decks, where they were on the screen.
+function dkvClose(){if(!DV)return;const {dk,y}=DV;DV=null;ycSelOff();dkvDraw();const b=[...$('wlLists').querySelectorAll('[data-dks]')].find(x=>x.dataset.dks===dk);if(b)b.focus({preventScroll:true});scrollTo(0,y);setTimeout(()=>{if(!DV)history.scrollRestoration='auto'},1500)}
+function dkvDraw(){const v=$('dkView');v.hidden=!DV;$('dkAll').hidden=!!DV;if(!DV){$('dkList').innerHTML='';return}
+  const k=DV.dk,d=sDecks().find(d=>d.k===k);if(!d){DV=null;ycSelOff();return dkvDraw()} // its last card went somewhere else
+  $('dkvN').textContent=sDeckName(k);$('dkvS').textContent=sDkCounts(d);
+  const L=$('dkvL'),lp=lpDecks().has(k);L.hidden=!lp;if(lp){L.open=lpOpen.has(k);L.querySelector('summary').textContent=k==='first'?'Levels':'Lessons';L.querySelector('.dklp').innerHTML=L.open?lpHtml(k):''}
+  dkvIn(()=>{const now=Date.now(),t=ycTab();$('dkvT').querySelectorAll('button').forEach(b=>{const on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+    const cs=YC.list=ycFilter(),gk=gkRows(cs);$('dkvC').innerHTML=ycCountHtml(cs,t);$('dkvH').hidden=!cs.length;ycList($('dkList'),cs,gk,cs.length||gk?'':t?YCNO[t]:'No cards in this deck yet.',sKMap(),now,dkvDraw)});if(DV.sel&&!d.n&&!d.kj)ycSelOff();ycBulkBar()}
 // ----- select cards and act on them together -----
-function ycSelStart(id){YC.sel=new Set(id?[id]:[]);ycDraw(true)}
-function ycSelEnd(){YC.sel=null;$('ycBulk').hidden=true;document.body.classList.remove('ycbulking');ycDraw(true)}
-function ycBulkBar(){const b=$('ycBulk');if(!b)return;const on=!!YC.sel&&!$('p-words').hidden;b.hidden=!on;document.body.classList.toggle('ycbulking',on);$('ycMenu').hidden=!!YC.sel;if(!on)return;
-  const n=YC.sel.size,cs=ycSelCards(),allSus=n&&cs.every(c=>c.sus===1),allAcq=n&&cs.every(c=>c.sus===2);
-  $('ycBn').textContent=n?`${n.toLocaleString()} ticked`:'Tick the cards to change';const all=$('ycAll');all.hidden=YC.list.every(c=>YC.sel.has(c.id));all.textContent=`Tick all ${YC.list.length.toLocaleString()}`;
+// ycS is the list being ticked: Your cards (YC) or the opened deck (DV), one at a time.
+let ycS=YC;const ycSelDraw=()=>ycS===DV?dkvDraw():ycDraw(true);
+function ycSelStart(id,S=YC){if(ycS!==S&&ycS.sel)ycSelEnd();ycS=S;S.sel=new Set(id?[id]:[]);ycSelDraw()}
+function ycSelEnd(){ycS.sel=null;ycSelDraw()}
+function ycSelOff(){if(ycS===YC)return;ycS.sel=null;ycS=YC;ycBulkBar()} // the opened deck is closing
+function ycBulkBar(){const b=$('ycBulk');if(!b)return;const on=!!ycS.sel&&!$('p-words').hidden&&(ycS===YC||dkvOn());b.hidden=!on;document.body.classList.toggle('ycbulking',on);$('ycMenu').hidden=!!YC.sel;$('dkvSel').hidden=!!(DV&&DV.sel);if(!on)return;
+  const n=ycS.sel.size,cs=ycSelCards(),allSus=n&&cs.every(c=>c.sus===1),allAcq=n&&cs.every(c=>c.sus===2);
+  $('ycBn').textContent=n?`${n.toLocaleString()} ticked`:'Tick the cards to change';const all=$('ycAll');all.hidden=ycS.list.every(c=>ycS.sel.has(c.id));all.textContent=`Tick all ${ycS.list.length.toLocaleString()}`;
   $('ycBSus').textContent=allSus?'Unsuspend':'Suspend';$('ycBAcq').textContent=allAcq?'Unacquire':'Acquire';
   b.querySelectorAll('[data-yb]').forEach(x=>x.disabled=!n);document.body.style.setProperty('--ycb',b.offsetHeight+'px')}
 // Sheets opened from Your cards take the keyboard with them, and give it back to the card or button they came from.
-function ycSheet(html,click){const a=document.activeElement,id=a&&a.dataset&&a.dataset.c,sh=lsheet(html,click,()=>setTimeout(()=>{if(document.activeElement!==document.body||document.querySelector('.lscrim:not([hidden])'))return;
-    const b=a&&a.isConnected&&a!==document.body?a:id&&[...$('srsList').querySelectorAll('[data-c]')].find(x=>x.dataset.c===id);if(b)b.focus({preventScroll:true})}));
+function ycSheet(html,click){const a=document.activeElement,id=a&&a.dataset&&a.dataset.c,L=a&&a.closest&&a.closest('.srslist')||$('srsList'),sh=lsheet(html,click,()=>setTimeout(()=>{if(document.activeElement!==document.body||document.querySelector('.lscrim:not([hidden])'))return;
+    const b=a&&a.isConnected&&a!==document.body?a:id&&[...L.querySelectorAll('[data-c]')].find(x=>x.dataset.c===id);if(b)b.focus({preventScroll:true})}));
   const s=sh.el.querySelector('.lsheet');s.tabIndex=-1;s.focus({preventScroll:true});return sh}
 // The ⋯ menu: what's needed now and then, each with what it does.
 function ycMenu(){ycSheet(`<h3>Your cards<button class="x" data-close aria-label="Close">×</button></h3><div class="ycacts ycmenu">
@@ -120,12 +141,12 @@ let ycUndoT=0;
 async function ycApply(cs,fn,msg){if(!cs.length)return;const before=cs.map(c=>JSON.parse(JSON.stringify(c))),now=Date.now();
   cs.forEach(c=>{fn(c);c.u=now});await sPutCards(cs);srsChanged();ycUndoShow(msg,before);
   // Ticks stay for another action while every ticked card is still on show. Otherwise they all come off, so the next action can't reach a card out of sight.
-  if(YC.sel&&YC.sel.size){const on=new Set(YC.list.map(c=>c.id));if([...YC.sel].some(id=>!on.has(id))){YC.sel=new Set();ycDraw(true)}}}
+  if(ycS.sel&&ycS.sel.size){const on=new Set(ycS.list.map(c=>c.id));if([...ycS.sel].some(id=>!on.has(id))){ycS.sel=new Set();ycSelDraw()}}}
 function ycUndoShow(msg,before){const u=$('ycUndo');u.querySelector('span').textContent=msg;u.hidden=false;clearTimeout(ycUndoT);ycUndoT=setTimeout(()=>u.hidden=true,9000);
   u.querySelector('button').onclick=async()=>{u.hidden=true;const now=Date.now();before.forEach(c=>{c.u=now;SR.cards.set(c.id,c)});await sPutCards(before);srsChanged()}}
 const ycN=(n,w)=>`${n.toLocaleString()} card${n===1?'':'s'}${w?' '+w:''}`;
 // Every ticked card, also ones a later search doesn't show, so what's done matches the number ticked.
-const ycSelCards=()=>sLive().filter(c=>YC.sel&&YC.sel.has(c.id));
+const ycSelCards=()=>sLive().filter(c=>ycS.sel&&ycS.sel.has(c.id));
 // One place for each action, used by the bottom bar (many cards) and by a card's info sheet (one card).
 const YCA={
   sus:cs=>{const un=cs.every(c=>c.sus===1);return ycApply(cs,c=>{c.sus=un?0:1},un?`Unsuspended ${ycN(cs.length)}.`:`Suspended ${ycN(cs.length)}. ${cs.length===1?'It stays':'They stay'} out of your reviews until you unsuspend ${cs.length===1?'it':'them'}.`)},
@@ -215,6 +236,9 @@ function ycFilters(){const ds=sDecks(),tags=ycAllTags(),ch=(g,k,t,on)=>`<button 
     E('#ycFc').textContent=YC.list.length?`Show ${ycN(YC.list.length)}`:'No cards match'};
   const redraw=()=>{const y=sh.el.querySelector('.lsheet').scrollTop,a=document.activeElement,at=a&&sh.el.contains(a)?a.id?'#'+a.id:a.dataset.g?`[data-g="${a.dataset.g}"][data-k="${a.dataset.k}"]`:'':'';ycDraw();sh.el.querySelector('.lsheet').innerHTML=body();sh.el.querySelector('.lsheet').scrollTop=y;wire();const f=at&&sh.el.querySelector(at);if(f)f.focus({preventScroll:true})};wire()}
 (function ycBind(){if(!$('srsList'))return;
+  $('dkBack').onclick=dkvClose;$('dkvT').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||!DV)return;DV.st=new Set(b.dataset.t?[b.dataset.t]:[]);DV.n=100;dkvDraw()};
+  $('dkvL').addEventListener('toggle',()=>{if(!DV)return;const o=$('dkvL').open;if(o===lpOpen.has(DV.dk))return;o?lpOpen.add(DV.dk):lpOpen.delete(DV.dk);dkvDraw()});
+  $('dkList').onclick=e=>{const t=e.target;if(t.closest('[data-ycmore]')){DV.n+=100;dkvDraw();return}if(t.closest('[data-gkmore]')){gkShown+=100;dkvDraw();return}dkTap(e)};$('dkvSel').onclick=()=>ycSelStart('',DV);$('srsDeckFold').addEventListener('toggle',()=>ycBulkBar());
   let qt;$('srsFind').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{YC.q=e.target.value;
     // Typing always looks through every card, so the tab goes to All. Clearing the search goes back to the tab that was on.
     if(YC.q.trim()){const t=ycTab();if(t){YC.was=t;YC.st.clear()}}else if(YC.was){YC.st=new Set([YC.was]);YC.was=null}ycDraw()},200)};
@@ -222,14 +246,16 @@ function ycFilters(){const ds=sDecks(),tags=ycAllTags(),ch=(g,k,t,on)=>`<button 
   $('ycFilt').onclick=ycFilters;$('ycMenu').onclick=ycMenu;
   $('ycChips').onclick=e=>{const b=e.target.closest('[data-ycrm]');if(!b)return;const g=b.dataset.ycrm,k=b.dataset.k;
     if(g==='st')YC.st.delete(k);else if(g==='x')YC.x.delete(k);else if(g==='add')YC.add=0;else YC[g]='';ycDraw()};
-  // Press and hold a card to start selecting.
-  let ht=0,hx=0,hy=0,held=false;const L=$('srsList');
-  L.addEventListener('pointerdown',e=>{held=false;const b=e.target.closest('[data-c]');if(!b||YC.sel)return;hx=e.clientX;hy=e.clientY;clearTimeout(ht);ht=setTimeout(()=>{held=true;ycSelStart(b.dataset.c);try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}},500)});
+  // Press and hold a card to start selecting. Gives back what a tap on a card does: ticks it while selecting, else opens it. S: the list's state.
+  const wire=(L,S)=>{let ht=0,hx=0,hy=0,held=false;
+  L.addEventListener('pointerdown',e=>{held=false;const b=e.target.closest('[data-c]');if(!b||S().sel)return;hx=e.clientX;hy=e.clientY;clearTimeout(ht);ht=setTimeout(()=>{held=true;ycSelStart(b.dataset.c,S());try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}},500)});
   L.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-hx)+Math.abs(e.clientY-hy)>10)clearTimeout(ht)});['pointerup','pointercancel','pointerleave'].forEach(t=>L.addEventListener(t,()=>clearTimeout(ht)));
-  L.addEventListener('contextmenu',e=>{if(e.target.closest('[data-c]')&&(held||YC.sel))e.preventDefault()});
-  L.onclick=e=>{if(e.target.closest('[data-ycall]')){ycClear();ycDraw();return}if(e.target.closest('[data-ycmore]')){YC.n+=100;ycDraw(true);return}const b=e.target.closest('[data-c]');if(!b)return;
-    if(held){held=false;return}if(YC.sel){const id=b.dataset.c;YC.sel.has(id)?YC.sel.delete(id):YC.sel.add(id);const on=YC.sel.has(id);b.classList.toggle('on',on);b.setAttribute('aria-checked',on);ycBulkBar();return}ycInfo(b.dataset.c)};
-  $('ycAll').onclick=()=>{YC.list.forEach(c=>YC.sel.add(c.id));ycDraw(true)};$('ycBX').onclick=ycSelEnd;
-  const done=()=>{YC.sel=new Set([...YC.sel].filter(id=>{const c=SR.cards.get(id);return c&&!c.x}));ycBulkBar()};
-  $('ycBulk').addEventListener('click',async e=>{const b=e.target.closest('[data-yb]');if(!b||!YC.sel||!YC.sel.size)return;const a=b.dataset.yb,cs=ycSelCards();
+  L.addEventListener('contextmenu',e=>{if(e.target.closest('[data-c]')&&(held||S().sel))e.preventDefault()});
+  return e=>{const b=e.target.closest('[data-c]');if(!b)return;const s=S().sel;
+    if(held){held=false;return}if(s){const id=b.dataset.c;s.has(id)?s.delete(id):s.add(id);const on=s.has(id);b.classList.toggle('on',on);b.setAttribute('aria-checked',on);ycBulkBar();return}ycInfo(b.dataset.c)}};
+  const L=$('srsList'),ycTap=wire(L,()=>YC),dkTap=wire($('dkList'),()=>DV);
+  L.onclick=e=>{if(e.target.closest('[data-ycall]')){ycClear();ycDraw();return}if(e.target.closest('[data-ycmore]')){YC.n+=100;ycDraw(true);return}ycTap(e)};
+  $('ycAll').onclick=()=>{ycS.list.forEach(c=>ycS.sel.add(c.id));ycSelDraw()};$('ycBX').onclick=ycSelEnd;
+  const done=()=>{if(!ycS.sel)return;ycS.sel=new Set([...ycS.sel].filter(id=>{const c=SR.cards.get(id);return c&&!c.x}));ycBulkBar()};
+  $('ycBulk').addEventListener('click',async e=>{const b=e.target.closest('[data-yb]');if(!b||!ycS.sel||!ycS.sel.size)return;const a=b.dataset.yb,cs=ycSelCards();
     if(a==='more'){ycMoreSheet(cs,()=>done(),1);return}if(a==='move'){ycMove(cs);return}await YCA[a](cs);done()})})();

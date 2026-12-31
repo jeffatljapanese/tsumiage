@@ -1,7 +1,7 @@
 // ---------- the phone's back button ----------
 // Back closes what's open inside Tsumiage, one step at a time, top first: the word popup, the tour, a sheet, a month's or year's story,
 // the dictionary, Settings, then a full screen (a review, a grammar set, a player, a reader; full view first). With nothing open, back on a
-// page inside Grammar or Kana goes up a page, like that page's own Back button, back on any tab goes to Today, and back on Today leaves the app.
+// deck opened under Decks goes to the decks, back on a page inside Grammar or Kana goes up a page, like that page's own Back button, back on any tab goes to Today, and back on Today leaves the app.
 // A mouse's back button and Alt+Left do the same.
 // Each open step holds one entry in the browser's history ({tsd: depth}), added soon after the tap that opened
 // it. Closing something with its own button takes its entry back off, so back never has to be pressed twice.
@@ -26,7 +26,8 @@ const BACK=[
   [()=>mg,()=>mClose()],
   [()=>rd&&$('rdr').classList.contains('focus'),()=>rFocus(false)],
   [()=>rd,()=>rClose()],
-  [()=>opWait&&!mg&&!rd&&!sc&&!yt,()=>opStop()]
+  [()=>opWait&&!mg&&!rd&&!sc&&!yt,()=>opStop()],
+  [()=>dkvOn(),()=>dkvClose()]
 ];
 // A reader or player opened from a card's source (spot.js) lies over the review, so back closes it first.
 const BKR=BACK.findIndex(x=>String(x[0])==='()=>sv'),bkL=()=>vs?[...BACK.slice(0,BKR),...BACK.slice(BKR+1),BACK[BKR]]:BACK;

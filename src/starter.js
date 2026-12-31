@@ -71,9 +71,9 @@ async function gkFill1(){await SR.ready;if(!gkReady())return;
       sGen++}
     if(l.length)break}
   if(put.length){await sPutCards(put);srsChanged()}}
-// A starter deck in Your cards: under its cards, the words still to come, to look at. They aren't cards yet, so there's nothing to select or edit.
+// A starter deck opened under Decks, or picked in Filters: under its cards, the words still to come, to look at. They aren't cards yet, so there's nothing to select or edit.
 const GKROW=c=>c.map(x=>`<div class="srsc"><span class="srscw" lang="ja"><b>${esc(x.w)}</b>${x.r&&x.r!==x.w?` <span class="mute">${esc(x.r)}</span>`:''}</span><span class="srscm">${esc(x.m)}</span></div>`).join('');
 let gkShown=100;$('srsList').addEventListener('click',e=>{if(e.target.closest('[data-gkmore]')){gkShown+=100;ycDraw(true)}});
-function gkRows(cs){if(!YC.dk||YC.st.size||YC.ty==='k'||YC.add||YC.tag||YC.x.size||YC.sel||cs.length>YC.n)return'';const s=YC.q.trim().toLowerCase(),h=dHira(YC.q.trim()),
+function gkRows(cs){if(!YC.dk||YC.st.size&&!(YC.dv&&ycTab()==='new')||YC.ty==='k'||YC.add||YC.tag||YC.x.size||YC.sel||cs.length>YC.n)return'';const s=YC.q.trim().toLowerCase(),h=dHira(YC.q.trim()),
     l=gkLeft(YC.dk).filter(x=>!s||x.w.includes(YC.q.trim())||dHira(x.r).includes(h)||x.m.toLowerCase().includes(s));if(!l.length)return'';
   return`<p class="mute small gkh">${l.length.toLocaleString()} more word${l.length===1?'':'s'} to come</p>`+GKROW(l.slice(0,gkShown))+(l.length>gkShown?`<div class="ycmore"><button type="button" class="linkbtn" data-gkmore>Show more (${(l.length-gkShown).toLocaleString()} left)</button></div>`:'')}
