@@ -1960,7 +1960,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 609</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 610</p>
     </section>
   </div>
 </div>
@@ -15988,24 +15988,63 @@ if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;
 // ---------- updates ----------
 // A new version loads on its own when the app is opened or brought back (within 20 seconds of that), unless something is open
 // that a reload would cut into: a review, drill or Conjugation, the book or manga reader (also while it's still opening), a video or scene, shadowing, a kana lesson or test,
-// Settings or a sheet, a note with Undo, a sync, or a download from Google Drive. Then the New version toast stays, and it loads the next time the app comes back.
+// Game text, half-typed text, the small timer window, Google's sign-in, Settings or a sheet, a note with Undo, a sync, or a download from Google Drive.
+// Then the New version toast stays, and it loads the next time the app comes back, or sooner once the app is at rest:
+// While the app stays in view it looks for a new version every 15 minutes (UPLOOK; the look itself is about 1 KB), without a note. A look that failed is tried again after 2 minutes. A new version that's
+// waiting loads once nothing is open and nobody has touched the app for a minute (upRest). The page comes back on the same tab, at the same place, with the
+// same folds open (upGo, upBackTo). WHAT A RELOAD WOULD LOSE goes in upBusy when it's something being done, in upRest when it's only something left on the page.
 // A new version that another tab loads takes over every open tab. A tab with something open doesn't reload then either (upNow): it waits the same way.
 // A page that was reloaded with a manga, book or video open brings it back by itself (reopen.js). Until it's touched, and in the first 10 seconds,
 // the new version may load under it: it comes back once more at the same place. Without this, one reload kept the old version.
 let upWait=null,upNow=false,upMine=false,upBack=Date.now(),upT=0,upUse=false;const upAt=Date.now();
 for(const e of ['pointerdown','keydown','wheel'])addEventListener(e,()=>{upUse=true},{capture:true,passive:true});
 function upOpen(){const o=rd||mg||sc||yt;return !!(o||opN||opWait)&&(upUse||Date.now()-upAt>1e4||!(opWait||o&&o===opOwn))}
-function upBusy(){try{return !!(sv||upOpen()||sh||pod||syncing||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
-const upDo=()=>{if(upNow)location.reload();else if(upWait)upWait.postMessage('skip')};
+function upBusy(){try{return !!(sv||upOpen()||sh||pod||gm||outWin||outPend||tcWait||syncing||lnAsking||upTyped()||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
+const upDo=()=>{if(upNow)upGo();else if(upWait)upWait.postMessage('skip')};
+const UPLOOK=15*6e4,UPREST=6e4;
+// upAct: the last touch, key, mouse move or scroll, and the last thing the page fetched or saved, so work that goes on by itself counts too. upNet: what's still being fetched.
+let upAct=Date.now(),upNet=0,upLast=Date.now(),upSoft=false,upXY='';
+for(const e of ['pointerdown','pointerup','keydown','wheel','touchmove','scroll','input'])addEventListener(e,()=>{upAct=Date.now()},{capture:true,passive:true});
+// Browsers also send a mouse move when the page changes under a mouse that's lying still.
+addEventListener('pointermove',e=>{const p=e.screenX+','+e.screenY;if(p!==upXY){upXY=p;upAct=Date.now()}},{capture:true,passive:true});
+{const f=window.fetch;if(f)window.fetch=function(...a){upNet++;upAct=Date.now();const p=f.apply(this,a),d=()=>{upNet--;upAct=Date.now()};p.then(d,d);return p};
+  const D=window.IDBDatabase&&IDBDatabase.prototype;if(D){const t=D.transaction;D.transaction=function(...a){if(a[1]==='readwrite')upAct=Date.now();return t.apply(this,a)}}}
+// Fields someone changed and that are still on the page that way: half-typed text (in upBusy), and with all, a menu or a tick too. upTx: what each held before.
+const upTx=new WeakMap(),upFld=t=>t&&t.matches&&t.matches('input,select,textarea'),upChk=t=>/^(checkbox|radio)$/.test(t.type),upVal=t=>upChk(t)?t.checked:t.value;
+addEventListener('focusin',e=>{const t=e.target;if(upFld(t)&&!upTx.has(t))upTx.set(t,upVal(t))},true);
+addEventListener('input',e=>{const t=e.target;if(upFld(t)&&!upTx.has(t))upTx.set(t,upChk(t)?!t.checked:'')},true);
+const upSeen=e=>e.getClientRects().length>0;
+function upTyped(all){for(const e of document.querySelectorAll(all?'input,select,textarea':'input:not([type=checkbox],[type=radio],[type=date]),textarea'))if(upTx.has(e)&&upVal(e)!==upTx.get(e)&&e.type!=='range'&&upSeen(e))return true;return false}
+const upSound=()=>[...document.querySelectorAll('audio,video'),vvE,CL.a].some(a=>a&&!a.paused&&!a.ended)||!!(window.speechSynthesis&&speechSynthesis.speaking);
+// Everything saved: the log in this browser, and in the sheet while Google can be reached.
+function upSaved(){if(TAB.body!==JSON.stringify(st)){save();if(TAB.body!==JSON.stringify(st))return false}return!(everSigned()&&tokenOk()&&localChanged())}
+// At rest: in view, online, untouched for a minute, and nothing on the page that a reload wouldn't bring back. bkWant (back.js) counts all that back would close.
+function upRest(){try{return document.visibilityState==='visible'&&navigator.onLine&&!upNet&&Date.now()-upAct>=UPREST&&!upBusy()&&!upTyped(true)&&bkWant()<=(bkTab()==='today'?0:1)
+  &&!(st.timer&&st.timer.start||document.fullscreenElement||SD.run||dv||imp||csv||jp||tg||nat||tt||wkPick||hiFind||hiDays!==21||mnMore||swOpen||gkShown>100||YC.sel||YC.q||YC.n>100||ycFn()||YC.sort||$('date').value!==key(today()))
+  &&!$('banner').classList.contains('on')&&![...document.querySelectorAll('.undobar,.dlk,.kncheer,.svlv,#welcome')].some(upSeen)&&!upSound()&&upSaved()}catch(e){return false}}
+// Whether a new version may load now: soon after opening or coming back unless something is open, later only at rest. more: the moment the new version needs to take over.
+const upCan=(more=0)=>Date.now()-upBack<=20000+more?!upBusy():upRest();
+// Reloads, and leaves a note for the page that comes next: the tab, how far down, which folds were open, and the filters.
+const UPK=STORE+'-upb',upKey=d=>d.id||(d.querySelector('summary')||d).textContent.trim().slice(0,80),upFolds=()=>[...document.querySelectorAll('.panel:not([hidden]) details')];
+function upGo(){try{sessionStorage.setItem(UPK,JSON.stringify({at:Date.now(),t:bkTab(),y:Math.round(scrollY),f:upFolds().filter(d=>d.open).map(upKey),c:upFolds().filter(d=>d.id&&!d.open).map(d=>d.id),lf:libFilt,nc:nlCat,ir:inRange}))}catch(e){}location.reload()}
+function upBackTo(){let r=null;try{r=JSON.parse(sessionStorage.getItem(UPK));sessionStorage.removeItem(UPK)}catch(e){}if(!r||Date.now()-r.at>6e4)return;
+  libFilt=r.lf;nlCat=r.nc;inRange=r.ir;show(r.t);
+  // What's drawn a little later is waited for, up to 5 seconds or the first touch.
+  const did=new Set(),end=Date.now()+5000,go=()=>{if(upUse||Date.now()>end||bkTab()!==r.t)return;
+    for(const d of upFolds()){const k=upKey(d);if(did.has(k))continue;if(r.f.includes(k)){did.add(k);d.open=true}else if(r.c.includes(k)){did.add(k);d.open=false}}
+    if(Math.abs(scrollY-r.y)>1)scrollTo(0,r.y);setTimeout(go,100)};setTimeout(go,0)}
+
 function upToast(){$('toastTxt').textContent='New version ready';$('toast').hidden=false;$('toastBtn').onclick=()=>{upMine=true;upDo()};if(!$('toast').querySelector('.notex'))noteX($('toast'),()=>{$('toast').hidden=true})}
-// first: the app was just saved for offline use, on someone's first visit. With Google's window open, a reload would lose the sign-in.
-function upTook(first){if(upMine||!upBusy()&&!(first&&tcWait)){location.reload();return true}if(!first){upNow=true;upToast();upTry()}return false}
+// first: the app was just saved for offline use, on someone's first visit. A tab in view that someone is using waits, also when another tab loaded the new version.
+function upTook(first){if(upMine||(first||document.visibilityState!=='visible'?!upBusy():upCan(5000))){upGo();return true}if(!first){upNow=true;upToast();upTry()}return false}
 function upTry(){if(!(upWait||upNow)||document.visibilityState!=='visible'||Date.now()-upBack>20000)return false;clearTimeout(upT);if(upBusy()){upT=setTimeout(upTry,2000);return false}upDo();return true}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(reg=>{
-  const ask=w=>{upWait=w;upNow=false;if(!upTry())upToast()};
+  const ask=w=>{upWait=w;upNow=false;if(!upTry()&&!upSoft)upToast()},look=soft=>{upLast=Date.now();upSoft=soft;reg.update().catch(()=>{upLast=Date.now()-UPLOOK+12e4})};
   if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
   reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})});
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){upBack=Date.now();upTry();reg.update().catch(()=>{})}})}).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){upBack=Date.now();upTry();look(false)}});
+  setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine&&Date.now()-upLast>=UPLOOK)look(true)},30e3)}).catch(()=>{});
+  setInterval(()=>{if((upWait||upNow)&&Date.now()-upBack>25000&&upRest())upDo()},5000);
   let reloaded=false,had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=upTook(!had);had=true})}
 // ---------- start ----------
 addEventListener('online',()=>{rkWait=0;signReady();sync()});
@@ -16023,7 +16062,7 @@ signReady();rkSoon();
 wipeP.then(()=>{if(wipeSay){$('wNote').textContent=wipeSay;$('wNote').hidden=false}});
 if(everSigned())sync();else if(ls.get(K.local)==='1')setTimeout(maybeSetup,600);
 window.__syncReady=true;
-opStart();
+upBackTo();opStart();
 // ---------- Fix settings: Jeff asks, the student says yes ----------
 // From an open row of the class list, Jeff can ask to change whether a student knows kana, their known words and kanji, and which starter decks are on.
 // Nothing else can be sent. Jeff's app never writes to a student's sheet: the ask waits on Tsumiage's Cloudflare Worker, one per student, and the student's

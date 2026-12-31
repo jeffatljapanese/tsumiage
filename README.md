@@ -22,7 +22,7 @@ Your log is saved to a sheet called "Tsumiage" in your own Google Drive (drive.f
 
 ## Making changes
 1. Edit the files in `src/`, then run `python3 src/build.py` to rebuild `index.html`.
-2. Bump `VERSION` in `sw.js` so installed apps pick up the update. Students see "A new version is ready" with a Refresh button.
+2. Bump `VERSION` in `sw.js` so installed apps pick up the update. It loads by itself when the app is opened or comes back, or once it has been left alone for a minute with nothing open. If something was open, students see "New version ready" with a Refresh button.
 3. If you changed `src/lookup.js` or anything in `extension/`, run `python3 extension/build.py` too.
 4. Commit and push to `main`. GitHub Pages publishes it in about a minute.
 
