@@ -184,7 +184,7 @@ async function rOpen1(id,sp,op){const w=vsTake(id);if(w)sp=w.sp;if(sp)posFresh()
     let c=0;rd.leaves=[...tx.querySelectorAll(RBLK)].filter(el=>!el.querySelector(RBLK)&&(el.textContent.trim()||el.querySelector('img')));
     for(const el of rd.leaves){el.dataset.c=c;c+=rCount(el)}m.total=c;await rCovFill(m,bk);if(off())return;if(!m.fp)m.fp='b'+fpHash((bk.title||'')+'|'+c+'|'+rd.leaves.length);drvNote(m);
     const P=posNewer(m,rd.pos);if(P&&P.p<=c){rd.pos=rd.p0=rd.hi=m.pos=P.p;m.pt=P.t;posTip('rJump','Picked up where you stopped on your other device.')}await rMetaPut(m).catch(()=>{});if(off())return;
-    const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=rd.pos);if(sp)vsBook(sp,sp.s);else if(at&&rd.pos>0)at.scrollIntoView({block:'start',inline:'start'});
+    const at=[...rd.leaves].reverse().find(el=>+el.dataset.c<=rd.pos);if(sp&&!sp.tour)vsBook(sp,sp.s);else if(at&&rd.pos>0)at.scrollIntoView({block:'start',inline:'start'});
     if(op&&op.an&&rd.pos===op.p&&rd.leaves[op.an.l]){const a={el:rd.leaves[op.an.l],i:op.an.i,d:op.an.d},t0=rd.last,put=()=>{if(rd&&a.el.isConnected&&rd.last===t0){rd.an=a;rKeep()}};rStatus();put();
       // Pictures before your line take up their room once they load, and the bars settle at their height, which would push the line along.
       const im=[...tx.querySelectorAll('img')].filter(i=>!i.complete&&a.el.compareDocumentPosition(i)&2);Promise.all(im.map(i=>new Promise(k=>{i.onload=i.onerror=k}))).then(put);setTimeout(put,400)}rMark();setTimeout(()=>{if(rd)mnBook()},800)}

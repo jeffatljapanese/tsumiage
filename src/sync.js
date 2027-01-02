@@ -594,7 +594,7 @@ $('setQ').oninput=()=>{const c=$('settings').querySelector('.scard'),q=$('setQ')
 $('setQ').onkeydown=e=>{if(e.key==='Enter')e.target.blur();else if(e.key==='Escape'&&e.target.value){e.preventDefault();e.stopPropagation();sqClear()}};
 function closeSettings(){$('settings').hidden=true}
 $('sync').onclick=()=>{resetTold=false;if(!everSigned())setGo('sfAcct');else if(!live())connect(false);else{setSync('busy','Saving…');sync()}};
-$('gear').onclick=openSettings;
+$('gear').onclick=()=>{openSettings();tourAuto('set')};
 // The SRS tab's Review settings link opens Settings at Reviews, so review settings are one tap from where you review.
 $('srsSetGo').onclick=()=>setGo('sfRev');$('setClose').onclick=closeSettings;
 $('settings').onclick=e=>{if(bgTap(e,$('settings')))closeSettings()};
@@ -656,7 +656,7 @@ if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;
 let upWait=null,upNow=false,upMine=false,upBack=Date.now(),upT=0,upUse=false;const upAt=Date.now();
 for(const e of ['pointerdown','keydown','wheel'])addEventListener(e,()=>{upUse=true},{capture:true,passive:true});
 function upOpen(){const o=rd||mg||sc||yt;return !!(o||opN||opWait)&&(upUse||Date.now()-upAt>1e4||!(opWait||o&&o===opOwn))}
-function upBusy(){try{return !!(sv||upOpen()||sh||pod||gm||outWin||outPend||tcWait||syncing||lnAsking||upTyped()||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
+function upBusy(){try{return !!(tourOn||sv||upOpen()||sh||pod||gm||outWin||outPend||tcWait||syncing||lnAsking||upTyped()||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
 const upDo=()=>{if(upNow)upGo();else if(upWait)upWait.postMessage('skip')};
 const UPLOOK=15*6e4,UPREST=6e4;
 // upAct: the last touch, key, mouse move or scroll, and the last thing the page fetched or saved, so work that goes on by itself counts too. upNet: what's still being fetched.

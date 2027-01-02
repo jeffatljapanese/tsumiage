@@ -22,7 +22,7 @@ function qsMiss(t){lsheet(`<h3>${esc(t.t)} isn't on this device<button class="x"
 // ---- The covers ----
 // Up to three, always in this order: a game, something to watch, something to read. Each is the one used last of its kind, so there's nothing to set up.
 // Show on Today (Titles ⋯) keeps a title there: those come first, whatever their kind, and the rest fills with the kinds not there yet.
-// st.tdy: {title: when it was turned on}. Only three fit, so the three turned on last count. Podcasts have Hands-free listening instead.
+// st.tdy: {title: when it was turned on}. Only three fit, so the three turned on last count. Podcasts have Passive listening instead.
 const QC_MAX=3,qcKind=y=>{const k=KIND(y);return y==='Podcast'?-1:k==='game'?0:k==='manga'||k==='book'?2:1};
 const qcPins=()=>{const P=st.tdy||{};return st.bc.filter(x=>!x.st&&P[x.t]&&qcKind(x.y)>=0).sort((a,b)=>P[b.t]-P[a.t]).slice(0,QC_MAX)};
 // When each title was last used, from its sessions, and for a book or manga its newest place in the reader. Time with no session only has a day.
@@ -49,7 +49,7 @@ function qsItems(){const out=[];
     const on=qsTimerOn()&&st.timer.t===x.t,miss=!el&&!on&&qsElsewhere(x);
     out.push({id:'title',x,t:x.t,s:el?'Read':miss?'Add file':on?st.timer.start?'Timer running':'Timer paused':'Start timer',rd:el?el.dataset.rd:'',miss})});
   if(!cv.length&&st.kana)out.push({id:'find',t:'Find something to read',s:'Books and videos by level'});
-  const p=pod?null:podPick();if(p)out.push({id:'pod',ic:1,t:'Hands-free listening',s:podTitle(p.x)});
+  const p=pod?null:podPick();if(p)out.push({id:'pod',ic:1,t:'Passive listening',s:podTitle(p.x)});
   return out}
 const QS_HP='<svg class="qshp" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="2.5" y="13.5" width="5" height="7.5" rx="2" fill="currentColor"/><rect x="16.5" y="13.5" width="5" height="7.5" rx="2" fill="currentColor"/></svg>';
 function qsDraw(){gkSoon();const box=$('qs');if(!box)return;const it=qsItems();box._it=it;const nc=it.filter(x=>x.id==='title').length;let c=0;
@@ -58,7 +58,7 @@ function qsDraw(){gkSoon();const box=$('qs');if(!box)return;const it=qsItems();b
   if(box._h!==h){box._h=h;box.innerHTML=h}box.hidden=!it.length}
 $('qs').onclick=async e=>{const b=e.target.closest('[data-q]');if(!b)return;const x=($('qs')._it||[])[+b.dataset.q];if(!x)return;
   if(x.id==='kana'){kV={v:'home'};show('kana');return}
-  if(x.id==='srs'){show('words');try{await SR.ready}catch(e){}$('srsGo').click();return}
+  if(x.id==='srs'){tHold=Date.now();show('words');try{await SR.ready}catch(e){}$('srsGo').click();return}
   if(x.id==='find'){imPrefSet({sec:'read'});show('read');return}
   if(x.id==='pod'){podGo(b);return}
   if(x.id==='title'){const t=st.bc.find(b=>b.t===x.t&&!b.st);if(!t)return;

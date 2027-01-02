@@ -30,7 +30,7 @@ const GDW={
   today:o=>o.mind||!gdPast3()?'':'mind'};
 const GDF={srs:['srs','kanji','mine'],grammar:['daily'],shadow:['speak'],read:['read'],watch:['listen']};
 // Setup and the tour come first, so a new student never sees a guide's card along with them.
-const gdHold=()=>{try{return !!tourOn||(localStorage.getItem(STORE+'-touroffer')==='1'&&!localStorage.getItem(STORE+'-tour'))}catch(e){return false}};
+const gdHold=()=>{try{return !!tourOn||!!tDue||(localStorage.getItem(STORE+'-touroffer')==='1'&&!localStorage.getItem(STORE+'-tour'))}catch(e){return false}};
 function gdDraw(){const o=gdSeen(),hold=gdHold();
   document.querySelectorAll('.gdslot').forEach(s=>{let id='';try{id=hold?'':GDW[s.dataset.gds](o)}catch(e){}const g=id&&gdOf(id),n=g?gdSteps(id).length:0,at=g?gdAt(id,n,o):0;if(s.dataset.on===id&&s.dataset.at===String(at))return;s.dataset.on=id;s.dataset.at=at;s.hidden=!g;
     s.innerHTML=g?`<section class="card gdcard" aria-label="Guide: ${esc(g.t)}"><div><span class="mute small">Guide · ${at?`${at+1} of ${n}`:gdMins(g.m)}</span><b>${esc(g.t)}</b></div><button type="button" class="out" data-gdo="${id}">${at?'Continue':'Read'}</button><button type="button" class="x" data-gdx="${id}" aria-label="Hide this guide">×</button></section>`:''});
