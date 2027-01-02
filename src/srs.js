@@ -980,7 +980,7 @@ function lpHtml(k){if(!GKW&&!gkErr&&lpBook(k)){gkLoad().catch(()=>{}).then(sDkDr
 const sDkCounts=d=>{const f=v=>v.toLocaleString(),g=gkHas(d.k)&&GKW?gkMore(d.k):{w:0,k:0},n=(d.n||0)+g.w;
   return gkHas(d.k)&&!GKW?gkErr?"Couldn't load the words. Check your connection.":'Loading…':`${f(n)} word${n===1?'':'s'} · ${f((d.kj||0)+g.k)} kanji · ${f((d.nw||0)+g.w)} new · ${f((d.due||0)+(d.lrn||0))} due`};
 function sDkDraw(){const el=$('wlLists');if(!el)return;if(!GKW&&!gkErr&&Object.keys(GKS).some(gkHas))gkLoad().catch(()=>{}).then(sDkDraw);
-  const ds=sDecks();
+  const ds=sDecks(),kn=gkCan();
   // Every row is laid out the same: name (it opens the deck) with a ⋯ for its other actions, one line of counts (always the same four), then the
   // new-cards tick with the order arrows. An arrow that can't move is hidden, not greyed, so it doesn't read as a button.
   el.innerHTML=ds.length?ds.map((d,i)=>{const nm=esc(sDeckName(d.k)),k=esc(d.k),g=gkHas(d.k)&&GKW?gkMore(d.k):{w:0,k:0},n=(d.n||0)+g.w,nw=(d.nw||0)+g.w,rm=(d.k==='genki'||d.k==='quartet'||d.k.startsWith('f:')||GKS[d.k])&&nw;
@@ -988,7 +988,7 @@ function sDkDraw(){const el=$('wlLists');if(!el)return;if(!GKW&&!gkErr&&Object.k
       <div class="dkst mute small">${sDkCounts(d)}</div>
       <div class="dkctl"><label class="chkrow"><input type="checkbox" data-dko="${k}"${d.off?'':' checked'}><span>Study new cards</span></label>
         <span class="dkmvs"><button type="button" class="dkmv" data-dkm="-1" data-dk="${k}" aria-label="Move ${nm} up"${i?'':' disabled'}>↑</button><button type="button" class="dkmv" data-dkm="1" data-dk="${k}" aria-label="Move ${nm} down"${i<ds.length-1?'':' disabled'}>↓</button></span></div>
-      <div class="dkacts" hidden>${gkCan(d.k)?`<button type="button" data-gkk="${k}">I know this deck</button>`:''}<button type="button" data-dkr="${k}">Rename</button>${rm?`<button type="button" data-wlrm="${k}">Remove ${nw===n?'list':'unstarted'}</button>`:''}</div></div>`}).join('')
+      <div class="dkacts" hidden>${kn.has(d.k)?`<button type="button" data-gkk="${k}">I know this deck</button>`:''}<button type="button" data-dkr="${k}">Rename</button>${rm?`<button type="button" data-wlrm="${k}">Remove ${nw===n?'list':'unstarted'}</button>`:''}</div></div>`}).join('')
     :'<p class="mute small">No decks yet. Your decks show up here as you add cards: each word list is a deck, and so are words you mine, words from Jiten and words you add yourself.</p>';
   if(YC.dk&&!ds.some(d=>d.k===YC.dk))YC.dk='';dkvDraw()}
 async function srsMeName(){try{if(!tokenOk()||(sPref().dkn||{})[SME])return;

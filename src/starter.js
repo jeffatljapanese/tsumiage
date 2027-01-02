@@ -52,7 +52,7 @@ function gkSpare(un,f){const ws=new Set(un.filter(c=>c.t!=='k'&&f(c))),used=new 
   const ks=un.filter(c=>c.t==='k');for(let n=0;n<4;n++)for(const c of ks)if(used.has(c.w))for(const p of c.p||'')used.add(p);
   return[...ws,...ks.filter(c=>f(c)&&!used.has(c.w))]}
 // Signed in, cards wait until this device has read the account's cards, so none is made twice.
-const gkReady=()=>gkOn()&&(!everSigned()||ls.get(SK2.rows+ls.get(K.sid))!=null);
+const gkIn=()=>!everSigned()||ls.get(SK2.rows+ls.get(K.sid))!=null,gkReady=()=>gkOn()&&gkIn();
 // Still waiting for the first cards.
 const gkWait=()=>Object.keys(GKS).some(k=>gkHas(k)&&!(sPref().dkx||[]).includes(k)&&(!GKW||gkLeft(k).length));
 // Keeps new cards ready in each Genki deck that's on: twice the daily number, and at least 20, so there's enough for a day offline.
@@ -79,24 +79,25 @@ async function gkFill1(){await SR.ready;if(!gkReady())return;
       sGen++}
     if(l.length)break}
   if(put.length){await sPutCards(put);srsChanged()}}
-// ----- I know this deck: for a student who finished Genki before they came here -----
-// Every word of Genki I or II they haven't started is acquired, with its kanji. That's the deck's own new cards, a card for each word still to come, and the
-// untouched First kanji card for the same word if there is one. A word they're studying, mined, suspended, blacklisted or deleted stays as it is,
-// and so does one they brought back with Unacquire.
+// ----- I know this deck: for a student who finished a book or a list before they came here -----
+// Every word of the deck they haven't started is acquired, with its kanji. In a starter deck that's its own new cards, a card for each word still to come, and
+// the untouched card for the same word in another starter deck if there is one. A word they're studying, mined, suspended, blacklisted or deleted stays as it
+// is, and so does one they brought back with Unacquire. Every deck has it but Vocab mining and the name deck: words go there because the student doesn't know them.
 const gkFresh=c=>!c.x&&!c.sus&&c.q.st===0&&!c.q.reps&&!sAgain(c);
-// Whether a deck has words left to acquire. Once it has none, the button goes.
-const gkCan=k=>(k==='genki1'||k==='genki2')&&gkHas(k)&&!!GKW&&(gkLeft(k).length>0||sLive().some(c=>c.t!=='k'&&gkFresh(c)&&sDeckOf(c)===k));
+// The decks with something left to acquire. Once a deck has nothing, its button goes.
+function gkCan(){const s=new Set(Object.keys(GKS).filter(k=>gkLeft(k).length));for(const c of SR.cards.values())if(gkFresh(c))s.add(sDeckOfC(c));s.delete('mined');s.delete(SME);return s}
 // w: word cards to acquire. mk: words that need a card first. k, mkk: the same for their kanji. Without kanji-first, only kanji cards that are there already.
-async function gkKnowList(k){await SR.ready;await gkLoad();await kjLoad();try{await gkBusy}catch(e){}
+async function gkKnowList(k){await SR.ready;if(gkHas(k))await gkLoad();await kjLoad();try{await gkBusy}catch(e){}
   const has=gkMatch(),ok=c=>gkFresh(c)&&(sDeckOf(c)===k||gkNew(c)),w=new Set(sLive().filter(c=>c.t!=='k'&&gkFresh(c)&&sDeckOf(c)===k)),mk=[];
-  for(const x of GKW){if(x.d!==k||has(x,null,c=>!ok(c)))continue;const c=has(x,null,ok);if(c)w.add(c);else if(!gkGot(x.id))mk.push(x)}
-  const km=sKMap(),ks=new Set(),kc=[],mkk=[];for(const x of [...w,...mk])for(const ch of kjOrder(x.w))ks.add(ch);
-  for(const ch of ks){const c=km.get(ch);if(c){if(gkFresh(c))kc.push(c)}else if(sPref().kf&&KJD[ch]&&!gkGot('kg-'+ch))mkk.push(ch)}
-  return{w:[...w],mk,k:kc,mkk,nw:w.size+mk.length,nk:kc.length+mkk.length}}
-const gkSays=l=>`${l.nw.toLocaleString()} word${l.nw===1?'':'s'}`+(l.nk?` and ${l.nk.toLocaleString()} kanji`:'');
-async function gkKnow(k){const l=await gkKnowList(k);if(!l.nw)return;const log=[],put=[],acc=[],bd=new Set(Object.keys(st.bd||{})),acq=(c,was)=>{c.sus=2;c.u=(+c.u||0)+1;log.push([c.id,c.u,was]);put.push(c)};
+  for(const x of gkHas(k)?GKW:[]){if(x.d!==k||has(x,null,c=>!ok(c)))continue;const c=has(x,null,ok);if(c)w.add(c);else if(!gkGot(x.id))mk.push(x)}
+  const km=sKMap(),ks=new Set(),kc=new Set(sLive().filter(c=>c.t==='k'&&gkFresh(c)&&sDeckOfC(c)===k)),mkk=[],gk=k==='first'?'kg-f-':'kg-';
+  for(const x of [...w,...mk])for(const ch of k==='first'&&x.k?x.k:kjOrder(x.w))ks.add(ch);
+  for(const ch of ks){const c=km.get(ch);if(c){if(gkFresh(c))kc.add(c)}else if(sPref().kf&&KJD[ch]&&!gkGot(gk+ch))mkk.push(ch)}
+  return{w:[...w],mk,k:[...kc],mkk,gk,nw:w.size+mk.length,nk:kc.size+mkk.length}}
+const gkSays=l=>[l.nw&&`${l.nw.toLocaleString()} word${l.nw===1?'':'s'}`,l.nk&&`${l.nk.toLocaleString()} kanji`].filter(Boolean).join(' and ');
+async function gkKnow(k){const l=await gkKnowList(k);if(!l.nw&&!l.nk)return;const log=[],put=[],acc=[],bd=new Set(Object.keys(st.bd||{})),acq=(c,was)=>{c.sus=2;c.u=(+c.u||0)+1;log.push([c.id,c.u,was]);put.push(c)};
   // Cards made here go in the map in the same step as they're acquired, so a sync in between never sees them as new.
-  if(l.mkk.length)await srsAddKanji(l.mkk,st.srs.sd,acc,'kg-',c=>{c.wl=k;acq(c,null)});
+  if(l.mkk.length)await srsAddKanji(l.mkk,(st.srs||{}).sd||Date.now(),acc,l.gk,c=>{c.wl=k;acq(c,null)});
   for(const c of [...l.w,...l.k])acq(c,JSON.parse(JSON.stringify(c)));
   for(const x of l.mk){const c=gkCard(x);SR.cards.set(c.id,c);acq(c,null)}
   await sPutCards(put);ls.del(OKC);srsChanged();
@@ -105,9 +106,9 @@ async function gkKnow(k){const l=await gkKnowList(k);if(!l.nw)return;const log=[
     for(const [id,u,was] of log){const c=SR.cards.get(id);if(!c||c.u!==u)continue;const n=Object.assign({},was||c,was?{}:{sus:0,x:1},{u:u+1});SR.cards.set(id,n);put.push(n)}
     // Word, kanji and JLPT badges stay when a count goes down, so the ones this brought go here. They wait to show until the Undo bar is gone.
     const b=Object.keys(st.bd||{}).filter(i=>/^[wkj]\d/.test(i)&&!bd.has(i));b.forEach(i=>{delete st.bd[i]});bdDrop(b);await sPutCards(put);ls.del(OKC);srsChanged();if(b.length)refresh()})}
-async function gkKnowAsk(k){if(!gkReady())return banner('Your cards are still loading. Try again in a moment.');
-  let l;try{l=await gkKnowList(k)}catch(e){return banner("Couldn't load the words. Check your connection.")}if(!l.nw)return srsDraw();
-  ycSheet(`<h3>Do you know ${esc(sDeckName(k))}?<button class="x" data-close aria-label="Close">×</button></h3>
+async function gkKnowAsk(k){if(!gkIn())return banner('Your cards are still loading. Try again in a moment.');
+  let l;try{l=await gkKnowList(k)}catch(e){return banner("Couldn't load the words. Check your connection.")}if(!l.nw&&!l.nk)return srsDraw();
+  ycSheet(`<h3>${esc(sDeckName(k))}: do you know this deck?<button class="x" data-close aria-label="Close">×</button></h3>
     <p style="margin:0">${gkSays(l)} you haven't started will be marked as known. They won't come up in your reviews.</p>
     <p class="mute small" style="margin:12px 0 0">Words you're studying stay as they are. To study one of these again later, find it in Your cards and tap Unacquire.</p>
     <div class="obnav"><button type="button" data-close>Cancel</button><button type="button" class="prim" id="gkYes">Yes, I know it</button></div>`,(e,close)=>{const b=e.target.closest('#gkYes');if(!b||b.disabled)return;b.disabled=true;
