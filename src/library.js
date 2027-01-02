@@ -78,7 +78,7 @@ function fsTop(){const f=document.fullscreenElement;return f&&f!==document.docum
 // _all: what ×, a tap outside and Escape do instead of closing just this sheet (a kanji's page closes the whole dictionary, dictEnd in srs.js).
 function lsheet(html,onclick,onclose){const s=document.createElement('div');s.className='lscrim';s.innerHTML=`<div class="lsheet" role="dialog" aria-modal="true">${html}</div>`;
   const close=()=>{const down=s.isConnected?mvDown(s):null;if(down)down();s.remove();document.removeEventListener('keydown',esck);onclose&&onclose()},end=()=>s._all?s._all():close(),esck=e=>{if(e.key!=='Escape')return;const v=[...document.querySelectorAll('.lscrim:not([hidden])')];if(v[v.length-1]===s)end()};document.addEventListener('keydown',esck);
-  s.onclick=e=>{if(e.target===s&&s._up>performance.now())return;if(bgTap(e,s)||e.target.closest('[data-close]'))return end();if(e.target===s)return;onclick&&onclick(e,close)};s._close=close;fsTop().append(s);dSeeSheet(s);mvUp(s);const f=s.querySelector('input,button.prim');if(f&&f.tagName==='INPUT'&&!f.hasAttribute('data-nofocus'))setTimeout(()=>f.focus(),30);return{el:s,close}}
+  s.onclick=e=>{if(e.target===s&&s._up>performance.now())return;if(bgTap(e,s)||e.target.closest('[data-close]'))return end();if(e.target===s)return;onclick&&onclick(e,close)};s._close=close;fsTop().append(s);dSeeSheet(s);mvUp(s);const f=s.querySelector('input,button.prim');if(f&&f.tagName==='INPUT'&&!f.hasAttribute('data-nofocus')&&!tourOn)setTimeout(()=>f.focus(),30);return{el:s,close}}
 const lt=m=>{banner(m)};
 // ---------- now ----------
 // Logging time against a title: the "What was it?" picker under Add time. The time added counts toward the title (x.min), and "Now at" moves its progress.
@@ -126,7 +126,7 @@ function maybeSetup(nw){clearTimeout(suT);const k=ls.get(SUK);if(nw&&k!=='2')ls.
     if(b.dataset.g){goal=+b.dataset.g;s.querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
     if(b.id==='obAdd')return libAddSearch();
     // The end: straight into the tour.
-    const end=()=>{close();try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();refresh();if(!ls.get(STORE+'-tour'))setTimeout(()=>tourStart(true),250)};
+    const end=()=>{close();try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();refresh();if(!ls.get(STORE+'-tour'))setTimeout(()=>tourStart('today',{first:true}),250)};
     const go=d=>{keep();const n=flow()[flow().indexOf(step)+d];if(!n)return end();step=n;if(n==='t')ask=need();csUp=stu&&step!=='t'?{draw}:null;sh.el.querySelector('.lsheet').scrollTop=0;draw()};
     if(b.id==='obBack')return go(-1);
     if(b.id==='obNext'){if(step==='i'&&pick.size)return imRun(sh,pick,()=>{pick.clear();go(1)});go(1)}},

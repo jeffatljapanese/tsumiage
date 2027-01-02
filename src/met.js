@@ -34,7 +34,7 @@ const mtMin=(a,b)=>a&&b?Math.min(a,b):a||b||0;
 function mtPut(rs,sent){return mtTx('readwrite',o=>{for(const r of rs)o.get(r.k).onsuccess=e=>{const l=e.target.result,n={k:r.k,m:mtMin(l&&l.m,r.m),l:mtMin(l&&l.l,r.l)};if(l&&l.m===n.m&&l.l===n.l)return;if(!sent||l&&l.z)n.z=1;o.put(n)}})}
 async function mtKeep(ids,at,look){if(!ids.length||!mtOn())return;const t=Math.floor(at/6e4),ks=[...new Set(ids)].map(id=>mtKey(id,at));await mtPut(ks.map(k=>({k,m:look?0:t,l:look?t:0})));if(!look)ks.forEach(k=>mtHad.add(k))}
 // A lookup in the book reader, manga, a subtitle line or Game text (dGo in lookup.js): the word the popup opens on, when it has a card in your reviews.
-function mtLook(res,blk){try{const it=res.items[0];if(!mtOn()||!it||it.nm||!blk.closest('#rTxt,#mView .mblk,#ytSub,#scSub,.gml'))return;const v=(it.sn?dPartV:dView)(it);let c=wcCard(v.seq,v.w);
+function mtLook(res,blk){try{const it=res.items[0];if(!mtOn()||tourOn||!it||it.nm||!blk.closest('#rTxt,#mView .mblk,#ytSub,#scSub,.gml'))return;const v=(it.sn?dPartV:dView)(it);let c=wcCard(v.seq,v.w);
   if(!c){c=srsFind(v.w,v.r);if(c&&c.seq&&jnIs(it.e)!==c.seq>=JNQ)c=null}if(c&&MT_IN.has(wcStat(c)))mtKeep([c.id],Date.now(),true).catch(()=>{})}catch(e){}}
 // The sheet's Met tab only grows, like Reviews: each row is a day and what a device added to it since its last sync, as card:met:looked up. Two devices, or a
 // row sent twice when the connection dropped, come together in mtPut. A version of the app from before the tab leaves it alone.

@@ -92,7 +92,7 @@ async function imLevels(sec){const box=$('im-'+sec+'-lv');if(!box)return;const a
     d.querySelectorAll('.podeps').forEach(z=>z.hidden=true);imPrefSet(up)};
   box.querySelectorAll('details.imlvl').forEach(d=>d.addEventListener('toggle',()=>{if(!d.open)shut(d)}));
   box.querySelectorAll('details.imlvl:not([open])').forEach(d=>{if(d.querySelector('details.imgrp[open],.podh[aria-expanded="true"]'))shut(d)});
-  box.querySelectorAll('details.imlvl').forEach(d=>d.ontoggle=()=>{if(d.open)box.querySelectorAll('details.imlvl[open]').forEach(z=>{if(z!==d)z.open=false});const o=[...box.querySelectorAll('details.imlvl')].filter(z=>z.open).map(z=>+z.dataset.lv);imPrefSet({['open1-'+sec]:o})});
+  box.querySelectorAll('details.imlvl').forEach(d=>d.ontoggle=()=>{if(tourOn||!d.isConnected)return;if(d.open)box.querySelectorAll('details.imlvl[open]').forEach(z=>{if(z!==d)z.open=false});const o=[...box.querySelectorAll('details.imlvl')].filter(z=>z.open).map(z=>+z.dataset.lv);imPrefSet({['open1-'+sec]:o})});
   const pod=imPref().pod;if(sec!=='read'&&pod&&$('pe-'+pod))podEps(pod);
   const yc=imPref().ytch;if(sec!=='read'&&yc&&$('yv-'+yc))ytVids(yc);}
 
@@ -599,9 +599,9 @@ async function tdkRead(id,sp){const x=imFind(id);if(!x)return;
       m={id:key,name:x.t,title:x.t,page:0,pages:names.length,sec:0,ch:0,ocr:{},mk,tdk:x.id,r:x.r||1,nolink:true,opened:Date.now(),cov:''};await mFilePut({id:key,buf});await mMetaPut(m)}
     tdkSay(id,'');if(!sp&&(curPanel()!==from||rd||mg||document.querySelector('.lscrim'))){dlReady(x.t+' is downloaded.',()=>tdkOpen(x,m));return}await tdkOpen(x,m,sp)}
   catch(e){if(old&&!mg){tdkSay(id,'');return await tdkOpen(x,old,sp)} // no connection: the copy that's here still opens
-    const t=e&&e.name==='QuotaExceededError'?'This device is out of room. Remove a file you finished and try again.':"The book didn't download. Check your connection and tap Read again.";if(tdkRow(id)&&curPanel()===from)tdkSay(id,t);else banner(t,true)}
+    if(sp&&sp.tour)return;const t=e&&e.name==='QuotaExceededError'?'This device is out of room. Remove a file you finished and try again.':"The book didn't download. Check your connection and tap Read again.";if(tdkRow(id)&&curPanel()===from)tdkSay(id,t);else banner(t,true)}
   finally{tdkOn=''}}
-async function tdkOpen(x,m,sp){tdkPosSet(x.id,{o:Date.now()});imDraw();m.opened=Date.now();await mMetaPut(m).catch(()=>{});return mOpen(m.id,sp)}
+async function tdkOpen(x,m,sp){if(!sp||!sp.tour)tdkPosSet(x.id,{o:Date.now()});imDraw();if(!sp||!sp.tour){m.opened=Date.now();await mMetaPut(m).catch(()=>{})}return mOpen(m.id,sp)}
 
 // ---- Subtitle files under the YouTube player, shown as page text so pop-up dictionaries can read them ----
 const SUBS=STORE+'-subs';

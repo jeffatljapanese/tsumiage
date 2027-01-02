@@ -46,7 +46,7 @@ function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();if(o
   $('scLoop').onclick=()=>scGo(0);$('scSubM').ontoggle=()=>{if($('scSubM').open)$('scSubP').scrollIntoView({block:'nearest'})};$('scSubP').onclick=scSubTap;$('scSubP').onchange=scSubSet;$('scEn').onclick=e=>{if(e.target.closest('span'))$('scEn').classList.toggle('on')};
   // The shift saved before belonged to the file, wherever that file now goes.
   sc.tm={off:sc.fe&&sc.fe.mv?0:saved.off||0,offv:saved.offv||0,offe:saved.offe!=null?saved.offe:sc.fe&&sc.fe.mv&&saved.off||0,offev:saved.offev||0};scPick();scVideo();
-  scDraw()}
+  scDraw();if(!o.sp)tourAuto('video')}
 
 // ----- Where the lines come from -----
 // What's kept for a video is the files the student added: a Japanese one, and an English one in en. One saved as Japanese before the player told

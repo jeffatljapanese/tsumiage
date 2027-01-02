@@ -9,7 +9,7 @@ Listening is one of the most challenging skills to develop in Japanese, but it i
 - **Recognizing words by ear.** A word you know on paper can be hard to catch in speech. Studies show that knowing words by sound is a stronger predictor of listening ability than knowing them in writing.
 
 ## Background and Intensive Listening
-**Background listening** means playing Japanese while you do other things. It's most useful with material you've already watched and understood. Audio you can't follow at all offers little benefit. For podcasts, use **Hands-free listening** on **Today**.
+**Background listening** means playing Japanese while you do other things. It's most useful with material you've already watched and understood. Audio you can't follow at all offers little benefit. For podcasts, use **Passive listening** on **Today**.
 
 **Intensive listening** means close, focused work on a short clip: predicting, checking, and replaying until you can hear each word.
 
