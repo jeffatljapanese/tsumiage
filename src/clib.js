@@ -4,7 +4,7 @@
 // A tap on Add: Google asks the student once per file, in its own window on just that file, since the app can only open files a person picked. Then it's a title
 // like any other (st.drv and st.bc, which sync), so it's in My library on every device, and each device downloads what's read there.
 // The list is kept in this browser too, so the tab is there offline. Signing out clears it (WIPEDB in main.js).
-// clK: {ok: approved, wait: there is a list but this student isn't approved yet, v: the list's version, l: [{i: Drive id, n: file name, t: title, k: 'm' manga, 'b' book, 't' textbook, z: size, c: cover}]}
+// clK: {ok: approved, wait: there is a list but this student isn't approved yet, v: the list's version, l: [{i: Drive id, n: file name, t: title, k: 'm' manga, 'b' book, 't' textbook, z: size, c: cover, p: 1 when Jeff picked the cover}], m: 1 on Jeff's own accounts}
 const CLDB='tsumiage-clib',CLN={m:'Manga',b:'Books',t:'Genki and Quartet'},CLN1={m:'Manga',b:'Book',t:'Textbook'};
 let clK={ok:0,wait:0,v:'',l:[]},clAt=0,clBusy=false,clCat='all',clGo='',clCov='';
 function clIdb(mode,f){return wipeP.then(()=>new Promise((ok,no)=>{const r=indexedDB.open(CLDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>no(r.error);
@@ -15,23 +15,30 @@ const clOf=id=>clK.l.find(c=>c.i===id);
 const clOn=()=>clK.ok?clK.l.length>0:!!(clK.wait&&(csGet().s||(st.shc||{}).on));
 const clReady=clIdb('readonly',o=>o.get('list')).then(o=>{if(o&&Array.isArray(o.l)){clK=o;clDraw()}}).catch(()=>{});
 function clPut(o){clK=Object.assign({},clK,o);clK.l=clSort(clK.l);clIdb('readwrite',s=>s.put(clK,'list')).catch(()=>{});clDraw()}
-function clGot(j){if(!j||!('ok' in j))return;if(!j.ok)return clPut({ok:0,wait:j.wait?1:0,v:'',l:[]});clPut(Object.assign({ok:1,wait:0,v:String(j.v||'')},Array.isArray(j.titles)?{l:j.titles}:{}))}
+function clGot(j){if(!j||!('ok' in j))return;if(!j.ok)return clPut({ok:0,wait:j.wait?1:0,v:'',l:[]});clPut(Object.assign({ok:1,wait:0,v:String(j.v||'')},Array.isArray(j.titles)?{l:j.titles}:{},'mine' in j?{m:j.mine?1:0}:{}));clCovApply()}
+// A cover Jeff picked is everyone's: it goes on the title of whoever added it. cv on a Drive entry (st.drv) means they picked their own there, which stays.
+function clCovApply(){const M=new Map();clK.l.forEach(c=>{const e=c.p&&c.c&&clHas(c);if(e&&e.t&&!e.cv&&!M.has(e.t))M.set(e.t,c.c)});let ch=0;
+  st.bc.forEach(x=>{const c=M.get(x.t);if(c&&x.c!==c){x.c=c;ch=1}});st.finished.forEach(f=>{const c=M.get(f[2]),m=c&&meta(f);if(c&&m.c!==c){m.c=c;delete m.nc;f[3]=m;ch=1}});if(ch){save();refresh()}}
+// A cover was picked for the title t (coverPick in library.js). Jeff's goes on the class library too. With several of its files there, each keeps the one it has.
+function clCovPicked(t,c){const l=drvList().filter(e=>e.t===t&&clOf(e.i));if(!l.length)return;if(clK.m&&l.length===1)return clCovSet(l[0].i,c);l.forEach(e=>{e.cv=1});save()}
+async function clCovSet(i,c){if(!clCovOk(c))return banner('That picture is too big for the class library. Try another one.',true);
+  try{await clEdit({edit:{i,c,p:1}},l=>{const y=l.find(y=>y.i===i);if(y){y.c=c;y.p=1}});banner('Everyone in class sees this cover now.')}catch(e){banner(e&&e.auth?'Your Google sign-in expired. Pick the cover again to share it with the class.':"Couldn't share the cover with the class. Check your connection and pick it again.",true)}}
 function clDraw(){try{clSetDraw();libDraw(true)}catch(e){}}
 // Asked when Titles or Settings opens, at most every 10 minutes. The Worker sends the list only when it has changed.
 async function clLoad(force){await clReady;let ok=false;try{ok=cloudOk()&&tokenOk()}catch(e){}if(clBusy||!ok||!navigator.onLine)return;if(!force&&Date.now()-clAt<10*60e3)return;clBusy=true;clAt=Date.now();
-  try{const j=await cloud('/library?v='+encodeURIComponent(clK.v));clGot(j);if(j.mine)setTimeout(clCovers,2500)}catch(e){if(!(e&&e.auth))clAt=0}clBusy=false;try{if(csUp)csUp.draw();csOfferDraw()}catch(e){}}
+  try{const j=await cloud('/library?v='+encodeURIComponent(clK.v));clGot(Object.assign({mine:0},j));if(j.mine)setTimeout(clCovers,2500)}catch(e){if(!(e&&e.auth))clAt=0}clBusy=false;try{if(csUp)csUp.draw();csOfferDraw()}catch(e){}}
 
 // ----- the tab -----
 const clHas=c=>drvList().find(e=>e.i===c.i);
 function clHtml(){if(!clK.ok){const on=(st.shc||{}).on;return`<div class="pempty lempty"><b>Not open yet</b><span>${on?"It opens once I approve you.":'Share your progress with me first. It opens once I approve you.'}</span>${on?'':'<button type="button" class="prim" data-cls>Class setup</button>'}</div>`}
   const ks=['all',...Object.keys(CLN).filter(k=>clK.l.some(c=>c.k===k))];if(!ks.includes(clCat))clCat='all';
   return(ks.length>2?`<div class="lchips nlcats">${ks.map(k=>`<button type="button" data-ck="${k}" aria-pressed="${k===clCat}">${k==='all'?'All':CLN[k]}</button>`).join('')}</div>`:'')
-  +clK.l.map(c=>{const e=clHas(c),fin=e&&e.t&&!st.bc.some(b=>b.t===e.t)&&st.finished.some(f=>f[2]===e.t);return`<div class="lni" data-nl data-ci="${esc(c.i)}"${clCat!=='all'&&c.k!==clCat?' data-nx':''}>${coverHTML(c.t,c.c)}<div class="lnb"><div class="lnh"><b>${esc(c.t)}</b></div>
+  +clK.l.map(c=>{const e=clHas(c),fin=e&&e.t&&!st.bc.some(b=>b.t===e.t)&&st.finished.some(f=>f[2]===e.t);return`<div class="lni" data-nl data-ci="${esc(c.i)}"${clCat!=='all'&&c.k!==clCat?' data-nx':''}>${coverHTML(c.t,c.c)}<div class="lnb"><div class="lnh"><b>${esc(c.t)}</b>${clK.m?`<button type="button" class="x" data-ccv="${esc(c.i)}" aria-label="Change the cover of ${esc(c.t)}">⋯</button>`:''}</div>
     <div class="mute small">${CLN1[c.k]||''}</div><div style="height:12px"></div>
     <div class="lstep">${e?`<button type="button" class="prim lread" data-rd="d:${esc(c.i)}" aria-label="Read ${esc(c.t)}">Read</button><span class="small mute">${fin?'Finished':'In My library'}</span>`:`<button type="button" class="lplus" data-cla="${esc(c.i)}" aria-label="Add ${esc(c.t)} to My library"${clGo===c.i?' disabled':''}>Add</button>`}</div></div></div>`}).join('')}
 function clShow(){const L=$('lcls');if($('lm-cls').hidden)return;const N=document.createElement('div');N.innerHTML=clHtml();for(const [id,d] of drvDl)drvDlRows(id,N).forEach(r=>rdNote(r,d.msg));
   const a=[...L.children],b=[...N.children];b.forEach((n,i)=>a[i]?lnMorph(a[i],n):L.append(n));a.slice(b.length).forEach(x=>x.remove())}
-$('lcls').onclick=e=>{let b=e.target.closest('button');if(!b){const c=e.target.closest('.lni');if(c)b=c.querySelector('[data-rd],[data-cla]')}if(!b||b.disabled)return;
+$('lcls').onclick=e=>{let b=e.target.closest('button');if(b&&b.dataset.ccv){const c=clOf(b.dataset.ccv);if(c)coverPick([[null,c.k==='b'?'Novel':'Manga',c.t,{}]],x=>{const e=clHas(c);if(e)delete e.cv;clCovSet(c.i,x)});return}if(!b){const c=e.target.closest('.lni');if(c)b=c.querySelector('[data-rd],[data-cla]')}if(!b||b.disabled)return;
   if(b.dataset.ck){clCat=b.dataset.ck;return clShow()}if('cls' in b.dataset)return csOpen();if(b.dataset.rd)return rdOpen(b.dataset.rd,b);const c=clOf(b.dataset.cla);if(c)clAdd(c)};
 // Add: a file this account has opened before (on another device, or removed since) needs no window. Any other goes through Google's, on that one file.
 async function clAdd(c){if(clGo)return;if(!navigator.onLine)return banner("You're offline. Add it once you're back online.",true);clGo=c.i;clShow();let own=false;
@@ -45,8 +52,8 @@ async function clNone(c){let m='';try{m=await meEmail()||''}catch(e){}
   lsheet(`<h3>${esc(c.t)} wasn't added<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 10px">If Google's window was empty, I haven't shared my files with your Google account yet. Message me this address on Discord:</p>
     <p style="margin:0 0 14px;user-select:all;overflow-wrap:anywhere"><b>${esc(m||'the Google account you signed in with')}</b></p><div class="afbtns"><button type="button" class="prim" id="clRe">Try again</button></div>`,(e,close)=>{if(e.target.id==='clRe'){close();clAdd(c)}})}
 // Into My library: the same entry and card a file picked from Drive gets, then its volumes to choose, or the download. It doesn't open by itself.
-function clIn(c){let e=clHas(c);if(!e){const y=c.k==='b'?'Novel':'Manga',x=st.bc.find(b=>KIND(b.y)===KIND(y)&&ttSame(b,c.t));if(!x)st.bc.unshift({t:c.t,y,v:0,r:0,...(c.c?{c:c.c}:{})});else if(!x.c&&c.c)x.c=c.c;
-    e={i:c.i,n:c.n.slice(0,120),z:c.z||0,k:c.k==='b'?'b':'m',t:x?x.t:c.t};drvList().unshift(e);
+function clIn(c){let e=clHas(c);if(!e){const y=c.k==='b'?'Novel':'Manga',x=st.bc.find(b=>KIND(b.y)===KIND(y)&&ttSame(b,c.t));if(!x)st.bc.unshift({t:c.t,y,v:0,r:0,...(c.c?{c:c.c}:{})});else if(!x.c&&c.c)x.c=c.c;const own=!!x&&!!x.c&&x.c!==c.c;
+    e={i:c.i,n:c.n.slice(0,120),z:c.z||0,k:c.k==='b'?'b':'m',t:x?x.t:c.t,...(own?{cv:1}:{})};drvList().unshift(e);
     if(st.rmd&&st.rmd[e.t]){st.rmd=Object.assign({},st.rmd);delete st.rmd[e.t]}save();refresh()}
   clShow();rdOpen('d:'+c.i,$('lcls').querySelector(`[data-rd="d:${CSS.escape(c.i)}"]`),true)}
 // A file Drive no longer gives this student.

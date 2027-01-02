@@ -130,7 +130,9 @@ async function classSetup(env){await env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS fixes (email TEXT PRIMARY KEY, id TEXT, f TEXT, at TEXT, a TEXT, kept TEXT)'),
   // The class library: the files Jeff picked for Class library on Titles. id and n are the Drive file's, t the title he gave it, k its kind, c a small cover.
   env.DB.prepare('CREATE TABLE IF NOT EXISTS clib (id TEXT PRIMARY KEY, n TEXT, t TEXT, k TEXT, z INTEGER, c TEXT)'),
-  env.DB.prepare('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)')])}
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)')]);
+  // p: 1 when Jeff picked the cover himself. Added in v626, so a table from before gets it here, and it's refused once it's there.
+  try{await env.DB.prepare('ALTER TABLE clib ADD COLUMN p INTEGER').run()}catch(e){}}
 async function boardOn(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='board'").first();return!!(r&&r.v==='1')}
 
 // The class goal: hours a week for everyone who shares with Jeff, together. Jeff sets it; 0 or blank turns the bar off.
@@ -139,7 +141,7 @@ async function goalGet(env){const r=await env.DB.prepare("SELECT v FROM settings
 // The class library's list, and its version: a number that goes up with each change, so an app that has the newest list isn't sent it again.
 const CLIB_MAX=300,clibCov=c=>{c=String(c||'');return c.length<45000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(c)||c.length<500&&/^https:\/\/[^\s"'<>]+$/.test(c)?c:''};
 async function clibV(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='clibv'").first();return String((r&&r.v)||'0')}
-async function clibAll(env){const r=await env.DB.prepare('SELECT id, n, t, k, z, c FROM clib ORDER BY t').all();return(r.results||[]).map(x=>({i:x.id,n:x.n,t:x.t,k:x.k,z:x.z,...(x.c?{c:x.c}:{})}))}
+async function clibAll(env){const r=await env.DB.prepare('SELECT id, n, t, k, z, c, p FROM clib ORDER BY t').all();return(r.results||[]).map(x=>({i:x.id,n:x.n,t:x.t,k:x.k,z:x.z,...(x.c?{c:x.c}:{}),...(x.c&&x.p?{p:1}:{})}))}
 
 async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req.method,admins=list(env.ADMINS||TEACHER);
   if(p==='/share'){
@@ -207,7 +209,7 @@ async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req
     if(m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>null)||{},idOk=i=>/^[\w-]{10,120}$/.test(String(i||'')),was=await clibV(env),q=[];
       if(Array.isArray(b.add)){let n=+((await env.DB.prepare('SELECT COUNT(*) AS n FROM clib').first())||{}).n||0;
         for(const x of b.add){if(!x||!idOk(x.i)||n>=CLIB_MAX)continue;const t=str(x.t,120).trim()||str(x.n,120);n++;q.push(env.DB.prepare('INSERT OR IGNORE INTO clib (id, n, t, k, z, c) VALUES (?, ?, ?, ?, ?, ?)').bind(String(x.i),str(x.n,120),t,['m','b','t'].includes(x.k)?x.k:'m',Math.max(0,Math.round(+x.z||0)),''))}}
-      else if(b.edit&&idOk(b.edit.i)){const t=str(b.edit.t,120).trim(),c=clibCov(b.edit.c);if(t)q.push(env.DB.prepare('UPDATE clib SET t=? WHERE id=?').bind(t,b.edit.i));if(c)q.push(env.DB.prepare('UPDATE clib SET c=? WHERE id=?').bind(c,b.edit.i))}
+      else if(b.edit&&idOk(b.edit.i)){const t=str(b.edit.t,120).trim(),c=clibCov(b.edit.c);if(t)q.push(env.DB.prepare('UPDATE clib SET t=? WHERE id=?').bind(t,b.edit.i));if(c)q.push(b.edit.p?env.DB.prepare('UPDATE clib SET c=?, p=1 WHERE id=?').bind(c,b.edit.i):env.DB.prepare('UPDATE clib SET c=? WHERE id=? AND p IS NULL').bind(c,b.edit.i))}
       else if(idOk(b.del))q.push(env.DB.prepare('DELETE FROM clib WHERE id=?').bind(b.del));
       if(!q.length)return J({err:'library'},400);
       await env.DB.batch([...q,env.DB.prepare("INSERT INTO settings (k, v) VALUES ('clibv', '1') ON CONFLICT(k) DO UPDATE SET v=CAST(CAST(v AS INTEGER)+1 AS TEXT)")]);
