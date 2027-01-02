@@ -6,6 +6,7 @@
 // b in it: Steam's number for a game when it was first ticked. It stays after unticking or disconnecting, so past hours never take in time counted since.
 // st.stp: past hours someone chose to add, {Steam's id for the game: {m minutes, n name, t title}}. One entry a game, so a game's can't be added twice.
 // Until the helper has a Steam key, /ready says off and none of this shows.
+// During first-run setup and the import menu, #stmBox shows in Settings > Import instead of its own fold (imSteam in classup.js).
 const STEAM_URL='https://tsumiage-steam.jeffdsalazar-f71.workers.dev',STM=STORE+'-steam',STMS=STORE+'-steamgo',STM_GAP=70*60e3,STM_LOOK=60*60e3;
 // #steam=http://... uses another helper, for testing on localhost only (see cloudBase).
 const steamBase=()=>{const h=location.hostname==='localhost'&&(location.hash.match(/steam=([^&]+)/)||[])[1];return(h?decodeURIComponent(h):STEAM_URL).replace(/\/+$/,'')};
@@ -89,17 +90,20 @@ const stmFocus=q=>{const b=$('stmBox').querySelector(q);if(b)b.focus({preventScr
 // ----- connecting -----
 // Steam's own sign-in page opens in place of the app and comes back to it, so no password is ever typed here. The code in the address (s) ties
 // the answer to this browser and this try, and the helper has Steam confirm it before it's believed.
-async function stmGo(){if(!live()){connect(false);return}stmBusy='Opening Steam…';stmMsg='';stmDraw();const s=sgB64(crypto.getRandomValues(new Uint8Array(18)));ls.set(STMS,JSON.stringify({s,at:Date.now()}));
+const STM_GO='Opening Steam…',stmShow=()=>{if(!imAt)setGo('sfSteam')};
+async function stmGo(){if(!live()){connect(false);return}stmBusy=STM_GO;stmMsg='';stmDraw();const s=sgB64(crypto.getRandomValues(new Uint8Array(18)));ls.set(STMS,JSON.stringify({s,at:Date.now()}));
   for(let i=0;i<40&&syncing;i++)await new Promise(k=>setTimeout(k,150));
-  const o=location.origin,any='http://specs.openid.net/auth/2.0/identifier_select';
+  imLeave();const o=location.origin,any='http://specs.openid.net/auth/2.0/identifier_select';
   stmLeave('https://steamcommunity.com/openid/login?'+new URLSearchParams({'openid.ns':'http://specs.openid.net/auth/2.0','openid.mode':'checkid_setup','openid.return_to':`${o}/?steam=${s}`,'openid.realm':o,'openid.identity':any,'openid.claimed_id':any}))}
 let stmLeave=u=>{location.href=u};
+// Back from Steam's page with the browser's Back, and the app is still as it was left: the button works again.
+addEventListener('pageshow',e=>{if(e.persisted&&stmBusy===STM_GO){stmBusy='';ls.del(IMG);stmDraw()}});
 // Back from Steam. The address is cleaned right away, so a reload or a shared link doesn't carry the answer.
 async function stmBack(){let q=null;try{q=new URLSearchParams(location.search)}catch(e){}if(!q||!q.has('steam'))return;const s=q.get('steam');let w=null;try{w=JSON.parse(ls.get(STMS))}catch(e){}ls.del(STMS);
   try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}
   if(!everSigned()||!w||w.s!==s||Date.now()-w.at>20*60e3)return;stmHas=true;const p={};for(const [k,v] of q)if(k.startsWith('openid.'))p[k]=v;
-  if(p['openid.mode']!=='id_res'){setGo('sfSteam');stmMsg='Steam wasn\'t connected.';stmDraw();return}
-  stmBusy='Connecting…';setGo('sfSteam');stmDraw();
+  if(p['openid.mode']!=='id_res'){stmShow();stmMsg='Steam wasn\'t connected.';stmDraw();return}
+  stmBusy='Connecting…';stmShow();stmDraw();
   try{await stmCall('/link',{method:'POST',body:JSON.stringify({p,s})});stmSet({on:1});save();stmBusy='';stmLoad()}
   catch(e){stmBusy='';stmMsg=e&&e.auth?'Your Google sign-in expired. Reconnect to Google, then connect Steam again.':/^403/.test(e&&e.message)?'Steam didn\'t confirm that sign-in. Try again.':'Couldn\'t connect Steam. Try again in a moment.';stmDraw()}}
 async function stmOff(){if(!confirm('Disconnect Steam?\n\nNew time in your games stops counting, and Tsumiage deletes your Steam ID and the games you ticked. Time already in your log stays.'))return;
@@ -163,10 +167,12 @@ function stmDraw(){const f=$('stmSet');if(!f)return;f.hidden=!(everSigned()&&(st
 function stmRest(){const el=$('stmRest');if(!el)return;const g=stmG(),q=stmN(stmQ),all=stmList.games.filter(x=>(!g[x[0]]||stmHere.has(x[0]))&&(!q||stmN(x[1]).includes(q))),known=stmList.games.some(x=>stmJaOf(x[0])>=0),at=x=>known?[2,1,0,0][stmJaOf(x[0])+1]:0;
   all.sort((x,y)=>at(x)-at(y));const show=stmAll||q?all.slice(0,q?40:1e4):all.filter((x,i)=>i<8||stmHere.has(x[0]));
   el.innerHTML=show.map((x,i)=>(at(x)&&(!i||at(show[i-1])!==at(x))?`<h4 class="ssub stmh4">${at(x)===1?'No Japanese listed':'Languages unknown'}</h4>`:'')+stmRow(x[0],x[1],x[2],g[x[0]])).join('')+(!all.length?'<p class="mute small">No game matches.</p>':show.length<all.length&&!q?`<button type="button" class="textbtn stmmore" id="stmAllB">Show all ${all.length.toLocaleString()}</button>`:'')}
+// The fold, or the import menu's Steam step, was opened.
+function stmOpen(){stmQ='';stmAll=false;stmHere.clear();stmDraw();if(stmOn()&&!stmBusy)stmLoad()}
 if($('sfSteam')){
-  $('sfSteam').addEventListener('toggle',e=>{if(e.target!==$('sfSteam'))return;if($('sfSteam').open){stmQ='';stmAll=false;stmHere.clear();stmDraw();if(stmOn()&&!stmBusy)stmLoad()}});
+  $('sfSteam').addEventListener('toggle',e=>{if(e.target!==$('sfSteam'))return;if($('sfSteam').open)stmOpen()});
   $('stmBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='stmGo')stmGo();else if(b.id==='stmOff')stmOff();else if(b.id==='stmRe')stmLoad();else if(b.id==='stmAllB'){stmAll=true;stmRest()}
     else if(b.dataset.stmc){const [a,c]=b.dataset.stmc.split('|'),g=Object.assign({},stmG());if(!g[a])return;g[a]=Object.assign({},g[a],{c:+c});stmSet({g});save();stmDraw()}});
   $('stmBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.stm)stmTick(+t.dataset.stm,t.checked);else if(t.dataset.stmp){stmMsg='';stmPastDo(t.dataset.stmp,t.checked)}else if(t.dataset.stmh){stmMsg='';stmPastSet(t.dataset.stmh,t.value)}else if(t.dataset.stmt){const a=t.dataset.stmt,g=Object.assign({},stmG());if(!g[a])return;g[a]=Object.assign({},g[a],{t:t.value});delete g[a].a;stmSet({g});const p=stmP()[a];if(p)stmPSet(a,Object.assign({},p,{t:t.value}));else save();stmDraw();stmFocus(`[data-stmt="${a}"]`)}});
   $('stmBox').addEventListener('input',e=>{if(e.target.id==='stmFind'){stmQ=e.target.value;stmRest()}})}
-setTimeout(()=>{stmBack();stmReady().then(()=>{if(everSigned()&&stmHas&&stmOn()&&!stmAt&&!syncing)sync()})},0);
+setTimeout(()=>{imBack();stmBack();stmReady().then(()=>{if(everSigned()&&stmHas&&stmOn()&&!stmAt&&!syncing)sync()})},0);

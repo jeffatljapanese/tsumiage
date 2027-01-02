@@ -99,8 +99,9 @@ function ttlApply(delta){const sel=$('fT');if(!sel||!sel.value)return null;const
   if(delta>0){x.min=(x.min||0)+delta;tlAdd($('date').value,x.t,delta)}const pv=parseInt($('fTr').value,10);if(pv>=0)x.r=x.v?Math.min(x.v,pv):pv;$('fTr').value='';sel.value='';ttlShow();return x}
 // First-run setup for a brand-new student, after the welcome screen. One sheet, one to three steps:
 // a. can they read hiragana and katakana, a daily goal, and whether they're one of Jeff's students. "Not yet" (or no answer) to kana leaves out step t, so Today opens on Start kana;
-// c. only for his students: Class setup (classup.js), with their study so far from other apps (after "Yes" to kana), sharing and the leaderboard. It comes before t, since an import fills in t;
-// t. only after "Yes" to kana: what they're reading or watching now, known words and kanji, and a small link to bring in history from other apps (Settings > Account and data > Import).
+// i. only after "Yes" to kana: the import menu (classup.js). It comes before t, since an import fills in t;
+// c. only for his students who are signed in: Class setup (classup.js), sharing and the leaderboard;
+// t. only after "Yes" to kana: what they're reading or watching now, known words and kanji, each only if the imports didn't bring it.
 // Titles already finished can still be added on Titles, and imports stay in Settings. The tour doesn't start by itself: Today offers it once (tour.js).
 // When it opens: as soon as sync knows the account is new (sync.js), not once the first save is done, which takes half a minute on a slow connection.
 // '-setup' in this browser: 0, a new account that still has to be asked, whatever it logged in the meantime; 2, answered. (1, from before v602, only said that
@@ -111,25 +112,27 @@ function ttlApply(delta){const sel=$('fT');if(!sel||!sel.value)return null;const
 const suMissed=()=>!!st.days.length&&st.days.every(r=>r[0]>=key(new Date(today().getTime()-7*864e5)));
 const SUK=STORE+'-setup';let suUp=false,suT=0;
 function suBusy(){try{const a=document.activeElement;return !!(sv||upOpen()||sh||pod||tourOn||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||!$('settings').hidden||!$('welcome').hidden||!$('dictOv').hidden||a&&a.matches('input,textarea,select')||document.querySelector('.lscrim,.wrst,.kncheer,.picker-dialog'))}catch(e){return true}}
-function maybeSetup(nw){clearTimeout(suT);const k=ls.get(SUK);if(nw&&k!=='2')ls.set(SUK,'0');
-  if(suUp||k==='2'||csGet().s!=null||!nw&&k!=='0'&&!suMissed()&&(st.days.length||st.words||st.kana||st.finished.length||st.bc.length))return;
-  if(suBusy()){suT=setTimeout(maybeSetup,1000);return}
+// at: back from Steam's sign-in, in the middle of the imports (imBack in classup.js). The first questions are answered by then.
+function maybeSetup(nw,at){clearTimeout(suT);const k=ls.get(SUK);if(nw&&k!=='2')ls.set(SUK,'0');
+  if(suUp||!at&&(k==='2'||csGet().s!=null||!nw&&k!=='0'&&!suMissed()&&(st.days.length||st.words||st.kana||st.finished.length||st.bc.length)))return;
+  if(!at&&suBusy()){suT=setTimeout(maybeSetup,1000);return}
   suUp=true;try{localStorage.setItem(STORE+'-touroffer','1')}catch(e){}
   // Steps: a, first questions; i, the import menu (can read kana); c, class setup (Jeff's students); t, titles and counts, only what the imports didn't bring.
-  let step='a',kana=st.kana||null,goal=st.goal||30,stu=null,ask=null;const pick=new Set();
-  const need=()=>({t:!st.bc.some(x=>!x.st),w:!st.words&&!imCounted()});
-  const flow=()=>{const n=need();return['a',...(kana?['i']:[]),...(stu?['c']:[]),...(kana&&(step==='t'||n.t||n.w)?['t']:[])]},nth=()=>{const f=flow(),i=f.indexOf(step);return f.length>1?`Step ${i+1} of ${f.length}`:''},last=()=>flow().at(-1)===step;
-  const sh=lsheet('<div id="ob"></div>',(e,close)=>{const s=sh.el,b=e.target.closest('button');if(!e.target.closest('button,a,input'))return;if(step==='c'&&csTap(e,draw)||!b)return;
+  let step=at?'i':'a',kana=at?true:st.kana||null,goal=st.goal||30,stu=at&&csGet().s!=null?!!csGet().s:null,ask=null;const pick=new Set();
+  const need=()=>{const w=!st.words&&!imCounted();return{t:!st.bc.some(x=>!x.st),w,k:w||imNoKanji()}};
+  const flow=()=>{const n=need();return['a',...(kana?['i']:[]),...(stu&&(step==='c'||csStep())?['c']:[]),...(kana&&(step==='t'||n.t||n.k)?['t']:[])]},nth=()=>{const f=flow(),i=f.indexOf(step);return f.length>1?`Step ${i+1} of ${f.length}`:''},last=()=>flow().at(-1)===step;
+  // The end: straight into the tour.
+  const end=()=>{sh.close();try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();refresh();if(!ls.get(STORE+'-tour'))setTimeout(()=>tourStart('today',{first:true}),250)};
+  const go=d=>{keep();const n=flow()[flow().indexOf(step)+d];if(!n)return end();step=n;if(n==='t')ask=need();csUp=stu&&step!=='t'?{draw}:null;sh.el.querySelector('.lsheet').scrollTop=0;draw()};
+  const bring=o=>imRun(sh,pick,()=>{pick.clear();go(1)},Object.assign({su:1},o));
+  const sh=lsheet('<div id="ob"></div>',e=>{const s=sh.el,b=e.target.closest('button');if(!e.target.closest('button,a,input'))return;if(step==='c'&&csTap(e,draw)||!b)return;
     if(b.dataset.im){imTap(b,pick);return navDraw()}
     if(b.dataset.kana){kana=b.dataset.kana==='1';return draw()}
     if(b.dataset.stu){stu=b.dataset.stu==='1';if(stu){csUp={draw};clLoad(true)}return draw()}
     if(b.dataset.g){goal=+b.dataset.g;s.querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
     if(b.id==='obAdd')return libAddSearch();
-    // The end: straight into the tour.
-    const end=()=>{close();try{localStorage.removeItem(STORE+'-touroffer')}catch(e){}tourOfferDraw();refresh();if(!ls.get(STORE+'-tour'))setTimeout(()=>tourStart('today',{first:true}),250)};
-    const go=d=>{keep();const n=flow()[flow().indexOf(step)+d];if(!n)return end();step=n;if(n==='t')ask=need();csUp=stu&&step!=='t'?{draw}:null;sh.el.querySelector('.lsheet').scrollTop=0;draw()};
     if(b.id==='obBack')return go(-1);
-    if(b.id==='obNext'){if(step==='i'&&pick.size)return imRun(sh,pick,()=>{pick.clear();go(1)});go(1)}},
+    if(b.id==='obNext'){if(step==='i'&&pick.size)return bring();go(1)}},
     // Closing with × keeps what was answered. Once the kana question is, setup doesn't open again. The tour's offer is then on Today.
     ()=>{keep();csUp=null;refresh();tourOfferDraw()});
   const num=id=>{const i=sh.el.querySelector(id);return i?Math.max(0,parseInt(i.value.replace(/,/g,''),10)||0):null};
@@ -137,7 +140,7 @@ function maybeSetup(nw){clearTimeout(suT);const k=ls.get(SUK);if(nw&&k!=='2')ls.
   function keep(){if(step==='a'){if(kana!==null){st.kana=kana;ls.set(SUK,'2')}st.goal=goal;if(stu!==null)csPut({s:stu?1:0});refresh()}
     if(step==='t'){const w=num('#suW'),j=num('#suJ');if(w){st.words=w;st.wH=snap(st.wH,w)}if(j){st.kanji=j;st.kH=snap(st.kH,j)}refresh()}}
   // The main button says Skip while there's nothing on the step to keep. On the first step it waits for both Yes or No answers.
-  const nextTxt=()=>step==='i'?pick.size?`Next: ${IMN[IMA.map(x=>x[0]).find(k=>pick.has(k))]}`:'Skip':step==='c'?csAny()?'Next':'Skip':step==='t'?st.bc.some(x=>!x.st)&&ask.t||num('#suW')||num('#suJ')?'Next':'Skip':'Next';
+  const nextTxt=()=>step==='i'?pick.size?`Next: ${IMN[IMA.map(x=>x[0]).find(k=>pick.has(k))]}`:'Skip':step==='c'?csShOn()?'Next':'Skip':step==='t'?st.bc.some(x=>!x.st)&&ask.t||num('#suW')||num('#suJ')?'Next':'Skip':'Next';
   function navDraw(){const b=sh.el.querySelector('#obNext');if(!b)return;b.textContent=nextTxt();b.className=/^Skip/.test(b.textContent)?'obskip':'prim';b.disabled=step==='a'&&(kana===null||stu===null)}
   csWire(sh.el);
   function draw(){const el=sh.el.querySelector('#ob'),n=nth(),hd=t=>`<h3>${t}<button class="x" data-close aria-label="Close">×</button></h3>${n?`<p class="mute small" style="margin:-6px 0 10px">${n}</p>`:''}`,
@@ -147,16 +150,17 @@ function maybeSetup(nw){clearTimeout(suT);const k=ls.get(SUK);if(nw&&k!=='2')ls.
       <div class="lopt" id="suG" role="group" aria-labelledby="suGh">${[20,30,45,60,90,120].map(n=>`<button data-g="${n}" aria-pressed="${n===goal}" aria-label="${n} minutes">${n}</button>`).join('')}</div>
       <b style="display:block;margin-top:16px">Are you an ATLJapanese or PDXJapanese student?</b><div class="lopt" id="suS" style="margin:6px 0 0"><button data-stu="1" aria-pressed="${stu===true}">Yes</button><button data-stu="0" aria-pressed="${stu===false}">No</button></div>`+nav;
     if(step==='i')el.innerHTML=hd('What do you want to bring in?')+`<p class="mute small" style="margin:0 0 10px">Tick everything you use.</p>`+imMenu(pick)+nav;
-    if(step==='c')el.innerHTML=hd('Class setup')+csHtml(true)+nav;
-    if(step==='t'){const now=st.bc.filter(x=>!x.st),W=n=>`${ask.t?`<b style="display:block;margin-top:16px">${n}</b>`:''}<p class="mute small" style="margin:2px 0 6px">Leave these blank if you're not sure.</p>
-      <div class="lform2"><label>Words<input id="suW" data-nofocus inputmode="numeric" placeholder="0" value="${st.words||''}"></label><label>Kanji<input id="suJ" data-nofocus inputmode="numeric" placeholder="0" value="${st.kanji||''}"></label></div>`,Q='About how many words and kanji do you know?';
+    if(step==='c')el.innerHTML=hd('Class setup')+csHtml()+nav;
+    if(step==='t'){const now=st.bc.filter(x=>!x.st),Q=`About how many ${ask.w?'words and kanji':'kanji'} do you know?`,
+      W=`${ask.t?`<b style="display:block;margin-top:16px">${Q}</b>`:''}<p class="mute small" style="margin:2px 0 6px">Leave ${ask.w?'these':'it'} blank if you're not sure.</p>
+      <div class="lform2">${ask.w?`<label>Words<input id="suW" data-nofocus inputmode="numeric" placeholder="0" value="${st.words||''}"></label>`:''}<label>Kanji<input id="suJ" data-nofocus inputmode="numeric" placeholder="0" value="${st.kanji||''}"></label></div>`;
       el.innerHTML=hd(ask.t?'What are you reading or watching now?':Q)+(ask.t?`${now.length?`<ul class="oblist">${now.slice(0,8).map(x=>`<li>${esc(x.t)} <span class="mute small">· ${esc(tylOf(x))}</span></li>`).join('')}${now.length>8?`<li class="mute small">and ${now.length-8} more</li>`:''}</ul>`:''}
-      <button id="obAdd" style="width:100%">${now.length?'Add another':'Add a title'}</button>`:'')+(ask.w?W(Q):'')+nav;
+      <button id="obAdd" style="width:100%">${now.length?'Add another':'Add a title'}</button>`:'')+(ask.k?W:'')+nav;
       el.querySelectorAll('#suW,#suJ').forEach(i=>i.oninput=navDraw)}
     navDraw()}
   // Titles added from step t redraw the list.
   new MutationObserver(()=>{if(step==='t'&&!sh.el.hidden&&document.body.contains(sh.el))draw()}).observe($('lnow'),{childList:true});
-  draw()}
+  if(at)csUp=stu?{draw}:null;draw();if(at)bring({l:at.l,i:at.i})}
 // Rough hours from before Tsumiage (Settings > Account and data > Import). Counts toward all-time hours and Hours badges only.
 $('preH').onchange=()=>{st.pre=Math.max(0,parseInt($('preH').value.replace(/,/g,''),10)||0);$('preH').value=st.pre||'';refresh()};
 $('fT').onchange=()=>{$('fTr').value='';ttlShow()};

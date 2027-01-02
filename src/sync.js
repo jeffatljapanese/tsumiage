@@ -530,7 +530,7 @@ async function tchSheet(on){const id=ls.get(K.sid);if(!id)return;const r=await a
 // Sharing, imports and backups show their own messages, so they're left out.
 let setSavedT=0;
 $('settings').addEventListener('change',e=>{const t=e.target;if(!t.matches('input,select')||t.type==='file'||t.id==='setQ')return;
-  if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet')||e.composedPath().includes($('sfSteam')))return; // a Steam tick redraws its row, so it's no longer in the page here
+  if(t.closest('#pshSet,#viewSet,#dataSet,#extSet,#instSet')||e.composedPath().includes($('stmBox')))return; // a Steam tick redraws its row, so it's no longer in the page here
   const m=$('setSaved');m.hidden=false;clearTimeout(setSavedT);setSavedT=setTimeout(()=>{m.hidden=true},1800)});
 // Settings is one fold per area, all closed when it opens. setGo opens it at one place: that fold (and any it sits in) open, scrolled to.
 function openSettings(){sqClear();$('srsRsSt').textContent=$('mnResetSt').textContent='';document.querySelectorAll('#settings .setfold,#settings .how').forEach(d=>{d.open=false});acct();try{srsSetFill();sSetMore()}catch(e){}$('settings').hidden=false;$('settings').querySelector('.scard').scrollTop=0;$('setClose').focus();$('ytSet').hidden=matchMedia('(any-pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;pshDraw(true);try{clSetDraw();clLoad(false)}catch(e){}try{stmDraw()}catch(e){}setVals()}
