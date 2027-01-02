@@ -63,7 +63,7 @@ const TOURS={
   set:{n:'Settings',stops:[
     {k:'share',if:()=>!!csGet().s&&cloudOk(),at:tSet('sfShare'),sel:'#sfShare',h:'Sharing',x:'Share your progress with me here. You can join the class leaderboard too.'},
     {if:()=>!$('extSet').hidden,at:tSet('extSet'),sel:'#extSet',h:'Browser extension',x:'This counts your time on Netflix, YouTube and other sites. On most of them, you can tap the words too.'},
-    {k:'steam',if:()=>!$('stmSet').hidden,at:tSet('sfSteam'),sel:'#sfSteam',h:'Steam games',x:"Connect your Steam account and it'll log your time in the games you pick."},
+    {k:'steam',if:()=>!$('stmSet').hidden,at:tSet('sfSteam'),sel:'#sfSteam',h:'Steam games',x:()=>"Connect your Steam account and it'll log your time in the games you pick."+(stmPc()?' They get a Play button in Titles too.':'')},
     {at:tSet('impDet'),sel:'#impDet',h:'Import',x:"If you've used Jiten, JPDB, Anki or WaniKani, you can bring your history in here."},
     {at:tSet('sfLook'),sel:'#sfLook',h:'Theme and sound',x:'Change how the app looks. You can turn off the sounds and badge alerts here too.'}]},
   video:{n:'Video player',stops:[

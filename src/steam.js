@@ -153,6 +153,12 @@ async function stmArtGet(ts){const ids=[...new Set(ts.map(stmApp))].filter(a=>a&
   for(let i=0;i<ids.length;i+=50)try{const l=ids.slice(i,i+50),j=await Promise.race([stmCall('/art',{method:'POST',body:JSON.stringify({apps:l})}),new Promise((k,no)=>setTimeout(()=>no(new Error('slow')),8e3))]);if(j&&j.art)l.forEach(a=>stmArt.set(a,j.art[a]||['','']))}catch(e){return}}
 async function stmCover(t,wide){const a=stmApp(t);if(!a)return'';const k=wide?1:0,u=(stmArt.get(a)||[])[k],f=wide?'header':'library_600x900';
   for(const x of [u,`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${a}/${f}.jpg`,`https://cdn.cloudflare.steamstatic.com/steam/apps/${a}/${f}.jpg`])if(x&&await imgOK(x))return x;return''}
+// Play on a Steam game's card in Titles, where books and manga have Read. Steam's own link starts the game, or offers to install it. Only on a computer:
+// an iPad can call itself a Mac and an Android tablet a Linux computer, so touch counts too. Functions, since Titles is drawn while the app starts.
+function stmPc(){const u=navigator.userAgent,n=navigator.maxTouchPoints||0;return/Windows NT/.test(u)||/Macintosh/.test(u)&&n<2||/X11; Linux/.test(u)&&!(n>0&&matchMedia('(pointer: coarse)').matches)}
+function stmPlayB(x){const a=KIND(x.y)==='game'&&stmPc()&&stmApp(x.t);return a?`<button type="button" class="prim" data-pl="${a}" aria-label="Play ${esc(x.t)} in Steam">Play</button>`:''}
+// The browser hands the link to Steam and the app stays as it is. Steam counts the time, so no timer starts. The game goes to Now, as a book does with Read.
+function stmPlay(t){const a=stmApp(t);if(!a)return;const l=document.createElement('a');l.href='steam://rungameid/'+a;l.hidden=true;document.body.append(l);l.click();l.remove();nlOpen(t)}
 const stmJaOf=a=>{const v=stmList&&stmList.ja&&stmList.ja.get(+a);return v==null?-1:v};
 function stmRow(a,name,m,e){const dis=stmBusy===String(a)?' disabled':'';return`<div class="stmg"><label class="chkrow"><input type="checkbox" data-stm="${a}"${!e===!!dis?' checked':''}${dis}><span>${esc(name)}${m==null?'':`<small class="mute">${stmHr(m)}${['',' · Japanese',' · Japanese voices'][stmJaOf(a)]||''}</small>`}</span></label>${e?`<div class="stmo">
     <div class="seg" role="group" aria-label="What ${esc(name)} counts as">${[2,1].map(c=>`<button type="button" data-stmc="${a}|${c}" aria-pressed="${(e.c===1?1:2)===c}">${SS_CAT[c]}</button>`).join('')}</div>
