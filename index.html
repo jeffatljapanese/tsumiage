@@ -1961,7 +1961,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 616</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 617</p>
     </section>
   </div>
 </div>
@@ -13454,6 +13454,8 @@ const stmCall=(path,opt)=>cloud(path,opt,steamBase());
 const stmOf=()=>st.steam&&devIsObj(st.steam)?st.steam:{},stmOn=()=>!!stmOf().on,stmG=()=>stmOf().g||{};
 const stmSt=()=>{try{return JSON.parse(localStorage.getItem(STM))||{}}catch(e){return{}}},stmKeep=o=>ls.set(STM,JSON.stringify(Object.assign(stmSt(),o)));
 let stmHas=!!stmSt().r,stmAt=0,stmAck=[],stmBusy='',stmMsg='',stmList=null,stmAll=false,stmQ='',stmSaid=0;
+// Games ticked since the fold was opened. They stay where they are in the list, settings and all, and move up with the other ticked ones the next time it opens.
+const stmHere=new Set();
 const stmSet=o=>{st.steam=Object.assign({on:0,g:{}},stmOf(),o)};
 // Whether the helper is set up. The last answer is kept, so Settings opens the same way offline.
 async function stmReady(){if(!navigator.onLine)return;try{const r=await fetch(steamBase()+'/ready');if(r.ok){stmHas=(await r.json()).on===true;stmKeep({r:stmHas?1:0});stmDraw()}}catch(e){}}
@@ -13571,6 +13573,7 @@ const stmN=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s™®:�
 // A title that's already in Titles under the same name.
 const stmTitle=n=>{const x=n&&st.bc.find(b=>!b.st&&ttNames(b).some(t=>stmN(t)===stmN(n)));return x?x.t:''};
 async function stmTick(a,on){const x=stmList&&stmList.games.find(y=>y[0]===a),g=Object.assign({},stmG()),e=g[a],name=x?x[1]:e?e.n:'';stmBusy=String(a);stmMsg='';stmDraw();
+  if(on&&!e)stmHere.add(a);
   try{const j=await stmCall('/tick',{method:'POST',body:JSON.stringify({app:a,on:on?1:0})});stmBase(j);const G=Object.assign({},stmG());
     if(on){let t=stmTitle(name),n=0;if(!t&&!onList(name)){st.bc.unshift({t:name,y:'Game',v:0,r:0});t=name;n=1}if(t)nlSet(t);G[a]=Object.assign({n:name,t,c:stmStart(a)},n?{a:1}:{})}
     // A title that ticking added goes again if it was never used.
@@ -13589,7 +13592,7 @@ function stmDraw(){const f=$('stmSet');if(!f)return;f.hidden=!(everSigned()&&(st
   if(!stmOn()){box.innerHTML=`<p class="small" style="margin:0 0 12px">Tick the Steam games you study with, and the time you play goes into your log by itself.</p>
     <div class="acctbtns"><button type="button" class="prim" id="stmGo"${word?' disabled':''}>${esc(word||'Connect Steam')}</button></div>${stmMsg?say_:''}
     <p class="mute small" style="margin:12px 0 0">You sign in on Steam's own page, so Tsumiage never sees your password. While you play a game you ticked, your time shows up in Tsumiage within a few minutes. Your Steam profile and game details have to be public.</p>${stmPastList()}`;return}
-  const g=stmG(),L=stmList?stmList.games:[],hid=stmList?stmList.hid:!!S.hid,on=Object.keys(g).map(Number),mins_=a=>{const x=L.find(y=>y[0]===a);return x?x[2]:null},rest=L.filter(x=>!g[x[0]]);
+  const g=stmG(),L=stmList?stmList.games:[],hid=stmList?stmList.hid:!!S.hid,on=Object.keys(g).map(Number).filter(a=>!(stmHere.has(a)&&L.some(y=>y[0]===a))),mins_=a=>{const x=L.find(y=>y[0]===a);return x?x[2]:null},rest=L.filter(x=>!on.includes(x[0]));
   box.innerHTML=`<p class="small" style="margin:0">${stmList&&stmList.name?`Connected as <b>${esc(stmList.name)}</b>`:'Connected'}</p>
     ${hid?`<div class="stmhid small"><b>Steam is hiding your games.</b> In Steam's privacy settings, set My profile and Game details to Public, and untick the box that keeps your total playtime private.<div class="acctbtns" style="margin-top:10px"><a class="btnlink" href="https://steamcommunity.com/my/edit/settings" target="_blank" rel="noopener">Open Steam</a><button type="button" id="stmRe">Check again</button></div></div>`:''}
     <div id="stmOnL">${on.map(a=>stmRow(a,g[a].n,mins_(a),g[a])).join('')}</div>
@@ -13597,12 +13600,12 @@ function stmDraw(){const f=$('stmSet');if(!f)return;f.hidden=!(everSigned()&&(st
     ${stmPastList()}${stmMsg?say_:''}<p class="mute small" style="margin:14px 0 0">A free game shows up here after you've played it once. Time counts from when you tick a game. The whole time a game is open counts, and you can change a session under Stats &gt; History.</p>
     <button type="button" class="textbtn" id="stmOff"${word?' disabled':''}>${esc(word||'Disconnect Steam')}</button>`;stmRest()}
 // The rest of the games: the ones with Japanese, then the ones Steam lists without it, then the ones it gives no languages for. The latest played first in
-// each, eight in all until Find or Show all. One plain list when nothing is known about any of them.
-function stmRest(){const el=$('stmRest');if(!el)return;const g=stmG(),q=stmN(stmQ),all=stmList.games.filter(x=>!g[x[0]]&&(!q||stmN(x[1]).includes(q))),known=stmList.games.some(x=>stmJaOf(x[0])>=0),at=x=>known?[2,1,0,0][stmJaOf(x[0])+1]:0;
-  all.sort((x,y)=>at(x)-at(y));const show=stmAll||q?all.slice(0,q?40:1e4):all.slice(0,8);
-  el.innerHTML=show.map((x,i)=>(at(x)&&(!i||at(show[i-1])!==at(x))?`<h4 class="ssub stmh4">${at(x)===1?'No Japanese listed':'Languages unknown'}</h4>`:'')+stmRow(x[0],x[1],x[2],null)).join('')+(!all.length?'<p class="mute small">No game matches.</p>':show.length<all.length&&!q?`<button type="button" class="textbtn stmmore" id="stmAllB">Show all ${all.length.toLocaleString()}</button>`:'')}
+// each, eight in all until Find or Show all, and the ones just ticked. One plain list when nothing is known about any of them.
+function stmRest(){const el=$('stmRest');if(!el)return;const g=stmG(),q=stmN(stmQ),all=stmList.games.filter(x=>(!g[x[0]]||stmHere.has(x[0]))&&(!q||stmN(x[1]).includes(q))),known=stmList.games.some(x=>stmJaOf(x[0])>=0),at=x=>known?[2,1,0,0][stmJaOf(x[0])+1]:0;
+  all.sort((x,y)=>at(x)-at(y));const show=stmAll||q?all.slice(0,q?40:1e4):all.filter((x,i)=>i<8||stmHere.has(x[0]));
+  el.innerHTML=show.map((x,i)=>(at(x)&&(!i||at(show[i-1])!==at(x))?`<h4 class="ssub stmh4">${at(x)===1?'No Japanese listed':'Languages unknown'}</h4>`:'')+stmRow(x[0],x[1],x[2],g[x[0]])).join('')+(!all.length?'<p class="mute small">No game matches.</p>':show.length<all.length&&!q?`<button type="button" class="textbtn stmmore" id="stmAllB">Show all ${all.length.toLocaleString()}</button>`:'')}
 if($('sfSteam')){
-  $('sfSteam').addEventListener('toggle',e=>{if(e.target!==$('sfSteam'))return;if($('sfSteam').open){stmQ='';stmAll=false;stmDraw();if(stmOn()&&!stmBusy)stmLoad()}});
+  $('sfSteam').addEventListener('toggle',e=>{if(e.target!==$('sfSteam'))return;if($('sfSteam').open){stmQ='';stmAll=false;stmHere.clear();stmDraw();if(stmOn()&&!stmBusy)stmLoad()}});
   $('stmBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='stmGo')stmGo();else if(b.id==='stmOff')stmOff();else if(b.id==='stmRe')stmLoad();else if(b.id==='stmAllB'){stmAll=true;stmRest()}
     else if(b.dataset.stmc){const [a,c]=b.dataset.stmc.split('|'),g=Object.assign({},stmG());if(!g[a])return;g[a]=Object.assign({},g[a],{c:+c});stmSet({g});save();stmDraw()}});
   $('stmBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.stm)stmTick(+t.dataset.stm,t.checked);else if(t.dataset.stmp){stmMsg='';stmPastDo(t.dataset.stmp,t.checked)}else if(t.dataset.stmh){stmMsg='';stmPastSet(t.dataset.stmh,t.value)}else if(t.dataset.stmt){const a=t.dataset.stmt,g=Object.assign({},stmG());if(!g[a])return;g[a]=Object.assign({},g[a],{t:t.value});delete g[a].a;stmSet({g});const p=stmP()[a];if(p)stmPSet(a,Object.assign({},p,{t:t.value}));else save();stmDraw();stmFocus(`[data-stmt="${a}"]`)}});
