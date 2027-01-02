@@ -96,7 +96,7 @@ const drvBlob=async id=>(await drvApi('https://www.googleapis.com/drive/v3/files
 // Downloads in progress, by Drive file id. A download keeps going when you leave Titles; its card shows how far it is whenever
 // it's drawn again, and another tap on Read doesn't start the file over.
 const drvDl=new Map();
-function drvDlRows(id,N){return[...(N||document).querySelectorAll('[data-rd="d:'+id+'"]')].map(b=>b.closest('.lni,.rdrow')).filter(Boolean)}
+function drvDlRows(id,N){return[...(N||document).querySelectorAll('[data-rd="d:'+id+'"],[data-ci="'+id+'"]')].map(b=>b.closest('.lni,.rdrow')).filter(Boolean)}
 function drvDlSay(id,msg){const d=drvDl.get(id);if(d)d.msg=msg;drvDlRows(id).forEach(r=>rdNote(r,msg))}
 // A download that finishes after you moved on says so in a note with Read, instead of opening the reader over what you're doing.
 // It waits for a reader, player, review or note that would cover it.
@@ -179,14 +179,15 @@ async function drvVolZip(e,ix,v,prog){const want=new Set(v.names.concat(v.mk?[v.
     const s=h+30+dv.getUint16(h+26,true)+dv.getUint16(h+28,true),d=u.subarray(s,s+x.cs);if(x.m===0)return d;// saving copies it once; no extra copy here
     return new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())};
   return{get,names:[...want]}}
-// Which volumes to keep: a tick for each, Keep N volumes. Closing it keeps nothing new. done(list of volume numbers, or null).
-function rdKeepSheet(name,titles,pre,done){const on=new Set(pre||[]);let ok=false;
-  const sh=lsheet(`<h3>Which volumes of ${esc(name)}?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">Only the volumes you tick download and stay on this device. You can change them later from Read.</p>
+// Which volumes to have: a tick for each. how: 'add' from Add in the class library, 'set' to change the ones picked before, '' for a first download.
+// Closing it changes nothing. done(list of volume numbers, or null).
+function rdKeepSheet(name,titles,pre,done,how){const on=new Set(pre||[]);let ok=false;
+  const sh=lsheet(`<h3>Which volumes of ${esc(name)}?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${how==='set'?'Only the volumes you tick stay downloaded.':'The volumes you tick download to this device. You can change them later from Read.'}</p>
     <button type="button" class="textbtn" id="kvAll" style="color:var(--pur);margin:6px 0 0"></button><div class="kvl">${titles.map((t,j)=>`<label class="chkrow"><input type="checkbox" value="${j+1}"${on.has(j+1)?' checked':''}><span>${esc(tagless(t))}</span></label>`).join('')}</div>
     <div class="afbtns"><button type="button" class="prim" id="kvGo"></button></div>`,
     (ev,close)=>{if(ev.target.id==='kvAll'){const all=on.size<titles.length;sh.el.querySelectorAll('.kvl input').forEach(i=>{i.checked=all;all?on.add(+i.value):on.delete(+i.value)});upd();return}
       if(ev.target.id==='kvGo'&&on.size){ok=true;close();done([...on].sort((a,b)=>a-b))}},()=>{if(!ok)done(null)});
-  const go=sh.el.querySelector('#kvGo'),all=sh.el.querySelector('#kvAll'),upd=()=>{go.disabled=!on.size;go.textContent=on.size?`Keep ${on.size} ${on.size===1?'volume':'volumes'}`:'Tick a volume';all.textContent=on.size===titles.length?'Clear all':'Select all'};
+  const go=sh.el.querySelector('#kvGo'),all=sh.el.querySelector('#kvAll'),upd=()=>{go.disabled=!on.size;const n=on.size+(on.size===1?' volume':' volumes');go.textContent=!on.size?'Tick a volume':how==='add'?`Add ${n} to My library`:how==='set'?'Save':`Download ${n}`;all.textContent=on.size===titles.length?'Clear all':'Select all'};
   sh.el.addEventListener('change',ev=>{const i=ev.target;if(!i||i.type!=='checkbox')return;i.checked?on.add(+i.value):on.delete(+i.value);upd()});upd();return sh}
 // Gets the volumes in e.keep that aren't on this device yet, one at a time, then shows the list of volumes.
 async function rdSerGet(e,ix,vols,from,row){const have=new Set((await mMetaAll().catch(()=>[])).filter(m=>m.drv===e.i&&m.vol).map(m=>m.vol)),todo=e.keep.filter(n=>!have.has(n)&&vols[n-1]);
@@ -201,8 +202,9 @@ async function rdSerGet(e,ix,vols,from,row){const have=new Set((await mMetaAll()
 // Read on a series card, or a ZIP not opened yet: read its table of contents; a series asks which volumes, then gets them.
 // from: the tab it was tapped on, or '-' to only download (wait in rdOpen), with no list of volumes after it.
 // Returns false when the file isn't a series (or Google won't send pieces), so the whole file downloads as before.
-async function rdSerOpen(e,row,from,list){const vl=list.filter(m=>m.drv===e.i&&m.vol);
-  if(vl.length&&!Array.isArray(e.keep)){e.keep=vl.map(m=>m.vol).sort((a,b)=>a-b);save()}
+// nw: a title that isn't in My library yet, put there by nw.put() once it's clear what to download. Before that nothing is kept.
+async function rdSerOpen(e,row,from,list,nw){const vl=list.filter(m=>m.drv===e.i&&m.vol);
+  if(vl.length&&nw)await nw.put();if(vl.length&&!Array.isArray(e.keep)){e.keep=vl.map(m=>m.vol).sort((a,b)=>a-b);save()}
   if(Array.isArray(e.keep)){for(const m of vl)if(!e.keep.includes(m.vol))await mDel(m.id).catch(()=>{});
     const kept=vl.filter(m=>e.keep.includes(m.vol));if(kept.length&&e.keep.every(n=>kept.some(m=>m.vol===n))){if(from!=='-')rdVolSheet(e,kept);return true}}
   else if(vl.length){if(from!=='-')rdVolSheet(e,vl);return true}
@@ -213,8 +215,8 @@ async function rdSerOpen(e,row,from,list){const vl=list.filter(m=>m.drv===e.i&&m
   if(row)row.querySelectorAll('.rdnote').forEach(n=>n.remove());if(!ix)return false;
   const z0={names:ix.ents.map(x=>x.n)},vols=mVols(z0,mNames(z0));
   if(!vols){if(ix.size>VOL_MAX){const msg=`${tagless(e.n)} is ${mb(ix.size)}, too big to open in the app. One CBZ per volume works.`;rdFail(row?[row]:[],msg);return true}return false}
-  const vt=vols.map(v=>v.base.slice(0,120));e=drvCur(e);if(JSON.stringify(e.vt)!==JSON.stringify(vt)){e.vt=vt;save()}
-  if(!Array.isArray(e.keep)||!e.keep.length){rdKeepSheet(tagless(e.n.replace(RD_EXT,'')),vt,[],keep=>{if(!keep)return;e=drvCur(e);e.keep=keep;e.vt=vt;save();rdSerGet(e,ix,vols,from==='-'?from:curPanel(),row)});return true}
+  const vt=vols.map(v=>v.base.slice(0,120));e=drvCur(e);if(JSON.stringify(e.vt)!==JSON.stringify(vt)){e.vt=vt;if(!nw)save()}
+  if(!Array.isArray(e.keep)||!e.keep.length){rdKeepSheet(tagless(e.n.replace(RD_EXT,'')),vt,[],async keep=>{if(!keep)return;e=drvCur(e);e.keep=keep;e.vt=vt;if(nw)await nw.put();save();rdSerGet(drvCur(e),ix,vols,from==='-'?from:curPanel(),row)},nw?'add':'');return true}
   rdSerGet(e,ix,vols,from,row);return true}
 // Volumes in a series ZIP: folders of pages that each have their own .mokuro file, which is how mokuro lays out a series
 // (第1巻/ with 第1巻.mokuro beside it, or the .mokuro inside the folder). A ZIP with fewer than two of those opens as one volume, as before,
@@ -228,7 +230,7 @@ function rdVolSheet(e,l){l=l.slice().sort((a,b)=>a.vol-b.vol);const last=l.slice
   lsheet(`<h3>${esc(tagless(e.n.replace(RD_EXT,'')))}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${l.length} ${l.length===1?'volume':'volumes'}</p>
     <div class="lopt">${l.map(m=>`<button type="button" data-vo="${esc(m.id)}"${m===last&&(m.page||m.sec)?' class="prim"':''}>${esc(tagless(m.title||''))}<small>${m.page||m.sec?`Page ${(m.page||0)+1} of ${m.pages}`:`${m.pages} pages`}</small></button>`).join('')}</div>${Array.isArray(e.vt)&&e.vt.length>1?'<button type="button" class="textbtn" id="vsCh" style="color:var(--pur)">Change volumes</button>':''}`,
     async(ev,close)=>{if(ev.target.id==='vsCh'){close();rdKeepSheet(tagless(e.n.replace(RD_EXT,'')),e.vt,e.keep||l.map(m=>m.vol),async keep=>{if(!keep)return;e=drvCur(e);e.keep=keep;save();
-        for(const m of l)if(!keep.includes(m.vol))await mDel(m.id).catch(()=>{});refresh();rdOpen('d:'+e.i,null)});return}
+        for(const m of l)if(!keep.includes(m.vol))await mDel(m.id).catch(()=>{});refresh();rdOpen('d:'+e.i,null)},'set');return}
       const b=ev.target.closest('[data-vo]');if(!b)return;close();const m=l.find(x=>x.id===b.dataset.vo);if(m){m.opened=Date.now();await mMetaPut(m).catch(()=>{})}mOpen(b.dataset.vo)})}
 // A volume of a series ZIP (drv:<file>#2) goes through its Drive file, which opens the list of volumes.
 const rdVolId=id=>{const v=/^m:drv:(.+)#\d+$/.exec(id);return v?'d:'+v[1]:id};
@@ -242,20 +244,21 @@ function rdFail(rows,msg,far){const l=rows.filter(r=>!r.classList.contains('lni'
 // wait: from the results of a finished volume, or Add in the class library. The download ends with a note, and never opens anything by itself, also not what's on this device already.
 // A tap on Read before such a download has started (rdWait) doesn't open it either.
 const rdWait=new Set();
-async function rdOpen(id,btn,wait){if(!wait)return rdWait.has(id)?undefined:rdOpen1(id,btn);if(rdWait.has(id))return;rdWait.add(id);try{await rdOpen1(id,btn,wait)}finally{rdWait.delete(id)}}
-async function rdOpen1(id,btn,wait){id=rdVolId(id);const row=btn&&btn.closest('.lni,.rdrow'),k=id.slice(0,1),key=id.slice(2);
-  if(k==='d'){const e=drvList().find(x=>x.i===key);if(!e)return;const list=await(e.k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),loc=list.find(m=>m.drv===e.i)||(e.f&&list.find(m=>!m.drv&&m.fp===e.f));
+async function rdOpen(id,btn,wait,nw){if(!wait)return rdWait.has(id)?undefined:rdOpen1(id,btn);if(rdWait.has(id))return;rdWait.add(id);try{await rdOpen1(id,btn,wait,nw)}finally{rdWait.delete(id)}}
+async function rdOpen1(id,btn,wait,nw){id=rdVolId(id);const row=btn&&btn.closest('.lni,.rdrow'),k=id.slice(0,1),key=id.slice(2);
+  if(k==='d'){const e=drvList().find(x=>x.i===key)||nw&&nw.e;if(!e)return;const list=await(e.k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),loc=list.find(m=>m.drv===e.i)||(e.f&&list.find(m=>!m.drv&&m.fp===e.f));
     // Already downloading: show how far it is, and let it carry on.
     if(drvDl.has(e.i)){drvDlSay(e.i,drvDl.get(e.i).msg);if(!row)banner(drvDl.get(e.i).msg);return}
     // A series ZIP (or a manga ZIP not opened here yet): its volumes, picked and downloaded one by one. A file saved from a device opens as it did there.
-    if(e.k==='m'&&!e.o&&(!loc||loc.vol)&&await rdSerOpen(e,row,wait?'-':curPanel(),list))return;
-    if(loc&&wait)return;
+    if(e.k==='m'&&!e.o&&(!loc||loc.vol)&&await rdSerOpen(e,row,wait?'-':curPanel(),list,nw))return;
+    if(loc&&wait){if(nw)await nw.put();return}
     // A .mokuro picked after the volume was downloaded: fetch it now so this copy gets its text.
     if(loc&&e.k==='m'&&e.mk&&!loc.mk&&tokenOk()){try{loc.mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}
     if(loc){loc.opened=Date.now();await(e.k==='b'?rMetaPut(loc):mMetaPut(loc)).catch(()=>{});e.k==='b'?rOpen(loc.id):mOpen(loc.id);return}
     // Already downloading: show how far it is, and let it carry on.
     if(drvDl.has(e.i)){drvDlSay(e.i,drvDl.get(e.i).msg);if(!row)banner(drvDl.get(e.i).msg);return}
     if(!tokenOk()){try{await requestToken(false)}catch(x){banner('Sign in with Google to download this from your Drive.',true);return}}
+    if(nw)await nw.put();
     const from=wait?'-':curPanel(),open=async lid=>{if(e.k==='m'&&/#\d+$/.test(lid)){rdVolSheet(e,(await mMetaAll()).filter(m=>m.drv===e.i&&m.vol));return}e.k==='b'?rOpen(lid):mOpen(lid)};drvDl.set(e.i,{msg:'Downloading…'});
     try{const lid=await drvFetch(e,row);drvDl.delete(e.i);drvDlRows(e.i).forEach(r=>r.querySelectorAll('.rdnote').forEach(n=>n.remove()));
       // Still where you tapped Read, with nothing else open: it opens. Moved on: a note says it's ready.
