@@ -14055,10 +14055,11 @@ const TENV={
 let tSheet=null;const tNap=ms=>new Promise(r=>setTimeout(r,ms));
 // Opens the word popup on a word of the story, as a tap there would.
 async function tWord(){if(!rd)return;const R=$('rScr').getBoundingClientRect(),el=tourOn&&tourOn.el;
-  for(const l of rd.leaves.slice(0,12)){const {t,map}=mnText(l);for(const w of ['子供','冬','雪','森']){const i=t.indexOf(w);if(i<0)continue;const b=rCharAt(map[i]),x=b.left+b.width/2,y=b.top+b.height/2;
+  const ls=rd.leaves.slice(0,12).map(mnText);
+  for(const w of ['子供','冬','雪','森'])for(const {t,map} of ls){const i=t.indexOf(w);if(i<0)continue;const b=rCharAt(map[i]),x=b.left+b.width/2,y=b.top+b.height/2;
       if(!(x>R.left&&x<R.right&&y>R.top&&y<R.bottom))continue;
       // The tour lies over the page, so it steps aside while the word under this spot is read.
-      if(el)el.style.pointerEvents='none';let p;try{p=dAt(x,y,{type:'click'})}finally{if(el)el.style.pointerEvents=''}await p;if(dPop)return}}}
+      if(el)el.style.pointerEvents='none';let p;try{p=dAt(x,y,{type:'click'})}finally{if(el)el.style.pointerEvents=''}await p;if(dPop)return}}
 // ----- what's been seen -----
 const TK=STORE+'-tour';
 function tGet(){let v=null;try{v=localStorage.getItem(TK)}catch(e){}if(!v)return{};try{const o=JSON.parse(v);if(o&&typeof o==='object')return o}catch(e){}return{old:1}}
