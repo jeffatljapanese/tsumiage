@@ -325,7 +325,7 @@ function sSetNext(now){sv.full=false;const c=srsNextCard(now,true);if(!sv.lim||!
     const l=sSetLeft(now).filter(x=>x.q.due<=now+20*SMIN).sort((a,b)=>a.q.due-b.q.due)[0];if(l)return l;sv.full=true;return null}
   sv.ids.add(c.id);return c}
 const sSetLeft=now=>[...sv.ids].map(i=>SR.cards.get(i)).filter(c=>c&&!c.x&&!c.sus&&!(c.bur>now)&&(c.q.st===1||c.q.st===3));
-function sNext(){if(!sv)return;dHush();jHush();coOff();dClose();sTmOff();const now=Date.now(),c=sv.pq?(sv.pq.shift()||null):sSetNext(now),k=srsCounts(now);sv.card=c;sv.show=false;sv.seen=now;sv.fz=Math.random();
+function sNext(){if(!sv)return;dHush();jHush();dClose();sTmOff();const now=Date.now(),c=sv.pq?(sv.pq.shift()||null):sSetNext(now),k=srsCounts(now);sv.card=c;sv.show=false;sv.seen=now;sv.fz=Math.random();if(!c)coOff();
   sHead(k);if(!c&&(sv.pq||sv.full||!sv.n))lpDone(.2);
   if(!c&&sv.pq){$('srvC').innerHTML=`<div class="srvdone"><b>Done</b><p class="mute">You reviewed ${sv.n} card${sv.n===1?'':'s'} ahead.</p>${seGrad()}</div>`;
     $('srvF').innerHTML=`<button type="button" class="prim" id="srvEnd">Close</button>`;$('srvEnd').onclick=srsClose;return}
@@ -451,7 +451,7 @@ function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>
   const l=cs.filter(c=>(c.q.st===1||c.q.st===3)&&c.q.due<=now+5*SMIN).sort((a,b)=>a.q.due-b.q.due);
   const r=k.rev?sRevOrder(cs.filter(c=>c.q.st===2&&c.q.due<=now),now,k).slice(0,k.rev):[];
   return [...l,...r,...k.nwOpen.slice(0,k.nw)].filter(c=>c.t!=='k').slice(0,n)}
-function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;return}if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}coOff();if(!quiet)jHush();sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
+function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;return}if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}sv.cu=0;$('srvCo').classList.add('up');if(!quiet)jHush();sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
   b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);$('srvC').querySelector('.srvw').innerHTML=sWd(c,true);sBackWire(b,c,true);if(sv.sx&&!sv.sx.tb&&c.t!=='k')sSent(c,sv.sx,true);
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
   $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}${sv.sg===i+1?' sug':''}">${sIv(c.q,i+1,now,sv.fz)}<b>${t}</b>${sv.sg===i+1?'<span class="sr-only">suggested</span>':''}${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;

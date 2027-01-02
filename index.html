@@ -747,8 +747,9 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .srvp i{display:block;height:100%;width:0;background:var(--grn);transition:width .3s}
 .srvp{position:relative;z-index:1}.srvp u{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;box-sizing:border-box;border-radius:50%;background:var(--bg);border:2px solid var(--line)}.srvp u.on{background:var(--grn);border-color:var(--grn)}
 .srvcoa{position:relative;z-index:2;height:0;pointer-events:none}.srvco{position:absolute;top:4px;left:50%;transform:translateX(-50%);display:flex;align-items:baseline;gap:8px;max-width:calc(100% - 24px);padding:0 14px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:14px;line-height:27px;white-space:nowrap;overflow:hidden}.srvco[hidden]{display:none}.srvco b{font:800 17px/27px var(--serif)}
+@media(max-width:640px),(max-height:550px){.srvco.up{top:-5px}}
 .srvco.l2{background:var(--grn)}.srvco.l3,.srvco.rv{background:var(--red)}
-@media(prefers-reduced-motion:no-preference){.srvco{animation:coin 1.5s ease-out both}.srvp u.nw{animation:mkin .45s ease-out}}@keyframes coin{0%{opacity:0;transform:translateX(-50%) scale(.7)}10%{opacity:1;transform:translateX(-50%) scale(1.08)}17%,84%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-6px)}}@keyframes mkin{40%{transform:scale(2)}}
+@media(prefers-reduced-motion:no-preference){.srvco{animation:coin 3s ease-out both;transition:top .15s}.srvp u.nw{animation:mkin .45s ease-out}}@keyframes coin{0%{opacity:0;transform:translateX(-50%) scale(.7)}5%{opacity:1;transform:translateX(-50%) scale(1.08)}8.5%,92%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-6px)}}@keyframes mkin{40%{transform:scale(2)}}
 .srvc{touch-action:pan-y;transition:transform .2s}
 /* Paused, the cover lies over everything but the bar. On a phone the pill shows ❚❚ and ▶, as in the readers on a small one. */
 .srvbar .rrec{flex:none}.srvbar .rrec:disabled{cursor:default}.srvbar .rrec:disabled .rrk{display:none}
@@ -1960,7 +1961,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 614</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 615</p>
     </section>
   </div>
 </div>
@@ -6837,7 +6838,7 @@ function sSetNext(now){sv.full=false;const c=srsNextCard(now,true);if(!sv.lim||!
     const l=sSetLeft(now).filter(x=>x.q.due<=now+20*SMIN).sort((a,b)=>a.q.due-b.q.due)[0];if(l)return l;sv.full=true;return null}
   sv.ids.add(c.id);return c}
 const sSetLeft=now=>[...sv.ids].map(i=>SR.cards.get(i)).filter(c=>c&&!c.x&&!c.sus&&!(c.bur>now)&&(c.q.st===1||c.q.st===3));
-function sNext(){if(!sv)return;dHush();jHush();coOff();dClose();sTmOff();const now=Date.now(),c=sv.pq?(sv.pq.shift()||null):sSetNext(now),k=srsCounts(now);sv.card=c;sv.show=false;sv.seen=now;sv.fz=Math.random();
+function sNext(){if(!sv)return;dHush();jHush();dClose();sTmOff();const now=Date.now(),c=sv.pq?(sv.pq.shift()||null):sSetNext(now),k=srsCounts(now);sv.card=c;sv.show=false;sv.seen=now;sv.fz=Math.random();if(!c)coOff();
   sHead(k);if(!c&&(sv.pq||sv.full||!sv.n))lpDone(.2);
   if(!c&&sv.pq){$('srvC').innerHTML=`<div class="srvdone"><b>Done</b><p class="mute">You reviewed ${sv.n} card${sv.n===1?'':'s'} ahead.</p>${seGrad()}</div>`;
     $('srvF').innerHTML=`<button type="button" class="prim" id="srvEnd">Close</button>`;$('srvEnd').onclick=srsClose;return}
@@ -6963,7 +6964,7 @@ function sUpcoming(n,now=Date.now()){const cs=sLive().filter(c=>!c.sus&&!(c.bur>
   const l=cs.filter(c=>(c.q.st===1||c.q.st===3)&&c.q.due<=now+5*SMIN).sort((a,b)=>a.q.due-b.q.due);
   const r=k.rev?sRevOrder(cs.filter(c=>c.q.st===2&&c.q.due<=now),now,k).slice(0,k.rev):[];
   return [...l,...r,...k.nwOpen.slice(0,k.nw)].filter(c=>c.t!=='k').slice(0,n)}
-function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;return}if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}coOff();if(!quiet)jHush();sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
+function sShow(quiet){if(!sv||!sv.card||sv.show)return;if(sv.wait){sv.wait=2;return}if(sv.tm){sTmAdd();sv.sg=sTmG(sv.tm.t);sTmOff()}sv.cu=0;$('srvCo').classList.add('up');if(!quiet)jHush();sv.show=true;const c=sv.card,now=Date.now(),b=$('srvB');
   b.hidden=false;sv.el.classList.add('back');b.innerHTML=sBack(c,sv.sx);$('srvC').querySelector('.srvw').innerHTML=sWd(c,true);sBackWire(b,c,true);if(sv.sx&&!sv.sx.tb&&c.t!=='k')sSent(c,sv.sx,true);
   const L=['Again','Hard','Good','Easy'],H=['<small class="swh">← swipe</small>','','<small class="swh">swipe →</small>',''];
   $('srvF').innerHTML=`<div class="srvfw"><div class="srvg">${L.map((t,i)=>`<button type="button" data-g="${i+1}" class="g${i+1}${sv.sg===i+1?' sug':''}">${sIv(c.q,i+1,now,sv.fz)}<b>${t}</b>${sv.sg===i+1?'<span class="sr-only">suggested</span>':''}${H[i]}</button>`).join('')}</div>${sKnBtns(c)}</div>`;
@@ -12660,21 +12661,22 @@ function bdHush(){if(typeof jHush==='function')jHush()}
 // ---------- Callouts, the longest run and the marks on the bar, in reviews ----------
 // A run is cards remembered in a row in one sitting. Hard, Good and Easy count the same and the count is never shown while it's going, so there's
 // nothing to gain from grading up. Again ends it without a word. New cards, Acquire, Blacklist and Pause neither count nor end it, and there's no time
-// limit between cards. A callout never moves the card or waits for a tap, and the card's timer stands still while it's up (sTmAdd).
+// limit between cards. A callout never moves the card or waits for a tap. It stays COMS, over the answer and the next card too, until Again, Undo, Pause, a new
+// callout or the results take it away. The card's timer stands still for the first COTM of it, until the answer shows (sTmAdd).
 // Settings > Reviews: st.srs.co is 2 with sound (as new accounts start), 1 without, 0 off. The sounds are jingles, so Jingles off silences them too.
-const COMS=1500,COREV=3,coOn=()=>+sPref().co||0,coAt=n=>n===5||n===10||n>=20&&n%20===0,coSay=n=>n>=20?'無双！':n>=10?'絶好調！':'いい感じ！';
+const COMS=3000,COTM=1500,COREV=3,coOn=()=>+sPref().co||0,coAt=n=>n===5||n===10||n>=20&&n%20===0,coSay=n=>n>=20?'無双！':n>=10?'絶好調！':'いい感じ！';
 // リベンジ: a due card forgotten 3 or more times, remembered at the first due review after a miss. Reviews in between, while it's relearned, don't count.
 function coRev(c,q0,r){if(q0.st!==2||(q0.lap||0)<COREV)return false;let l=null;for(const x of SR.revs.values())if(x.c===c.id&&x!==r&&!x.undone&&x.st!==1&&x.st!==3&&x.st!==0&&(!l||x.t>l.t))l=x;return!!l&&l.g===1}
 // Called with each grade. What it gives back is what Undo needs (coUndo).
-function coGrade(c,g,q0,r){const was=[sv.run,sv.top];sv.co=null;if(q0.st===0)return was;if(g===1){sv.run=0;return was}
+function coGrade(c,g,q0,r){const was=[sv.run,sv.top];sv.co=null;if(g===1)coOff();if(q0.st===0)return was;if(g===1){sv.run=0;return was}
   sv.run++;sv.top=Math.max(sv.top,sv.run);sv.co=coRev(c,q0,r)?{w:c.w}:coAt(sv.run)?{n:sv.run}:null;if(coOn()>1)jWake(sv.co?coJing(sv.co):'mark');return was}
 const coJing=x=>x.w?'revenge':x.n>5?'run10':'run';
 function coUndo(was){coOff();sv.co=null;sv.mkd=false;if(!was)return;[sv.run,sv.top]=was;if(sv.rs)runSave()}
 function coOff(){clearTimeout(sv.cot);sv.cu=0;const e=$('srvCo');if(e){e.hidden=true;e.textContent=''}}
-// The next card is up: the callout for the one just graded, over the empty top of it.
-function coGo(){const x=sv.co,mk=sv.mkd,p=coOn();sv.co=null;sv.mkd=false;coOff();if(!sv.card)return;if(p>1&&(x||mk))jingle(x?coJing(x):'mark');if(!x||!p)return;
+// The next card is up: the callout for the one just graded, over the empty top of it. On phones it moves up 9 px when the answer shows (.up, sShow), clear of the reading.
+function coGo(){const x=sv.co,mk=sv.mkd,p=coOn();sv.co=null;sv.mkd=false;if(!sv.card){coOff();return}if(p>1&&(x||mk))jingle(x?coJing(x):'mark');if(!x||!p)return;coOff();
   const e=$('srvCo');e.innerHTML=x.w?`<b lang="ja">リベンジ！</b> <span lang="ja">${esc(x.w)}</span>`:`<span>${x.n} in a row</span> <b lang="ja">${coSay(x.n)}</b>`;e.className='srvco'+(x.w?' rv':x.n>=20?' l3':x.n>=10?' l2':'');e.hidden=false;
-  sv.cu=performance.now()+COMS;sv.cot=setTimeout(()=>{if(sv)coOff()},COMS)}
+  sv.cu=performance.now()+COTM;sv.cot=setTimeout(()=>{if(sv)coOff()},COMS)}
 // The marks: one every 10 cards, from 30 cards up, so a long set has stops on the way. With hundreds of cards they're further apart. They go by cards
 // answered, whatever the grade. Missed cards come back, so the total can grow and the marks move a little.
 const mkStep=n=>n<30?0:n<=200?10:n<=500?25:50;

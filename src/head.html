@@ -723,8 +723,9 @@ html[data-theme=day],html[data-theme=paper],html[data-theme=cday]{--gA:#dc2626;-
 .srvp i{display:block;height:100%;width:0;background:var(--grn);transition:width .3s}
 .srvp{position:relative;z-index:1}.srvp u{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;box-sizing:border-box;border-radius:50%;background:var(--bg);border:2px solid var(--line)}.srvp u.on{background:var(--grn);border-color:var(--grn)}
 .srvcoa{position:relative;z-index:2;height:0;pointer-events:none}.srvco{position:absolute;top:4px;left:50%;transform:translateX(-50%);display:flex;align-items:baseline;gap:8px;max-width:calc(100% - 24px);padding:0 14px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:14px;line-height:27px;white-space:nowrap;overflow:hidden}.srvco[hidden]{display:none}.srvco b{font:800 17px/27px var(--serif)}
+@media(max-width:640px),(max-height:550px){.srvco.up{top:-5px}}
 .srvco.l2{background:var(--grn)}.srvco.l3,.srvco.rv{background:var(--red)}
-@media(prefers-reduced-motion:no-preference){.srvco{animation:coin 1.5s ease-out both}.srvp u.nw{animation:mkin .45s ease-out}}@keyframes coin{0%{opacity:0;transform:translateX(-50%) scale(.7)}10%{opacity:1;transform:translateX(-50%) scale(1.08)}17%,84%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-6px)}}@keyframes mkin{40%{transform:scale(2)}}
+@media(prefers-reduced-motion:no-preference){.srvco{animation:coin 3s ease-out both;transition:top .15s}.srvp u.nw{animation:mkin .45s ease-out}}@keyframes coin{0%{opacity:0;transform:translateX(-50%) scale(.7)}5%{opacity:1;transform:translateX(-50%) scale(1.08)}8.5%,92%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-6px)}}@keyframes mkin{40%{transform:scale(2)}}
 .srvc{touch-action:pan-y;transition:transform .2s}
 /* Paused, the cover lies over everything but the bar. On a phone the pill shows ❚❚ and ▶, as in the readers on a small one. */
 .srvbar .rrec{flex:none}.srvbar .rrec:disabled{cursor:default}.srvbar .rrec:disabled .rrk{display:none}
