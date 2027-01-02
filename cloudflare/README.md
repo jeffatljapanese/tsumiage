@@ -2,7 +2,7 @@
 
 | Worker | What it does | Bindings |
 |---|---|---|
-| tsumiage | Google page reading, the class shared with Jeff, settings he asks a student to fix, the leaderboard | D1 database DB (tsumiage). Secret VISION_KEY |
+| tsumiage | Google page reading, the class shared with Jeff, settings he asks a student to fix, the leaderboard, the class library's list | D1 database DB (tsumiage). Secret VISION_KEY |
 | tsumiage-stt | Shadowing Check (speech to text with Workers AI) and the Dictionary box's Translate (/tr) | Workers AI AI, D1 database DB (tsumiage) |
 | tsumiage-tatoeba | Copies of Tatoeba sentences and recordings | KV namespace TB (tsumiage-tatoeba) |
 | tsumiage-signin | Renews people's Google sign-in, so they aren't asked every hour. Stores nothing | None. Secrets GOOGLE_CLIENT_SECRET and SEAL_KEY |

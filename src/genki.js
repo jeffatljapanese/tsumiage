@@ -45,12 +45,12 @@ function chQ(){const g=GKL(),L=GL();if(g.bk)return g.bk==='q';if(!g.qcur)return 
   return!g.cur&&!Object.keys(g.c).length&&!GDRILLS.some((d,i)=>d.l<100&&L.g[gPid(i)])||gkGramOK(+g.qcur)||GDRILLS.some((d,i)=>d.l>100&&L.g[gPid(i)])}
 const chCur=()=>chQ()&&qkHas(101)?qkCur():gkCur();
 const chN=l=>l>100?l-100:l,chBook=l=>l>100?qkBook(l):gkBook(l);
-function chHero(){const c=chCur(),l=c.l,card=(s,h,k)=>`<section class="card gkhero"><h2>Chapters</h2>
+function chHero(){const c=chCur(),l=c.l,card=(s,h,k)=>`<section class="card gkhero"><h2>Textbooks</h2>
    <div class="knnext"><div><p class="mute small">${s}</p>${h}</div><button type="button" class="prim" data-gk="${k}">Open</button></div>
    <div class="gkbks">${chBooks().map(i=>`<button type="button" data-gg="chapters" data-b="${i}"${i===chBk(l)?' class="on" aria-current="true"':''}>${CHB[i][0]}</button>`).join('')}</div></section>`;
   const T=l>100?QKT[l]&&QKT[l][0]:GKT[l-1][0];
   return card(`${c.next?'Next · ':''}${chBook(l)}${T?` · Lesson ${chN(l)}`:''}${l>100?'':` · ${gkCount(l)} of ${gkN(l)} done`}`,T?`<h3 lang="ja">${gRuby(T)}</h3>`:`<h3>Lesson ${chN(l)}</h3>`,'l'+l)}
-// The books, each with a button on the Chapters card that opens its list of lessons (gV.b says which one is open).
+// The books, each with a button on the Textbooks card that opens its list of lessons (gV.b says which one is open).
 const CHB=[['Genki I',1,12],['Genki II',13,23],['Quartet I',101,106],['Quartet II',107,112]];
 const chLs=i=>{const [,a,b]=CHB[i];return Array.from({length:b-a+1},(_,k)=>a+k).filter(l=>l<100||qkHas(l))};
 const chBooks=()=>CHB.map((_,i)=>i).filter(i=>chLs(i).length),chBk=l=>Math.max(0,CHB.findIndex(([,a,b])=>l>=a&&l<=b));

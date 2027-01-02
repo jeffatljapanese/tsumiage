@@ -10,7 +10,7 @@ A sample daily routine tying together SRS, grammar, and immersion. Assumes you'r
 
 ## Grammar: 20-30 Minutes
 - Work through one Genki grammar point at a time. Read the explanation and go through the examples out loud.
-- Do the practice exercises and check the answer key. The lesson pages under **Chapters** have a drill for each point too.
+- Do the practice exercises and check the answer key. The lesson pages under **Textbooks** have a drill for each point too.
 - Use **Conjugation** for drilling.
 - Make a few sentences of your own. Send them to me if you want them checked.
 - You don't need to finish a whole grammar point in one sitting. Some may take multiple sessions.

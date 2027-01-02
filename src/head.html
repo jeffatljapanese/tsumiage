@@ -212,7 +212,7 @@ details.focus{margin:6px 0 0;font-size:14px}.focus ul{margin:6px 0 0;padding-lef
 .rdrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 
 .rdrow{flex-wrap:wrap}.rdnote{display:block;flex-basis:100%;font-size:13px;line-height:1.45;color:var(--mute)}.lnb>.mute.small:has(>.rdnote){position:relative;color:transparent}.lni .rdnote{position:absolute;inset:0;font-size:inherit;line-height:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}/* The app's notes lie at the bottom edge, so the page doesn't move down and up again. */.banner.on:not(.over){position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));margin:0;width:max-content;max-width:min(560px,calc(100% - 32px));box-shadow:0 6px 24px rgba(0,0,0,.4)}body:has(.undobar:not([hidden]),.svnote) .banner.on:not(.over){bottom:calc(196px + env(safe-area-inset-bottom))}@media(min-width:760px){.banner.on:not(.over){bottom:20px}body:has(.undobar:not([hidden]),.svnote) .banner.on:not(.over){bottom:132px}}.ossess{display:flex;margin-top:4px}.ossess .rrec{flex:1;justify-content:center}.rdb{flex:1;min-width:0}.rdb b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rdb .lbar{margin-top:6px}.rdbtn{display:flex;gap:6px;align-items:center}
-.lmode{margin:0 0 12px}.lmode .jp{display:inline-block;white-space:nowrap}@media(max-width:520px){.lmode button{padding:0 2px;font-size:14px}}
+.lmode{margin:0 0 12px}.lmode .jp{display:inline-block;white-space:nowrap}@media(max-width:520px){.lmode button{padding:0 2px;font-size:14px}.lmode:has([data-mode=cls]:not([hidden])) button{flex:1 1 auto;white-space:nowrap;line-height:1.35;padding:4px 2px}.lmode:has([data-mode=cls]:not([hidden])) .jp{display:block}}
 
 .lni{display:flex;gap:14px;background:var(--card2);border-radius:12px;padding:12px}.lni .lcv{width:74px;align-self:flex-start}
 .lnb{flex:1;min-width:0}.lnh{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}.lnh .x{border:0;min-height:36px;min-width:36px;padding:0;font-size:20px;color:var(--mute);background:none}.lnh b{line-height:1.3}
@@ -515,7 +515,7 @@ body:has(.fnres) #fx{z-index:99}
 .lfiles{margin-top:22px}.lfiles>p{margin:4px 0 0}.lfiles details.fold{margin-top:8px}.lfiles details.fold>summary{font-size:15px;font-weight:500;min-height:44px;align-items:center;padding-top:0}.lfiles details>p{margin:0 0 8px}
 
 body.dropin #p-library,body.dropin .lsheet{outline:2px dashed var(--pur);outline-offset:4px;border-radius:10px}
-.afbtns{display:flex;gap:8px;margin:12px 0 4px}.afbtns button{flex:1;min-height:44px}.afb3{flex-wrap:wrap}.kvl{max-height:50vh;overflow:auto;margin:6px 0 0}.afb3 button{min-width:96px;padding:6px 8px}
+.clrow{display:flex;align-items:center;gap:10px;margin:0 0 8px}.clrow input{flex:1;min-width:0}.clrow span{flex:none;min-width:58px}.afbtns{display:flex;gap:8px;margin:12px 0 4px}.afbtns button{flex:1;min-height:44px}.afb3{flex-wrap:wrap}.kvl{max-height:50vh;overflow:auto;margin:6px 0 0}.afb3 button{min-width:96px;padding:6px 8px}
 .rrec{display:inline-flex!important;align-items:center;gap:8px;font-weight:600;border:2px solid #e5484d!important;padding:0 12px!important;min-height:38px}
 .rrec .dot{width:10px;height:10px;border-radius:50%;background:#e5484d;flex:none}.rrec b{font-variant-numeric:tabular-nums;font-size:15px}
 .rrec .rrk{font-weight:400;font-size:12px;opacity:.8;border-left:1px solid currentColor;padding-left:8px}
@@ -556,7 +556,7 @@ body.dropin #p-library,body.dropin .lsheet{outline:2px dashed var(--pur);outline
 .chsel select{width:auto;max-width:100%;min-height:40px}.chsel #chSel{font-weight:600}
 .lyrwrap>h2{margin:22px 0 10px}
 .lstep button.lplus,.lstep button.laf{width:auto;padding:0 14px;font-size:14px}#lnow .lni:has([data-rd],[data-af]){cursor:pointer}.lstep:empty{display:none}
-#lm-now .lni{background:var(--card);border:1px solid var(--line)}
+:is(#lm-now,#lm-cls) .lni{background:var(--card);border:1px solid var(--line)}
 .throw{display:flex;align-items:center;gap:10px;margin:0 0 8px}.throw>span{width:3.6em;flex:none}.throw .thseg{flex:1;grid-template-columns:1fr 1fr 1fr;max-width:360px}.throw[hidden]{display:none}@media(max-width:420px){.throw{flex-wrap:wrap;gap:4px 10px}.throw>span{width:100%}.throw .thseg{max-width:none}}
 #dataDet>summary{cursor:pointer}#dataDet>p:first-of-type{margin-top:10px!important}
 
@@ -973,7 +973,7 @@ body.grfs .top,body.grfs #subnav{display:none!important}body.grfs .runbar{top:ca
 .gkpts{margin:0 0 6px 32px}.gkpts .grpt{font-size:15px;min-height:44px;padding:8px 2px}.grdue .knnext{margin:0}.gkrdn{border-top:1px solid var(--line);margin:0;padding:10px 0 0 37px;font-size:13px}.gkrdn+.gkitem{border-top:0}
 .gkauto{width:20px;flex:none;display:flex!important;justify-content:center;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .gkitem.on .gkauto{color:var(--grn);font-size:16px;font-weight:700}
-/* The four books on the Chapters card: two by two on a phone, one row where there's room */
+/* The four books on the Textbooks card: two by two on a phone, one row where there's room */
 .gkbks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gkbks button{min-height:44px;padding:0 6px;font-size:15px;font-weight:500;background:none;border:1px solid var(--line2);color:var(--ink);white-space:nowrap}
 .gkbk .grles{padding:0 14px}.gkbks button.on{border-color:var(--acc,var(--ind2));box-shadow:inset 0 -2px 0 var(--acc,var(--ind2))}@media(min-width:520px){.gkbks{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .knbtns .gkgo{min-height:44px;font-size:16px;padding:0 16px}
@@ -1203,12 +1203,12 @@ button.knmore{display:inline-flex;justify-content:flex-start;margin:0;color:var(
   #p-words>.stack>.card:first-child>#srsGo:not(.off){min-height:64px;padding:8px 14px}#p-words>.stack>.card:first-child>#srsGo{grid-area:1/1}
   #p-words>.stack>.card:first-child>#srsMore:not([hidden]){display:contents}#srsMore>button{min-height:64px;grid-area:1/2}#srsMore>#srsSetGo{grid-area:1/3}
   #p-words>.stack>.card:first-child>.mute{max-width:44rem;text-wrap:pretty}#p-words #srsToday:empty{display:none}
-  /* Grammar's front page: Chapters and Conjugation side by side */
+  /* Grammar's front page: Textbooks and Conjugation side by side */
   #grBody:has(>.gkhero){max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
   #grBody:has(>.gkhero)>*{margin-top:0}#grBody:has(>.gkhero)>:is(.grcredit,.grdue){grid-column:1/-1}}
 /* Titles: + Add sits at the right end of the tabs' row, not on a row of its own */
 @media(min-width:1000px){#p-library:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 640px minmax(0,1fr);align-items:center}
-  #p-library>:is(#lm-now,#lm-fin){grid-area:2/1/3/4;min-width:0}#p-library>.ltop{grid-area:1/3;justify-self:end;margin:0 0 16px}#p-library>.lmode{grid-area:1/2;margin:0 0 16px}}
+  #p-library>:is(#lm-now,#lm-cls,#lm-fin){grid-area:2/1/3/4;min-width:0}#p-library>.ltop{grid-area:1/3;justify-self:end;margin:0 0 16px}#p-library>.lmode{grid-area:1/2;margin:0 0 16px}}
 @media(min-width:1300px){.lnow:not(:has(.lempty)){grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* SRS: Ready to mine, Decks and Your cards side by side. The name is the box, and what's inside opens under the row as wide as the page:
    three columns and two gaps, pulled back to the left edge. main.js keeps one open at a time here. */

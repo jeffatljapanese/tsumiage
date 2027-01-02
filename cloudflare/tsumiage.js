@@ -1,4 +1,4 @@
-// Tsumiage's Cloudflare Worker: Google page reading for the students Jeff turns it on for (a page picture goes to Google and only the text comes back; no picture or text is kept), and the class (what students share with Jeff, the leaderboard, and the class library folder).
+// Tsumiage's Cloudflare Worker: Google page reading for the students Jeff turns it on for (a page picture goes to Google and only the text comes back; no picture or text is kept), and the class (what students share with Jeff, the leaderboard, and the class library's list).
 // One Worker and one D1 database for both, so Cloudflare is set up once.
 //
 // Settings (Worker > Settings > Variables and secrets):
@@ -128,17 +128,18 @@ async function classSetup(env){await env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS added (email TEXT PRIMARY KEY, at TEXT)'),
   // Settings Jeff asked a student to change, the newest for each, with their answer (a) once there is one.
   env.DB.prepare('CREATE TABLE IF NOT EXISTS fixes (email TEXT PRIMARY KEY, id TEXT, f TEXT, at TEXT, a TEXT, kept TEXT)'),
+  // The class library: the files Jeff picked for Class library on Titles. id and n are the Drive file's, t the title he gave it, k its kind, c a small cover.
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS clib (id TEXT PRIMARY KEY, n TEXT, t TEXT, k TEXT, z INTEGER, c TEXT)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)')])}
 async function boardOn(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='board'").first();return!!(r&&r.v==='1')}
 
 // The class goal: hours a week for everyone who shares with Jeff, together. Jeff sets it; 0 or blank turns the bar off.
 async function goalGet(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='goal'").first();return Math.max(0,Math.min(10000,+(r&&r.v)||0))}
 
-async function libGet(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='lib'").first();try{const o=JSON.parse((r&&r.v)||'null');return o&&o.id?{id:String(o.id),name:String(o.name||'')}:null}catch(e){return null}}
-
-// The folders new students open once while they set up (the Genki readers and such): [{id, name}], eight at most.
-const cleanF=a=>{const s=new Set();return(Array.isArray(a)?a:[]).filter(x=>x&&/^[\w-]{10,120}$/.test(String(x.id||''))&&!s.has(x.id)&&s.add(x.id)).slice(0,8).map(x=>({id:String(x.id),name:str(x.name,120).trim()}))};
-async function foldGet(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='folders'").first();try{return cleanF(JSON.parse((r&&r.v)||'[]'))}catch(e){return[]}}
+// The class library's list, and its version: a number that goes up with each change, so an app that has the newest list isn't sent it again.
+const CLIB_MAX=300,clibCov=c=>{c=String(c||'');return c.length<45000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(c)||c.length<500&&/^https:\/\/[^\s"'<>]+$/.test(c)?c:''};
+async function clibV(env){const r=await env.DB.prepare("SELECT v FROM settings WHERE k='clibv'").first();return String((r&&r.v)||'0')}
+async function clibAll(env){const r=await env.DB.prepare('SELECT id, n, t, k, z, c FROM clib ORDER BY t').all();return(r.results||[]).map(x=>({i:x.id,n:x.n,t:x.t,k:x.k,z:x.z,...(x.c?{c:x.c}:{})}))}
 
 async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req.method,admins=list(env.ADMINS||TEACHER);
   if(p==='/share'){
@@ -198,15 +199,20 @@ async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req
   if(p==='/goal'&&m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>({})),h=Math.round(Math.max(0,Math.min(10000,+(b&&b.h)||0)));
     if(h)await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('goal', ?)").bind(String(h)).run();else await env.DB.prepare("DELETE FROM settings WHERE k='goal'").run();
     return J({goal:h})}
-  // Jeff's class library: the Google Drive folder students open from Titles. Any signed-in student can read it; only the admin accounts set it.
+  // The class library. Only the admin accounts and students Jeff has added get the list, and only the admin accounts change it. Anyone else signed in hears
+  // that there is one (wait), with nothing about what's in it.
   if(p==='/library'){
-    if(m==='GET')return J({lib:await libGet(env),folders:await foldGet(env)});
-    if(m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>({}));
-      if(b&&Array.isArray(b.folders)){const l=cleanF(b.folders);await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('folders', ?)").bind(JSON.stringify(l)).run();return J({folders:l})}
-      const id=str(b&&b.id,120).trim();
-      if(!id){await env.DB.prepare("DELETE FROM settings WHERE k='lib'").run();return J({lib:null})}
-      if(!/^[\w-]{10,120}$/.test(id))return J({err:'id'},400);const o={id,name:str(b.name,120).trim()};
-      await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('lib', ?)").bind(JSON.stringify(o)).run();return J({lib:o})}}
+    if(m==='GET'){if(!admin&&!(await env.DB.prepare('SELECT 1 FROM added WHERE email=?').bind(email).first()))return J({ok:0,wait:await env.DB.prepare('SELECT 1 FROM clib LIMIT 1').first()?1:0});
+      const v=await clibV(env);return J(v!=='0'&&url.searchParams.get('v')===v?{ok:1,v}:{ok:1,v,titles:await clibAll(env)})}
+    if(m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>null)||{},idOk=i=>/^[\w-]{10,120}$/.test(String(i||'')),was=await clibV(env),q=[];
+      if(Array.isArray(b.add)){let n=+((await env.DB.prepare('SELECT COUNT(*) AS n FROM clib').first())||{}).n||0;
+        for(const x of b.add){if(!x||!idOk(x.i)||n>=CLIB_MAX)continue;const t=str(x.t,120).trim()||str(x.n,120);n++;q.push(env.DB.prepare('INSERT OR IGNORE INTO clib (id, n, t, k, z, c) VALUES (?, ?, ?, ?, ?, ?)').bind(String(x.i),str(x.n,120),t,['m','b','t'].includes(x.k)?x.k:'m',Math.max(0,Math.round(+x.z||0)),''))}}
+      else if(b.edit&&idOk(b.edit.i)){const t=str(b.edit.t,120).trim(),c=clibCov(b.edit.c);if(t)q.push(env.DB.prepare('UPDATE clib SET t=? WHERE id=?').bind(t,b.edit.i));if(c)q.push(env.DB.prepare('UPDATE clib SET c=? WHERE id=?').bind(c,b.edit.i))}
+      else if(idOk(b.del))q.push(env.DB.prepare('DELETE FROM clib WHERE id=?').bind(b.del));
+      if(!q.length)return J({err:'library'},400);
+      await env.DB.batch([...q,env.DB.prepare("INSERT INTO settings (k, v) VALUES ('clibv', '1') ON CONFLICT(k) DO UPDATE SET v=CAST(CAST(v AS INTEGER)+1 AS TEXT)")]);
+      // The list goes back only when it isn't the asker's own list with this one change.
+      const v=await clibV(env);return J(!b.add&&String(b.v)===was&&+v===+was+1?{ok:1,v}:{ok:1,v,titles:await clibAll(env)})}}
   return null}
 
 export async function handle(req,env,fx=fetch){const h=cors(req,env),J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...h,'Content-Type':'application/json'}});

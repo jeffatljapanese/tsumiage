@@ -271,7 +271,7 @@ async function rFilesIn(fs,to,path){const P=f=>path&&path.get(f)||f.name,is=re=>
     banner('');const card=to&&got.length===1&&st.bc.find(b=>b.t===to&&KIND(b.y)===(got[0].k==='b'?'book':'manga'));
     if(card)rName(got[0],nmVol(card.t,got[0].v));else await rAskNames(got);
     const seen=await rCards(got,card);refresh();
-    const lb=new Set(nlSplit().lib.map(e=>e[0].t)),to2=got.some(g=>lb.has(g.m.link))?'Library':'Now',ts=got.map(g=>tagless(g.m.title)),nw=got.length-seen,q=l=>l.length<2?l[0]:l.slice(0,-1).join(', ')+' and '+l[l.length-1];
+    const lb=new Set(nlSplit().lib.map(e=>e[0].t)),to2=got.some(g=>lb.has(g.m.link))?'My library':'Now',ts=got.map(g=>tagless(g.m.title)),nw=got.length-seen,q=l=>l.length<2?l[0]:l.slice(0,-1).join(', ')+' and '+l[l.length-1];
     const msg=[nw?nw===1&&got.length===1?`Added ${ts[0]} to ${to2}.`:`Added ${nw} ${nw===1?'title':'titles'} to ${to2}.`:'',seen?got.length===1?`${ts[0]} is already on Titles.`:`${seen} ${seen===1?'was':'were'} already on Titles.`:'',
       bad.length?N===1?bad[0][1]:`Couldn't add ${q(bad.map(b=>b[0]))}.${bad.length===1||!bad[bad.length-1][1]||/out of room/.test(bad[bad.length-1][1])?' '+(bad.find(b=>/out of room/.test(b[1]))||bad[0])[1]:''}`:'',skip&&got.length?`Skipped ${skip} that ${skip===1?"isn't a CBZ, ZIP or EPUB file":"aren't CBZ, ZIP or EPUB files"}.`:'',off?`Couldn't tell which volume ${off===1?'a .mokuro file goes':off+' .mokuro files go'} with. Pick each one together with its volume.`:''].filter(Boolean).join(' ');
     if(nw&&!card)nlGo(to2==='Now'?'now':'lib');

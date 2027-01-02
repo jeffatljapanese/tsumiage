@@ -8,6 +8,8 @@ function rdSeries(t){let s=String(t||'').replace(/\.(cbz|zip|epub)$/i,'').replac
   s=s.replace(/[\s\-–:：]*(?:vol(?:ume)?\.?|v\.?|第|#)?\s*\d+(?:\.\d+)?\s*(?:巻|話)?\s*$/i,'').trim();return s||String(t||'')}
 const rdNum=t=>{const m=String(t||'').replace(/\.(cbz|zip|epub)$/i,'').match(/(\d+(?:\.\d+)?)\D*$/);return m?+m[1]:0};
 function drvList(){return Array.isArray(st.drv)?st.drv:(st.drv=[])}
+// The entry as it is in the list now: a sync while a question or a download was up puts new objects there, and a change to the old one would be lost.
+const drvCur=e=>drvList().find(x=>x.i===e.i)||e;
 // Called by the readers once a file's fingerprint is known, so the Drive entry carries it to other devices.
 function drvNote(m,pages){if(!m||!m.drv||m.vol)return;const e=drvList().find(x=>x.i===m.drv);if(!e)return;let ch=false;
   if(m.fp&&e.f!==m.fp){e.f=m.fp;ch=true}if(pages&&e.p!==pages){e.p=pages;ch=true}if(ch)save()}
@@ -64,7 +66,7 @@ async function rdLink(it,t){if(it.e){it.e.t=t;save();return}it.m.link=t;await(it
 // Which title is this file? Titles in Now of the same kind with no file yet, most likely first, or a card of its own.
 function rdAsk(it,same){const cand=same.slice().sort((a,b)=>{let p=0,q=0;try{p=qsElsewhere(a)?1:0;q=qsElsewhere(b)?1:0}catch(e){}return q-p}).slice(0,6);
   lsheet(`<h3>Which title is ${esc(it.n)}?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">Pick its card, and Read on that card opens it.</p>
-    <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(tylOf(x))}</small></button>`).join('')}<button type="button" data-ak="new">Its own card<small>Adds ${esc(it.n)} to Library</small></button></div>`,
+    <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(tylOf(x))}</small></button>`).join('')}<button type="button" data-ak="new">Its own card<small>Adds ${esc(it.n)} to My library</small></button></div>`,
     async(e,close)=>{const b=e.target.closest('[data-ak]');if(!b)return;close();lnAsking=false;
       if(b.dataset.ak==='new'){st.bc.unshift({t:it.n.slice(0,120),y:it.k==='b'?'Novel':'Manga',v:0,r:0});await rdLink(it,st.bc[0].t);rdNew()}else{const x=cand[+b.dataset.ak];if(x)await rdLink(it,x.t)}
       save();refresh()},()=>{lnAsking=false})}
@@ -73,7 +75,7 @@ function rdAsk(it,same){const cand=same.slice().sort((a,b)=>{let p=0,q=0;try{p=q
 function rdAskSet(set,same){const vs=set.slice().sort((a,b)=>rdNum(a.n)-rdNum(b.n)),first=vs[0],cand=same.slice().sort((a,b)=>(isVolT(a.t)?0:1)-(isVolT(b.t)?0:1)).slice(0,6),
     on=x=>vs.find(o=>isVolT(x.t)&&rdCould(x,o))||first,own=o=>({t:o.n.slice(0,120),y:o.k==='b'?'Novel':'Manga',v:0,r:0});
   lsheet(`<h3>Which title are these ${vs.length} volumes?<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${esc(first.n)} to ${esc(vs[vs.length-1].n)}</p>
-    <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(on(x).n)} goes on it. The other ${vs.length-1===1?'volume gets its':vs.length-1+' volumes get their'} own ${vs.length-1===1?'card':'cards'}.</small></button>`).join('')}<button type="button" data-ak="new">Their own cards<small>Adds ${vs.length} cards to Library, one for each volume</small></button></div>`,
+    <div class="lopt">${cand.map((x,j)=>`<button type="button" data-ak="${j}">${esc(x.t)}<small>${esc(on(x).n)} goes on it. The other ${vs.length-1===1?'volume gets its':vs.length-1+' volumes get their'} own ${vs.length-1===1?'card':'cards'}.</small></button>`).join('')}<button type="button" data-ak="new">Their own cards<small>Adds ${vs.length} cards to My library, one for each volume</small></button></div>`,
     async(e,close)=>{const b=e.target.closest('[data-ak]');if(!b)return;close();lnAsking=false;const x=b.dataset.ak==='new'?null:cand[+b.dataset.ak],put=x?on(x):null;
       if(x)await rdLink(put,x.t);
       // New cards go in volume order, first volume on top.
@@ -104,7 +106,7 @@ function dlReady(msg,go){if(rd||mg||sc||yt||sv||document.querySelector('.svnote,
 const curPanel=()=>{const p=document.querySelector('.panel:not([hidden])');return p?p.id:''};
 async function drvFetch(e,row){const say=t=>drvDlSay(e.i,t);
   say('Downloading…');const r=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(e.i)+'?alt=media',{headers:{Authorization:'Bearer '+tok.t}});
-  if(r.status===401){tok=null;throw{auth:true}}if(r.status===404||r.status===403)throw new Error("Google Drive won't share that file with the app anymore. Pick it again with My Google Drive, under + Add.");
+  if(r.status===401){tok=null;throw{auth:true}}if(r.status===404||r.status===403)throw new Error(drvNo(e.i));
   if(!r.ok)throw new Error('Google Drive said '+r.status+'. Try again in a moment.');
   const tot=+r.headers.get('content-length')||e.z||0;let buf;
   // A file this big can't be held in a browser's memory (it fails with "Array buffer allocation failed"), so stop before reading it.
@@ -143,7 +145,7 @@ const DRV_MEDIA=id=>'https://www.googleapis.com/drive/v3/files/'+encodeURICompon
 // e.f: the same for a ZIP picked on this device, which is read straight from the file (rZipVols in reader.js).
 async function drvRange(e,a,b,prog){if(e.f)return new Uint8Array(await e.f.slice(a,b).arrayBuffer());const ac=typeof AbortController!=='undefined'?new AbortController():null;
   const r=await fetch(DRV_MEDIA(e.i),{headers:{Authorization:'Bearer '+tok.t,Range:'bytes='+a+'-'+(b-1)},signal:ac&&ac.signal});
-  if(r.status===401){tok=null;throw{auth:true}}if(r.status===404||r.status===403)throw new Error("Google Drive won't share that file with the app anymore. Pick it again with My Google Drive, under + Add.");
+  if(r.status===401){tok=null;throw{auth:true}}if(r.status===404||r.status===403)throw new Error(drvNo(e.i));
   // Google sent the whole file, not the piece: stop at once.
   if(r.status!==206){try{ac&&ac.abort()}catch(x){}throw{norange:true}}
   const u=new Uint8Array(b-a);let n=0,lastT=0;if(r.body&&r.body.getReader){const rd_=r.body.getReader();for(;;){const {done,value}=await rd_.read();if(done)break;u.set(value.subarray(0,Math.max(0,u.length-n)),n);n+=value.length;
@@ -210,8 +212,8 @@ async function rdSerOpen(e,row,from,list){const vl=list.filter(m=>m.drv===e.i&&m
   if(row)row.querySelectorAll('.rdnote').forEach(n=>n.remove());if(!ix)return false;
   const z0={names:ix.ents.map(x=>x.n)},vols=mVols(z0,mNames(z0));
   if(!vols){if(ix.size>VOL_MAX){const msg=`${tagless(e.n)} is ${mb(ix.size)}, too big to open in the app. One CBZ per volume works.`;rdFail(row?[row]:[],msg);return true}return false}
-  const vt=vols.map(v=>v.base.slice(0,120));if(JSON.stringify(e.vt)!==JSON.stringify(vt)){e.vt=vt;save()}
-  if(!Array.isArray(e.keep)||!e.keep.length){rdKeepSheet(tagless(e.n.replace(RD_EXT,'')),vt,[],keep=>{if(!keep)return;e.keep=keep;save();rdSerGet(e,ix,vols,curPanel(),row)});return true}
+  const vt=vols.map(v=>v.base.slice(0,120));e=drvCur(e);if(JSON.stringify(e.vt)!==JSON.stringify(vt)){e.vt=vt;save()}
+  if(!Array.isArray(e.keep)||!e.keep.length){rdKeepSheet(tagless(e.n.replace(RD_EXT,'')),vt,[],keep=>{if(!keep)return;e=drvCur(e);e.keep=keep;e.vt=vt;save();rdSerGet(e,ix,vols,curPanel(),row)});return true}
   rdSerGet(e,ix,vols,from,row);return true}
 // Volumes in a series ZIP: folders of pages that each have their own .mokuro file, which is how mokuro lays out a series
 // (第1巻/ with 第1巻.mokuro beside it, or the .mokuro inside the folder). A ZIP with fewer than two of those opens as one volume, as before,
@@ -224,7 +226,7 @@ function mVols(z,names){const dir=n=>n.includes('/')?n.slice(0,n.lastIndexOf('/'
 function rdVolSheet(e,l){l=l.slice().sort((a,b)=>a.vol-b.vol);const last=l.slice().sort((a,b)=>(b.opened||0)-(a.opened||0))[0];
   lsheet(`<h3>${esc(tagless(e.n.replace(RD_EXT,'')))}<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${l.length} ${l.length===1?'volume':'volumes'}</p>
     <div class="lopt">${l.map(m=>`<button type="button" data-vo="${esc(m.id)}"${m===last&&(m.page||m.sec)?' class="prim"':''}>${esc(tagless(m.title||''))}<small>${m.page||m.sec?`Page ${(m.page||0)+1} of ${m.pages}`:`${m.pages} pages`}</small></button>`).join('')}</div>${Array.isArray(e.vt)&&e.vt.length>1?'<button type="button" class="textbtn" id="vsCh" style="color:var(--pur)">Change volumes</button>':''}`,
-    async(ev,close)=>{if(ev.target.id==='vsCh'){close();rdKeepSheet(tagless(e.n.replace(RD_EXT,'')),e.vt,e.keep||l.map(m=>m.vol),async keep=>{if(!keep)return;e.keep=keep;save();
+    async(ev,close)=>{if(ev.target.id==='vsCh'){close();rdKeepSheet(tagless(e.n.replace(RD_EXT,'')),e.vt,e.keep||l.map(m=>m.vol),async keep=>{if(!keep)return;e=drvCur(e);e.keep=keep;save();
         for(const m of l)if(!keep.includes(m.vol))await mDel(m.id).catch(()=>{});refresh();rdOpen('d:'+e.i,null)});return}
       const b=ev.target.closest('[data-vo]');if(!b)return;close();const m=l.find(x=>x.id===b.dataset.vo);if(m){m.opened=Date.now();await mMetaPut(m).catch(()=>{})}mOpen(b.dataset.vo)})}
 // A volume of a series ZIP (drv:<file>#2) goes through its Drive file, which opens the list of volumes.
@@ -264,17 +266,18 @@ async function rdOpen(id,btn,wait){id=rdVolId(id);const row=btn&&btn.closest('.l
 // Google's file picker: open your manga or books folder and select the volumes. The app can only see files picked here.
 // A file picked from a folder someone shared with you counts the same as your own. Folders can be opened but not picked,
 // since picking a folder doesn't show the app what's in it.
-// o.parent opens the picker in that folder.
+// o.file: the window holds only that one file (the class library, clib.js). o.docs gets what was picked, in place of adding it here, and o.no runs when the window is closed. o.say: its title.
 async function drvPick(o={}){if(!tokenOk()){if(!everSigned())return drvSignAsk(()=>drvPick(o));try{await requestToken(false)}catch(e){signErr(e);return}}
   try{await loadPicker();const P=window.google.picker,lb=(v,l)=>{try{v.setLabel(l)}catch(e){}return v};
-    const b=new P.PickerBuilder().enableFeature(P.Feature.MULTISELECT_ENABLED).setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP);
+    const b=new P.PickerBuilder().setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP);
+    if(!o.file)b.enableFeature(P.Feature.MULTISELECT_ENABLED);
     // o.find: a search for one ZIP by name, from a Read button in Grammar. Only ZIPs show, since the readers' own PDFs came up above it.
     if(o.find)b.addView(new P.DocsView(P.ViewId.DOCS).setQuery(o.find).setMimeTypes('application/zip,application/x-zip-compressed,application/x-zip,application/octet-stream').setMode(P.DocsViewMode.LIST)).setTitle('Select '+o.find);
-    else if(o.parent)b.addView(new P.DocsView(P.ViewId.DOCS).setParent(o.parent).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST)).setTitle('Open a folder and select volumes, plus their .mokuro files for manga text');
+    else if(o.file)b.addView(new P.DocsView(P.ViewId.DOCS).setFileIds(o.file).setMode(P.DocsViewMode.LIST)).setTitle(o.say);
     else b.addView(lb(new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST),'My Drive'))
       .addView(lb(new P.DocsView(P.ViewId.DOCS).setOwnedByMe(false).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST),'Shared with me'))
-      .setTitle('Select volumes, plus their .mokuro files for manga text');
-    b.setCallback(d=>{if(d[P.Response.ACTION]===P.Action.PICKED)drvPicked(d[P.Response.DOCUMENTS]||[],P,o)}).build().setVisible(true)}
+      .setTitle(o.say||'Select volumes, plus their .mokuro files for manga text');
+    b.setCallback(d=>{const a=d[P.Response.ACTION],l=d[P.Response.DOCUMENTS]||[];if(a===P.Action.PICKED)o.docs?o.docs(l):drvPicked(l,P,o);else if(a===P.Action.CANCEL&&o.no)o.no()}).build().setVisible(true)}
   catch(e){banner(e&&e.auth?'Your Google sign-in expired. Try again.':"Google's file picker didn't open. Check your connection and try again.",true)}}
 // Picked volumes join the Drive list. Each gets its title card through readDraw: picked from a card's Add file, it joins that card.
 // Only files are taken (CBZ, ZIP, EPUB, and .mokuro with its volume); folders and loose page images aren't, since Google only lets
@@ -298,32 +301,8 @@ function drvPicked(docs,P,o={}){const list=drvList();let add=0,skip=0,have=0;
 function drvSignAsk(then,why='To open files from Google Drive, sign in with your Google account.'){lsheet(`<h3>Sign in with Google<button class="x" data-close aria-label="Close">×</button></h3><p class="mute small" style="margin:0">${why} Your log is saved there too, so it's on all your devices.</p><div class="afbtns"><button type="button" class="prim" id="dsGo">Sign in with Google</button></div>`,
   async(e,close)=>{if(e.target.id!=='dsGo')return;close();try{await requestToken(true)}catch(x){signErr(x);return}$('welcome').hidden=true;sync();then()})}
 
-// ----- The Add a file sheet, and the class library -----
-// The file row at the bottom of + Add: Class library (when Jeff has set one), My Google Drive, This device. Each file gets a card in Now and opens in Tsumiage.
-const rdFileRow=()=>`<div id="lfiles"><p class="mute small" style="margin:16px 0 0"><b>Or read a file</b> in Tsumiage</p><p class="lfmt" style="margin:2px 0 0">EPUB · CBZ · ZIP · mokuro</p><div class="afbtns afb3">${clGet()?'<button type="button" id="afLib">Class library</button>':''}<button type="button" id="afDrv">My Google Drive</button><button type="button" id="afDev">This device</button></div><p class="mute small" style="margin:4px 0 0">For manga text, pick each volume's .mokuro file with it.</p>${rDropOn()?'<p class="mute small" style="margin:4px 0 0">Or drag files and folders here.</p>':''}</div>`;
+// ----- The Add a file sheet -----
+// The file row at the bottom of + Add: My Google Drive, This device. Each file gets a card in Now and opens in Tsumiage.
+const rdFileRow=()=>`<div id="lfiles"><p class="mute small" style="margin:16px 0 0"><b>Or read a file</b> in Tsumiage</p><p class="lfmt" style="margin:2px 0 0">EPUB · CBZ · ZIP · mokuro</p><div class="afbtns afb3"><button type="button" id="afDrv">My Google Drive</button><button type="button" id="afDev">This device</button></div><p class="mute small" style="margin:4px 0 0">For manga text, pick each volume's .mokuro file with it.</p>${rDropOn()?'<p class="mute small" style="margin:4px 0 0">Or drag files and folders here.</p>':''}</div>`;
 // Runs a file row button; true if it was one. The chooser opens in the same tap, which phones need.
-function rdFileGo(t,close){if(!t||!/^af(Lib|Drv|Dev)$/.test(t.id))return false;close();if(t.id==='afDrv')drvPick();else if(t.id==='afDev')rDevPick();else{const c=clGet();if(c)drvPick({parent:c.id})}return true}
-// Jeff picks the folder in Settings. Tsumiage's Worker keeps it, so every student's app gets it after they sign in.
-const CL_KEY=STORE+'-clib';let clAt=0,clBusy=false,clErr=false;
-function clGet(){try{const o=JSON.parse(localStorage.getItem(CL_KEY));return o&&o.id?o:null}catch(e){return null}}
-function clPut(o){try{if(o&&o.id)localStorage.setItem(CL_KEY,JSON.stringify({id:o.id,name:o.name||''}));else localStorage.removeItem(CL_KEY)}catch(e){}}
-function clDraw(){clSetDraw()}
-async function clLoad(force){let ok=false;try{ok=cloudOk()&&tokenOk()}catch(e){}if(clBusy||!ok||!navigator.onLine)return;if(!force&&Date.now()-clAt<10*60e3)return;clBusy=true;clAt=Date.now();
-  try{const j=await cloud('/library');clPut(j.lib);clErr=false}catch(e){clErr=true;if(!(e&&e.auth))clAt=0}clBusy=false;clDraw();try{if(csUp)csUp.draw();csOfferDraw()}catch(e){}}
-// Settings > Your class (Jeff only, with the class leaderboard).
-function clSetDraw(){if(!$('clSetNote'))return;setVals();const c=clGet();$('clClear').hidden=!c;$('clPick').textContent=c?'Choose another folder':'Choose a folder';
-  $('clSetNote').textContent=c?`Students see Class library under + Add, which opens ${c.name?'"'+c.name+'"':'your folder'}. Share the folder with each student in Google Drive too, since the app only opens what they can see.`
-    :'Choose the Google Drive folder with books and manga for your students. They see it under + Add. Share the folder with each student in Google Drive too.'}
-function clSay(t){$('clSt').textContent=t||''}
-async function clSet(o){clSay('Saving…');try{const j=await cloud('/library',{method:'POST',body:JSON.stringify(o||{})});clPut(j.lib);clAt=Date.now();clSay(j.lib?'Saved. Students see it the next time they open Titles.':'Removed.')}
-  catch(e){clSay(e&&e.auth?'Your Google sign-in expired. Try again.':"Couldn't save it. Check your connection and try again.")}clDraw()}
-// Google's own folder chooser, for one folder or several.
-async function folderPick(title,many,say,then){if(!tokenOk()){try{await requestToken(false)}catch(e){signErr(e);return}}
-  try{await loadPicker();const P=window.google.picker,b=new P.PickerBuilder().addView(new P.DocsView(P.ViewId.FOLDERS).setSelectFolderEnabled(true).setMode(P.DocsViewMode.LIST)).setOAuthToken(tok.t).setDeveloperKey(PICK_KEY).setAppId(PICK_APP).setTitle(title);
-    if(many)b.enableFeature(P.Feature.MULTISELECT_ENABLED);
-    b.setCallback(d=>{if(d[P.Response.ACTION]!==P.Action.PICKED)return;const l=(d[P.Response.DOCUMENTS]||[]).map(f=>({id:f[P.Document.ID],name:String(f[P.Document.NAME]||'').slice(0,120)}));if(l.length)then(l)}).build().setVisible(true)}
-  catch(e){say("Google's file picker didn't open. Check your connection and try again.")}}
-$('clPick').onclick=()=>folderPick('Choose the class library folder',false,clSay,l=>clSet(l[0]));
-$('clClear').onclick=()=>{if(confirm('Remove the class library? Students stop seeing the row on Titles. The folder stays in your Google Drive.'))clSet(null)};
-
-
+function rdFileGo(t,close){if(!t||!/^af(Drv|Dev)$/.test(t.id))return false;close();if(t.id==='afDrv')drvPick();else rDevPick();return true}

@@ -20,7 +20,7 @@ function cardOf(s){const m=new Map();(s.days||[]).forEach(r=>{if(+r[1]||+r[2]||+
     h:Math.round((sum(ser,x=>x.lis+x.read+x.srs)/60+preOf(s))*10)/10,last:ks.length?ks[ks.length-1]:'',fin:(s.finished||[]).length,lb:0,lbn:'',rec,now}}
 // The second part of the summary, x: the lesson, grammar, reviews, new words and the hours of each week, all worked out here, so no card, sentence or
 // answer is sent. set is what Jeff can ask to fix (fixset.js). at is the day it was made. What this device doesn't know is left out, and the Worker keeps the last x when an older version sends none.
-// les: the furthest lesson started in Chapters (a tick, a finished drill set, or one left partway), or the next one once everything in it is done. Only
+// les: the furthest lesson started in Textbooks (a tick, a finished drill set, or one left partway), or the next one once everything in it is done. Only
 // opening a lesson doesn't count. 1-23 is Genki, 101-112 Quartet. gd: grammar points done, on their own or in their lesson's mixed set.
 // miss: up to 3 points with 2 or more sentences missed and not answered right since (sr in grammar.js), as [point, sentences].
 function cardGram(){const L=st.gramL||{},g=L.g||{},gx=L.gx||{},gc=(st.genkiL||{}).c||{},done=GDRILLS.map((d,i)=>!!(g[gPid(i)]||gx[d.l])),on=new Set(GDRILLS.filter((d,i)=>g[gPid(i)]).map(d=>d.l));

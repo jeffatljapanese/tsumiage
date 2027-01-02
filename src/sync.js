@@ -151,7 +151,7 @@ function devMerge(L,B,R){const P=x=>{try{return x===undefined?undefined:JSON.par
     for(const k of new Set([...Object.keys(l),...Object.keys(b),...Object.keys(r)])){const m=J(l[k])!==J(b[k]),v=m&&J(r[k])!==J(b[k])&&(r[k]==='done'||l[k]&&r[k]&&r[k].at>l[k].at)?r[k]:m?l[k]:r[k];if(v!==undefined)o[k]=v}return o}
   return JSON.stringify(l)!==JSON.stringify(b)?l:r}
 // Settings read once when the app opens are picked up again after a sync brings in a change.
-function devApplied(ns){try{if(ns.includes('lib')&&typeof libMode!=='undefined'){const o=devGet('lib')||{};libMode=o.m==='fin'||o.m==='lib'?o.m:'now';libGroup=o.g!==false}}catch(e){}
+function devApplied(ns){try{if(ns.includes('lib')&&typeof libMode!=='undefined'){const o=devGet('lib')||{};libMode=/^(fin|lib|cls)$/.test(o.m)?o.m:'now';libGroup=o.g!==false}}catch(e){}
   try{if(ns.includes('aty')&&typeof atyPick!=='undefined')atyPick=devGet('aty')||'all'}catch(e){}
   try{if(ns.includes('tour')||ns.includes('touroffer')||ns.includes('cls'))tourOfferDraw();if(ns.includes('guides'))gdDraw()}catch(e){}try{if(ns.includes('wkc'))wkShow()}catch(e){}}
 // A change to any of them starts a sync, the same as a change to the log.
@@ -555,7 +555,7 @@ const SETV={
   extSet:()=>$('extOn').hidden?'Not on in this browser':'On in this browser',
   sfLevel:()=>{const w=+st.words||0;return`${w.toLocaleString()} ${w===1?'word':'words'}, ${(+st.kanji||0).toLocaleString()} kanji, learning path ${st.noPath?'hidden':'shown'}`},
   sfShare:()=>{if(!everSigned()||!ls.get(K.sid))return'Sign in to share';const c=st.shc||{};return c.on?'Shared with Jeff'+(c.lb?', on the leaderboard':''):'Not shared'},
-  viewSet:()=>{const d=lbData,on=d?d.on:lbOnNow;return[on==null?'':'Leaderboard '+(on?'on':'off'),d&&d.goal?`goal ${d.goal.toLocaleString()} ${d.goal===1?'hour':'hours'} a week`:'',clGet()?'library set':''].filter(Boolean).join(', ')||'Leaderboard, goal and library'},
+  viewSet:()=>{const d=lbData,on=d?d.on:lbOnNow;return[on==null?'':'Leaderboard '+(on?'on':'off'),d&&d.goal?`goal ${d.goal.toLocaleString()} ${d.goal===1?'hour':'hours'} a week`:'',clK.ok&&clK.l.length?`${clK.l.length} in the library`:''].filter(Boolean).join(', ')||'Leaderboard, goal and library'},
   sfAcct:()=>{const last=+ls.get(K.last)||0;return!everSigned()?'Not signed in, saved on this device only':!live()?['Sign-in expired, reconnect to sync',1]:syncState==='bad'?['Sync problem',1]:syncState==='warn'?'Offline, will sync later':syncState==='busy'?'Saving…':'Synced'+(last?' '+ago(last):'')}};
 function setVals(){const s=$('settings');if(!s||s.hidden)return;try{mnSetFill()}catch(e){}
   for(const k in SETV){let v='';try{v=SETV[k]()}catch(e){}const[t,bad]=Array.isArray(v)?v:[v],el=$(k).querySelector('.sval');if(el.textContent!==t)el.textContent=t;el.classList.toggle('bad',!!bad)}}
@@ -656,7 +656,7 @@ if(!$('iosTip').hidden||!$('ffTip').hidden)$('instSet').hidden=false;
 let upWait=null,upNow=false,upMine=false,upBack=Date.now(),upT=0,upUse=false;const upAt=Date.now();
 for(const e of ['pointerdown','keydown','wheel'])addEventListener(e,()=>{upUse=true},{capture:true,passive:true});
 function upOpen(){const o=rd||mg||sc||yt;return !!(o||opN||opWait)&&(upUse||Date.now()-upAt>1e4||!(opWait||o&&o===opOwn))}
-function upBusy(){try{return !!(tourOn||sv||upOpen()||sh||pod||gm||outWin||outPend||tcWait||syncing||lnAsking||upTyped()||(typeof drvDl!=='undefined'&&drvDl.size)||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
+function upBusy(){try{return !!(tourOn||sv||upOpen()||sh||pod||gm||outWin||outPend||tcWait||syncing||lnAsking||upTyped()||(typeof drvDl!=='undefined'&&(drvDl.size||clCov||clGo))||(typeof gFsOn==='function'&&gFsOn())||(!$('p-kana').hidden&&kV.v!=='home')||!$('settings').hidden||document.querySelector('.lscrim,.wrst,.svnote:not(.mnnote)'))}catch(e){return true}}
 const upDo=()=>{if(upNow)upGo();else if(upWait)upWait.postMessage('skip')};
 const UPLOOK=15*6e4,UPREST=6e4;
 // upAct: the last touch, key, mouse move or scroll, and the last thing the page fetched or saved, so work that goes on by itself counts too. upNet: what's still being fetched.
