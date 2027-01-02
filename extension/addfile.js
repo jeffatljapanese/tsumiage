@@ -1,11 +1,12 @@
 // Tsumiage extension: Add subtitles, on Prime Video, Disney+, Hulu and HBO Max (netflix.js). The student picks a subtitle file they have, or drops it
 // on the video, and its lines show as the tappable ones. The file is read here and kept in this browser, for that video only.
 // tsFile(o) gives {cues, d, load(key), draw(show), open, el}. d is how many seconds later the lines come than the file says.
-// o.root: the shadow root it goes in. o.can(): a player is open. o.changed(): other lines or another timing. o.note(text): says something on the video.
+// I hear it and I see it line the lines up with two clicks, like VLC's (subMark in src/immersion.js is the same for the app's players).
+// o.root: the shadow root it goes in. o.now(): where the video is, in seconds. o.can(): a player is open. o.changed(): other lines or another timing. o.note(text): says something on the video.
 function tsFile(o) {
   const KEEP = 20, JA = /[ぁ-ゖァ-ヺ]/;
   const F = { cues: [], d: 0, open: false, el: null, load, draw };
-  let key = '', name = '', n = 0;
+  let key = '', name = '', n = 0, mk = {};
   const get = k => chrome.storage.local.get(k).then(g => g[k]).catch(() => null);
 
   const el = F.el = document.createElement('div');
@@ -21,10 +22,14 @@ function tsFile(o) {
 .sbx span{color:#c9c4d6}
 .sbr{display:flex;align-items:center;gap:6px;margin-top:10px}
 .sbx button{background:#33384f;border-radius:8px;padding:8px 10px}
+.sub .sbk button[aria-pressed=true]{background:#f7c873;color:#1b1b26}
+.sbk button{flex:1;text-align:center}
+.sbx p{margin:8px 0 0;color:#c9c4d6}
 .sbx output{flex:1;text-align:center;font-variant-numeric:tabular-nums;min-width:74px}
 .drop{position:fixed;inset:0;display:grid;place-items:center;font:600 20px/1.4 system-ui,sans-serif;color:#f3f0ea;background:rgba(20,20,28,.7);border:3px dashed #f7c873}
 </style><button type="button" class="sbo"></button>
 <div class="sbx" hidden><b></b><span></span>
+<div class="sbr sbk" role="group" aria-label="Line up the subtitles"><button type="button" data-m="h" title="Click when you hear a line">I hear it</button><button type="button" data-m="s" title="Click when that same line shows">I see it</button></div><p></p>
 <div class="sbr" role="group" aria-label="Timing"><button type="button" data-d="-1" aria-label="1 second earlier">−1</button><button type="button" data-d="-.1" aria-label="0.1 seconds earlier">−0.1</button><output></output><button type="button" data-d=".1" aria-label="0.1 seconds later">+0.1</button><button type="button" data-d="1" aria-label="1 second later">+1</button></div>
 <div class="sbr"><button type="button" data-a="pick">Use another file</button><button type="button" data-a="gone">Remove</button></div></div>
 <input type="file" accept=".srt,.vtt,.ass,.ssa" hidden>`;
@@ -38,13 +43,15 @@ function tsFile(o) {
   function draw(show) {
     if (!show) F.open = false;
     el.hidden = !(show || F.open);
-    btn.textContent = F.cues.length ? 'Subtitles' : 'Add subtitles';
+    btn.textContent = F.cues.length ? 'Subtitles & timing' : 'Add subtitles';
     btn.setAttribute('aria-expanded', F.cues.length ? F.open : 'false');
     box.hidden = !(F.open && F.cues.length);
     if (box.hidden) return;
     $('.sbx b').textContent = name;
     $('.sbx span').textContent = F.cues.length + (F.cues.length === 1 ? ' line' : ' lines');
     $('output').textContent = late();
+    for (const b of el.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', mk[b.dataset.m] != null);
+    $('.sbx p').textContent = mk.h != null ? 'Now click “I see it” when that line shows.' : mk.s != null ? 'Now click “I hear it” when it’s spoken.' : 'Too early or late? Click both for the same line.';
   }
 
   // ---------- the file ----------
@@ -67,9 +74,9 @@ function tsFile(o) {
     if (k !== key) return;
     if (!c.length) return o.note('That file has no subtitle lines Tsumiage can read. Use an .srt, .vtt or .ass file.');
     if (!c.some(x => JA.test(x[2]))) return o.note("There's no Japanese in that file.");
-    name = file.name; F.d = 0;
+    name = file.name; F.d = 0; mk = {};
     set(c);
-    o.note(`Added ${c.length} ${c.length === 1 ? 'line' : 'lines'} from ${name}.`);
+    o.note(`Added ${c.length} ${c.length === 1 ? 'line' : 'lines'} from ${name}. Too early or late? Press Subtitles & timing.`);
     if (!(await save(k, { n: name, d: 0, c }))) o.note("The lines are on, but there's no room to keep the file for next time.");
   }
   // Files are kept one by one, the last 20 used. subs lists them, oldest first.
@@ -83,7 +90,7 @@ function tsFile(o) {
   }
   async function load(k) {
     if (k === key) return;
-    key = k; name = ''; F.d = 0; F.open = false;
+    key = k; name = ''; F.d = 0; mk = {}; F.open = false;
     if (F.cues.length) set([]);
     const v = k && await get('sub|' + k);
     if (!v || k !== key || F.cues.length) return;
@@ -92,13 +99,21 @@ function tsFile(o) {
   }
   async function gone() {
     const k = key;
-    name = ''; F.d = 0; F.open = false;
+    name = ''; F.d = 0; mk = {}; F.open = false;
     set([]);
     try { await chrome.storage.local.set({ subs: (await get('subs') || []).filter(x => x !== k) }); await chrome.storage.local.remove('sub|' + k); } catch (e) {}
   }
   let saveT = 0;
+  // A line was heard (h) or seen (s). The lines move by the difference. s is kept as the time in the file, so a nudge in between doesn't matter.
+  function mark(b) {
+    mk[b] = b === 's' ? o.now() - F.d : o.now();
+    if (mk.h == null || mk.s == null) return;
+    const d = mk.h - mk.s;
+    mk = {};
+    shift(d - F.d);
+  }
   function shift(d) {
-    F.d = Math.round((F.d + d) * 10) / 10;
+    F.d = Math.round((F.d + d) * 10) / 10 || 0;
     o.changed();
     const k = key, v = F.d;
     clearTimeout(saveT);
@@ -114,6 +129,7 @@ function tsFile(o) {
     if (b === btn && F.cues.length) F.open = !F.open;
     else if (b === btn || b.dataset.a === 'pick') inp.click();
     else if (b.dataset.a === 'gone') gone();
+    else if (b.dataset.m) mark(b.dataset.m);
     else if (b.dataset.d) shift(+b.dataset.d);
     draw(true);
   });

@@ -23,7 +23,7 @@ On Netflix:
 On Prime Video, Disney+, Hulu and HBO Max:
 
 - **Tap lookups:** the same as on Netflix, when the site has Japanese subtitles for the show and they're on. In the US that's mostly Prime Video's and Disney+'s own shows.
-- **Add subtitles:** when it doesn't, move the mouse over the video and press **Add subtitles**, or drop a file on the video (.srt, .vtt or .ass). The lines are for that video only, and stay in this browser (the last 20 files). **Subtitles** has the timing (Z and X move it 0.1 s), another file, and Remove.
+- **Add subtitles:** when it doesn't, move the mouse over the video and press **Add subtitles**, or drop a file on the video (.srt, .vtt or .ass). The lines are for that video only, and stay in this browser (the last 20 files). **Subtitles & timing** lines them up with two clicks, **I hear it** when a line is spoken and **I see it** when that same line shows, and has small steps (Z and X move them 0.1 s), another file, and Remove.
 - **English:** Prime Video's own English under its Japanese, blurred. With a file you added, turn on the site's English subtitles and they show there instead, on all four.
 - **Time:** these sites don't say which language is playing. The first time Japanese lines are on, it asks once whether the show is in Japanese. The toolbar menu has a switch for the show that's playing, for shows you watch with English subtitles.
 
@@ -51,7 +51,7 @@ Keep the folder where it is. Chrome runs the extension from it.
 2. Tap a word.
 3. Open [Tsumiage](https://tsumiage.atljapanese.com) in the same Chrome. Saved words, reviews and minutes go in by themselves, and sync to your sheet if you're signed in.
 
-The toolbar button shows the switches for the page you're on. **All settings** has video time for each site, the sites you added, and the channels you answered. When words, reviews or minutes are waiting to go into Tsumiage, it says so.
+The toolbar button shows the switches for the page you're on. **All settings** has video time for each site, the sites you added, and your answers on which channels and shows are in Japanese (**Is it in Japanese?**). When words, reviews or minutes are waiting to go into Tsumiage, it says so.
 
 ## YouTube in Tsumiage
 

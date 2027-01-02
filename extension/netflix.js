@@ -231,7 +231,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend', 'contextmenu'])
     for (const el of [box, pop.el, pill]) el.addEventListener(t, e => e.stopPropagation());
   // A subtitle file the student adds, on the other players.
-  const F = P && tsFile({ root, can: onWatch, note, changed() { V.shown = null; cols.clear(); tick(); fileDraw(); } });
+  const F = P && tsFile({ root, can: onWatch, now: () => { const v = video(); return v ? v.currentTime + V.offset : 0; }, note, changed() { V.shown = null; cols.clear(); tick(); fileDraw(); } });
   if (F) for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend']) F.el.addEventListener(t, e => e.stopPropagation());
   // The button shows when the mouse moves and while the video is paused, and not while the site's own Japanese is on.
   function fileDraw() { const v = F && video(); if (F) F.draw(S.look && onWatch() && (F.open || ((F.cues.length || !V.ja) && (Date.now() - V.moveT < 3000 || !!(v && v.paused))))); }

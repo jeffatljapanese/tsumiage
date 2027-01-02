@@ -83,6 +83,14 @@ const X={
     D=await open('hu',{W,t:15.5});await until(()=>D.ja());ok(D.ja()==='もう勉強した？','opened again: it is there without adding it');
     D.w.history.pushState({},'','/watch/other');await nap(1300);ok(!D.ja()&&!D.hid(),'another video: not there');D.w.history.pushState({},'','/watch/33bb-44');await until(()=>D.ja(),3000);ok(!!D.ja(),'and back');
     D.mouse();await nap(150);await D.press('.sbo');await D.press('[data-a=gone]');ok(!D.ja()&&!D.hid()&&!Object.keys(W.store).some(x=>/^sub\|/.test(x))&&!W.store.subs.length&&D.q('.sbo').textContent==='Add subtitles','Remove: gone, and the site has its own back')},
+  async 'I hear it and I see it'(){for(const[name,at,heard,seen,want,says]of[['lines too late',0,7,10.4,-3.4,'3.4 s earlier'],['lines too early',0,12.5,10.2,2.3,'2.3 s later']])for(const first of['h','s']){
+      const W=world(),D=await open('hu',{W,t:at}),click=async b=>{D.t=b==='h'?heard:seen;await D.press(`[data-m=${b}]`)},on=b=>D.q(`[data-m=${b}]`).getAttribute('aria-pressed')==='true',n=name+(first==='h'?', heard first':', seen first')+': ';
+      await D.add('a.srt',SRT);D.mouse();await nap(150);await D.press('.sbo');await click(first);ok(on(first)&&D.q('output').textContent==='File’s timing'&&/^Now click/.test(D.q('.sbx p').textContent),n+'one click moves nothing, and the next one is named');
+      D.paused=true;await nap(80);D.paused=false;await click(first==='h'?'s':'h');ok(D.q('output').textContent===says&&!on('h')&&!on('s'),n+'the second lines them up: '+D.q('output').textContent);
+      D.t=10+want+.1;await nap(200);ok(!!D.ja(),n+'the line is up when it is said');D.t=10+want-.3;await nap(200);ok(!D.ja(),n+'and not before');
+      await nap(400);const k=Object.keys(W.store).find(x=>/^sub\|/.test(x));ok(W.store[k].d===want,n+'kept with the file')}
+    const D=await open('dp',{t:3});await D.add('loki.srt',SRT.replace('00:00:10','00:10:10').replace('00:00:12','00:10:12'));D.mouse();await nap(150);await D.press('.sbo');D.t=10.3;await D.press('[data-m=s]');await D.press('[data-d="1"]');D.t=5.3;await D.press('[data-m=h]');ok(D.q('output').textContent==='5.0 s earlier',"a small step in between doesn't matter, on the player's own clock: "+D.q('output').textContent);
+    await D.press('[data-m=h]');await D.add('b.srt',SRT);ok(D.q('[data-m=h]').getAttribute('aria-pressed')==='false','another file starts afresh')},
   async 'other files, and a drop'(){const D=await open('hb',{t:10.5});const f=D.file('a.ass','[Events]\nDialogue: 0,0:00:10.00,0:00:12.00,Default,,0,0,0,,{\\an8}もう\\N勉強した？\n');await D.drop(f);ok(D.took&&D.ja()==='もう/勉強した？','an .ass file dropped on the video');
     const sj=Uint8Array.from([...Buffer.from('1\n00:00:10,000 --> 00:00:12,000\n'),0x82,0xa9,0x82,0xc8,0x0a]);await D.add('sj.srt',sj);ok(D.ja()==='かな','an older file in Shift_JIS');
     await D.add('b.vtt','WEBVTT\n\n00:10.000 --> 00:12.000\n<b>はい</b>\n');ok(D.ja()==='はい','a .vtt file takes its place');

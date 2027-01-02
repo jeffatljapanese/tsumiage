@@ -28,7 +28,7 @@ function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();if(o
     <div class="ytctl"><div class="ytgrp"><details class="ytmenu" id="scSubM"><summary class="btnl">Subtitles</summary><div class="ytpop" id="scSubP"></div></details><button type="button" id="scLoop" title="Work through one short scene in 5 steps">Scene loop</button></div><button type="button" id="scFs" title="Full screen with the subtitle line (F)">Full screen</button></div><div id="scC"></div></div>`;
   document.body.append(w);
   sc=Object.assign({o,k,w,lg,step:-1,len:saved.len||120,cues:null,en:null,done:saved.done||[],s:null,e:null,mode:null,stopAt:null,li:0,shown:-1,ready:false,title:o.name,
-    fj:null,fe:null,mk:null,look:0,tm:{},pj:saved.pj||'',pe:saved.pe||''},scFiles(subAll()[k]));
+    fj:null,fe:null,mk:null,look:0,tm:{},mks:{},pj:saved.pj||'',pe:saved.pe||''},scFiles(subAll()[k]));
   // Pick up an unfinished scene, or start where the last finished one ended, or where the video was.
   const cur=saved.cur;if(cur&&cur.s!=null){sc.s=cur.s;sc.e=cur.e;sc.resume=cur.step||0}if(o.t>1)sc.at=o.t;else if(!sc.resume&&sc.done.length)sc.at=sc.done[sc.done.length-1][1];
   $('scX').onclick=scClose;$('scFs').onclick=$('scFsX').onclick=scFull;$('scLink').onchange=e=>lgPick(lg,e.target,o.add,'YouTube');
@@ -67,14 +67,17 @@ async function scInside(){const me=sc,on=()=>sc===me;me.look=1;scNote();const up
 // The Subtitles menu: a line for each language, a file, and the timing.
 function scMenu(){const P=$('scSubP');if(!P)return;const opt=(l,f,id)=>{const T=scTracks(l),o=T.map((t,i)=>['v'+t.n,'From the video'+(T.length>1?(t.name?': '+t.name:' '+(i+1)):'')]);if(f)o.push(['f',f.name]);if(o.length)o.push(['0','Off']);else o.push(['0',sc.look?'Looking…':'None']);
     return o.map(([v,t])=>`<option value="${v}"${v===id?' selected':''}>${esc(t)}</option>`).join('')};
-  const time=(l,on)=>on?`<div class="scoff"><span>Timing</span><button type="button" data-off="-0.5" data-l="${l}" title="Show the lines earlier" aria-label="${LN[l]}, half a second earlier">−</button><span class="scofn" data-l="${l}">${scOffT(l)}</span><button type="button" data-off="0.5" data-l="${l}" title="Show the lines later" aria-label="${LN[l]}, half a second later">+</button></div>`:'',LN={j:'Japanese',e:'English'},h=`<div class="scsl"><span>Japanese</span><select data-l="j" aria-label="Japanese subtitles">${opt('ja',sc.fj,sc.jn)}</select>${scAddF('j')}</div>${time('j',sc.cues)}<div class="scsl"><span>English</span><select data-l="e" aria-label="English subtitles">${opt('en',sc.fe,sc.in)}</select>${scAddF('e')}</div>${time('e',sc.en)}`;
+  const time=(l,on)=>on?`<div class="scoff"><span>Timing</span><button type="button" data-off="-0.5" data-l="${l}" title="Show the lines earlier" aria-label="${LN[l]}, half a second earlier">−</button><span class="scofn" data-l="${l}">${scOffT(l)}</span><button type="button" data-off="0.5" data-l="${l}" title="Show the lines later" aria-label="${LN[l]}, half a second later">+</button>${subMkB(scMk(l),l,LN[l]+', line up')}</div>`:'',LN={j:'Japanese',e:'English'},h=`<div class="scsl"><span>Japanese</span><select data-l="j" aria-label="Japanese subtitles">${opt('ja',sc.fj,sc.jn)}</select>${scAddF('j')}</div>${time('j',sc.cues)}<div class="scsl"><span>English</span><select data-l="e" aria-label="English subtitles">${opt('en',sc.fe,sc.in)}</select>${scAddF('e')}</div>${time('e',sc.en)}${sc.cues||sc.en?`<p class="mute small submkt">${subMkT(Object.keys(scMk('j')).length?scMk('j'):scMk('e'))}</p>`:''}`;
   if(P._h!==h){P._h=h;P.innerHTML=h}}
 // l: the line it's for, j or e.
 const scAddF=l=>`<label class="btnl" title="Add ${l==='j'?'a Japanese':'an English'} subtitle file">Add file<input type="file" data-subf="${l}" aria-label="Add ${l==='j'?'a Japanese':'an English'} subtitle file" accept="${SUBACC}" hidden></label>`;
 // Each language has its own shift, one for a file the student added and one for the video's own lines: two files can be off by different amounts.
 const scTk=l=>l==='j'?sc.jn==='f'?'off':'offv':sc.in==='f'?'offe':'offev',scOffT=l=>{const n=sc.tm[scTk(l)];return(n>0?'+':'')+n.toFixed(1)+' s'};
 function scOffs(){sc.off=sc.tm[scTk('j')];sc.eo=sc.tm[scTk('e')]}
-function scSubTap(e){const b=e.target.closest('[data-off]');if(!b)return;const l=b.dataset.l,k=scTk(l);sc.tm[k]=Math.round((sc.tm[k]+ +b.dataset.off)*10)/10;scStore(sc.k,{[k]:sc.tm[k]});scOffs();$('scSubP').querySelector(`.scofn[data-l=${l}]`).textContent=scOffT(l)}
+// The two clicks that line it up (subMark), kept for the track or file on now: another one starts afresh.
+function scMk(l){const c=l==='j'?sc.jn:sc.in,a=sc.mks;if(!a[l]||a[l].c!==c)a[l]={c,m:{}};return a[l].m}
+function scSubTap(e){const b=e.target.closest('[data-off],[data-mk]');if(!b)return;const l=b.dataset.l,k=scTk(l),d=b.dataset.mk?subMark(scMk(l),b.dataset.mk,scT(),sc.tm[k]):Math.round((sc.tm[k]+ +b.dataset.off)*10)/10;
+  if(d!=null){sc.tm[k]=d;scStore(sc.k,{[k]:d});scOffs()}const P=$('scSubP');P.querySelector(`.scofn[data-l=${l}]`).textContent=scOffT(l);if(b.dataset.mk)subMkSay(P,l,scMk(l));P._h=''}
 function scSubSet(e){const s=e.target;if(s.dataset.subf!=null){scSubAdd(s);return}const l=s.dataset.l,v=s.value;if(l==='j'){sc.pj=v;scStore(sc.k,{pj:v})}
   // English off stays off for the next videos too, until it's picked again.
   else if(l==='e'){if(v!=='0'){sc.pe=v;scStore(sc.k,{pe:v})}scStore('_',{noEn:v==='0'?1:0})}scPick();if(l==='j'&&sc.step>=0)scDraw()}
@@ -83,7 +86,7 @@ async function scSubAdd(f){const file=f.files[0],me=sc;f.value='';if(!file||!sc)
   // It goes on the line it was added to, unless it's plainly in the other language.
   const to=f.dataset.subf,is=subLang(cues),en=is==='en'||is!=='ja'&&to==='e';if(en!==(to==='e'))banner(en?"That file is in English, so it's on the English line.":"That file is in Japanese, so it's on the Japanese line.");if(en){sc.fe={name:file.name,cues};sc.pe='f'}else{sc.fj={name:file.name,cues};sc.pj='f'}
   // A new file starts at its own timing. The shift was for the one before it.
-  sc.tm[en?'offe':'off']=0;scStore(sc.k,{off:sc.tm.off,offe:sc.tm.offe,...(en?{pe:'f'}:{pj:'f'})});if(en)scStore('_',{noEn:0});subSave(sc.k,Object.assign(sc.fj?{name:sc.fj.name,cues:sc.fj.cues}:{name:'',cues:[]},sc.fe?{en:sc.fe}:{}));
+  sc.tm[en?'offe':'off']=0;delete sc.mks[en?'e':'j'];scStore(sc.k,{off:sc.tm.off,offe:sc.tm.offe,...(en?{pe:'f'}:{pj:'f'})});if(en)scStore('_',{noEn:0});subSave(sc.k,Object.assign(sc.fj?{name:sc.fj.name,cues:sc.fj.cues}:{name:'',cues:[]},sc.fe?{en:sc.fe}:{}));
   scPick();if(!en&&sc.s!=null)scSetStart(sc.s);scDraw()}
 // The one line of help under the buttons.
 function scNote(){const n=$('scNt');if(!n)return;const shut=sc.mk&&sc.mk.tr.filter(t=>/^(ja)?$/.test(scLang(t))&&/pic|no/.test(t.kind)),pic=shut&&shut.some(t=>t.kind==='pic');

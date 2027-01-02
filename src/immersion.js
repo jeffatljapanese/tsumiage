@@ -247,7 +247,7 @@ async function ytOpen(o,name,addName){ytClose();if(o.sp)vsOn(o.sp);const lg=lgNe
     <div class="ytbox"><div class="ytfr" id="ytFr"><div id="ytP"></div><div id="ytBar" class="ytbar" hidden title="Drag to move. Drag the corner to resize."><span class="ytbarr" aria-hidden="true"></span></div><div id="ytSub" class="ytsub" lang="ja"></div><button type="button" class="ytfsx" id="ytFsX" aria-label="Leave full screen">×</button><p class="ytst" id="ytSt" role="status">Loading the player…</p></div>
     <div class="ytctl"><div class="ytgrp" id="ytLines" role="group" aria-label="Subtitle lines" hidden><span class="ytseg"><button type="button" id="ytSubPrev" hidden title="Start of this line, or the one before (Shift ←)" aria-label="Back a line">‹ Back</button><button type="button" id="ytSubNext" hidden title="Next line (Shift →)" aria-label="Next line">Next ›</button></span><button type="button" id="ytLoop" hidden aria-pressed="false" title="Play this line over and over (L)">Loop</button></div>
       <div class="ytgrp" role="group" aria-label="Player setup"><button type="button" id="ytFs" title="Full screen with the subtitle line (F)">Full screen</button><button type="button" id="ytBarB" aria-pressed="false" title="A black bar to cover subtitles burned into the video (B)">Black bar</button>
-      <label class="btnl" id="ytSubAdd">Add subtitles<input type="file" id="ytSubF" accept="${SUBACC}" hidden></label><details class="ytmenu" id="ytSubM" hidden><summary class="btnl">Subtitles</summary><div class="ytpop"></div></details></div></div>
+      <label class="btnl" id="ytSubAdd">Add subtitles<input type="file" id="ytSubF" accept="${SUBACC}" hidden></label><details class="ytmenu" id="ytSubM" hidden><summary class="btnl">Subtitles</summary><div class="ytpop"><div id="ytMk"></div></div></details></div></div>
     <div class="mute small ytnote"><span id="ytSubNote"></span> <details class="ytkeys"><summary>Keyboard shortcuts</summary><span class="mute small ytkeyl">Space play or pause · ← → 5 seconds · Shift ← → back or next line · R replay the line · L loop it · V hide the line · B black bar · Z X move the subtitles earlier or later · [ ] slower or faster · M mute · F full screen. Click outside the video first.</span></details></div>
       <button type="button" id="ytSubX" class="ytrm" hidden>Remove subtitles</button></div>`;
   document.body.append(w);yt={lg,w,o,name,add:addName,fin0:JSON.stringify(st.finished),yp0:ypAll(),t:setInterval(ytTick,1000),sub:setInterval(subTick,200),kd:ytKey};
@@ -322,8 +322,19 @@ function ytRate(d){try{const P=yt.p,rs=(P.getAvailablePlaybackRates&&P.getAvaila
   if(d){const i=rs.indexOf(P.getPlaybackRate());n=rs[Math.max(0,Math.min(rs.length-1,(i<0?rs.indexOf(1):i)+d))]}P.setPlaybackRate(n);banner(`Speed ${n}×`)}catch(e){}}
 function ytLoop(){if(!yt||!yt.cues)return;yt.loop=!yt.loop;yt.li=yt.loop?yt.ci:-1;const b=$('ytLoop');b.setAttribute('aria-pressed',yt.loop);b.classList.toggle('prim',yt.loop);
   banner(yt.loop?'Looping this line. Press L or Loop again to stop.':'Stopped looping.')}
+// Lining the subtitles up with two clicks, like VLC's: I hear it when a line is spoken, I see it when that same line shows, in either order. The lines move by
+// the difference. Both go by the video's own clock, so pausing, going back or another speed in between changes nothing. m holds the clicks of one
+// set of lines, h for heard and s for seen. s is the time in the subtitle file, so a nudge in between doesn't matter either. Gives the new shift once both are there.
+// A click on the same button again takes the place of the one before.
+function subMark(m,b,t,off){m[b]=b==='s'?t-off:t;if(m.h==null||m.s==null)return null;const d=Math.round((m.h-m.s)*10)/10||0;delete m.h;delete m.s;return d}
+const SUBMK={h:['I hear it','Tap when you hear a line'],s:['I see it','Tap when that same line shows']};
+const subMkB=(m,l,n)=>`<span class="submk" role="group" aria-label="${n}">${['h','s'].map(b=>`<button type="button"${m[b]!=null?' class="prim"':''} data-mk="${b}" data-l="${l}" aria-pressed="${m[b]!=null}" title="${SUBMK[b][1]}">${SUBMK[b][0]}</button>`).join('')}</span>`;
+const subMkT=m=>m.h!=null?'Now tap “I see it” when that line shows.':m.s!=null?'Now tap “I hear it” when it’s spoken.':'Too early or late? Tap both for the same line.';
+// After a click the buttons stay where they are and only change their look: a menu closes when the button clicked is gone.
+function subMkSay(n,l,m){n.querySelectorAll(`[data-mk][data-l="${l}"]`).forEach(b=>{const on=m[b.dataset.mk]!=null;b.setAttribute('aria-pressed',on);b.classList.toggle('prim',on)});n.querySelector('.submkt').textContent=subMkT(m)}
 // Moves the subtitles against the video, like mpv's Z and X, and keeps the change with the subtitle file.
-function subDelay(d){if(!yt)return;yt.sd=Math.round(((yt.sd||0)+d)*10)/10;const v=ytVid(),s=subAll()[v];if(s)subSave(v,Object.assign(s,{d:yt.sd}));yt.ci=-2;subTick(true);
+function subDelay(d){if(yt)subAt((yt.sd||0)+d)}
+function subAt(n){yt.sd=Math.round(n*10)/10;const v=ytVid(),s=subAll()[v];if(s)subSave(v,Object.assign(s,{d:yt.sd}));yt.ci=-2;subTick(true);
   banner(yt.sd?`Subtitles ${Math.abs(yt.sd).toFixed(1)} s ${yt.sd>0?'later':'earlier'}.`:'Subtitles back on their own timing.')}
 // Full screen: the video and the subtitle line fill the player, and the whole page goes full screen, so notes, the popup and sheets show over it.
 // Phones that can't do that get the player filling the screen, with an × to leave.
@@ -631,6 +642,7 @@ function subBind(){const f=$('ytSubF'),m=$('ytSubM');yt.w.addEventListener('clic
     try{cues=subParse(await file.text())}catch(e){}
     if(!cues.length){banner("That file has no subtitle lines Tsumiage can read. Use an .srt, .vtt or .ass file.",true);return}
     const v=ytVid();yt.cues=cues;yt.subSrc='file';yt.ci=-1;yt.sd=0;yt.subName=file.name;if(v)subSave(v,{name:file.name,cues});subUi();subTick(true);ycHide();banner(`Added ${cues.length} subtitle lines from ${file.name}.`)};
+  $('ytMk').onclick=e=>{const b=e.target.closest('[data-mk]');if(!b||!yt||!yt.cues||!yt.p||!yt.p.getCurrentTime)return;const d=subMark(ytMarks(),b.dataset.mk,yt.p.getCurrentTime(),yt.sd||0);if(d!=null)subAt(d);subMkSay($('ytMk'),'',ytMarks())};
   $('ytSubX').onclick=()=>{$('ytSubM').open=false;const v=ytVid();if(v)subSave(v,null);const c=yt.yc&&yt.yc.v===v?yt.yc:null;yt.cues=c?c.cues:null;yt.subSrc=c?'yt':'';yt.subName=c?c.name:'';yt.sd=0;yt.ci=-1;$('ytSub').textContent='';subUi();ycHide();
     if(yt.ccOff){yt.ccOff=false;try{yt.p.loadModule('captions')}catch(e){}}};
   // ‹ Back goes to the start of the line on screen, or the one before when the line has just started, like JitenMPV.
@@ -649,7 +661,10 @@ function ytOutStop(){if(yt&&yt.ot){clearTimeout(yt.ot);yt.ot=0}}
 function ytOut(){if(!yt)return;ytOutStop();yt.ot=setTimeout(()=>{if(!yt)return;yt.ot=0;// The popup's deck list opens past its edge, so picking from it isn't moving off the popup.
   if(yt.inSub||yt.inPop||document.querySelector('.lscrim,.dlk [data-dk]:focus'))return;
   const go=yt.hp||yt.lp;if(dPop&&dPop===yt.subPop){dClose();dLast=null}yt.subPop=null;yt.inPop=false;yt.hp=yt.lp=false;if(go){try{yt.p.playVideo()}catch(e){}}},250)}
-function subUi(){const on=!!(yt&&yt.cues);['ytLines','ytSubPrev','ytSubNext','ytLoop'].forEach(i=>$(i).hidden=!on);
+// The clicks belong to the lines on now, so another file or video starts afresh.
+function ytMarks(){if(yt.mkOf!==yt.cues){yt.mkOf=yt.cues;yt.mks={}}return yt.mks}
+function ytMkDraw(){const n=$('ytMk');n.hidden=!yt.cues;n.innerHTML=yt.cues?subMkB(ytMarks(),'','Line up the subtitles')+`<p class="mute small submkt">${subMkT(ytMarks())}</p>`:''}
+function subUi(){const on=!!(yt&&yt.cues);if(yt)ytMkDraw();['ytLines','ytSubPrev','ytSubNext','ytLoop'].forEach(i=>$(i).hidden=!on);
   // With subtitles on, changing or removing them sits in one Subtitles menu; with none, Add subtitles is a plain button.
   const m=$('ytSubM'),pop=m.querySelector('.ytpop'),add=$('ytSubAdd'),x=$('ytSubX');m.hidden=!on;x.hidden=!on;if(on){pop.append(add,x)}else{m.open=false;m.before(add)}if(!on&&yt&&yt.loop){yt.loop=false;$('ytLoop').setAttribute('aria-pressed','false');$('ytLoop').classList.remove('prim')}
   add.firstChild.textContent=on?'Use a file':'Add subtitles';
