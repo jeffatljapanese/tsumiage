@@ -63,7 +63,9 @@ function cors(req,env){const o=req.headers.get('Origin')||'';
 async function steam(env,fx,path,q){let r;try{r=await fx(API+path+'/?'+new URLSearchParams({key:String(env.STEAM_KEY).trim(),format:'json',...q}))}catch(e){throw new Error('steam')}
   if(!r.ok)throw new Error('steam');try{return (await r.json()).response||{}}catch(e){throw new Error('steam')}}
 const recent=(env,fx,sid)=>steam(env,fx,'IPlayerService/GetRecentlyPlayedGames/v1',{steamid:sid});
-const owned=(env,fx,sid)=>steam(env,fx,'IPlayerService/GetOwnedGames/v1',{steamid:sid,include_appinfo:'1',include_played_free_games:'1'});
+// Steam leaves out games it hasn't vetted (often small ones) unless skip_unvetted_apps is false. Free games come only once they've been played.
+// Only the list and a tick read this. The minutes come from the recent list and from who's playing what.
+const owned=(env,fx,sid)=>steam(env,fx,'IPlayerService/GetOwnedGames/v1',{steamid:sid,include_appinfo:'1',include_played_free_games:'1',skip_unvetted_apps:'false'});
 const mins=g=>Math.max(0,Math.round(+g.playtime_forever||0));
 // Private game details come back as an empty answer. Playtime kept private comes back as games that all have 0.
 const hidden=(rec,own)=>own?own.game_count===undefined||((own.games||[]).length>2&&!(own.games||[]).some(mins)):rec.total_count===undefined;
