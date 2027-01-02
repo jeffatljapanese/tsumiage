@@ -112,7 +112,7 @@ function bdAdd(ids,past){if(!gWinOn('bal')){if(st.bd)for(const m of ['_h',...ids
 // What's open right now. A saved note that asks how closely someone listened counts too, since the answer can change the hours. bdBusy also counts a month's or year's invite (wrapped.js), so the two never come together.
 const bdBusy=()=>bdOpenNow()||wrHolds();
 function bdOpenNow(){try{return document.visibilityState!=='visible'||Date.now()-bdUp<2500||!!(sv||rd||mg||sc||sh||yt||gm||opN||opWait||tourOn||syncing||document.fullscreenElement||st.timer&&st.timer.start||pod&&(!pod.a.paused||(podT()||{}).dn)||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||
-  !$('settings').hidden||!$('welcome').hidden||document.querySelector('.lscrim:not([hidden]),.dlk,.kncheer,.svlv,#undoBar:not([hidden])')||!$('dictOv').hidden)}catch(e){return true}}
+  !$('settings').hidden||!$('welcome').hidden||document.querySelector('.lscrim:not([hidden]),.dlk,.kncheer,.svlv,#undoBar:not([hidden]),#ycUndo:not([hidden])')||!$('dictOv').hidden)}catch(e){return true}}
 // After something closes it waits until nothing has been open for a second, since a reader can still be on its way to its results.
 function bdWait(){if(!bdT&&BDQ.length)bdT=setInterval(()=>{if(!BDQ.length){clearInterval(bdT);bdT=0;return}bdIdle=bdBusy()?0:bdIdle+1;if(bdIdle>=4)bdShow()},300)}
 // The ones to picture: the highest of each kind, the rarest kinds first. The rest are counted.

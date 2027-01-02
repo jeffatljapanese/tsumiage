@@ -70,9 +70,11 @@ const sDeckOfC=c=>c.t==='k'?(sKjDecks().get(c.w)||sDeckOf(c)):sDeckOf(c);
 function sDecks(){const ds=sDeckBase(),by=new Map(ds.map(d=>[d.k,d])),off=new Set(sPref().dkx||[]);
   for(const c of sLive()){if(c.t!=='k')continue;const k=sDeckOfC(c);let d=by.get(k);if(!d){d={k,a:c.a,n:0,nw:0,lrn:0,due:0,kj:0,off:off.has(k),i:1e9};by.set(k,d);ds.push(d)}d.kj=(d.kj||0)+1}return ds}
 // New cards that can come up today, in order: deck priority, then when the card was added. A kanji card follows the decks of the
-// new words that use it, so it still comes before them; a kanji card no new word needs follows its own deck.
-function sNewList(cs,km){const ds=sDeckBase(),rk=new Map(ds.map((d,i)=>[d.k,d.off?-1:i])),kr=new Map(),wr=c=>{const r=rk.get(sDeckOf(c));return r==null?ds.length:r};
+// new words that use it, so it still comes before them; a kanji card no new word needs follows its own deck. Cards the student brought back with
+// Unacquire (sAgain) come first, whatever their deck.
+function sNewList(cs,km){const ds=sDeckBase(),rk=new Map(ds.map((d,i)=>[d.k,d.off?-1:i+1])),kr=new Map(),wr=c=>{if(sAgain(c))return 0;const r=rk.get(sDeckOf(c));return r==null?ds.length+1:r};
   const used=new Set();for(const c of cs)if(c.t!=='k'&&c.q.st===0){const r=wr(c);for(const ch of new Set([...c.w]))if(km.has(ch)){used.add(ch);if(r<0)continue;const v=kr.get(ch);if(v==null||r<v)kr.set(ch,r)}}
+  for(const c of cs)if(c.t==='k'&&sAgain(c)){kr.set(c.w,0);used.add(c.w)}
   // A kanji's parts follow the kanji built from them (本 brings 木), a few levels down.
   const nk=cs.filter(c=>c.t==='k'&&c.q.st===0&&c.p);for(let n=0;n<4;n++){let ch=false;for(const k of nk){if(!used.has(k.w))continue;const r=kr.get(k.w);
     for(const p of k.p){if(p===k.w||!km.has(p))continue;if(!used.has(p)){used.add(p);ch=true}if(r!=null){const v=kr.get(p);if(v==null||r<v){kr.set(p,r);ch=true}}}}if(!ch)break}
@@ -119,7 +121,9 @@ function sRetGo(c,was){if(c.sus||!sRet(c.q,was))return false;c.q.ivl=fIvl(c.q);c
 const sOver=c=>c.sus===2&&c.q.st===2&&(c.q.ivl||0)>SRET;
 // Unacquire. A card whose next review is over 2 years off is due today, or it would be gone all that time, and that review doesn't retire it again: SRKEEP in
 // step, which review cards don't use otherwise and older versions and the sheet keep. Returns whether the date moved.
-function sUnacq(c){const far=sOver(c);c.sus=0;if(far){c.q=Object.assign({},c.q,{due:sMid(Date.now()),step:SRKEEP});delete c.q.o}return far}
+// A card that was never studied comes back as new, with the same SRKEEP mark (sAgain): it comes up before other new cards, also when its deck is off.
+function sUnacq(c){const far=sOver(c);c.sus=0;if(far){c.q=Object.assign({},c.q,{due:sMid(Date.now()),step:SRKEEP});delete c.q.o}else if(c.q.st===0&&!c.q.reps)c.q=Object.assign({},c.q,{step:SRKEEP});return far}
+const sAgain=c=>c.q.st===0&&c.q.step===SRKEEP;
 const sWait=(o,now)=>{const m=Math.round((o.due-now)/SMIN);if(o.st!==2)return m<60?Math.max(1,m)+'m':Math.round(m/60)+'h';const d=o.ivl;return d<31?d+'d':d<365?Math.round(d/30.4*10)/10+'mo':Math.round(d/365*10)/10+'y'};
 
 // Storage.
@@ -179,9 +183,10 @@ async function srsAdd(o){await SR.ready;const now=Date.now(),c={id:sId('c'),t:''
   SR.cards.set(c.id,c);await sPutCards([c]);await snAdd([c],o.p);let ks=[];if(sPref().kf&&kjAny(c.w)){try{ks=await srsKanjiFor([c])}catch(e){}}
   (o.say||banner)(`Added ${c.w} to ${o.wl?sDeckName(o.wl):'your cards'}.`+(ks.length?` Its kanji come first: ${ks.join('、')}.`:''),ks);srsChanged();return c}
 // Kanji cards, made in learning order and dated just before the first card that needs them, so they come up first.
-async function srsAddKanji(list,before,acc,gk){await SR.ready;try{await kjLoad()}catch(e){return[]}const km=sKMap(),out=[],now=Date.now();let i=list.length;
-  for(const k of list){i--;if(km.has(k)||!KJD[k]||gk&&SR.cards.has(gk+k))continue;const x=KJD[k],an=x[9]||'';
-    const c={id:gk?gk+k:sId('k'),t:'k',w:k,r:kjRead(k),m:x[7]||'',s:'',f:'',src:'',n:'',seq:0,p:kjParts(k).join(''),an:an?an.join('|'):'',a:before-1-i,u:gk?1:now,q:sQ0(),sus:0,x:0};
+// each: called for every card as it's made.
+async function srsAddKanji(list,before,acc,gk,each){await SR.ready;try{await kjLoad()}catch(e){return[]}const km=sKMap(),out=[],now=Date.now();let i=list.length;
+  for(const k of list){i--;if(km.has(k)||!KJD[k]||gk&&gkGot(gk+k))continue;const x=KJD[k],an=x[9]||'';
+    const c={id:gk?gk+k:sId('k'),t:'k',w:k,r:kjRead(k),m:x[7]||'',s:'',f:'',src:'',n:'',seq:0,p:kjParts(k).join(''),an:an?an.join('|'):'',a:before-1-i,u:gk?gkU(gk+k):now,q:sQ0(),sus:0,x:0};if(each)each(c);
     SR.cards.set(c.id,c);km.set(k,c);out.push(c)}
   if(acc)acc.push(...out);else if(out.length){await sPutCards(out);srsChanged()}return out.map(c=>c.w)}
 // Saves once at the end, so a long word list doesn't redraw the page for every kanji. New kanji cards share the word's list (c.wl).
@@ -193,7 +198,7 @@ async function srsKanjiFor(cards){await kjLoad();const got=[],acc=[];for(const c
 async function srsKanjiKnown(){await kjLoad();const km=sKMap(),now=Date.now(),put=[],ks=new Set();
   for(const c of sLive())if(c.t!=='k'&&c.sus!==3&&kjKnown(c))for(const k of kjOrder(c.w))ks.add(k);
   for(const k of ks){if(!KJD[k])continue;let c=km.get(k);
-    if(c){if(!c.sus&&c.q.st===0&&!c.q.reps){c.sus=2;c.u=now;put.push(c)}continue}
+    if(c){if(!c.sus&&c.q.st===0&&!c.q.reps&&!sAgain(c)){c.sus=2;c.u=now;put.push(c)}continue}
     const x=KJD[k],an=x[9]||'';c={id:sId('k'),t:'k',w:k,r:kjRead(k),m:x[7]||'',s:'',f:'',src:'',n:'',seq:0,p:kjParts(k).join(''),an:an?an.join('|'):'',a:now,u:now,q:sQ0(),sus:2,x:0};
     SR.cards.set(c.id,c);km.set(k,c);put.push(c)}
   if(put.length){await sPutCards(put);srsChanged()}return put.length}
@@ -910,7 +915,7 @@ async function srsWk(list){await SR.ready;await kjLoad();await gkLoad();while(gk
     // The parts Tsumiage teaches before a kanji (弓 before 引): once the kanji itself is started they're no use as new cards, so they come in Acquired.
     // A part that's a word still to come in First kanji stays new.
     const later=new Set(first?L.flatMap(x=>[...x.w]):[]);
-    for(const k of started)if(kjIs(k))for(const p of kjOrder(k)){if(started.has(p)||later.has(p))continue;let c=km.get(p);if(c&&(c.sus||c.q.st||c.q.reps))continue;
+    for(const k of started)if(kjIs(k))for(const p of kjOrder(k)){if(started.has(p)||later.has(p))continue;let c=km.get(p);if(c&&(c.sus||c.q.st||c.q.reps||sAgain(c)))continue;
       if(!c)c=had((first?'kg-f-':'kw-')+p,id=>kanji(p,id,now));c.sus=2;c.x=0;c.u=now;SR.cards.set(c.id,c);km.set(p,c);put.add(c)}
     await sPutCards([...put]);
     // What's left of the deck goes on from here, so its tick goes on. Someone who's done with WaniKani can read kana.
@@ -957,7 +962,7 @@ function lpDecks(){const s=new Set(Object.keys(GKS).filter(gkHas));for(const c o
 // [lesson, words started, words] for each lesson of a deck. A starter deck goes by its word list. In a list added by hand, a lesson is the words
 // that were added, with the ones that already had a card in another deck.
 function lpRows(k){const m=new Map(),put=(l,on)=>{const v=m.get(l)||[0,0];v[1]++;if(on)v[0]++;m.set(l,v)},g=GKW&&lpBook(k)?gkMatch():null;
-  if(gkHas(k)){if(g)for(const x of GKW){if(x.d!==k)continue;const c=g(x);if(c?c.sus===3&&!g(x,null,c=>c.sus!==3):SR.cards.has(x.id))continue;put(x.l,!!g(x,null,lpOn))}}
+  if(gkHas(k)){if(g)for(const x of GKW){if(x.d!==k)continue;const c=g(x);if(c?c.sus===3&&!g(x,null,c=>c.sus!==3):gkGot(x.id))continue;put(x.l,!!g(x,null,lpOn))}}
   else{for(const c of sLive()){const l=sDeckOf(c)===k&&lpL(c);if(l&&c.sus!==3)put(l,lpOn(c))}
     if(g)for(const x of GKW){if(x.d==='first'||!m.has(x.l))continue;const c=g(x,null,c=>c.sus!==3);if(c&&!g(x,null,c=>sDeckOf(c)===k))put(x.l,!!g(x,null,lpOn))}}
   return[...m].sort((a,b)=>a[0]-b[0]).map(([l,v])=>[l,...v])}
@@ -983,7 +988,7 @@ function sDkDraw(){const el=$('wlLists');if(!el)return;if(!GKW&&!gkErr&&Object.k
       <div class="dkst mute small">${sDkCounts(d)}</div>
       <div class="dkctl"><label class="chkrow"><input type="checkbox" data-dko="${k}"${d.off?'':' checked'}><span>Study new cards</span></label>
         <span class="dkmvs"><button type="button" class="dkmv" data-dkm="-1" data-dk="${k}" aria-label="Move ${nm} up"${i?'':' disabled'}>↑</button><button type="button" class="dkmv" data-dkm="1" data-dk="${k}" aria-label="Move ${nm} down"${i<ds.length-1?'':' disabled'}>↓</button></span></div>
-      <div class="dkacts" hidden><button type="button" data-dkr="${k}">Rename</button>${rm?`<button type="button" data-wlrm="${k}">Remove ${nw===n?'list':'unstarted'}</button>`:''}</div></div>`}).join('')
+      <div class="dkacts" hidden>${gkCan(d.k)?`<button type="button" data-gkk="${k}">I know this deck</button>`:''}<button type="button" data-dkr="${k}">Rename</button>${rm?`<button type="button" data-wlrm="${k}">Remove ${nw===n?'list':'unstarted'}</button>`:''}</div></div>`}).join('')
     :'<p class="mute small">No decks yet. Your decks show up here as you add cards: each word list is a deck, and so are words you mine, words from Jiten and words you add yourself.</p>';
   if(YC.dk&&!ds.some(d=>d.k===YC.dk))YC.dk='';dkvDraw()}
 async function srsMeName(){try{if(!tokenOk()||(sPref().dkn||{})[SME])return;

@@ -1962,7 +1962,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 621</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 622</p>
     </section>
   </div>
 </div>
@@ -6468,13 +6468,18 @@ function tbBox(host,c,inReview){const w=c.w,msg=t=>{host.classList.add('no');hos
 // sheet's Words tab long for every sync. st.srs.sd says the account has starter decks (when it started), first1 that they include First kanji (accounts from
 // before it have none), and firstx, genki1x and genki2x that one was removed; the order and which decks are off are the usual dko and dkx.
 // Accounts from before the starter decks have no sd, and nothing changes for them.
-// Every device makes the same card for a word: the id comes from the word, and its edit time is 1, so any edit, grade or delete wins in a sync.
+// Every device makes the same card for a word: the id comes from the word, and its edit time is next to nothing (gkApp), so any edit, grade or delete wins in a sync.
 const GKS={first:[1,3],genki1:[1,12],genki2:[13,23]},GKPF=['sd','dko','dkx','first1','firstx','genki1x','genki2x','gw'],GKV=2;
 // 1: First kanji and Genki I wait until the student can read kana (setup, or finishing the Kana page), the way the learning path goes: their ticks are off until
 // then (st.srs.gw), and turning First kanji on by hand starts them sooner. 0: they start right away for everyone. Genki I comes after First kanji by the deck order.
 const GKK=1;
 let GKW=null,gkP=null,gkErr=false,gkC={g:-1},gkBusy=null,gkT=0;
-const gkOn=()=>!!(st.srs&&st.srs.sd),gkHas=k=>!!GKS[k]&&gkOn()&&!st.srs[k+'x']&&(k!=='first'||!!st.srs.first1),gkNew=c=>c.u===1&&/^[ck]g-/.test(c.id);
+const gkOn=()=>!!(st.srs&&st.srs.sd),gkHas=k=>!!GKS[k]&&gkOn()&&!st.srs[k+'x']&&(k!=='first'||!!st.srs.first1),gkApp=c=>c.u<1e9&&/^[ck]g-/.test(c.id),gkNew=c=>gkApp(c)&&!c.sus,gkAcq=c=>gkApp(c)&&c.sus===2;
+// The edit time of a starter card is a small count until the student touches it: 1 as it's made, and one more each time "I know this deck" or its Undo
+// changes it. An edit or a grade by the student sets the date instead, so it wins over all of these, also when it was made offline.
+// Undo takes back the cards that "I know this deck" made: a deleted card with a small count (gkOut). The word counts as having no card, and gets one
+// again when its turn comes, a count higher (gkU).
+const gkOut=c=>!!c.x&&gkApp(c),gkU=id=>{const c=SR.cards.get(id);return c?c.u+1:1},gkGot=id=>{const c=SR.cards.get(id);return !!c&&!gkOut(c)};
 function gkLoad(){return gkP||(gkP=(async()=>{let v=null;try{v=await dIdb('readonly',o=>o.get('starter'))}catch(e){}let d=v&&v.v===GKV&&v.d;
     if(!d){const r=await fetch('dict/starter.json?'+GKV);if(!r.ok)throw new Error('starter '+r.status);{const j=await r.json();d={w:j.w,f:j.f}}dIdb('readwrite',o=>o.put({v:GKV,d},'starter')).catch(()=>{})}
     // d: its deck. A First kanji card has its own kind of id (and so have its kanji cards), so a word taken out with that deck can still come up in Genki.
@@ -6487,7 +6492,7 @@ function gkMatch(){const m=new Map(),add=(k,c)=>{const l=m.get(k);l?l.push(c):m.
   return(x,not,ok)=>(m.get(x.w)||[]).find(c=>c!==not&&(!ok||ok(c))&&(!c.r||!x.r||c.r===x.w||dHira(c.r)===dHira(x.r)))||!!x.q&&(m.get(x.q)||[]).find(c=>c!==not&&(!ok||ok(c))&&dHira(c.r||c.w)===dHira(x.r||x.w)&&(K(c.w)||K(x.w)))}
 // An untouched card in a starter deck that's off doesn't count: with First kanji off, its words come up in Genki.
 const gkIdle=c=>gkNew(c)&&!!GKS[c.wl]&&((st.srs||{}).dkx||[]).includes(c.wl);
-function gkLeft(k){if(!GKW||!gkHas(k))return[];const o=((st.srs||{}).dkx||[]).join();if(gkC.g!==sGen||gkC.n!==SR.cards.size||gkC.o!==o){const has=gkMatch(),l=GKW.filter(x=>!SR.cards.has(x.id)&&!has(x,null,c=>!gkIdle(c)));gkC={g:sGen,n:SR.cards.size,o,l}}
+function gkLeft(k){if(!GKW||!gkHas(k))return[];const o=((st.srs||{}).dkx||[]).join();if(gkC.g!==sGen||gkC.n!==SR.cards.size||gkC.o!==o){const has=gkMatch(),l=GKW.filter(x=>!gkGot(x.id)&&!has(x,null,c=>!gkIdle(c)));gkC={g:sGen,n:SR.cards.size,o,l}}
   return gkC.l.filter(x=>x.d===k)}
 // Words and kanji still to come in a deck, for its row under Decks.
 function gkMore(k){const l=gkLeft(k),km=sKMap(),ks=new Set();if(sPref().kf)for(const x of l)for(const ch of x.k)if(!km.has(ch))ks.add(ch);return{w:l.length,k:ks.size}}
@@ -6518,23 +6523,59 @@ const gkWait=()=>Object.keys(GKS).some(k=>gkHas(k)&&!(sPref().dkx||[]).includes(
 function gkOpen(k){const now=Date.now();let n=0;for(const c of sNewList(sLive().filter(c=>!c.sus&&!(c.bur>now)),sKMap()))if(sDeckOfC(c)===k)n++;return n}
 function gkSoon(){if(!gkOn())return;clearTimeout(gkT);gkT=setTimeout(gkFill,200)}
 function gkFill(){return gkBusy||(gkBusy=gkFill1().catch(e=>{console.warn('starter decks',e);try{if(!sLive().length)srsDraw()}catch(x){}}).finally(()=>{gkBusy=null}))}
+const gkCard=x=>({id:x.id,t:'',w:x.w,r:x.r,m:x.m,s:'',f:'',src:(x.d==='first'?'First kanji L':'Genki L')+x.l,n:x.n,seq:x.q,a:st.srs.sd-(GKW.length-x.i)*1000,u:gkU(x.id),q:sQ0(),sus:0,x:0,wl:x.d});
 async function gkFill1(){await SR.ready;if(!gkReady())return;
   if(st.srs.gw&&(st.kana||!gkKana())){const s=Object.assign({},st.srs,{dkx:(st.srs.dkx||[]).filter(k=>k!=='genki1'&&k!=='first')});delete s.gw;st.srs=s;save();srsDraw()}
   // A card another device made while it was offline, for a deck removed since, or for a word or kanji that has another card by now. Of two untouched
-  // starter cards, the one in a deck that's on stays, and then the First kanji one.
-  {const un=[...SR.cards.values()].filter(c=>!c.x&&gkNew(c));if(un.length){const has=gkMatch(),rk=c=>!gkNew(c)?-1:(gkIdle(c)?2:0)+(c.wl==='first'?0:1),kt=new Map(),
-      out=gkSpare(un,c=>!gkHas(c.wl)||c.t!=='k'&&has({w:c.w,r:c.r,q:c.seq},c,o=>(!gkNew(o)||gkHas(o.wl))&&rk(o)<rk(c)));
-    {const go=new Set(out);for(const c of SR.cards.values())if(!c.x&&c.t==='k'&&!go.has(c)){const o=kt.get(c.w);if(!o){kt.set(c.w,c);continue}const [a,b]=rk(c)<rk(o)||rk(c)===rk(o)&&c.id<o.id?[c,o]:[o,c];kt.set(c.w,a);if(gkNew(b))out.push(b)}}
+  // starter cards, the one in a deck that's on stays, and then the First kanji one. A word acquired with "I know this deck" gives way the same way to a
+  // card the student made for it meanwhile on a device that was offline. For a kanji, only a card they've started counts, and a new one goes.
+  {const un=[...SR.cards.values()].filter(c=>!c.x&&(gkNew(c)||gkAcq(c)));if(un.length){const has=gkMatch(),rk=c=>!gkNew(c)?c.t==='k'&&gkFresh(c)?-.1:gkAcq(c)?-.5:-1:(gkIdle(c)?2:0)+(c.wl==='first'?0:1),kt=new Map(),
+      out=gkSpare(un,c=>gkAcq(c)?c.t!=='k'&&has({w:c.w,r:c.r,q:c.seq},c,o=>!gkApp(o)):!gkHas(c.wl)||c.t!=='k'&&has({w:c.w,r:c.r,q:c.seq},c,o=>(!gkNew(o)||gkHas(o.wl))&&rk(o)<rk(c)));
+    {const go=new Set(out);for(const c of SR.cards.values())if(!c.x&&c.t==='k'&&!go.has(c)){const o=kt.get(c.w);if(!o){kt.set(c.w,c);continue}const [a,b]=rk(c)<rk(o)||rk(c)===rk(o)&&c.id<o.id?[c,o]:[o,c];kt.set(c.w,a);if(gkNew(b)||gkAcq(b)||gkAcq(a)&&gkFresh(b))out.push(b)}}
     if(out.length){const now=Date.now();out.forEach(c=>{c.x=1;c.u=now});await sPutCards(out);srsChanged()}}}
   // One deck at a time, the top one first (First kanji before Genki I): the next gets cards once this one has none left to make.
   const need=Math.max(20,sPref().nw*2),on=sDeckBase().filter(d=>gkHas(d.k)&&!d.off).map(d=>d.k);
   if(!on.some(k=>gkOpen(k)<need))return;await gkLoad();const kf=sPref().kf;if(kf)await kjLoad();if(!gkReady())return;const put=[];
   for(const k of on){const l=gkLeft(k);while(l.length&&gkOpen(k)<need){for(const x of l.splice(0,10)){
-        const c={id:x.id,t:'',w:x.w,r:x.r,m:x.m,s:'',f:'',src:(k==='first'?'First kanji L':'Genki L')+x.l,n:x.n,seq:x.q,a:st.srs.sd-(GKW.length-x.i)*1000,u:1,q:sQ0(),sus:0,x:0,wl:k};SR.cards.set(c.id,c);put.push(c);
+        const c=gkCard(x);SR.cards.set(c.id,c);put.push(c);
         if(kf&&x.k){const acc=[];await srsAddKanji(k==='first'?[...x.k]:kjOrder(c.w),c.a,acc,k==='first'?'kg-f-':'kg-');acc.forEach(y=>{y.wl=k});put.push(...acc)}}
       sGen++}
     if(l.length)break}
   if(put.length){await sPutCards(put);srsChanged()}}
+// ----- I know this deck: for a student who finished Genki before they came here -----
+// Every word of Genki I or II they haven't started is acquired, with its kanji. That's the deck's own new cards, a card for each word still to come, and the
+// untouched First kanji card for the same word if there is one. A word they're studying, mined, suspended, blacklisted or deleted stays as it is,
+// and so does one they brought back with Unacquire.
+const gkFresh=c=>!c.x&&!c.sus&&c.q.st===0&&!c.q.reps&&!sAgain(c);
+// Whether a deck has words left to acquire. Once it has none, the button goes.
+const gkCan=k=>(k==='genki1'||k==='genki2')&&gkHas(k)&&!!GKW&&(gkLeft(k).length>0||sLive().some(c=>c.t!=='k'&&gkFresh(c)&&sDeckOf(c)===k));
+// w: word cards to acquire. mk: words that need a card first. k, mkk: the same for their kanji. Without kanji-first, only kanji cards that are there already.
+async function gkKnowList(k){await SR.ready;await gkLoad();await kjLoad();try{await gkBusy}catch(e){}
+  const has=gkMatch(),ok=c=>gkFresh(c)&&(sDeckOf(c)===k||gkNew(c)),w=new Set(sLive().filter(c=>c.t!=='k'&&gkFresh(c)&&sDeckOf(c)===k)),mk=[];
+  for(const x of GKW){if(x.d!==k||has(x,null,c=>!ok(c)))continue;const c=has(x,null,ok);if(c)w.add(c);else if(!gkGot(x.id))mk.push(x)}
+  const km=sKMap(),ks=new Set(),kc=[],mkk=[];for(const x of [...w,...mk])for(const ch of kjOrder(x.w))ks.add(ch);
+  for(const ch of ks){const c=km.get(ch);if(c){if(gkFresh(c))kc.push(c)}else if(sPref().kf&&KJD[ch]&&!gkGot('kg-'+ch))mkk.push(ch)}
+  return{w:[...w],mk,k:kc,mkk,nw:w.size+mk.length,nk:kc.length+mkk.length}}
+const gkSays=l=>`${l.nw.toLocaleString()} word${l.nw===1?'':'s'}`+(l.nk?` and ${l.nk.toLocaleString()} kanji`:'');
+async function gkKnow(k){const l=await gkKnowList(k);if(!l.nw)return;const log=[],put=[],acc=[],bd=new Set(Object.keys(st.bd||{})),acq=(c,was)=>{c.sus=2;c.u=(+c.u||0)+1;log.push([c.id,c.u,was]);put.push(c)};
+  // Cards made here go in the map in the same step as they're acquired, so a sync in between never sees them as new.
+  if(l.mkk.length)await srsAddKanji(l.mkk,st.srs.sd,acc,'kg-',c=>{c.wl=k;acq(c,null)});
+  for(const c of [...l.w,...l.k])acq(c,JSON.parse(JSON.stringify(c)));
+  for(const x of l.mk){const c=gkCard(x);SR.cards.set(c.id,c);acq(c,null)}
+  await sPutCards(put);ls.del(OKC);srsChanged();
+  ycUndoShow(`Acquired ${gkSays(l)}. They stay out of your reviews.`,null,async()=>{const put=[];
+    // Anything that has changed since stays.
+    for(const [id,u,was] of log){const c=SR.cards.get(id);if(!c||c.u!==u)continue;const n=Object.assign({},was||c,was?{}:{sus:0,x:1},{u:u+1});SR.cards.set(id,n);put.push(n)}
+    // Word, kanji and JLPT badges stay when a count goes down, so the ones this brought go here. They wait to show until the Undo bar is gone.
+    const b=Object.keys(st.bd||{}).filter(i=>/^[wkj]\d/.test(i)&&!bd.has(i));b.forEach(i=>{delete st.bd[i]});bdDrop(b);await sPutCards(put);ls.del(OKC);srsChanged();if(b.length)refresh()})}
+async function gkKnowAsk(k){if(!gkReady())return banner('Your cards are still loading. Try again in a moment.');
+  let l;try{l=await gkKnowList(k)}catch(e){return banner("Couldn't load the words. Check your connection.")}if(!l.nw)return srsDraw();
+  ycSheet(`<h3>Do you know ${esc(sDeckName(k))}?<button class="x" data-close aria-label="Close">×</button></h3>
+    <p style="margin:0">${gkSays(l)} you haven't started will be marked as known. They won't come up in your reviews.</p>
+    <p class="mute small" style="margin:12px 0 0">Words you're studying stay as they are. To study one of these again later, find it in Your cards and tap Unacquire.</p>
+    <div class="obnav"><button type="button" data-close>Cancel</button><button type="button" class="prim" id="gkYes">Yes, I know it</button></div>`,(e,close)=>{const b=e.target.closest('#gkYes');if(!b||b.disabled)return;b.disabled=true;
+      gkKnow(k).catch(x=>{console.warn('know deck',x);banner("Couldn't save that. Try again.",true)}).then(close)})}
+$('wlLists').addEventListener('click',e=>{const b=e.target.closest('[data-gkk]');if(b)gkKnowAsk(b.dataset.gkk)});
 // A starter deck opened under Decks, or picked in Filters: under its cards, the words still to come, to look at. They aren't cards yet, so there's nothing to select or edit.
 const GKROW=c=>c.map(x=>`<div class="srsc"><span class="srscw" lang="ja"><b>${esc(x.w)}</b>${x.r&&x.r!==x.w?` <span class="mute">${esc(x.r)}</span>`:''}</span><span class="srscm">${esc(x.m)}</span></div>`).join('');
 let gkShown=100;$('srsList').addEventListener('click',e=>{if(e.target.closest('[data-gkmore]')){gkShown+=100;ycDraw(true)}});
@@ -6613,9 +6654,11 @@ const sDeckOfC=c=>c.t==='k'?(sKjDecks().get(c.w)||sDeckOf(c)):sDeckOf(c);
 function sDecks(){const ds=sDeckBase(),by=new Map(ds.map(d=>[d.k,d])),off=new Set(sPref().dkx||[]);
   for(const c of sLive()){if(c.t!=='k')continue;const k=sDeckOfC(c);let d=by.get(k);if(!d){d={k,a:c.a,n:0,nw:0,lrn:0,due:0,kj:0,off:off.has(k),i:1e9};by.set(k,d);ds.push(d)}d.kj=(d.kj||0)+1}return ds}
 // New cards that can come up today, in order: deck priority, then when the card was added. A kanji card follows the decks of the
-// new words that use it, so it still comes before them; a kanji card no new word needs follows its own deck.
-function sNewList(cs,km){const ds=sDeckBase(),rk=new Map(ds.map((d,i)=>[d.k,d.off?-1:i])),kr=new Map(),wr=c=>{const r=rk.get(sDeckOf(c));return r==null?ds.length:r};
+// new words that use it, so it still comes before them; a kanji card no new word needs follows its own deck. Cards the student brought back with
+// Unacquire (sAgain) come first, whatever their deck.
+function sNewList(cs,km){const ds=sDeckBase(),rk=new Map(ds.map((d,i)=>[d.k,d.off?-1:i+1])),kr=new Map(),wr=c=>{if(sAgain(c))return 0;const r=rk.get(sDeckOf(c));return r==null?ds.length+1:r};
   const used=new Set();for(const c of cs)if(c.t!=='k'&&c.q.st===0){const r=wr(c);for(const ch of new Set([...c.w]))if(km.has(ch)){used.add(ch);if(r<0)continue;const v=kr.get(ch);if(v==null||r<v)kr.set(ch,r)}}
+  for(const c of cs)if(c.t==='k'&&sAgain(c)){kr.set(c.w,0);used.add(c.w)}
   // A kanji's parts follow the kanji built from them (本 brings 木), a few levels down.
   const nk=cs.filter(c=>c.t==='k'&&c.q.st===0&&c.p);for(let n=0;n<4;n++){let ch=false;for(const k of nk){if(!used.has(k.w))continue;const r=kr.get(k.w);
     for(const p of k.p){if(p===k.w||!km.has(p))continue;if(!used.has(p)){used.add(p);ch=true}if(r!=null){const v=kr.get(p);if(v==null||r<v){kr.set(p,r);ch=true}}}}if(!ch)break}
@@ -6662,7 +6705,9 @@ function sRetGo(c,was){if(c.sus||!sRet(c.q,was))return false;c.q.ivl=fIvl(c.q);c
 const sOver=c=>c.sus===2&&c.q.st===2&&(c.q.ivl||0)>SRET;
 // Unacquire. A card whose next review is over 2 years off is due today, or it would be gone all that time, and that review doesn't retire it again: SRKEEP in
 // step, which review cards don't use otherwise and older versions and the sheet keep. Returns whether the date moved.
-function sUnacq(c){const far=sOver(c);c.sus=0;if(far){c.q=Object.assign({},c.q,{due:sMid(Date.now()),step:SRKEEP});delete c.q.o}return far}
+// A card that was never studied comes back as new, with the same SRKEEP mark (sAgain): it comes up before other new cards, also when its deck is off.
+function sUnacq(c){const far=sOver(c);c.sus=0;if(far){c.q=Object.assign({},c.q,{due:sMid(Date.now()),step:SRKEEP});delete c.q.o}else if(c.q.st===0&&!c.q.reps)c.q=Object.assign({},c.q,{step:SRKEEP});return far}
+const sAgain=c=>c.q.st===0&&c.q.step===SRKEEP;
 const sWait=(o,now)=>{const m=Math.round((o.due-now)/SMIN);if(o.st!==2)return m<60?Math.max(1,m)+'m':Math.round(m/60)+'h';const d=o.ivl;return d<31?d+'d':d<365?Math.round(d/30.4*10)/10+'mo':Math.round(d/365*10)/10+'y'};
 
 // Storage.
@@ -6722,9 +6767,10 @@ async function srsAdd(o){await SR.ready;const now=Date.now(),c={id:sId('c'),t:''
   SR.cards.set(c.id,c);await sPutCards([c]);await snAdd([c],o.p);let ks=[];if(sPref().kf&&kjAny(c.w)){try{ks=await srsKanjiFor([c])}catch(e){}}
   (o.say||banner)(`Added ${c.w} to ${o.wl?sDeckName(o.wl):'your cards'}.`+(ks.length?` Its kanji come first: ${ks.join('、')}.`:''),ks);srsChanged();return c}
 // Kanji cards, made in learning order and dated just before the first card that needs them, so they come up first.
-async function srsAddKanji(list,before,acc,gk){await SR.ready;try{await kjLoad()}catch(e){return[]}const km=sKMap(),out=[],now=Date.now();let i=list.length;
-  for(const k of list){i--;if(km.has(k)||!KJD[k]||gk&&SR.cards.has(gk+k))continue;const x=KJD[k],an=x[9]||'';
-    const c={id:gk?gk+k:sId('k'),t:'k',w:k,r:kjRead(k),m:x[7]||'',s:'',f:'',src:'',n:'',seq:0,p:kjParts(k).join(''),an:an?an.join('|'):'',a:before-1-i,u:gk?1:now,q:sQ0(),sus:0,x:0};
+// each: called for every card as it's made.
+async function srsAddKanji(list,before,acc,gk,each){await SR.ready;try{await kjLoad()}catch(e){return[]}const km=sKMap(),out=[],now=Date.now();let i=list.length;
+  for(const k of list){i--;if(km.has(k)||!KJD[k]||gk&&gkGot(gk+k))continue;const x=KJD[k],an=x[9]||'';
+    const c={id:gk?gk+k:sId('k'),t:'k',w:k,r:kjRead(k),m:x[7]||'',s:'',f:'',src:'',n:'',seq:0,p:kjParts(k).join(''),an:an?an.join('|'):'',a:before-1-i,u:gk?gkU(gk+k):now,q:sQ0(),sus:0,x:0};if(each)each(c);
     SR.cards.set(c.id,c);km.set(k,c);out.push(c)}
   if(acc)acc.push(...out);else if(out.length){await sPutCards(out);srsChanged()}return out.map(c=>c.w)}
 // Saves once at the end, so a long word list doesn't redraw the page for every kanji. New kanji cards share the word's list (c.wl).
@@ -6736,7 +6782,7 @@ async function srsKanjiFor(cards){await kjLoad();const got=[],acc=[];for(const c
 async function srsKanjiKnown(){await kjLoad();const km=sKMap(),now=Date.now(),put=[],ks=new Set();
   for(const c of sLive())if(c.t!=='k'&&c.sus!==3&&kjKnown(c))for(const k of kjOrder(c.w))ks.add(k);
   for(const k of ks){if(!KJD[k])continue;let c=km.get(k);
-    if(c){if(!c.sus&&c.q.st===0&&!c.q.reps){c.sus=2;c.u=now;put.push(c)}continue}
+    if(c){if(!c.sus&&c.q.st===0&&!c.q.reps&&!sAgain(c)){c.sus=2;c.u=now;put.push(c)}continue}
     const x=KJD[k],an=x[9]||'';c={id:sId('k'),t:'k',w:k,r:kjRead(k),m:x[7]||'',s:'',f:'',src:'',n:'',seq:0,p:kjParts(k).join(''),an:an?an.join('|'):'',a:now,u:now,q:sQ0(),sus:2,x:0};
     SR.cards.set(c.id,c);km.set(k,c);put.push(c)}
   if(put.length){await sPutCards(put);srsChanged()}return put.length}
@@ -7453,7 +7499,7 @@ async function srsWk(list){await SR.ready;await kjLoad();await gkLoad();while(gk
     // The parts Tsumiage teaches before a kanji (弓 before 引): once the kanji itself is started they're no use as new cards, so they come in Acquired.
     // A part that's a word still to come in First kanji stays new.
     const later=new Set(first?L.flatMap(x=>[...x.w]):[]);
-    for(const k of started)if(kjIs(k))for(const p of kjOrder(k)){if(started.has(p)||later.has(p))continue;let c=km.get(p);if(c&&(c.sus||c.q.st||c.q.reps))continue;
+    for(const k of started)if(kjIs(k))for(const p of kjOrder(k)){if(started.has(p)||later.has(p))continue;let c=km.get(p);if(c&&(c.sus||c.q.st||c.q.reps||sAgain(c)))continue;
       if(!c)c=had((first?'kg-f-':'kw-')+p,id=>kanji(p,id,now));c.sus=2;c.x=0;c.u=now;SR.cards.set(c.id,c);km.set(p,c);put.add(c)}
     await sPutCards([...put]);
     // What's left of the deck goes on from here, so its tick goes on. Someone who's done with WaniKani can read kana.
@@ -7500,7 +7546,7 @@ function lpDecks(){const s=new Set(Object.keys(GKS).filter(gkHas));for(const c o
 // [lesson, words started, words] for each lesson of a deck. A starter deck goes by its word list. In a list added by hand, a lesson is the words
 // that were added, with the ones that already had a card in another deck.
 function lpRows(k){const m=new Map(),put=(l,on)=>{const v=m.get(l)||[0,0];v[1]++;if(on)v[0]++;m.set(l,v)},g=GKW&&lpBook(k)?gkMatch():null;
-  if(gkHas(k)){if(g)for(const x of GKW){if(x.d!==k)continue;const c=g(x);if(c?c.sus===3&&!g(x,null,c=>c.sus!==3):SR.cards.has(x.id))continue;put(x.l,!!g(x,null,lpOn))}}
+  if(gkHas(k)){if(g)for(const x of GKW){if(x.d!==k)continue;const c=g(x);if(c?c.sus===3&&!g(x,null,c=>c.sus!==3):gkGot(x.id))continue;put(x.l,!!g(x,null,lpOn))}}
   else{for(const c of sLive()){const l=sDeckOf(c)===k&&lpL(c);if(l&&c.sus!==3)put(l,lpOn(c))}
     if(g)for(const x of GKW){if(x.d==='first'||!m.has(x.l))continue;const c=g(x,null,c=>c.sus!==3);if(c&&!g(x,null,c=>sDeckOf(c)===k))put(x.l,!!g(x,null,lpOn))}}
   return[...m].sort((a,b)=>a[0]-b[0]).map(([l,v])=>[l,...v])}
@@ -7526,7 +7572,7 @@ function sDkDraw(){const el=$('wlLists');if(!el)return;if(!GKW&&!gkErr&&Object.k
       <div class="dkst mute small">${sDkCounts(d)}</div>
       <div class="dkctl"><label class="chkrow"><input type="checkbox" data-dko="${k}"${d.off?'':' checked'}><span>Study new cards</span></label>
         <span class="dkmvs"><button type="button" class="dkmv" data-dkm="-1" data-dk="${k}" aria-label="Move ${nm} up"${i?'':' disabled'}>↑</button><button type="button" class="dkmv" data-dkm="1" data-dk="${k}" aria-label="Move ${nm} down"${i<ds.length-1?'':' disabled'}>↓</button></span></div>
-      <div class="dkacts" hidden><button type="button" data-dkr="${k}">Rename</button>${rm?`<button type="button" data-wlrm="${k}">Remove ${nw===n?'list':'unstarted'}</button>`:''}</div></div>`}).join('')
+      <div class="dkacts" hidden>${gkCan(d.k)?`<button type="button" data-gkk="${k}">I know this deck</button>`:''}<button type="button" data-dkr="${k}">Rename</button>${rm?`<button type="button" data-wlrm="${k}">Remove ${nw===n?'list':'unstarted'}</button>`:''}</div></div>`}).join('')
     :'<p class="mute small">No decks yet. Your decks show up here as you add cards: each word list is a deck, and so are words you mine, words from Jiten and words you add yourself.</p>';
   if(YC.dk&&!ds.some(d=>d.k===YC.dk))YC.dk='';dkvDraw()}
 async function srsMeName(){try{if(!tokenOk()||(sPref().dkn||{})[SME])return;
@@ -7818,8 +7864,9 @@ async function ycApply(cs,fn,msg){if(!cs.length)return;const before=cs.map(c=>JS
   cs.forEach(c=>{fn(c);c.u=now});await sPutCards(cs);srsChanged();ycUndoShow(msg,before);
   // Ticks stay for another action while every ticked card is still on show. Otherwise they all come off, so the next action can't reach a card out of sight.
   if(ycS.sel&&ycS.sel.size){const on=new Set(ycS.list.map(c=>c.id));if([...ycS.sel].some(id=>!on.has(id))){ycS.sel=new Set();ycSelDraw()}}}
-function ycUndoShow(msg,before){const u=$('ycUndo');u.querySelector('span').textContent=msg;u.hidden=false;clearTimeout(ycUndoT);ycUndoT=setTimeout(()=>u.hidden=true,9000);
-  u.querySelector('button').onclick=async()=>{u.hidden=true;const now=Date.now();before.forEach(c=>{c.u=now;SR.cards.set(c.id,c)});await sPutCards(before);srsChanged()}}
+// undo: what Undo does, where putting the cards back as they were (before) isn't enough.
+function ycUndoShow(msg,before,undo){const u=$('ycUndo');u.querySelector('span').textContent=msg;u.hidden=false;clearTimeout(ycUndoT);ycUndoT=setTimeout(()=>u.hidden=true,9000);
+  u.querySelector('button').onclick=async()=>{u.hidden=true;if(undo)return undo();const now=Date.now();before.forEach(c=>{c.u=now;SR.cards.set(c.id,c)});await sPutCards(before);srsChanged()}}
 const ycN=(n,w)=>`${n.toLocaleString()} card${n===1?'':'s'}${w?' '+w:''}`;
 // Every ticked card, also ones a later search doesn't show, so what's done matches the number ticked.
 const ycSelCards=()=>sLive().filter(c=>ycS.sel&&ycS.sel.has(c.id));
@@ -7884,7 +7931,7 @@ async function ycInfo(id){const c=SR.cards.get(id);if(!c)return;const sx=snNext(
       if(a==='edit'){close();srsEdit(id);return}if(a==='more'){close();ycMoreSheet([c],()=>{});return}close();YCA[a]([c])});
   const back=sh.el.querySelector('#ycBack');back.querySelectorAll('[data-ed]').forEach(x=>{const t=x.previousSibling;if(t&&t.nodeType===3)t.data=t.data.replace(/\s*·\s*$/,'');x.remove()});sBackWire(back,c,false)}
 // ----- cards you deleted, newest first, to bring back -----
-function ycDeleted(){const cs=[...SR.cards.values()].filter(c=>c.x).sort((a,b)=>(b.u||0)-(a.u||0)).slice(0,200);
+function ycDeleted(){const cs=[...SR.cards.values()].filter(c=>c.x&&!gkOut(c)).sort((a,b)=>(b.u||0)-(a.u||0)).slice(0,200);
   const sh=ycSheet(`<h3>Recently deleted<button class="x" data-close aria-label="Close">×</button></h3>
     ${cs.length?`<p class="mute small">Your latest ${cs.length===200?'200 ':''}deleted cards. Restore one to put it back where it was, with its schedule and history.</p><div class="ycdel">${cs.map(c=>`<div class="ycdr"><span lang="ja"><b>${esc(c.w)}</b> <span class="mute small">${esc((c.m||'').slice(0,40))}</span></span><button type="button" data-rs="${esc(c.id)}">Restore</button></div>`).join('')}</div>`:'<p class="mute small">No deleted cards.</p>'}`,
     async e=>{const b=e.target.closest('[data-rs]');if(!b)return;const c=SR.cards.get(b.dataset.rs);if(!c)return;c.x=0;c.u=Date.now();await sPutCards([c]);srsChanged();b.textContent='Restored';b.disabled=true})}
@@ -12659,7 +12706,7 @@ function bdAdd(ids,past){if(!gWinOn('bal')){if(st.bd)for(const m of ['_h',...ids
 // What's open right now. A saved note that asks how closely someone listened counts too, since the answer can change the hours. bdBusy also counts a month's or year's invite (wrapped.js), so the two never come together.
 const bdBusy=()=>bdOpenNow()||wrHolds();
 function bdOpenNow(){try{return document.visibilityState!=='visible'||Date.now()-bdUp<2500||!!(sv||rd||mg||sc||sh||yt||gm||opN||opWait||tourOn||syncing||document.fullscreenElement||st.timer&&st.timer.start||pod&&(!pod.a.paused||(podT()||{}).dn)||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||
-  !$('settings').hidden||!$('welcome').hidden||document.querySelector('.lscrim:not([hidden]),.dlk,.kncheer,.svlv,#undoBar:not([hidden])')||!$('dictOv').hidden)}catch(e){return true}}
+  !$('settings').hidden||!$('welcome').hidden||document.querySelector('.lscrim:not([hidden]),.dlk,.kncheer,.svlv,#undoBar:not([hidden]),#ycUndo:not([hidden])')||!$('dictOv').hidden)}catch(e){return true}}
 // After something closes it waits until nothing has been open for a second, since a reader can still be on its way to its results.
 function bdWait(){if(!bdT&&BDQ.length)bdT=setInterval(()=>{if(!BDQ.length){clearInterval(bdT);bdT=0;return}bdIdle=bdBusy()?0:bdIdle+1;if(bdIdle>=4)bdShow()},300)}
 // The ones to picture: the highest of each kind, the rarest kinds first. The rest are counted.

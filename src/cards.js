@@ -142,8 +142,9 @@ async function ycApply(cs,fn,msg){if(!cs.length)return;const before=cs.map(c=>JS
   cs.forEach(c=>{fn(c);c.u=now});await sPutCards(cs);srsChanged();ycUndoShow(msg,before);
   // Ticks stay for another action while every ticked card is still on show. Otherwise they all come off, so the next action can't reach a card out of sight.
   if(ycS.sel&&ycS.sel.size){const on=new Set(ycS.list.map(c=>c.id));if([...ycS.sel].some(id=>!on.has(id))){ycS.sel=new Set();ycSelDraw()}}}
-function ycUndoShow(msg,before){const u=$('ycUndo');u.querySelector('span').textContent=msg;u.hidden=false;clearTimeout(ycUndoT);ycUndoT=setTimeout(()=>u.hidden=true,9000);
-  u.querySelector('button').onclick=async()=>{u.hidden=true;const now=Date.now();before.forEach(c=>{c.u=now;SR.cards.set(c.id,c)});await sPutCards(before);srsChanged()}}
+// undo: what Undo does, where putting the cards back as they were (before) isn't enough.
+function ycUndoShow(msg,before,undo){const u=$('ycUndo');u.querySelector('span').textContent=msg;u.hidden=false;clearTimeout(ycUndoT);ycUndoT=setTimeout(()=>u.hidden=true,9000);
+  u.querySelector('button').onclick=async()=>{u.hidden=true;if(undo)return undo();const now=Date.now();before.forEach(c=>{c.u=now;SR.cards.set(c.id,c)});await sPutCards(before);srsChanged()}}
 const ycN=(n,w)=>`${n.toLocaleString()} card${n===1?'':'s'}${w?' '+w:''}`;
 // Every ticked card, also ones a later search doesn't show, so what's done matches the number ticked.
 const ycSelCards=()=>sLive().filter(c=>ycS.sel&&ycS.sel.has(c.id));
@@ -208,7 +209,7 @@ async function ycInfo(id){const c=SR.cards.get(id);if(!c)return;const sx=snNext(
       if(a==='edit'){close();srsEdit(id);return}if(a==='more'){close();ycMoreSheet([c],()=>{});return}close();YCA[a]([c])});
   const back=sh.el.querySelector('#ycBack');back.querySelectorAll('[data-ed]').forEach(x=>{const t=x.previousSibling;if(t&&t.nodeType===3)t.data=t.data.replace(/\s*·\s*$/,'');x.remove()});sBackWire(back,c,false)}
 // ----- cards you deleted, newest first, to bring back -----
-function ycDeleted(){const cs=[...SR.cards.values()].filter(c=>c.x).sort((a,b)=>(b.u||0)-(a.u||0)).slice(0,200);
+function ycDeleted(){const cs=[...SR.cards.values()].filter(c=>c.x&&!gkOut(c)).sort((a,b)=>(b.u||0)-(a.u||0)).slice(0,200);
   const sh=ycSheet(`<h3>Recently deleted<button class="x" data-close aria-label="Close">×</button></h3>
     ${cs.length?`<p class="mute small">Your latest ${cs.length===200?'200 ':''}deleted cards. Restore one to put it back where it was, with its schedule and history.</p><div class="ycdel">${cs.map(c=>`<div class="ycdr"><span lang="ja"><b>${esc(c.w)}</b> <span class="mute small">${esc((c.m||'').slice(0,40))}</span></span><button type="button" data-rs="${esc(c.id)}">Restore</button></div>`).join('')}</div>`:'<p class="mute small">No deleted cards.</p>'}`,
     async e=>{const b=e.target.closest('[data-rs]');if(!b)return;const c=SR.cards.get(b.dataset.rs);if(!c)return;c.x=0;c.u=Date.now();await sPutCards([c]);srsChanged();b.textContent='Restored';b.disabled=true})}
