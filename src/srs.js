@@ -292,9 +292,13 @@ function srsReview(pq,lim){if(sv)return;const el=document.createElement('div');e
   srvSay();
   const act=()=>{if(!sv)return;const n=Date.now(),aw=n-sv.last>=SAWAY;sv.last=n;if(aw){sv.wk=n;srvSay()}};el.addEventListener('pointerdown',act);
   sv.kd=e=>{if(!sv||svOver()||!$('dictOv').hidden||document.querySelector('.lscrim:not([hidden]),.shv')||e.key==='Enter'&&e.target.matches&&e.target.matches('.sngo:focus-visible'))return;act();if(e.target.closest&&e.target.closest('input,textarea,select'))return;
-    // Paused: Space, Enter or Escape goes on. Held down, the key that did it doesn't turn the card too.
-    if(sv.pz){if(e.target===sv.el.querySelector('.srvx')&&e.key!=='Escape')return;if([' ','Enter','Escape'].includes(e.key)){e.preventDefault();if(!e.repeat){srsPause(false);sv.rk=e.key}}return}
+    // P pauses and goes on. With Ctrl or Cmd it's still print.
+    const pk=(e.key==='p'||e.key==='P')&&!e.metaKey&&!e.ctrlKey&&!e.altKey;
+    // Paused: P, Space, Enter or Escape goes on. Held down, the key that did it doesn't turn the card too.
+    if(sv.pz){if(e.target===sv.el.querySelector('.srvx')&&e.key!=='Escape'&&!pk)return;if(pk||[' ','Enter','Escape'].includes(e.key)){e.preventDefault();if(!e.repeat){srsPause(false);sv.rk=e.key}}return}
     if(e.repeat&&sv.rk===e.key){e.preventDefault();return}sv.rk='';
+    // After "Paused, you seemed away" it only wakes the clock, like a tap on the pill.
+    if(pk){e.preventDefault();if(!e.repeat&&!(Date.now()-sv.wk<1e3))srsPause(true);return}
     if((e.key===' '||e.key==='Enter')&&e.target===$('srvPz')&&!e.target.disabled)return;
     // Space and Enter on the sentence's Translate link are for the link.
     if((e.key===' '||e.key==='Enter')&&e.target.closest&&e.target.closest('.sntr'))return;
