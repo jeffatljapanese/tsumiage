@@ -21,7 +21,7 @@ const TOURS={
     {sel:'.a-hero',h:'Your goal',x:"How much you've studied today and this week. You can change your goals here too."},
     {sel:['#timer','.a-man'],h:'Your study time',x:'Time you study in the app gets counted for you. For anything else, like a paper book, use the timer or add the time yourself.'},
     {env:'dict',sel:'#dictOv .dqrow',alt:'#dictBtn',h:'Dictionary 辞書',x:'Look up any word, or say it with the mic. You can translate full sentences too.'},
-    {sel:['#sync','#gear'],h:'Settings 設定',x:()=>tSigned()?'You can change your goals, reviews and theme here.':'Sign in here to save your progress to your Google Drive.'},
+    {sel:['#sync','#gear'],h:'Settings 設定',x:()=>tSigned()?"You're signed in, so your progress is saved to your Google Drive.":'Sign in here to save your progress to your Google Drive.'},
     {sel:['.nav [data-tab=study]','.nav [data-tab=read]','.nav [data-tab=library]','.nav [data-tab=stats]'],h:'The other tabs',x:"Study, Immersion, Titles and Stats have their own short tours. You'll see each one the first time you open the tab."}]},
   kana:{n:'Kana',tab:'kana',stops:[
     {sel:'#knBody>:first-child',h:'Kana かな',x:"Start here. You'll learn hiragana and katakana one column at a time."}]},
@@ -45,7 +45,7 @@ const TOURS={
   library:{n:'Titles',tab:'library',stops:[
     {sel:'#lmode',h:'Titles 作品',x:"Everything you read, watch and play. Now is what you opened lately, Library is for later, and Finished is what you're done with."},
     {sel:['#libAdd','#lnow .lempty button'],one:1,h:'Add a title',x:'Add a show, book, manga or game to keep track of it.'},
-    {env:'add',sel:'#lfiles',alt:'#libAdd',h:'Your own books and manga',x:()=>'If you have an EPUB or a manga ZIP, add it here and read it in the app.'+(clGet()?' The class library is here too.':'')},
+    {env:'add',sel:'#lfiles',alt:'#libAdd',h:'Your own books and manga',x:'If you have an EPUB or a manga ZIP, add it here and read it in the app.'},
     {k:'fw',if:()=>!!tFirst(),sel:tFirst,h:'Words to know first',x:"These are the words that come up most in this book that you don't know yet."}]},
   stats:{n:'Stats',tab:'progress',stops:[
     {tab:'progress',sel:'#stageCard',h:()=>st.noPath?'Words and kanji':'Learning stage',x:()=>st.noPath?'How many words and kanji you know.':'This is where you are on the learning path. It goes by how many words and kanji you know.'},
@@ -71,7 +71,9 @@ const TENV={
   dict:{on:async()=>{$('dictOv').hidden=false},off:async()=>{$('dictOv').hidden=true}},
   add:{on:async()=>{libAddSearch({files:true});tSheet=[...document.querySelectorAll('.lscrim')].pop()},off:async()=>{const s=tSheet;tSheet=null;if(s&&s._close)s._close()}},
   manga:{on:async()=>{const x=imFind(TMB),id='tdk:'+x.pid;if(!(await mMetaAll().catch(()=>[])).some(m=>m.id===id))tDrop.add(id);await tdkRead(TMB,{tour:1,i:1});if(!mg)throw new Error('no')},off:()=>mClose()},
-  book:{on:async()=>{const id='az:'+TST;if(!await imHave(id))tDrop.add(id);vsWant={id,sp:{tour:1}};try{await azOpen(TST)}finally{vsWant=null}if(!rd||!rd.leaves.length){if(rd)await rClose();throw new Error('no')}},off:()=>rClose()}};
+  book:{on:async()=>{const id='az:'+TST;if(!await imHave(id))tDrop.add(id);vsWant={id,sp:{tour:1}};try{await azOpen(TST)}finally{vsWant=null}
+    for(let n=0;n<100&&(opN||rd&&!rd.leaves.length);n++)await new Promise(r=>setTimeout(r,100)); // azOpen doesn't wait for the page itself
+    if(!rd||!rd.leaves.length){if(rd)await rClose();throw new Error('no')}},off:()=>rClose()}};
 let tSheet=null;
 // Opens the word popup on a word of the story, as a tap there would.
 async function tWord(){if(!rd)return;const R=$('rScr').getBoundingClientRect(),el=tourOn&&tourOn.el;
@@ -83,11 +85,11 @@ async function tWord(){if(!rd)return;const R=$('rScr').getBoundingClientRect(),e
 const TK=STORE+'-tour';
 function tGet(){let v=null;try{v=localStorage.getItem(TK)}catch(e){}if(!v)return{};try{const o=JSON.parse(v);if(o&&typeof o==='object')return o}catch(e){}return{old:1}}
 function tPut(ks){const o=tGet();ks.forEach(k=>{o[k]=1});try{localStorage.setItem(TK,JSON.stringify(o));localStorage.removeItem(STORE+'-touroffer')}catch(e){}}
-let tourOn=null,tDue='',tT=0,tAgo=0,tHold=0; // tHold: when a Quick start button went on to the reviews, which the Study tour must not cover
+let tourOn=null,tDue='',tT=0,tHold=0; // tHold: when a Quick start button went on to the reviews, which the Study tour must not cover
 const tPlace=t=>t==='set'||t==='video'?t:t==='read'||t==='library'?t:GRP.study.includes(t)?tKana()&&!st.kana?'kana':'study':GRP.stats.includes(t)?'stats':'';
 // Which tour this place still owes the student: all of it, or only the stops whose thing wasn't there before.
 function tOwed(t){const o=tGet(),id=tPlace(t);if(!id||o.old||!o.today)return null;if(!o[id])return{id};const only=TOURS[id].stops.filter(s=>s.k&&!o[s.k]);return only.length?{id,only}:null}
-function tBusy(id){try{const a=document.activeElement;return !!(tourOn||Date.now()-tAgo<5000||Date.now()-tHold<8000||document.visibilityState!=='visible'||sv||sh||pod||yt||gm||rd||mg||opN||opWait||id!=='video'&&sc||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||kD&&!$('knDrill').hidden
+function tBusy(id){try{const a=document.activeElement;return !!(tourOn||Date.now()-tHold<8000||document.visibilityState!=='visible'||sv||sh||pod||yt||gm||rd||mg||opN||opWait||id!=='video'&&sc||gFsOn()||!$('p-kana').hidden&&kV.v!=='home'||kD&&!$('knDrill').hidden
   ||id!=='set'&&!$('settings').hidden||!$('welcome').hidden||!$('dictOv').hidden||id!=='video'&&st.timer&&st.timer.start||a&&a.matches('input,textarea,select')||document.querySelector('.lscrim,.wrst,.kncheer,.picker-dialog,.bdpop'))}catch(e){return true}}
 // Called when a place is opened (show in main.js, the gear, the video player). Waits a moment, so what the same tap opens next comes first.
 function tourAuto(t){try{clearTimeout(tT);tDue='';if(tourOn||!tOwed(t))return;tDue=t;tT=setTimeout(()=>{tDue='';const w=tOwed(t),here=t==='set'?!$('settings').hidden:t==='video'?!!sc:bkTab()===t;
@@ -102,19 +104,20 @@ function tourStart(id,o={}){if(tourOn)return;const T=TOURS[id],back=document.que
   // Grammar and Titles start at their first page. Both go back to where they were.
   if(id==='study')gV={v:'home'};if(id==='library'&&libMode!=='now'){libMode='now'}
   if(T.tab)show(T.tab);if(id==='library')libDraw();
-  const stops=(o.only||T.stops).filter(s=>o.only||!s.if||s.if());if(!stops.length){end();return}
+  const stops=(o.only||T.stops).filter(s=>(o.only||!s.if||s.if())&&(!s.tab||subOn(s.tab)));
   const secGo=x=>{if(x&&imSec(imPref().sec)!==x){imPrefSet({sec:x});imDraw()}};
   // One thing at a time, in order: what the stop before had open is put away before the next opens. If the student has moved on meanwhile, it isn't opened.
   const envTo=w=>{want=w;return envQ=envQ.then(async()=>{if(w===env||w!==want)return;if(env){const e=env;env='';try{await TENV[e].off()}catch(x){}}if(w&&w===want){try{await TENV[w].on();env=w}catch(x){}}})};
   const unpop=()=>{if(dPop){dClose();dLast=null}};
   const clean=async()=>{for(const k of [...tDrop]){tDrop.delete(k);try{await(k.startsWith('az:')?rDel(k):mDel(k))}catch(e){}}};
   async function end(){if(ended)return;ended=true;seq++;clearInterval(tick);el.remove();removeEventListener('resize',place);removeEventListener('keydown',key,true);removeEventListener('click',tap,true);unpop();
-    tPut([id,...stops.filter(s=>s.k).map(s=>s.k)]);tAgo=Date.now();
-    await envTo('');await clean();tourOn=null;tourOfferDraw();
-    // The pages the tour opened don't become the ones those tabs open next time.
-    if(id==='study')gV=gv;if(id==='library')libMode=lm;
-    if(id==='set')openSettings();else if(id!=='video'){secGo(sec);subs.forEach(([k,v])=>v==null?ls.del(k):ls.set(k,v));show(was);scrollTo(0,o.first||id==='today'?0:top)}
+    tPut([id,...stops.filter(s=>s.k).map(s=>s.k)]);
+    // Something still on its way (a book downloading) doesn't hold the student up: the page comes back first, and that's closed once it's here.
+    const slow=env!==want;if(slow)restore();await envTo('');await clean();if(!slow)restore();tourOn=null;tourOfferDraw();try{imDraw()}catch(e){}
     if(o.first)csGet().s?banner("You're all set. Good luck!"):dcjEnd()}
+  // The pages the tour opened don't become the ones those tabs open next time.
+  function restore(){if(id==='study')gV=gv;if(id==='library')libMode=lm;
+    if(id==='set')openSettings();else if(id!=='video'){secGo(sec);subs.forEach(([k,v])=>v==null?ls.del(k):ls.set(k,v));show(was);scrollTo(0,o.first||id==='today'?0:top)}}
   // Returns the things to light up. If none of them is on screen for this student, it points at the stop's tab button instead.
   function target(s){const miss=s.env&&env!==s.env,sel=miss&&s.alt?s.alt:s.sel;let t=(typeof sel==='function'?[sel()]:[].concat(sel).flatMap(q=>[...document.querySelectorAll(q)])).filter(tVis);if(s.one)t=t.slice(0,1);
     if(!t.length){const tb=s.tab||T.tab,nb=tb?document.querySelector(`.nav [data-tab="${grpOf(tb)||tb}"]`):null;t=nb&&tVis(nb)?[nb]:[]}
@@ -128,7 +131,7 @@ function tourStart(id,o={}){if(tourOn)return;const T=TOURS[id],back=document.que
       <div class="tnav"><span></span>${i?'<button type="button" data-t="b">Back</button>':''}<button type="button" class="prim" data-t="n">${last?'Done':'Next'}</button></div>`;
     card.querySelector('[data-t=n]').focus({preventScroll:true})}
   async function go(n){i=n;const s=stops[i],my=++seq,w=s.env||'';unpop();
-    if(w!==env||w!==want){if(w){tgt=null;draw(s,true);place()}await envTo(w);if(my!==seq)return}
+    if(w!==env||w!==want){let done=false;const say=()=>{if(done||my!==seq)return;tgt=null;draw(s,!!w);place()};if(w)say();else setTimeout(say,200);await envTo(w);done=true;if(my!==seq)return}
     if(s.tab||T.tab){const t=s.tab||T.tab;if(bkTab()!==t)show(t)}secGo(s.sec);
     if(s.at&&env===w){try{await s.at()}catch(e){}if(my!==seq)return}
     tgt=target(s);draw(s);aim();place();
@@ -158,7 +161,7 @@ function tourStart(id,o={}){if(tourOn)return;const T=TOURS[id],back=document.que
   function key(e){if(e.ctrlKey||e.metaKey||e.altKey)return;e.stopPropagation();if(e.key==='Escape'){e.preventDefault();end()}else if(e.key==='ArrowRight'){e.preventDefault();next()}else if(e.key==='ArrowLeft'){e.preventDefault();if(i)go(i-1)}
     else if(e.key==='Tab'){e.preventDefault();const b=[...card.querySelectorAll('button')],k=b.indexOf(document.activeElement);b[(k+(e.shiftKey?-1:1)+b.length)%b.length].focus()}}
   function tap(e){if(!el.contains(e.target))return;e.stopPropagation();const b=e.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;if(a==='x')end();else if(a==='b')go(i-1);else next()}
-  tick=setInterval(place,250);addEventListener('resize',place);addEventListener('keydown',key,true);addEventListener('click',tap,true);go(0)}
+  tick=setInterval(place,250);addEventListener('resize',place);addEventListener('keydown',key,true);addEventListener('click',tap,true);stops.length?go(0):end()}
 // Take the tour in Settings: which one.
 function tourList(){const ids=['today',tKana()&&!st.kana?'kana':'study','read','library','stats','set'];
   lsheet(`<h3>Tours<button class="x" data-close aria-label="Close">×</button></h3><div class="gdrows">${ids.map(k=>`<button type="button" class="gdrow" data-tour="${k}"><span>${TOURS[k].n}</span></button>`).join('')}</div>`,(e,close)=>{const b=e.target.closest('[data-tour]');if(b){close();tourStart(b.dataset.tour)}})}

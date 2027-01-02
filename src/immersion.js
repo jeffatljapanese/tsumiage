@@ -591,7 +591,7 @@ async function tdkRead(id,sp){const x=imFind(id);if(!x)return;
   catch(e){if(old&&!mg){tdkSay(id,'');return await tdkOpen(x,old,sp)} // no connection: the copy that's here still opens
     if(sp&&sp.tour)return;const t=e&&e.name==='QuotaExceededError'?'This device is out of room. Remove a file you finished and try again.':"The book didn't download. Check your connection and tap Read again.";if(tdkRow(id)&&curPanel()===from)tdkSay(id,t);else banner(t,true)}
   finally{tdkOn=''}}
-async function tdkOpen(x,m,sp){if(!sp||!sp.tour)tdkPosSet(x.id,{o:Date.now()});imDraw();m.opened=Date.now();await mMetaPut(m).catch(()=>{});return mOpen(m.id,sp)}
+async function tdkOpen(x,m,sp){if(!sp||!sp.tour)tdkPosSet(x.id,{o:Date.now()});imDraw();if(!sp||!sp.tour){m.opened=Date.now();await mMetaPut(m).catch(()=>{})}return mOpen(m.id,sp)}
 
 // ---- Subtitle files under the YouTube player, shown as page text so pop-up dictionaries can read them ----
 const SUBS=STORE+'-subs';
