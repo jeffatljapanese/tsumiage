@@ -104,9 +104,10 @@ function cardNorm(o){o=o&&typeof o==='object'?o:{};const c={};['stg','w','k','g'
 // A summary is as old as the student's last save. These work out what it says for the day Jeff looks, so someone who went quiet doesn't keep an old week or streak.
 // Past 7 days, today with them, the same days as the leaderboard (week in cloudflare/tsumiage.js): [listening, reading, SRS and grammar].
 const swWk=c=>{const t=key(today()),m0=dayAdd(t,-6),L=(c.rec||[]).filter(r=>r[0]>=m0&&r[0]<=t);return[1,2,3].map(i=>L.reduce((p,r)=>p+r[i],0))},swWkT=c=>swWk(c).reduce((a,b)=>a+b,0);
-// The streak, with its one rest day a week (streaks in main.js): over once the days since the last study day take more than that. The same as streakOn in cloudflare/tsumiage.js.
-function swSk(c,t=key(today())){if(!c.sk||!swDay(c.last))return 0;if(c.last>=t)return c.sk;const v=new Map((c.rec||[]).map(r=>[r[0],r[1]+r[2]+r[3]]));let w='',used=false,run=true;
-  for(let d=[...v.keys()].concat(c.last).filter(d=>d>=dayAdd(c.last,-20)).sort()[0];d<t;d=dayAdd(d,1)){const m=dayMon(d);if(m!==w){w=m;used=false}if(d===c.last||v.get(d)>0)run=true;else if(run){if(used){if(d>c.last)return 0;run=false}used=true}}return c.sk}
+// The streak, with its one rest day a week (streaks in main.js): over once the days since its last day take more than that.
+// Its last day is the last one that counted (skOn), which a shorter day after it doesn't move. The same as streakOn in cloudflare/tsumiage.js.
+function swSk(c,t=key(today())){if(!c.sk||!swDay(c.last))return 0;const v=new Map((c.rec||[]).map(r=>[r[0],r[1]+r[2]+r[3]])),L=v.has(c.last)?[...v.keys()].filter(d=>skOn(d,v.get(d))).sort().pop():c.last;if(!L)return 0;if(L>=t)return c.sk;let w='',used=false,run=true;
+  for(let d=[...v.keys()].concat(L).filter(d=>d>=dayAdd(L,-20)).sort()[0];d<t;d=dayAdd(d,1)){const m=dayMon(d);if(m!==w){w=m;used=false}if(d===L||skOn(d,v.get(d)))run=true;else if(run){if(used){if(d>L)return 0;run=false}used=true}}return c.sk}
 // Reviews waiting: what was due then, and what has come up since. Blank without cards. Past 30 days there may be more.
 const swDue=c=>{const x=c.x||{};if(!x.due||!x.due.length)return'';const d=Math.max(0,Math.round((today()-parse(x.at))/864e5));return x.due.slice(0,d+1).reduce((a,b)=>a+b,0).toLocaleString()+(d>29?'+':'')};
 // How often they remember, once there are 20 reviews in the 30 days.

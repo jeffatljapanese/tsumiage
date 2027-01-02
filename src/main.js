@@ -105,11 +105,14 @@ function stats(){const s=series();
   $('k-all').textContent=Math.round(s.reduce((p,x)=>p+tot(x),0)/60+preOf(st));{const none=!s.some(x=>tot(x)>0)&&!preOf(st);$('avEmpty').hidden=!none;$('avFigs').hidden=none}const ph=$('preH');if(ph&&document.activeElement!==ph)ph.value=st.pre||''}
 
 const monday=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return key(x)};
-// Streak: days in a row with any study logged (listening, reading, SRS or grammar). One day off per Mon-Sun week is a rest day and doesn't break it.
+// Streak: days in a row with at least SKMIN minutes logged (listening, reading, SRS and grammar together). One day off per Mon-Sun week is a rest day
+// and doesn't break it, and a shorter day counts as a day off. Before SKFROM any time counted, and those days keep that, so no streak got shorter.
+// cloudflare/tsumiage.js has the same two numbers and rule.
+const SKMIN=5,SKFROM='2027-01-02',skOn=(d,m)=>m>0&&(d<SKFROM||m>=SKMIN);
 // Today doesn't count against you until it's over. from and to are the first and last day of the longest one.
-function streaks(s){const walk=a=>{let best=0,run=0,wk='',used=false,f0=null,from=null,to=null;a.forEach(x=>{const w=monday(x.d);if(w!==wk){wk=w;used=false}
-    if(tot(x)>0){if(!run++)f0=x.d}else if(run>0&&!used)used=true;else run=0;if(run>best){best=run;from=f0;to=x.d}});return{run,best,from,to}};
-  const last=s[s.length-1],a=last&&tot(last)>0?s:s.slice(0,-1),r=walk(a);return{cur:r.run,best:r.best,from:r.from,to:r.to}}
+function streaks(s){const on=x=>skOn(key(x.d),tot(x)),walk=a=>{let best=0,run=0,wk='',used=false,f0=null,from=null,to=null;a.forEach(x=>{const w=monday(x.d);if(w!==wk){wk=w;used=false}
+    if(on(x)){if(!run++)f0=x.d}else if(run>0&&!used)used=true;else run=0;if(run>best){best=run;from=f0;to=x.d}});return{run,best,from,to}};
+  const last=s[s.length-1],a=last&&on(last)?s:s.slice(0,-1),r=walk(a);return{cur:r.run,best:r.best,from:r.from,to:r.to}}
 function week(){const s=series(),m0=monday(today());const wk=s.filter(x=>key(x.d)>=m0);return{list:wk,mins:wk.reduce((p,x)=>p+tot(x),0),days:wk.filter(x=>tot(x)>0).length,lis:wk.reduce((p,x)=>p+x.lis,0),read:wk.reduce((p,x)=>p+x.read,0),srs:wk.reduce((p,x)=>p+x.srs,0),start:m0}}
 // Badges are in badges.js. quiet: this redraw is the app opening or a sync, not something the student just did.
 let quiet=true;

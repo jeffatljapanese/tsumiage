@@ -109,11 +109,12 @@ function dayOf(s){const t=Date.now();if(/^\d{4}-\d\d-\d\d$/.test(s||'')){const d
 function week(card,today){const end=today,f=new Date(Date.parse(today+'T12:00:00Z')-6*864e5),start=ymd(f);let d=0,m=0;
   (card.rec||[]).forEach(r=>{if(r[0]>=start&&r[0]<=end){const x=(+r[1]||0)+(+r[2]||0)+(+r[3]||0);if(x>0){d++;m+=x}}});return{d,m:Math.round(m)}}
 // The streak on the asker's day, with its one rest day a week. A summary is as old as the student's last save, so a streak that has ended since is 0.
-// The same as swSk in src/share.js.
+// A day counts with at least SKMIN minutes, or with any time before SKFROM. The same as skOn in src/main.js and swSk in src/share.js.
+const SKMIN=5,SKFROM='2027-01-02',skOn=(d,m)=>m>0&&(d<SKFROM||m>=SKMIN);
 const dayAdd=(k,n)=>{const d=new Date(k+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return ymd(d)},dayMon=k=>dayAdd(k,-((new Date(k+'T12:00:00Z').getUTCDay()+6)%7));
 const isDay=k=>/^20\d\d-\d\d-\d\d$/.test(String(k))&&!isNaN(Date.parse(k));
-function streakOn(c,t){const s=cnt(c.sk);if(!s||!isDay(c.last))return 0;if(c.last>=t)return s;const v=new Map((c.rec||[]).filter(r=>isDay(r[0])).map(r=>[r[0],(+r[1]||0)+(+r[2]||0)+(+r[3]||0)]));let w='',used=false,run=true;
-  for(let d=[...v.keys()].concat(c.last).filter(d=>d>=dayAdd(c.last,-20)).sort()[0];d<t;d=dayAdd(d,1)){const m=dayMon(d);if(m!==w){w=m;used=false}if(d===c.last||v.get(d)>0)run=true;else if(run){if(used){if(d>c.last)return 0;run=false}used=true}}return s}
+function streakOn(c,t){const s=cnt(c.sk);if(!s||!isDay(c.last))return 0;const v=new Map((c.rec||[]).filter(r=>isDay(r[0])).map(r=>[r[0],(+r[1]||0)+(+r[2]||0)+(+r[3]||0)])),L=v.has(c.last)?[...v.keys()].filter(d=>skOn(d,v.get(d))).sort().pop():c.last;if(!L)return 0;if(L>=t)return s;let w='',used=false,run=true;
+  for(let d=[...v.keys()].concat(L).filter(d=>d>=dayAdd(L,-20)).sort()[0];d<t;d=dayAdd(d,1)){const m=dayMon(d);if(m!==w){w=m;used=false}if(d===L||skOn(d,v.get(d)))run=true;else if(run){if(used){if(d>L)return 0;run=false}used=true}}return s}
 const BOARD_TOP=10;
 // When they last studied, to the minute, for Jeff's list: the moment a summary arrives with more study time for the student's own today than the one before.
 // A changed setting, name or title, or time added to an earlier day, sends a summary too and doesn't move it. '' when it isn't known, and the list says the day.
