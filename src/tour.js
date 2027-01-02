@@ -17,11 +17,11 @@ const tSet=id=>()=>setGo(id);
 const TOURS={
   today:{n:'Today',tab:'today',stops:[
     {sel:['#qs .qsmain','#qs'],one:1,h:'Quick start',x:()=>'The first button is always the next thing to do.'+(tKana()?" For now, that's kana.":'')},
-    {k:'pod',sel:'#qs .qspod',if:()=>tSee('#qs .qspod'),h:'Passive listening',x:'One tap plays podcasts. For walks, gym, and chores.'},
-    {sel:'.a-hero',h:'Your goal',x:"How much you've studied today and this week. You can change your goals here too."},
+    {k:'pod',sel:'#qs .qspod',if:()=>tSee('#qs .qspod'),h:'Passive listening',x:'One tap plays podcasts at your level, starting from N5. For walks, gym, and chores.'},
+    {sel:'.a-hero',h:'Today and this week',x:"How much you've studied, day by day. You can change your goals here too."},
     {sel:['#timer','.a-man'],h:'Your study time',x:'Time you study in the app gets counted for you. For anything else, like a paper book, use the timer or add the time yourself.'},
     {env:'dict',sel:'#dictOv .dqrow',alt:'#dictBtn',h:'Dictionary 辞書',x:'Look up any word, or say it with the mic. You can translate full sentences too.'},
-    {sel:['#sync','#gear'],h:'Settings 設定',x:()=>tSigned()?"You're signed in, so your progress is saved to your Google Drive.":'Sign in here to save your progress to your Google Drive.'},
+    {sel:['#sync','#gear'],h:'Settings 設定',x:()=>tSigned()?'Your progress saves automatically to your Google Drive.':'Your progress saves automatically. Sign in here to use it on all your devices.'},
     {sel:['.nav [data-tab=study]','.nav [data-tab=read]','.nav [data-tab=library]','.nav [data-tab=stats]'],h:'The other tabs',x:"Study, Immersion, Titles and Stats have their own short tours. You'll see each one the first time you open the tab."}]},
   kana:{n:'Kana',tab:'kana',stops:[
     {sel:'#knBody>:first-child',h:'Kana かな',x:"Start here. You'll learn hiragana and katakana one column at a time."}]},
@@ -30,7 +30,7 @@ const TOURS={
     {tab:'words',sel:'#mnCard',h:'Ready to mine 採掘',x:'Words you keep seeing in your immersion show up here. Add the ones you want to learn.'},
     {tab:'words',sel:'#srsDeckFold',h:'Decks',x:'Your cards are sorted into decks. New cards come from the top one first.'},
     {tab:'words',sel:'#srsCardsFold',h:'Your cards',x:'You can search and edit all your cards here.'},
-    {tab:'grammar',sel:'#grBody .gkhero',h:'Chapters 文法',x:'Pick your Genki or Quartet lesson and practice the grammar from it.'},
+    {tab:'grammar',sel:'#grBody .gkhero',h:'Chapters 文法',x:'Pick your Genki or Quartet lesson. Each one has grammar practice and readings, and Genki has listening too.'},
     {tab:'grammar',sel:'#grBody .grhero',h:'Conjugation',x:'Practice verb and adjective forms. You can pick which lesson it goes up to.'},
     {tab:'shadow',sel:'#p-shadow .stack>section:nth-child(1)',h:'Shadowing',x:'Listen to a word or sentence, then record yourself saying it.'},
     {tab:'shadow',sel:'#p-shadow .stack>section:nth-child(2)',h:'Phrases',x:'Read the English, then say it in Japanese from memory. If you fill in your details, some of the phrases will be about you.'}]},
