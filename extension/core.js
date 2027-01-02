@@ -187,20 +187,18 @@ function vvPlay(t,fall){if(!vvHas(t)){fall&&fall();return null}try{if(vvA)vvA.pa
 function dDevSay(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(dSpeak(t));u.lang='ja-JP';u.rate=.9;const v=typeof kBestVoice==='function'&&kBestVoice();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 let vvN=0;const dSay=t=>{clHush();const n=++vvN,go=()=>{if(n===vvN)vvPlay(t,()=>dDevSay(t))};if(vvSet)go();else{const p=vvLoad();p?p.then(go):dDevSay(t)}};
 const KRAD='一丨丶丿乙亅二亠人儿入八冂冖冫几凵刀力勹匕匚匸十卜卩厂厶又口囗土士夂夊夕大女子宀寸小尢尸屮山巛工己巾干幺广廴廾弋弓彐彡彳心戈戶手支攴文斗斤方无日曰月木欠止歹殳毋比毛氏气水火爪父爻爿片牙牛犬玄玉瓜瓦甘生用田疋疒癶白皮皿目矛矢石示禸禾穴立竹米糸缶网羊羽老而耒耳聿肉臣自至臼舌舛舟艮色艸虍虫血行衣襾見角言谷豆豕豸貝赤走足身車辛辰辵邑酉釆里金長門阜隶隹雨青非面革韋韭音頁風飛食首香馬骨高髟鬥鬯鬲鬼魚鳥鹵鹿麥麻黃黍黑黹黽鼎鼓鼠鼻齊齒龍龜龠';
-let KJD=null,kjP=null;const KJV='k5',kjSvg=new Map();
+let KJD=null,kjP=null;const KJV='k4',kjSvg=new Map();
 function kjLoad(){if(KJD)return Promise.resolve(KJD);return kjP||(kjP=(async()=>{let d=null;try{const v=await dIdb('readonly',o=>o.get('kanji'));if(v&&v.v===KJV)d=v.d}catch(e){}
-  if(!d){const r=await fetch('dict/kanji.json?'+KJV);if(!r.ok)throw new Error('kanji '+r.status);d=(await r.json()).k;dIdb('readwrite',o=>o.put({v:KJV,d},'kanji')).catch(()=>{})}
+  if(!d){const r=await fetch('dict/kanji.json');if(!r.ok)throw new Error('kanji '+r.status);d=(await r.json()).k;dIdb('readwrite',o=>o.put({v:KJV,d},'kanji')).catch(()=>{})}
   KJD=d;return d})().catch(e=>{kjP=null;throw e}))}
-let KJW=null,KJM={},KJN=new Map(),kjwP=null;const KJWV='w4',KJTOP=30000;
+let KJW=null,KJM={},kjwP=null;const KJWV='w2';
 function kjwLoad(){if(KJW)return Promise.resolve(KJW);return kjwP||(kjwP=(async()=>{let v=null;try{v=await dIdb('readonly',o=>o.get('kwords'))}catch(e){}
-  if(!v||v.v!==KJWV)try{const r=await fetch('dict/kwords.json?'+KJWV);if(!r.ok)throw new Error('kwords '+r.status);const j=await r.json();v={v:KJWV,d:j.k,m:j.m||{},n:j.n,a:j.a};dIdb('readwrite',o=>o.put(v,'kwords')).catch(()=>{})}catch(e){if(!v||!v.d)throw e}
-  KJW=v.d;KJM=v.m||{};KJN=new Map(v.n?[...Object.keys(KJM).map((q,i)=>[q,v.n[i]]),...Object.entries(v.a||{})]:[]);return KJW})().catch(e=>{kjwP=null;throw e}))}
+  if(!v||v.v!==KJWV)try{const r=await fetch('dict/kwords.json?'+KJWV);if(!r.ok)throw new Error('kwords '+r.status);const j=await r.json();v={v:KJWV,d:j.k,m:j.m||{}};dIdb('readwrite',o=>o.put(v,'kwords')).catch(()=>{})}catch(e){if(!v||!v.d)throw e}
+  KJW=v.d;KJM=v.m||{};return KJW})().catch(e=>{kjwP=null;throw e}))}
 const kjCommon=k=>(KJW&&KJW[k]?KJW[k].split(';'):[]).filter(Boolean).map(x=>{const i=x.indexOf(',');return{w:x.slice(0,i),r:x.slice(i+1),m:KJM[x]||''}});
-const kjNo=q=>KJN.get(q)?`<span class="kjno" title="Jiten frequency rank (CC BY-SA 4.0)">#${KJN.get(q).toLocaleString()}</span>`:'';
 function kjMine(k){const m=new Map();for(const c of sLive())if(c.t!=='k'&&c.sus!==3&&c.w.includes(k)&&!m.has(c.w))m.set(c.w,kjKnown(c)?'k':'l');return m}
 function kjCwItem(x,mine,page){const s=mine.get(x.w),w=page?`<button type="button" class="lnk kjwd" data-dw="${esc(x.w)}" lang="ja">${esc(x.w)}</button>`:`<span class="tslook" lang="ja">${esc(x.w)}</span>`;
-  return `<span class="kjcw"><span class="kjcww">${w}</span><span class="kjcr" lang="ja">${x.r&&x.r!==x.w?esc(x.r):''}</span><span class="kjcmw"><span class="kjcm"${x.m?` title="${esc(x.m)}"`:''}>${esc(x.m)}</span>${s?`<i class="kjst ${s}">${s==='k'?'known':'learning'}</i>`:''}</span><span class="kjcn">${kjNo(x.w+','+x.r)}</span></span>`}
-const kjCwMore=(l,mine,page)=>l.length?`<details class="kjmore"><summary>${l.length} more word${l.length===1?'':'s'}</summary><div class="kjcws">${l.map(x=>kjCwItem(x,mine,page)).join('')}</div></details>`:'';
+  return `<span class="kjcw"><span class="kjcww">${w}</span><span class="kjcr" lang="ja">${x.r&&x.r!==x.w?esc(x.r):''}</span><span class="kjcmw"><span class="kjcm"${x.m?` title="${esc(x.m)}"`:''}>${esc(x.m)}</span>${s?`<i class="kjst ${s}">${s==='k'?'known':'learning'}</i>`:''}</span></span>`}
 const kjIs=ch=>!!(KJD&&KJD[ch]&&ch!=='々'),kjAny=s=>/[㐀-䶿一-鿿]/.test(s||'');
 const kjTeach=p=>{const x=KJD&&KJD[p];return !!x&&x[0]>=2&&x[1]>=1&&x[1]<=8};
 function kjParts(k,all){const x=KJD&&KJD[k];if(!x)return[];const P=[...new Set([...x[8]])].filter(p=>p!==k&&(all?kjIs(p):kjTeach(p)));
@@ -243,7 +241,7 @@ async function kjOpen(k,from){try{await Promise.all([kjLoad(),kjwLoad().catch(()
       ${x[5]?`<div class="kjr"><span class="mute">On</span> <span lang="ja">${esc(x[5])}</span></div>`:''}${x[6]?`<div class="kjr"><span class="mute">Kun</span> <span lang="ja">${esc(kjKun(x[6]))}</span></div>`:''}
       <div class="mute small kjfx"><div>${[x[10]?'JLPT N'+x[10]:'',x[3]?'#'+x[3]+' most used':'',x[0]?x[0]+' strokes':'',rad?`radical ${rad} (${x[4]})`:'',grade,x[11]?'Kanken '+String(x[11]).replace(/^p/,'pre-'):''].filter(Boolean).map(t=>`<span>${t}</span>`).join(' ')}</div></div>
       <div class="kjsec" id="kjParts">${parts.length?`<b>Parts</b><div>${kjChips(parts)}</div>`:''}</div>
-      ${cw.length?`<div class="kjsec"><b>Common words</b><div class="kjcws">${cw.slice(0,8).map(x=>kjCwItem(x,mm,1)).join('')}</div>${kjCwMore(cw.slice(8),mm,1)}</div>`:''}
+      ${cw.length?`<div class="kjsec"><b>Common words</b><div class="kjcws">${cw.slice(0,8).map(x=>kjCwItem(x,mm,1)).join('')}</div>${cw.length>8?`<details class="kjmore"><summary>More</summary><div class="kjcws">${cw.slice(8).map(x=>kjCwItem(x,mm,1)).join('')}</div></details>`:''}</div>`:''}
       ${ui.list.length?`<div class="kjsec"><b>${ui.label}</b><div>${kjChips(ui.list)}</div></div>`:''}
       ${like.length?`<div class="kjsec"><b>Lookalikes</b><div>${kjChips(like)}</div></div>`:''}
       ${knw.length?`<div class="kjsec"><b>${cw.length?'Your other known words':'Your known words'}</b><div class="kjw" lang="ja">${kjWords(knw)}</div></div>`:''}
@@ -301,10 +299,6 @@ function fNext(q,g,now,fz){q=Object.assign({st:0,S:0,D:0,reps:0,lap:0,last:0,ste
     else if(g===3&&q.step+1<steps.length){o.step=q.step+1;o.due=now+steps[o.step]*SMIN}else{const v=ivls();grad(g===4?v[2]:Math.min(v[1],Math.max(1,fIvl(o,fz))))}}
   else{if(g===1){o.lap++;o.st=3;o.step=0;o.due=now+SRS_RL[0]*SMIN}else grad(ivls()[g-2])}
   return o}
-const SRET=730,SRKEEP=9,sRet=(o,was)=>was.st===2&&was.step!==SRKEEP&&o.st===2&&fIvl(o)>SRET;
-function sRetGo(c,was){if(c.sus||!sRet(c.q,was))return false;c.q.ivl=fIvl(c.q);c.q.due=sDayDue(c.q.last,c.q.ivl);c.sus=2;return true}
-const sOver=c=>c.sus===2&&c.q.st===2&&(c.q.ivl||0)>SRET;
-function sUnacq(c){const far=sOver(c);c.sus=0;if(far){c.q=Object.assign({},c.q,{due:sMid(Date.now()),step:SRKEEP});delete c.q.o}return far}
 const sWait=(o,now)=>{const m=Math.round((o.due-now)/SMIN);if(o.st!==2)return m<60?Math.max(1,m)+'m':Math.round(m/60)+'h';const d=o.ivl;return d<31?d+'d':d<365?Math.round(d/30.4*10)/10+'mo':Math.round(d/365*10)/10+'y'};
 const sId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const sLive=()=>[...SR.cards.values()].filter(c=>!c.x);
@@ -618,14 +612,14 @@ function wcStat(c,now=Date.now()){if(!c)return 'nc';if(c.sus===3)return 'bl';if(
 const WCL={new:'New',lrn:'Learning',due:'Due',kn:'Known',acq:'Acquired',sus:'Suspended',bl:'Blacklisted'},WCC={nc:1,new:1,lrn:1,due:1};
 function wcKind(m,now){if(!wcOn())return null;let k=wcStat(wcCard(m.s,m.w),now);
   if(k==='nc'){if(m.s>=JNQ)return null;try{const r=mnRank(m.s),fl=mnFloor();if(fl&&r&&r<=fl)k='kn'}catch(e){}}return WCC[k]?k:null}
-async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old){const k=c.q.st===2&&c.q.step;c.q=Object.assign({},p.q);if(k)c.q.step=k;c.bur=p.b;if(p.rt&&c.sus===2)c.sus=0}else{p.q=Object.assign({},c.q);p.b=c.bur||0}
-  const now=Date.now(),r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:0,sent:0};const was=c.q;c.q=fNext(was,g,now,Math.random());c.u=now;p.r=r;p.g=g;p.rt=sRetGo(c,was);
-  SR.revs.set(r.id,r);if(old)await wcTakeBack(old);const n=g===1&&!c.sus?sMissBury(c,now):0;await sPutCards([c]);await sPutRevs([r]);srsChanged();return n?sBurNote(c,n):p.rt?'The next review would be over 2 years away, so this word is acquired now.':c.bur>now&&c.q.due<c.bur?'Next review tomorrow.':`Next review in ${sWait(c.q,now)}.`}
+async function wcGrade(c,g,p){const old=p.r&&c.q.last===p.r.t?p.r:null;if(old){c.q=Object.assign({},p.q);c.bur=p.b}else{p.q=Object.assign({},c.q);p.b=c.bur||0}
+  const now=Date.now(),r={id:sId('r'),c:c.id,w:c.w,t:now,g,st:c.q.st,d:0,sent:0};c.q=fNext(c.q,g,now,Math.random());c.u=now;p.r=r;p.g=g;
+  SR.revs.set(r.id,r);if(old)await wcTakeBack(old);const n=g===1&&!c.sus?sMissBury(c,now):0;await sPutCards([c]);await sPutRevs([r]);srsChanged();return n?sBurNote(c,n):c.bur>now&&c.q.due<c.bur?'Next review tomorrow.':`Next review in ${sWait(c.q,now)}.`}
 async function wcTakeBack(r){sKPC.n=-1;if(!r.sent&&!syncing){SR.revs.delete(r.id);try{await sIdb('revs','readwrite',o=>o.delete(r.id));tabTell('x',[r.id])}catch(e){}return}
   r.undone=1;r.sent=0;await sPutRevs([r]);if(syncing){const t=setInterval(()=>{if(syncing)return;clearInterval(t);r.sent=0;sPutRevs([r]).catch(()=>{});srsChanged()},500)}}
 async function wcNew(v,ctx,sus){await SR.ready;const now=Date.now(),c={id:sId('c'),t:'',w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',n:'',seq:v.seq||0,a:now,u:now,q:sQ0(),sus,x:0,wn:1,wl:dkIn(ctx)};
   SR.cards.set(c.id,c);await sPutCards([c]);srsChanged();return c}
-async function wcSus(c,v,ctx,sus){if(!c){await wcNew(v,ctx,sus);return}if(sus===2&&c.sus===2)sUnacq(c);else c.sus=c.sus===sus?0:sus;if(!c.sus&&c.wn&&c.q.st===0&&!c.q.reps)c.x=1;await srsSave(c)}
+async function wcSus(c,v,ctx,sus){if(!c){await wcNew(v,ctx,sus);return}c.sus=c.sus===sus?0:sus;if(!c.sus&&c.wn&&c.q.st===0&&!c.q.reps)c.x=1;await srsSave(c)}
 const DLK={kn:'In your reviews'};
 function dYou(c,k){if(!c)return '';const d=Math.ceil((c.q.due-Date.now())/864e5);
   return {kn:d<=1?'next review tomorrow':'next review in '+d+' days',acq:'stays out of your reviews',sus:'out of your reviews for now',bl:'never colored or reviewed'}[k]||''}
@@ -662,10 +656,9 @@ const dUsual=(e,w)=>{const [a,b]=jtShare(e);return a&&a[0]!==w&&a[1]>=60&&a[1]>=
 const dPosOne=l=>{const p=l.map(s=>dPosTxt(s[0]));return p.every(x=>x===p[0])?p[0]||'':''};
 const DPLACE=/^[A-ZŌŪ].*\((?=.*\b(?:city|prefecture|town|village|ward|region|district|area|island|province|river|lake|mountain|country|capital|station)\b)/;
 function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.className='dlk';const out=xOut;xOut=null;el.setAttribute('role','dialog');el.setAttribute('aria-label','Dictionary');el.lang='ja';
-  let views=res.items.map(it=>Object.assign((it.sn?dPartV:dView)(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='',undo=null,busy=false,just='';const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0},rtd=c=>grOf(c)>0&&gr.get(c.id).rt;
+  let views=res.items.map(it=>Object.assign((it.sn?dPartV:dView)(it),{why:it.why,sv:it.sv,it}));const back=[];let ix=0,more=false,note='',undo=null,busy=false,just='';const gr=new Map(),grOf=c=>{const p=c&&gr.get(c.id);return p&&p.r&&c.q.last===p.r.t?p.g:0};
   const card=v=>{const c=wcCard(v.seq,v.w);if(c)return c;const f=srsFind(v.w,v.r);return f&&f.seq&&jnIs(v.it.e)!==f.seq>=JNQ?null:f};
   const dkCs=c=>undo?undo.ws.map(i=>SR.cards.get(i)).filter(x=>x&&!x.x):c&&(more||c.id===just)?[c]:[];
-  const fresh=new Set();
   const draw=()=>{if(el._fix)return;const v=views[ix],c=card(v),dk=dkCs(c),ad=!undo&&!!c&&c.id===just,nt=note?`<div class="dlnote" role="status">${esc(note)}</div>`:'',k=wcStat(c),r=jtNum(v.it.e,v.w),kj=dKanji(v.it.e,v.w),how=v.it.nm&&v.reads.length>1&&v.w!==v.r?`<span class="dlhow">Can also be <span lang="ja">${esc(v.reads.slice(1,4).join('、'))}</span></span>`:'',us=v.it.nm?'':dUsual(v.it.e,v.w),why=[...(v.why||[]),...(v.sv?['with する']:[])].join(' · ');
     const need=c?[]:dNeed(v),sn=v.senses.slice(0,3),ps=dPosOne(sn),pr=(x,on)=>`aria-pressed="${on?'true':'false'}"`;
     const alt=views.map((x,i)=>i).filter(i=>i!==ix&&(!ctx||views[i].it.len===views[0].it.len));
@@ -679,7 +672,7 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
       ${kjAny(v.w)?`<div class="dlkj"><span class="mute small" lang="en">Kanji</span>${kjChips([...new Set([...v.w])].filter(ch=>kjAny(ch)))}</div>`:''}
       ${c?'':'<div class="dlmn" lang="en"></div>'}
       ${alt.length?`<div class="dlalt"><span class="mute small" lang="en">Also</span>${alt.map(i=>{const x=views[i],dup=views.filter(y=>y.w===x.w).length>1;return `<button type="button" class="lnk" data-v="${i}">${esc(x.w)}${dup&&x.r!==x.w?` <span class="small">${esc(x.r)}</span>`:''}${dup&&(x.it.nm||v.it.nm)?` <span class="small" lang="en">${x.it.nm?'name':DPLACE.test(x.senses[0]&&x.senses[0][2]||'')?'place':'word'}</span>`:''}</button>`}).join('')}</div>`:''}
-      <div class="dlact" lang="en">${c&&!fresh.has(c.id)&&k!=='bl'&&(k!=='acq'||rtd(c))?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}" aria-pressed="${grOf(c)===i+1}">${t}</button>`).join('')}</div>`:''}
+      <div class="dlact" lang="en">${c&&k!=='bl'&&k!=='acq'?`<div class="dlg">${['Again','Hard','Good','Easy'].map((t,i)=>`<button type="button" class="g${i+1}" data-g="${i+1}" aria-pressed="${grOf(c)===i+1}">${t}</button>`).join('')}</div>`:''}
         <div class="dlrow">${c?'':'<button type="button" class="prim" data-do="add">+ Add</button>'+(need.length?`<button type="button" data-do="parts" title="${esc(`Adds ${need.map(x=>x.v.w).join('、')} to your cards and marks ${v.w} acquired`)}">Add parts</button>`:'')}<button type="button" data-do="acq" ${pr(0,k==='acq')} title="${k==='acq'?'Acquired. Tap to put it back in your reviews.':'Acquire: you understand it without studying it, so it stays out of reviews.'}">${k==='acq'?'Acquired':'Acquire'}</button>${k==='bl'?'<button type="button" data-do="bl">Take off blacklist</button>':''}${c&&k!=='bl'?`<button type="button" data-do="more" aria-expanded="${more}" aria-label="More">⋯</button>`:c?'':'<button type="button" data-do="bl" title="Never color or review this word">Blacklist</button>'}</div>
         ${c&&more&&k!=='bl'?`<div class="dlrow"><button type="button" data-do="bl" title="Never color or review this word">Blacklist</button></div>`:''}
         ${undo?`<div class="dlnote" role="status">${esc(undo.t)} <button type="button" class="lnk" data-do="unparts">Undo</button></div>`:ad?'':nt}
@@ -705,12 +698,12 @@ function dShow(res,ctx,host){dClose();const el=document.createElement('div');el.
     const v=views[ix],c=card(v),g=e.target.closest('[data-g]');
     if(g&&c){if(grOf(c)===+g.dataset.g)return;const p=gr.get(c.id)||{};gr.set(c.id,p);note=await wcGrade(c,+g.dataset.g,p);return draw()}
     const b=e.target.closest('[data-do]');if(!b||busy)return;const d=b.dataset.do;
-    if(d==='parts'){busy=true;try{undo=await dAddParts(v,ctx);if(undo)undo.ws.forEach(i=>fresh.add(i))}finally{busy=false}return dkSee()}
+    if(d==='parts'){busy=true;try{undo=await dAddParts(v,ctx)}finally{busy=false}return dkSee()}
     if(d==='unparts'){const u=undo;undo=null;busy=true;try{await dUndoParts(u)}finally{busy=false}note='Taken back.';draw();return dRoom(el,ctx)}
     if(d!=='more'){undo=null;if(!c||d==='bl')more=false}
     if(d==='more'){more=!more;draw();return dRoom(el,ctx)}
     if(d==='add'){busy=true;try{just=(await xAdd({w:v.w,r:v.r,m:dMeaning(v),s:ctx&&ctx.sentence||'',f:v.f||ctx&&ctx.f||'',src:ctx&&ctx.src||'',seq:v.seq,p:ctx&&ctx.p,wl:dkIn(ctx),
-      say:(t,ks)=>{if(!el.isConnected)banner(t);else if(ks.length)note=`${ks.length>1?'New kanji come':'A new kanji comes'} first: ${ks.join('、')}.`}})).id;fresh.add(just)}finally{busy=false}return dkSee()}
+      say:(t,ks)=>{if(!el.isConnected)banner(t);else if(ks.length)note=`${ks.length>1?'New kanji come':'A new kanji comes'} first: ${ks.join('、')}.`}})).id}finally{busy=false}return dkSee()}
     if(d==='acq'){await wcSus(c,v,ctx,2);const n=card(v);note=!n?'Taken back.':wcStat(n)==='acq'?'':'Back in your reviews.';return draw()}
     if(d==='bl'){await wcSus(c,v,ctx,3);note=wcStat(card(v))==='bl'?'':'Taken off the blacklist.';return draw()}
     if(!c)return;
