@@ -20,7 +20,7 @@ If you catch yourself hitting Hard a lot when you genuinely didn't know the answ
 ## Habits
 - Spend no more than a few seconds on a card. The timer flips it after 8.
 - Cap review sessions at 20-30 minutes to leave time for immersion.
-- Skipped reviews turn into a backlog that's hard to clear. On busy days, skip new cards before you skip reviews, or at least do 5 minutes of reviews to keep your streak.
+- Skipped reviews turn into a backlog that's hard to clear. On busy days, skip new cards before you skip reviews, or do at least 5 minutes of reviews to keep your streak.
 - Reviews matter more than new cards, because reviews are what cement memories.
 - Aim for 5-10 new cards per day. You can add more, but your reviews will increase the next day and take time away from immersion.
 - Do your reviews early in the day, with intermittent check-ins as needed.
