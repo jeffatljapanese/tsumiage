@@ -92,7 +92,7 @@ async function imLevels(sec){const box=$('im-'+sec+'-lv');if(!box)return;const a
     d.querySelectorAll('.podeps').forEach(z=>z.hidden=true);imPrefSet(up)};
   box.querySelectorAll('details.imlvl').forEach(d=>d.addEventListener('toggle',()=>{if(!d.open)shut(d)}));
   box.querySelectorAll('details.imlvl:not([open])').forEach(d=>{if(d.querySelector('details.imgrp[open],.podh[aria-expanded="true"]'))shut(d)});
-  box.querySelectorAll('details.imlvl').forEach(d=>d.ontoggle=()=>{if(d.open)box.querySelectorAll('details.imlvl[open]').forEach(z=>{if(z!==d)z.open=false});const o=[...box.querySelectorAll('details.imlvl')].filter(z=>z.open).map(z=>+z.dataset.lv);imPrefSet({['open1-'+sec]:o})});
+  box.querySelectorAll('details.imlvl').forEach(d=>d.ontoggle=()=>{if(tourOn||!d.isConnected)return;if(d.open)box.querySelectorAll('details.imlvl[open]').forEach(z=>{if(z!==d)z.open=false});const o=[...box.querySelectorAll('details.imlvl')].filter(z=>z.open).map(z=>+z.dataset.lv);imPrefSet({['open1-'+sec]:o})});
   const pod=imPref().pod;if(sec!=='read'&&pod&&$('pe-'+pod))podEps(pod);
   const yc=imPref().ytch;if(sec!=='read'&&yc&&$('yv-'+yc))ytVids(yc);}
 
