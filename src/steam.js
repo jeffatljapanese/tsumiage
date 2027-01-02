@@ -3,6 +3,7 @@
 // every minute whether one is being played, also while the app is closed, and keeps the new minutes until the app collects them. A sync does that
 // (stmIn), puts them on the person's own days as sessions from Steam, saves the sheet, and only then tells the helper they're in (stmGot).
 // st.steam: {on, g: {Steam's id for the game: {n name, t title it counts toward, c 1 Listening or 2 Reading, a 1 when ticking it added the title}}}.
+// lib in it: 1 once the games that were ticked before v625 and never played went from Now to My library (nlKeep in library.js).
 // b in it: Steam's number for a game when it was first ticked. It stays after unticking or disconnecting, so past hours never take in time counted since.
 // st.stp: past hours someone chose to add, {Steam's id for the game: {m minutes, n name, t title}}. One entry a game, so a game's can't be added twice.
 // Until the helper has a Steam key, /ready says off and none of this shows.
@@ -138,13 +139,16 @@ const stmTitle=n=>{const x=n&&st.bc.find(b=>!b.st&&ttNames(b).some(t=>stmN(t)===
 async function stmTick(a,on){const x=stmList&&stmList.games.find(y=>y[0]===a),g=Object.assign({},stmG()),e=g[a],name=x?x[1]:e?e.n:'';stmBusy=String(a);stmMsg='';stmDraw();
   if(on&&!e)stmHere.add(a);
   try{const j=await stmCall('/tick',{method:'POST',body:JSON.stringify({app:a,on:on?1:0})});stmBase(j);const G=Object.assign({},stmG());
-    if(on){let t=stmTitle(name),n=0;if(!t&&!onList(name)){st.bc.unshift({t:name,y:'Game',v:0,r:0});t=name;n=1}if(t)nlSet(t);G[a]=Object.assign({n:name,t,c:stmStart(a)},n?{a:1}:{})}
+    if(on){let t=stmTitle(name),n=0;if(!t&&!onList(name)){st.bc.unshift({t:name,y:'Game',v:0,r:0});t=name;n=1}G[a]=Object.assign({n:name,t,c:stmStart(a)},n?{a:1}:{})}
     // A title that ticking added goes again if it was never used.
     else{delete G[a];if(e&&e.a&&!stmP()[a]){const i=st.bc.findIndex(b=>b.t===e.t&&b.y==='Game'&&!b.min&&!b.r&&!b.st);if(i>=0)st.bc.splice(i,1)}}
     stmSet({g:G});refresh()}
   catch(e){const m=String(e&&e.message);stmMsg=/hidden/.test(m)?'':/many/.test(m)?'That\'s the most games you can tick. Untick one first.':e&&e.auth?'Your Google sign-in expired. Reconnect to Google first.':'Couldn\'t save that. Try again in a moment.';if(/hidden/.test(m)){stmKeep({hid:1});if(stmList)stmList.hid=true}}
   stmBusy='';stmDraw();stmFocus(`[data-stm="${a}"]`)}
 const stmHr=m=>m<1?'Not played yet':m<60?m+' min':(m<600?Math.round(m/6)/10:Math.round(m/60)).toLocaleString()+' hr';
+// A game's cover from Steam's own pictures, by its number: the tall one of Steam's library, or with wide the one from the store page, which every game has.
+// Newer games can keep theirs at an address that can't be known from the number. Then the name is looked up like any game's (nowCovers in library.js).
+const stmCover=async(t,wide)=>{const a=(Object.entries(stmG()).find(([,g])=>g.t===t)||Object.entries(stmP()).find(([,p])=>p&&p.t===t)||[])[0],u=a&&`https://cdn.cloudflare.steamstatic.com/steam/apps/${a}/${wide?'header':'library_600x900'}.jpg`;return u&&await imgOK(u)?u:''};
 const stmJaOf=a=>{const v=stmList&&stmList.ja&&stmList.ja.get(+a);return v==null?-1:v};
 function stmRow(a,name,m,e){const dis=stmBusy===String(a)?' disabled':'';return`<div class="stmg"><label class="chkrow"><input type="checkbox" data-stm="${a}"${!e===!!dis?' checked':''}${dis}><span>${esc(name)}${m==null?'':`<small class="mute">${stmHr(m)}${['',' · Japanese',' · Japanese voices'][stmJaOf(a)]||''}</small>`}</span></label>${e?`<div class="stmo">
     <div class="seg" role="group" aria-label="What ${esc(name)} counts as">${[2,1].map(c=>`<button type="button" data-stmc="${a}|${c}" aria-pressed="${(e.c===1?1:2)===c}">${SS_CAT[c]}</button>`).join('')}</div>

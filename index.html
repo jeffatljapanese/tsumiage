@@ -1964,7 +1964,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 624</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 625</p>
     </section>
   </div>
 </div>
@@ -2431,6 +2431,8 @@ function nlGo(m){nlCat='all';if(libMode===m)return;libMode=m;libSave();if(!$('p-
 function nlKeep(){const O=st.opn||{},u=nlUse(),now=Date.now(),N=Object.assign({},O);let ch=0;
   st.bc.forEach(x=>{if(x.st){delete x.st;N[x.t]=-now;ch=1;return}const had=+O[x.t]||0,t=Math.min(u(x),now);if(t&&t>had+(had>0?864e5:0)){N[x.t]=t;ch=1}else if(!had&&!t&&(x.min||x.r)){N[x.t]=now;ch=1}});
   for(const k in N)if(k&&Math.abs(N[k])<now-90*864e5&&!st.bc.some(x=>x.t===k)){delete N[k];ch=1}
+  // Ticking a Steam game used to put it in Now as if it had been opened. Those that were never played or given time go to My library, once: what's put in Now by hand after that stays.
+  if(stmOn()&&!stmOf().lib){const pin=qcPins(),q=qcUsed();Object.values(stmG()).forEach(g=>{const x=g.a&&st.bc.find(b=>b.t===g.t);if(x&&!x.min&&!x.r&&!pin.includes(x)&&+N[x.t]>0&&!q(x))N[x.t]=-now});stmSet({lib:1});ch=1}
   if(ch){st.opn=N;nlMemo=null}return ch}
 // Titles that went back to Library since the line about it was closed.
 const nlBack=lib=>{const seen=+(st.opn||{})['']||0;return lib.filter(e=>e[2]&&nlDay(e[2],NL_DAYS+1)>seen)};
@@ -2547,12 +2549,12 @@ function lnDeco(N,all,mn,wr){let redo=false;const cards=N.querySelectorAll('.lni
   // A title with no file anywhere, like a paper copy, gets nothing, since a file was never part of it.
   cards.forEach(el=>{if(el.querySelector('[data-rd],[data-af]'))return;const i=+el.dataset.li,x=st.bc[i];if(!x)return;let miss=false;try{miss=qsElsewhere(x)}catch(e){}if(!miss)return;
     const s=el.querySelector('.lstep');if(!s)return;s.insertAdjacentHTML('afterbegin',`<button type="button" class="laf" data-af="${i}" aria-label="Add the file for ${esc(x.t)}">Add file</button><span class="small mute">Not on this device</span>`)});return redo}
-// Titles in Now with no cover and no file on this device: look one up once per session. A title that names one volume only
+// Books, manga and games in Titles with no cover and no file on this device: look one up once per session. A title that names one volume only
 // takes that volume's cover (Google Books, shown through Amazon), never series art; if none is found it keeps its colored box
 // until its file is opened on a device.
 let nowCovRun=false;const nowTried=new Set();
-async function nowCovers(){if(nowCovRun||$('p-library').hidden)return;const todo=st.bc.filter(x=>!x.st&&!x.c&&!nowTried.has(x.t)&&(KIND(x.y)==='manga'||KIND(x.y)==='book'));if(!todo.length)return;nowCovRun=true;let any=false;
-  try{for(const x of todo){nowTried.add(x.t);const c=await coverFor([null,x.y,x.t,x.s?{s:x.s}:{}],{vol:isVolT(x.t)});if(c&&!x.c&&st.bc.includes(x)){x.c=c;any=true}}}finally{nowCovRun=false}
+async function nowCovers(){if(nowCovRun||$('p-library').hidden)return;const todo=st.bc.filter(x=>!x.st&&!x.c&&!nowTried.has(x.t)&&['manga','book','game'].includes(KIND(x.y)));if(!todo.length)return;nowCovRun=true;let any=false;
+  try{for(const x of todo){nowTried.add(x.t);const gm=KIND(x.y)==='game',c=gm&&await stmCover(x.t)||await coverFor([null,x.y,x.t,x.s?{s:x.s}:{}],{vol:!gm&&isVolT(x.t)})||gm&&await stmCover(x.t,1);if(c&&!x.c&&st.bc.includes(x)){x.c=c;any=true}}}finally{nowCovRun=false}
   if(any){save();refresh()}}
 // Moves title i from Reading now to the shelf. Returns its shelf entry.
 // A series whose volumes have cards of their own (fnShelf in finvol.js) gets no card, so nothing counts twice: its time goes on its last volume's card.
@@ -2760,7 +2762,7 @@ async function coverFor(f,o){o=o||{};const k=KIND(f[1]),title=String(f[2]).repla
   for(const u of [...new Set(tries.filter(Boolean))])if(await imgOK(u))return u;
   if(o.vol)return err?undefined:null;
   if(k==='manga'||k==='anime'||k==='book'){try{const q=k==='manga'?edBase(ser):ser,r=await alOnce(q,k==='anime'?'ANIME':'MANGA'),nq=norm(q),same=x=>(x.names||[x.t]).some(n=>norm(n)===nq);const h=r.find(same)||(k!=='book'&&r[0]&&(x=>(x.names||[x.t]).some(n=>norm(n).includes(nq)))(r[0])&&r[0]);if(h&&h.c&&await imgOK(h.c))return h.c}catch(e){err=true}}
-  if(k==='game'){try{const r=await vnSearch(title),h=r.find(x=>x.c&&norm(x.t)===norm(title));if(h&&await imgOK(h.c))return h.c}catch(e){err=true}}
+  if(k==='game'){try{const r=await vnSearch(title),h=r.find(x=>x.c&&[x.t,x.alt].some(n=>n&&norm(n)===norm(title)));if(h&&await imgOK(h.c))return h.c}catch(e){err=true}}
   if(k==='movie'||k==='show'){try{const r=await itSearch(title,k==='show'?'tvSeason':'movie'),h=r.find(x=>norm(x.t)===norm(title))||r.find(x=>norm(x.t).includes(norm(title)));if(h&&await imgOK(h.c))return h.c}catch(e){err=true}}
   if(k==='movie'){try{const r=await alOnce(title,'ANIME'),nq=norm(title),h=r.find(x=>(x.names||[x.t]).some(n=>norm(n)===nq));if(h&&h.c&&await imgOK(h.c))return h.c}catch(e){err=true}}
   if(k!=='manga'&&k!=='anime'){try{const r=k==='game'?(await gmSearch(title)).filter(h=>h.n>2):await wdSearch(title);for(const h of r)if(h.c&&await imgOK(h.c))return h.c}catch(e){err=true}}
@@ -4543,7 +4545,7 @@ function clGot(j){if(!j||!('ok' in j))return;if(!j.ok)return clPut({ok:0,wait:j.
 function clDraw(){try{clSetDraw();libDraw(true)}catch(e){}}
 // Asked when Titles or Settings opens, at most every 10 minutes. The Worker sends the list only when it has changed.
 async function clLoad(force){await clReady;let ok=false;try{ok=cloudOk()&&tokenOk()}catch(e){}if(clBusy||!ok||!navigator.onLine)return;if(!force&&Date.now()-clAt<10*60e3)return;clBusy=true;clAt=Date.now();
-  try{clGot(await cloud('/library?v='+encodeURIComponent(clK.v)))}catch(e){if(!(e&&e.auth))clAt=0}clBusy=false;try{if(csUp)csUp.draw();csOfferDraw()}catch(e){}}
+  try{const j=await cloud('/library?v='+encodeURIComponent(clK.v));clGot(j);if(j.mine)setTimeout(clCovers,2500)}catch(e){if(!(e&&e.auth))clAt=0}clBusy=false;try{if(csUp)csUp.draw();csOfferDraw()}catch(e){}}
 
 // ----- the tab -----
 const clHas=c=>drvList().find(e=>e.i===c.i);
@@ -4594,10 +4596,15 @@ async function clPicked(docs){const l=[];let mk=0,skip=0;for(const d of docs){co
 async function clCover(c){const x=st.bc.find(b=>b.c&&drvList().some(e=>e.i===c.i&&e.t===b.t));if(x&&clCovOk(x.c))return x.c;let p=null;const e={i:c.i,z:c.z};
   try{if(c.k==='b'){if(c.z<15e7)p=await rEpubCover(await rEpub(await(await drvBlob(c.i)).arrayBuffer()))}
     else{const ix=await drvZipIndex(e);if(ix){const z0={names:ix.ents.map(x=>x.n)},ns=mNames(z0),vs=mVols(z0,ns),f=vs?vs[0].names[0]:ns[0];if(f)p=await rdCover(await drvVolZip(e,ix,{names:[f],mk:null,base:c.t}),f)}}}catch(x){if(x&&x.auth)throw x}
-  if(!p||!clCovOk(p))p=await coverFor([null,c.k==='b'?'Novel':'Manga',c.t,{}]).catch(()=>null);return p&&clCovOk(p)?p:null}
+  if(!p||!clCovOk(p))p=await coverFor([null,c.k==='b'?'Novel':'Manga',c.t.replace(/\s*[(（][^)）]*[)）]\s*$/,'')||c.t,{}]).catch(()=>null);return p&&clCovOk(p)?p:null}
 const clCovOk=p=>/^data:image\/(jpeg|png|webp);base64,/.test(p)&&p.length<45000||/^https:\/\//.test(p)&&p.length<500;
 const clNo=new Set();
-async function clCovers(){if(clCov)return;const todo=clK.l.filter(c=>!c.c&&!clNo.has(c.i));try{for(const [j,c] of todo.entries()){clCov=c.i;clSay(`Getting covers, ${j+1} of ${todo.length}`);clNo.add(c.i);const p=await clCover(c);if(p)await clEdit({edit:{i:c.i,c:p}},l=>{const y=l.find(y=>y.i===c.i);if(y)y.c=p})}}catch(e){console.warn('covers',e)}clCov='';clSay('')}
+// One after the other, also for titles added while it's at work. What's left when the app closes is made the next time Titles or Settings opens on his device (mine, in clLoad),
+// and one that doesn't work out is tried again then.
+async function clCovers(){if(clCov)return;const left=()=>clK.l.filter(c=>!c.c&&!clNo.has(c.i)),todo=left().length;if(!todo)return;let n=0;
+  try{for(let c;c=left()[0];){clCov=c.i;clSay(`Getting covers, ${++n} of ${n-1+left().length}`);clNo.add(c.i);
+    try{const p=await clCover(c);if(p&&clOf(c.i))await clEdit({edit:{i:c.i,c:p}},l=>{const y=l.find(y=>y.i===c.i);if(y)y.c=p})}catch(e){if(e&&e.auth)throw e;console.warn('cover',e)}}}
+  catch(e){console.warn('covers',e)}clCov='';clSay('')}
 $('clList').addEventListener('change',e=>{const i=e.target.dataset.ct,c=i&&clOf(i);if(!c)return;const t=e.target.value.trim();if(!t||t===c.t){e.target.value=c.t;return}clSay('Saving…');clEdit({edit:{i,t}},l=>{const y=l.find(y=>y.i===i);if(y)y.t=t}).then(()=>clSay('Saved.'),clErr)});
 $('clList').addEventListener('click',e=>{const b=e.target.closest('[data-cx]'),c=b&&clOf(b.dataset.cx);if(!c||!confirm(`Take ${c.t} out of the class library? Students who added it keep it. The file stays in your Google Drive.`))return;clSay('Saving…');clEdit({del:c.i},l=>l.filter(y=>y.i!==c.i)).then(()=>clSay('Taken out.'),clErr)});
 // ---------- Save to my Drive ----------
@@ -13589,6 +13596,7 @@ function histFor(t){hiFind=t;$('hiFind').value=t;hiDays=21;show('hist')}
 // every minute whether one is being played, also while the app is closed, and keeps the new minutes until the app collects them. A sync does that
 // (stmIn), puts them on the person's own days as sessions from Steam, saves the sheet, and only then tells the helper they're in (stmGot).
 // st.steam: {on, g: {Steam's id for the game: {n name, t title it counts toward, c 1 Listening or 2 Reading, a 1 when ticking it added the title}}}.
+// lib in it: 1 once the games that were ticked before v625 and never played went from Now to My library (nlKeep in library.js).
 // b in it: Steam's number for a game when it was first ticked. It stays after unticking or disconnecting, so past hours never take in time counted since.
 // st.stp: past hours someone chose to add, {Steam's id for the game: {m minutes, n name, t title}}. One entry a game, so a game's can't be added twice.
 // Until the helper has a Steam key, /ready says off and none of this shows.
@@ -13724,13 +13732,16 @@ const stmTitle=n=>{const x=n&&st.bc.find(b=>!b.st&&ttNames(b).some(t=>stmN(t)===
 async function stmTick(a,on){const x=stmList&&stmList.games.find(y=>y[0]===a),g=Object.assign({},stmG()),e=g[a],name=x?x[1]:e?e.n:'';stmBusy=String(a);stmMsg='';stmDraw();
   if(on&&!e)stmHere.add(a);
   try{const j=await stmCall('/tick',{method:'POST',body:JSON.stringify({app:a,on:on?1:0})});stmBase(j);const G=Object.assign({},stmG());
-    if(on){let t=stmTitle(name),n=0;if(!t&&!onList(name)){st.bc.unshift({t:name,y:'Game',v:0,r:0});t=name;n=1}if(t)nlSet(t);G[a]=Object.assign({n:name,t,c:stmStart(a)},n?{a:1}:{})}
+    if(on){let t=stmTitle(name),n=0;if(!t&&!onList(name)){st.bc.unshift({t:name,y:'Game',v:0,r:0});t=name;n=1}G[a]=Object.assign({n:name,t,c:stmStart(a)},n?{a:1}:{})}
     // A title that ticking added goes again if it was never used.
     else{delete G[a];if(e&&e.a&&!stmP()[a]){const i=st.bc.findIndex(b=>b.t===e.t&&b.y==='Game'&&!b.min&&!b.r&&!b.st);if(i>=0)st.bc.splice(i,1)}}
     stmSet({g:G});refresh()}
   catch(e){const m=String(e&&e.message);stmMsg=/hidden/.test(m)?'':/many/.test(m)?'That\'s the most games you can tick. Untick one first.':e&&e.auth?'Your Google sign-in expired. Reconnect to Google first.':'Couldn\'t save that. Try again in a moment.';if(/hidden/.test(m)){stmKeep({hid:1});if(stmList)stmList.hid=true}}
   stmBusy='';stmDraw();stmFocus(`[data-stm="${a}"]`)}
 const stmHr=m=>m<1?'Not played yet':m<60?m+' min':(m<600?Math.round(m/6)/10:Math.round(m/60)).toLocaleString()+' hr';
+// A game's cover from Steam's own pictures, by its number: the tall one of Steam's library, or with wide the one from the store page, which every game has.
+// Newer games can keep theirs at an address that can't be known from the number. Then the name is looked up like any game's (nowCovers in library.js).
+const stmCover=async(t,wide)=>{const a=(Object.entries(stmG()).find(([,g])=>g.t===t)||Object.entries(stmP()).find(([,p])=>p&&p.t===t)||[])[0],u=a&&`https://cdn.cloudflare.steamstatic.com/steam/apps/${a}/${wide?'header':'library_600x900'}.jpg`;return u&&await imgOK(u)?u:''};
 const stmJaOf=a=>{const v=stmList&&stmList.ja&&stmList.ja.get(+a);return v==null?-1:v};
 function stmRow(a,name,m,e){const dis=stmBusy===String(a)?' disabled':'';return`<div class="stmg"><label class="chkrow"><input type="checkbox" data-stm="${a}"${!e===!!dis?' checked':''}${dis}><span>${esc(name)}${m==null?'':`<small class="mute">${stmHr(m)}${['',' · Japanese',' · Japanese voices'][stmJaOf(a)]||''}</small>`}</span></label>${e?`<div class="stmo">
     <div class="seg" role="group" aria-label="What ${esc(name)} counts as">${[2,1].map(c=>`<button type="button" data-stmc="${a}|${c}" aria-pressed="${(e.c===1?1:2)===c}">${SS_CAT[c]}</button>`).join('')}</div>

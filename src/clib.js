@@ -19,7 +19,7 @@ function clGot(j){if(!j||!('ok' in j))return;if(!j.ok)return clPut({ok:0,wait:j.
 function clDraw(){try{clSetDraw();libDraw(true)}catch(e){}}
 // Asked when Titles or Settings opens, at most every 10 minutes. The Worker sends the list only when it has changed.
 async function clLoad(force){await clReady;let ok=false;try{ok=cloudOk()&&tokenOk()}catch(e){}if(clBusy||!ok||!navigator.onLine)return;if(!force&&Date.now()-clAt<10*60e3)return;clBusy=true;clAt=Date.now();
-  try{clGot(await cloud('/library?v='+encodeURIComponent(clK.v)))}catch(e){if(!(e&&e.auth))clAt=0}clBusy=false;try{if(csUp)csUp.draw();csOfferDraw()}catch(e){}}
+  try{const j=await cloud('/library?v='+encodeURIComponent(clK.v));clGot(j);if(j.mine)setTimeout(clCovers,2500)}catch(e){if(!(e&&e.auth))clAt=0}clBusy=false;try{if(csUp)csUp.draw();csOfferDraw()}catch(e){}}
 
 // ----- the tab -----
 const clHas=c=>drvList().find(e=>e.i===c.i);
@@ -70,9 +70,14 @@ async function clPicked(docs){const l=[];let mk=0,skip=0;for(const d of docs){co
 async function clCover(c){const x=st.bc.find(b=>b.c&&drvList().some(e=>e.i===c.i&&e.t===b.t));if(x&&clCovOk(x.c))return x.c;let p=null;const e={i:c.i,z:c.z};
   try{if(c.k==='b'){if(c.z<15e7)p=await rEpubCover(await rEpub(await(await drvBlob(c.i)).arrayBuffer()))}
     else{const ix=await drvZipIndex(e);if(ix){const z0={names:ix.ents.map(x=>x.n)},ns=mNames(z0),vs=mVols(z0,ns),f=vs?vs[0].names[0]:ns[0];if(f)p=await rdCover(await drvVolZip(e,ix,{names:[f],mk:null,base:c.t}),f)}}}catch(x){if(x&&x.auth)throw x}
-  if(!p||!clCovOk(p))p=await coverFor([null,c.k==='b'?'Novel':'Manga',c.t,{}]).catch(()=>null);return p&&clCovOk(p)?p:null}
+  if(!p||!clCovOk(p))p=await coverFor([null,c.k==='b'?'Novel':'Manga',c.t.replace(/\s*[(（][^)）]*[)）]\s*$/,'')||c.t,{}]).catch(()=>null);return p&&clCovOk(p)?p:null}
 const clCovOk=p=>/^data:image\/(jpeg|png|webp);base64,/.test(p)&&p.length<45000||/^https:\/\//.test(p)&&p.length<500;
 const clNo=new Set();
-async function clCovers(){if(clCov)return;const todo=clK.l.filter(c=>!c.c&&!clNo.has(c.i));try{for(const [j,c] of todo.entries()){clCov=c.i;clSay(`Getting covers, ${j+1} of ${todo.length}`);clNo.add(c.i);const p=await clCover(c);if(p)await clEdit({edit:{i:c.i,c:p}},l=>{const y=l.find(y=>y.i===c.i);if(y)y.c=p})}}catch(e){console.warn('covers',e)}clCov='';clSay('')}
+// One after the other, also for titles added while it's at work. What's left when the app closes is made the next time Titles or Settings opens on his device (mine, in clLoad),
+// and one that doesn't work out is tried again then.
+async function clCovers(){if(clCov)return;const left=()=>clK.l.filter(c=>!c.c&&!clNo.has(c.i)),todo=left().length;if(!todo)return;let n=0;
+  try{for(let c;c=left()[0];){clCov=c.i;clSay(`Getting covers, ${++n} of ${n-1+left().length}`);clNo.add(c.i);
+    try{const p=await clCover(c);if(p&&clOf(c.i))await clEdit({edit:{i:c.i,c:p}},l=>{const y=l.find(y=>y.i===c.i);if(y)y.c=p})}catch(e){if(e&&e.auth)throw e;console.warn('cover',e)}}}
+  catch(e){console.warn('covers',e)}clCov='';clSay('')}
 $('clList').addEventListener('change',e=>{const i=e.target.dataset.ct,c=i&&clOf(i);if(!c)return;const t=e.target.value.trim();if(!t||t===c.t){e.target.value=c.t;return}clSay('Saving…');clEdit({edit:{i,t}},l=>{const y=l.find(y=>y.i===i);if(y)y.t=t}).then(()=>clSay('Saved.'),clErr)});
 $('clList').addEventListener('click',e=>{const b=e.target.closest('[data-cx]'),c=b&&clOf(b.dataset.cx);if(!c||!confirm(`Take ${c.t} out of the class library? Students who added it keep it. The file stays in your Google Drive.`))return;clSay('Saving…');clEdit({del:c.i},l=>l.filter(y=>y.i!==c.i)).then(()=>clSay('Taken out.'),clErr)});

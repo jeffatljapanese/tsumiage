@@ -203,7 +203,7 @@ async function classRoutes(req,env,url,email,admin,J){const p=url.pathname,m=req
   // that there is one (wait), with nothing about what's in it.
   if(p==='/library'){
     if(m==='GET'){if(!admin&&!(await env.DB.prepare('SELECT 1 FROM added WHERE email=?').bind(email).first()))return J({ok:0,wait:await env.DB.prepare('SELECT 1 FROM clib LIMIT 1').first()?1:0});
-      const v=await clibV(env);return J(v!=='0'&&url.searchParams.get('v')===v?{ok:1,v}:{ok:1,v,titles:await clibAll(env)})}
+      const v=await clibV(env),mine=admin?{mine:1}:{};return J(v!=='0'&&url.searchParams.get('v')===v?{ok:1,v,...mine}:{ok:1,v,...mine,titles:await clibAll(env)})}
     if(m==='POST'){if(!admin)return J({err:'admin'},403);const b=await req.json().catch(()=>null)||{},idOk=i=>/^[\w-]{10,120}$/.test(String(i||'')),was=await clibV(env),q=[];
       if(Array.isArray(b.add)){let n=+((await env.DB.prepare('SELECT COUNT(*) AS n FROM clib').first())||{}).n||0;
         for(const x of b.add){if(!x||!idOk(x.i)||n>=CLIB_MAX)continue;const t=str(x.t,120).trim()||str(x.n,120);n++;q.push(env.DB.prepare('INSERT OR IGNORE INTO clib (id, n, t, k, z, c) VALUES (?, ?, ?, ?, ?, ?)').bind(String(x.i),str(x.n,120),t,['m','b','t'].includes(x.k)?x.k:'m',Math.max(0,Math.round(+x.z||0)),''))}}

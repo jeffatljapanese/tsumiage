@@ -196,6 +196,8 @@ function nlGo(m){nlCat='all';if(libMode===m)return;libMode=m;libSave();if(!$('p-
 function nlKeep(){const O=st.opn||{},u=nlUse(),now=Date.now(),N=Object.assign({},O);let ch=0;
   st.bc.forEach(x=>{if(x.st){delete x.st;N[x.t]=-now;ch=1;return}const had=+O[x.t]||0,t=Math.min(u(x),now);if(t&&t>had+(had>0?864e5:0)){N[x.t]=t;ch=1}else if(!had&&!t&&(x.min||x.r)){N[x.t]=now;ch=1}});
   for(const k in N)if(k&&Math.abs(N[k])<now-90*864e5&&!st.bc.some(x=>x.t===k)){delete N[k];ch=1}
+  // Ticking a Steam game used to put it in Now as if it had been opened. Those that were never played or given time go to My library, once: what's put in Now by hand after that stays.
+  if(stmOn()&&!stmOf().lib){const pin=qcPins(),q=qcUsed();Object.values(stmG()).forEach(g=>{const x=g.a&&st.bc.find(b=>b.t===g.t);if(x&&!x.min&&!x.r&&!pin.includes(x)&&+N[x.t]>0&&!q(x))N[x.t]=-now});stmSet({lib:1});ch=1}
   if(ch){st.opn=N;nlMemo=null}return ch}
 // Titles that went back to Library since the line about it was closed.
 const nlBack=lib=>{const seen=+(st.opn||{})['']||0;return lib.filter(e=>e[2]&&nlDay(e[2],NL_DAYS+1)>seen)};
@@ -312,12 +314,12 @@ function lnDeco(N,all,mn,wr){let redo=false;const cards=N.querySelectorAll('.lni
   // A title with no file anywhere, like a paper copy, gets nothing, since a file was never part of it.
   cards.forEach(el=>{if(el.querySelector('[data-rd],[data-af]'))return;const i=+el.dataset.li,x=st.bc[i];if(!x)return;let miss=false;try{miss=qsElsewhere(x)}catch(e){}if(!miss)return;
     const s=el.querySelector('.lstep');if(!s)return;s.insertAdjacentHTML('afterbegin',`<button type="button" class="laf" data-af="${i}" aria-label="Add the file for ${esc(x.t)}">Add file</button><span class="small mute">Not on this device</span>`)});return redo}
-// Titles in Now with no cover and no file on this device: look one up once per session. A title that names one volume only
+// Books, manga and games in Titles with no cover and no file on this device: look one up once per session. A title that names one volume only
 // takes that volume's cover (Google Books, shown through Amazon), never series art; if none is found it keeps its colored box
 // until its file is opened on a device.
 let nowCovRun=false;const nowTried=new Set();
-async function nowCovers(){if(nowCovRun||$('p-library').hidden)return;const todo=st.bc.filter(x=>!x.st&&!x.c&&!nowTried.has(x.t)&&(KIND(x.y)==='manga'||KIND(x.y)==='book'));if(!todo.length)return;nowCovRun=true;let any=false;
-  try{for(const x of todo){nowTried.add(x.t);const c=await coverFor([null,x.y,x.t,x.s?{s:x.s}:{}],{vol:isVolT(x.t)});if(c&&!x.c&&st.bc.includes(x)){x.c=c;any=true}}}finally{nowCovRun=false}
+async function nowCovers(){if(nowCovRun||$('p-library').hidden)return;const todo=st.bc.filter(x=>!x.st&&!x.c&&!nowTried.has(x.t)&&['manga','book','game'].includes(KIND(x.y)));if(!todo.length)return;nowCovRun=true;let any=false;
+  try{for(const x of todo){nowTried.add(x.t);const gm=KIND(x.y)==='game',c=gm&&await stmCover(x.t)||await coverFor([null,x.y,x.t,x.s?{s:x.s}:{}],{vol:!gm&&isVolT(x.t)})||gm&&await stmCover(x.t,1);if(c&&!x.c&&st.bc.includes(x)){x.c=c;any=true}}}finally{nowCovRun=false}
   if(any){save();refresh()}}
 // Moves title i from Reading now to the shelf. Returns its shelf entry.
 // A series whose volumes have cards of their own (fnShelf in finvol.js) gets no card, so nothing counts twice: its time goes on its last volume's card.
@@ -525,7 +527,7 @@ async function coverFor(f,o){o=o||{};const k=KIND(f[1]),title=String(f[2]).repla
   for(const u of [...new Set(tries.filter(Boolean))])if(await imgOK(u))return u;
   if(o.vol)return err?undefined:null;
   if(k==='manga'||k==='anime'||k==='book'){try{const q=k==='manga'?edBase(ser):ser,r=await alOnce(q,k==='anime'?'ANIME':'MANGA'),nq=norm(q),same=x=>(x.names||[x.t]).some(n=>norm(n)===nq);const h=r.find(same)||(k!=='book'&&r[0]&&(x=>(x.names||[x.t]).some(n=>norm(n).includes(nq)))(r[0])&&r[0]);if(h&&h.c&&await imgOK(h.c))return h.c}catch(e){err=true}}
-  if(k==='game'){try{const r=await vnSearch(title),h=r.find(x=>x.c&&norm(x.t)===norm(title));if(h&&await imgOK(h.c))return h.c}catch(e){err=true}}
+  if(k==='game'){try{const r=await vnSearch(title),h=r.find(x=>x.c&&[x.t,x.alt].some(n=>n&&norm(n)===norm(title)));if(h&&await imgOK(h.c))return h.c}catch(e){err=true}}
   if(k==='movie'||k==='show'){try{const r=await itSearch(title,k==='show'?'tvSeason':'movie'),h=r.find(x=>norm(x.t)===norm(title))||r.find(x=>norm(x.t).includes(norm(title)));if(h&&await imgOK(h.c))return h.c}catch(e){err=true}}
   if(k==='movie'){try{const r=await alOnce(title,'ANIME'),nq=norm(title),h=r.find(x=>(x.names||[x.t]).some(n=>norm(n)===nq));if(h&&h.c&&await imgOK(h.c))return h.c}catch(e){err=true}}
   if(k!=='manga'&&k!=='anime'){try{const r=k==='game'?(await gmSearch(title)).filter(h=>h.n>2):await wdSearch(title);for(const h of r)if(h.c&&await imgOK(h.c))return h.c}catch(e){err=true}}
