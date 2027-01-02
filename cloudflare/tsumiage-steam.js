@@ -130,6 +130,13 @@ async function japanese(env,fx,apps){const now=Date.now(),was=new Map(((await en
   if(fresh.length)await env.DB.prepare(`INSERT INTO steam_lang (app, ja, at) SELECT ${V('a')}, ${V('j')}, ? FROM json_each(?) AS j WHERE true ON CONFLICT (app) DO UPDATE SET ja=excluded.ja, at=excluded.at`).bind(now,JSON.stringify(fresh)).run();
   return out}
 
+// The cover and the store picture of these games: {game: [tall, wide]}, '' for one that Steam doesn't name. A newer game's pictures are in a folder that can't be known from
+// its number, and Steam gives it here: asset_url_format ("steam/apps/123/${FILENAME}?t=1") and the file's name, which can hold that folder.
+const ART='https://shared.fastly.steamstatic.com/store_item_assets/';
+const artOf=x=>{const a=x&&x.assets||{},f=String(a.asset_url_format||''),u=n=>{const p=typeof n==='string'&&n?f.replace('${FILENAME}',()=>n):'';return/^steam\/apps\/\d+\/[\w./-]+(\?t=\d+)?$/.test(p)&&!p.includes('..')?ART+p:''};return[u(a.library_capsule),u(a.header)]};
+async function art(env,fx,apps){const L=(await steam(env,fx,'IStoreBrowseService/GetItems/v1',{input_json:JSON.stringify({ids:apps.map(appid=>({appid})),context:{language:'english',country_code:'US'},data_request:{include_assets:true}})})).store_items;
+  return Object.fromEntries((Array.isArray(L)?L:[]).map(x=>[+(x.appid||x.id),artOf(x)]).filter(([a,v])=>a&&(v[0]||v[1])))}
+
 const linkOf=(env,email)=>env.DB.prepare('SELECT * FROM steam_link WHERE email=?').bind(email).first();
 const drop=(env,email)=>['steam_new','steam_game','steam_link'].map(t=>env.DB.prepare(`DELETE FROM ${t} WHERE email=?`).bind(email));
 
@@ -179,7 +186,7 @@ export async function handle(req,env,fx=fetch){const h=cors(req,env),J=(o,s=200)
     if(p==='/got'&&m==='POST'){const ids=((await body()).ids||[]).filter(Number.isInteger).slice(0,1000),q=[];
       for(let i=0;i<ids.length;i+=50){const c=ids.slice(i,i+50);q.push(env.DB.prepare(`DELETE FROM steam_new WHERE email=? AND id IN (${c.map(()=>'?').join(',')})`).bind(email,...c))}
       if(q.length)await env.DB.batch(q);return J({ok:1})}
-    if(p==='/games'||p==='/tick'||p==='/ja'){const n=l.day===day?l.n:0;if(n>=DAY_CALLS)return J({err:'day'},429);await env.DB.prepare('UPDATE steam_link SET day=?, n=? WHERE email=?').bind(day,n+1,email).run()}
+    if(p==='/games'||p==='/tick'||p==='/ja'||p==='/art'){const n=l.day===day?l.n:0;if(n>=DAY_CALLS)return J({err:'day'},429);await env.DB.prepare('UPDATE steam_link SET day=?, n=? WHERE email=?').bind(day,n+1,email).run()}
     // Everything they can tick, straight from Steam and not kept. A game borrowed from family is only in the recent list.
     if(p==='/games'&&m==='GET'){const [o,r,w]=await Promise.all([owned(env,fx,l.sid),recent(env,fx,l.sid),people(env,fx,[l.sid]).catch(()=>[])]),g=new Map();
       for(const x of [...(o.games||[]),...(r.games||[])])if(x.name)g.set(+x.appid,[+x.appid,String(x.name).slice(0,160),mins(x),Math.round(+x.playtime_2weeks||0)]);
@@ -188,6 +195,8 @@ export async function handle(req,env,fx=fetch){const h=cors(req,env),J=(o,s=200)
     // Which of these games have Japanese (ja: 1, 0 or -1 for each), and which of them Japanese voices (vo). Asked by the app after /games, so the list still opens when this fails.
     if(p==='/ja'&&m==='POST'){const L=Object.entries(await japanese(env,fx,[...new Set([(await body()).apps].flat().filter(a=>Number.isInteger(a)&&a>0&&a<2**32))].slice(0,JA_MAX)));
       return J({on:true,ja:Object.fromEntries(L.map(([a,v])=>[a,Math.min(v,1)])),vo:L.filter(x=>x[1]===2).map(x=>+x[0])})}
+    // The covers of these games. Asked by the app for games in Titles without one.
+    if(p==='/art'&&m==='POST')return J({on:true,art:await art(env,fx,[...new Set([(await body()).apps].flat().filter(a=>Number.isInteger(a)&&a>0&&a<2**32))].slice(0,JA_ASK))});
     // Ticking notes Steam's number now, so only what's played from here on counts.
     if(p==='/tick'&&m==='POST'){const b=await body(),app=+b.app;if(!Number.isInteger(app)||app<1)return J({err:'app'},400);
       if(!b.on){await env.DB.batch([env.DB.prepare('DELETE FROM steam_game WHERE email=? AND app=?').bind(email,app),env.DB.prepare('DELETE FROM steam_new WHERE email=? AND app=?').bind(email,app),

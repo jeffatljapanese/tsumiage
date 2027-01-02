@@ -317,10 +317,15 @@ function lnDeco(N,all,mn,wr){let redo=false;const cards=N.querySelectorAll('.lni
 // Books, manga and games in Titles with no cover and no file on this device: look one up once per session. A title that names one volume only
 // takes that volume's cover (Google Books, shown through Amazon), never series art; if none is found it keeps its colored box
 // until its file is opened on a device.
-let nowCovRun=false;const nowTried=new Set();
-async function nowCovers(){if(nowCovRun||$('p-library').hidden)return;const todo=st.bc.filter(x=>!x.st&&!x.c&&!nowTried.has(x.t)&&['manga','book','game'].includes(KIND(x.y)));if(!todo.length)return;nowCovRun=true;let any=false;
-  try{for(const x of todo){nowTried.add(x.t);const gm=KIND(x.y)==='game',c=gm&&await stmCover(x.t)||await coverFor([null,x.y,x.t,x.s?{s:x.s}:{}],{vol:!gm&&isVolT(x.t)})||gm&&await stmCover(x.t,1);if(c&&!x.c&&st.bc.includes(x)){x.c=c;any=true}}}finally{nowCovRun=false}
-  if(any){save();refresh()}}
+// Games from Steam come first, a few at a time, since their picture needs no search. Each cover is saved and shown within a few seconds, so closing the app keeps what was found.
+// A sync can put other title objects in st.bc meanwhile, so the title is found again by its name. A search that failed or took too long is tried again after NOWAGAIN.
+let nowCovRun=false;const nowTried=new Map(),NOWAGAIN=5*6e4,NOWMAX=25e3;
+async function nowCovers(){if(nowCovRun||$('p-library').hidden||!navigator.onLine)return;const todo=st.bc.filter(x=>!x.st&&!x.c&&!(nowTried.get(x.t)>Date.now())&&['manga','book','game'].includes(KIND(x.y))).map(x=>({t:x.t,y:x.y,s:x.s,g:KIND(x.y)==='game'}));if(!todo.length)return;
+  nowCovRun=true;let any=false,at=Date.now();const show=end=>{if(any&&(end||Date.now()-at>3e3)){any=false;at=Date.now();save();refresh()}},
+    one=async x=>{const c=await Promise.race([coverFor([null,x.y,x.t,x.s?{s:x.s}:{}],{vol:!x.g&&isVolT(x.t)}).catch(()=>undefined),new Promise(k=>setTimeout(k,NOWMAX))]);nowTried.set(x.t,c===undefined||!c&&x.g&&stmApp(x.t)?Date.now()+NOWAGAIN:Infinity);
+      const y=c&&st.bc.find(b=>b.t===x.t&&b.y===x.y);if(y&&!y.c){y.c=c;any=true}show()};
+  try{const sg=todo.filter(x=>x.g&&stmApp(x.t)),q=sg.slice();if(sg.length){await stmArtGet(sg.map(x=>x.t));await Promise.all([0,1,2,3].map(async()=>{for(let x;x=q.shift();)await one(x)}));show(true)}
+    for(const x of todo.filter(x=>!sg.includes(x)).sort((a,b)=>b.g-a.g))await one(x)}finally{nowCovRun=false;show(true)}}
 // Moves title i from Reading now to the shelf. Returns its shelf entry.
 // A series whose volumes have cards of their own (fnShelf in finvol.js) gets no card, so nothing counts twice: its time goes on its last volume's card.
 function libMove(i,d){const x=st.bc.splice(i,1)[0],m={},vs=fnShelf(x);
@@ -504,7 +509,8 @@ async function coverPick(fs,onSet){const f=fs[0],k=KIND(f[1]),q=String(f[2]).rep
 const badCov=new Set();let covRun=false;
 window.__lcf=src=>{if(badCov.has(src))return;badCov.add(src);clearTimeout(window.__lcfT);window.__lcfT=setTimeout(()=>findCovers(),1500)};
 const imgOK=u=>new Promise(r=>{if(!u)return r(false);const i=new Image();i.referrerPolicy='no-referrer';const t=setTimeout(()=>r(false),8000);i.onload=()=>{clearTimeout(t);r(i.naturalWidth>=10&&!(i.naturalWidth===128&&i.naturalHeight===184&&u.includes('books.google')))};i.onerror=()=>{clearTimeout(t);r(false)};i.src=u});
-const covFailed=new WeakSet();const needsCover=f=>{if(covFailed.has(f))return false;const m=meta(f);return (!m.c&&!m.nc)||(m.c&&badCov.has(fixC(m.c)))};
+// finGm: finished games from Steam that were looked up this session. Ones marked as having no cover (nc) before Steam's pictures were used get another look.
+const covFailed=new WeakSet(),finGm=new Set();const needsCover=f=>{if(covFailed.has(f))return false;const m=meta(f);return (!m.c&&(!m.nc||KIND(f[1])==='game'&&!finGm.has(f[2])&&stmApp(f[2])>0))||(m.c&&badCov.has(fixC(m.c)))};
 // A search hit only counts if it has the series name and, when the title has a volume number, the same number. (Before Dec 2026 the finder also took the top two hits, which gave ハピネス 8 an English self-help cover.)
 const volOf=t=>{const m=String(t).normalize('NFKC').match(/(\d+)\D*$/);return m?+m[1]:null};
 function sameBook(hitT,title,ser){const h=norm(hitT),s=norm(ser);if(!s||!h.includes(s))return false;const v=volOf(title);if(v===null||ser===title)return true;return(h.slice(h.indexOf(s)+s.length).match(/\d+/g)||[]).map(Number).includes(v)}
@@ -522,6 +528,8 @@ async function checkCovers(){try{if(!localStorage.getItem(STORE+'-covchk4')){loc
 let alLast=0,alMemo=new Map();
 async function alOnce(q,type){const k=type+'|'+norm(q);if(alMemo.has(k))return alMemo.get(k);const w=alLast+2200-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));alLast=Date.now();const r=await alSearch(q,type);alMemo.set(k,r);return r}
 async function coverFor(f,o){o=o||{};const k=KIND(f[1]),title=String(f[2]).replace(/[\s　]*[「【［\[][^」】］\]]*[」】］\]]\s*$/,'').replace(/[(（]\s*(\d+)\s*[)）]/g,' $1').replace(/\s+/g,' ').trim(),ser=k==='manga'?serOf(f[2],meta(f)):title,tries=[];let err=false;
+  // A game ticked from Steam has its picture there.
+  if(k==='game'){const c=await stmCover(f[2]);if(c)return c}
   // ベルセルク 04 is searched as ベルセルク 4, which is how the book's own title reads.
   if(k==='book'||k==='manga'){try{const vn=volOf(title),r=await gbSearch(k==='manga'&&vn!=null&&ser!==title?ser+' '+vn:title),exact=r.filter(h=>sameBook(h.t,title,ser));for(const h of exact){if(h.isbn)tries.push(amz(h.isbn));if(h.thumb)tries.push(h.thumb)}}catch(e){err=true}}
   for(const u of [...new Set(tries.filter(Boolean))])if(await imgOK(u))return u;
@@ -531,11 +539,13 @@ async function coverFor(f,o){o=o||{};const k=KIND(f[1]),title=String(f[2]).repla
   if(k==='movie'||k==='show'){try{const r=await itSearch(title,k==='show'?'tvSeason':'movie'),h=r.find(x=>norm(x.t)===norm(title))||r.find(x=>norm(x.t).includes(norm(title)));if(h&&await imgOK(h.c))return h.c}catch(e){err=true}}
   if(k==='movie'){try{const r=await alOnce(title,'ANIME'),nq=norm(title),h=r.find(x=>(x.names||[x.t]).some(n=>norm(n)===nq));if(h&&h.c&&await imgOK(h.c))return h.c}catch(e){err=true}}
   if(k!=='manga'&&k!=='anime'){try{const r=k==='game'?(await gmSearch(title)).filter(h=>h.n>2):await wdSearch(title);for(const h of r)if(h.c&&await imgOK(h.c))return h.c}catch(e){err=true}}
+  if(k==='game'){const c=await stmCover(f[2],1);if(c)return c}
   return err?undefined:null}
 async function findCovers(){if(covRun)return;const todo=st.finished.filter(needsCover);if(!todo.length)return;covRun=true;const cache=new Map();let found=0,n=0,fails=0;
   const say=t=>{const e=$('lfindMsg');if(e)e.textContent=t};
-  for(const f of todo){n++;say(`Finding covers… ${n} of ${todo.length}`);const k=KIND(f[1]),ck=k+'|'+f[2];
-    if(!cache.has(ck))cache.set(ck,await coverFor(f));const c=cache.get(ck),m=meta(f);if(c){m.c=c;delete m.nc;found++}else if(c===null){delete m.c;m.nc=1}else{delete m.c;cache.delete(ck);covFailed.add(f);fails++}f[3]=m;
+  if(todo.some(f=>KIND(f[1])==='game'))await stmArtGet(todo.filter(f=>KIND(f[1])==='game').map(f=>f[2]));
+  for(let f of todo){n++;say(`Finding covers… ${n} of ${todo.length}`);const k=KIND(f[1]),ck=k+'|'+f[2];
+    if(!cache.has(ck))cache.set(ck,await coverFor(f));finGm.add(f[2]);const c=cache.get(ck);if(!st.finished.includes(f))f=st.finished.find(g=>finEq(g,f));if(!f)continue;const m=meta(f);if(c){m.c=c;delete m.nc;found++}else if(c===null){delete m.c;m.nc=1}else{delete m.c;cache.delete(ck);covFailed.add(f);fails++}f[3]=m;
     if(n%8===0){save();if(!$('p-library').hidden)drawShelf()}}
   covRun=false;say(fails?`Couldn't reach the cover search for ${fails} ${fails===1?'title':'titles'}. They'll be tried again next time you open the app.`:'');save();refresh()}
 // ---------- stats and year ----------

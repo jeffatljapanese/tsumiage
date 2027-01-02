@@ -199,12 +199,13 @@ async function rdSerGet(e,ix,vols,from,row){const have=new Set((await mMetaAll()
   catch(x){drvDl.delete(e.i);const msg=x&&x.auth?'Your Google sign-in expired. Tap Read again to reconnect.':x&&x.name==='QuotaExceededError'?'This device is out of room. Remove a volume you finished and try again.':(x&&x.message)||'That file could not be downloaded.';
     rdFail(drvDlRows(e.i),msg,curPanel()!==from)}}
 // Read on a series card, or a ZIP not opened yet: read its table of contents; a series asks which volumes, then gets them.
+// from: the tab it was tapped on, or '-' to only download (wait in rdOpen), with no list of volumes after it.
 // Returns false when the file isn't a series (or Google won't send pieces), so the whole file downloads as before.
 async function rdSerOpen(e,row,from,list){const vl=list.filter(m=>m.drv===e.i&&m.vol);
   if(vl.length&&!Array.isArray(e.keep)){e.keep=vl.map(m=>m.vol).sort((a,b)=>a-b);save()}
   if(Array.isArray(e.keep)){for(const m of vl)if(!e.keep.includes(m.vol))await mDel(m.id).catch(()=>{});
-    const kept=vl.filter(m=>e.keep.includes(m.vol));if(kept.length&&e.keep.every(n=>kept.some(m=>m.vol===n))){rdVolSheet(e,kept);return true}}
-  else if(vl.length){rdVolSheet(e,vl);return true}
+    const kept=vl.filter(m=>e.keep.includes(m.vol));if(kept.length&&e.keep.every(n=>kept.some(m=>m.vol===n))){if(from!=='-')rdVolSheet(e,kept);return true}}
+  else if(vl.length){if(from!=='-')rdVolSheet(e,vl);return true}
   if(!tokenOk()){try{await requestToken(false)}catch(x){banner('Sign in with Google to download this from your Drive.',true);return true}}
   if(row)rdNote(row,'Reading the list of volumes…');let ix=null;
   try{ix=await drvZipIndex(e)}catch(x){if(x&&x.norange){if(row)row.querySelectorAll('.rdnote').forEach(n=>n.remove());return false}
@@ -213,7 +214,7 @@ async function rdSerOpen(e,row,from,list){const vl=list.filter(m=>m.drv===e.i&&m
   const z0={names:ix.ents.map(x=>x.n)},vols=mVols(z0,mNames(z0));
   if(!vols){if(ix.size>VOL_MAX){const msg=`${tagless(e.n)} is ${mb(ix.size)}, too big to open in the app. One CBZ per volume works.`;rdFail(row?[row]:[],msg);return true}return false}
   const vt=vols.map(v=>v.base.slice(0,120));e=drvCur(e);if(JSON.stringify(e.vt)!==JSON.stringify(vt)){e.vt=vt;save()}
-  if(!Array.isArray(e.keep)||!e.keep.length){rdKeepSheet(tagless(e.n.replace(RD_EXT,'')),vt,[],keep=>{if(!keep)return;e=drvCur(e);e.keep=keep;e.vt=vt;save();rdSerGet(e,ix,vols,curPanel(),row)});return true}
+  if(!Array.isArray(e.keep)||!e.keep.length){rdKeepSheet(tagless(e.n.replace(RD_EXT,'')),vt,[],keep=>{if(!keep)return;e=drvCur(e);e.keep=keep;e.vt=vt;save();rdSerGet(e,ix,vols,from==='-'?from:curPanel(),row)});return true}
   rdSerGet(e,ix,vols,from,row);return true}
 // Volumes in a series ZIP: folders of pages that each have their own .mokuro file, which is how mokuro lays out a series
 // (第1巻/ with 第1巻.mokuro beside it, or the .mokuro inside the folder). A ZIP with fewer than two of those opens as one volume, as before,
@@ -238,13 +239,17 @@ async function mkInZip(z){const n=(z.names||[]).find(n=>/\.mokuro$/i.test(n)&&!/
 function rdNote(row,msg){let n=row.querySelector('.rdnote');if(!n){n=document.createElement('span');n.className='rdnote';n.setAttribute('role','status');(row.classList.contains('lni')&&row.querySelector('.lnb > .mute.small')||row).append(n)}if(n.textContent!==msg)n.textContent=msg}
 // What went wrong with one, which can be a few sentences: a note at the edge of the page for a card, else under the row. far: they've gone to another tab since.
 function rdFail(rows,msg,far){const l=rows.filter(r=>!r.classList.contains('lni'));rows.forEach(r=>l.includes(r)?rdNote(r,msg):r.querySelectorAll('.rdnote').forEach(n=>n.remove()));if(far||!l.length)banner(msg,true)}
-// wait: from the results of a finished volume. The download ends with a note, and never opens the volume by itself.
-async function rdOpen(id,btn,wait){id=rdVolId(id);const row=btn&&btn.closest('.lni,.rdrow'),k=id.slice(0,1),key=id.slice(2);
+// wait: from the results of a finished volume, or Add in the class library. The download ends with a note, and never opens anything by itself, also not what's on this device already.
+// A tap on Read before such a download has started (rdWait) doesn't open it either.
+const rdWait=new Set();
+async function rdOpen(id,btn,wait){if(!wait)return rdWait.has(id)?undefined:rdOpen1(id,btn);if(rdWait.has(id))return;rdWait.add(id);try{await rdOpen1(id,btn,wait)}finally{rdWait.delete(id)}}
+async function rdOpen1(id,btn,wait){id=rdVolId(id);const row=btn&&btn.closest('.lni,.rdrow'),k=id.slice(0,1),key=id.slice(2);
   if(k==='d'){const e=drvList().find(x=>x.i===key);if(!e)return;const list=await(e.k==='b'?rMetaAll():mMetaAll()).catch(()=>[]),loc=list.find(m=>m.drv===e.i)||(e.f&&list.find(m=>!m.drv&&m.fp===e.f));
     // Already downloading: show how far it is, and let it carry on.
     if(drvDl.has(e.i)){drvDlSay(e.i,drvDl.get(e.i).msg);if(!row)banner(drvDl.get(e.i).msg);return}
     // A series ZIP (or a manga ZIP not opened here yet): its volumes, picked and downloaded one by one. A file saved from a device opens as it did there.
     if(e.k==='m'&&!e.o&&(!loc||loc.vol)&&await rdSerOpen(e,row,wait?'-':curPanel(),list))return;
+    if(loc&&wait)return;
     // A .mokuro picked after the volume was downloaded: fetch it now so this copy gets its text.
     if(loc&&e.k==='m'&&e.mk&&!loc.mk&&tokenOk()){try{loc.mk=JSON.parse(await(await drvBlob(e.mk)).text())}catch(x){}}
     if(loc){loc.opened=Date.now();await(e.k==='b'?rMetaPut(loc):mMetaPut(loc)).catch(()=>{});e.k==='b'?rOpen(loc.id):mOpen(loc.id);return}

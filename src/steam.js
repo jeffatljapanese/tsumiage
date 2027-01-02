@@ -147,8 +147,12 @@ async function stmTick(a,on){const x=stmList&&stmList.games.find(y=>y[0]===a),g=
   stmBusy='';stmDraw();stmFocus(`[data-stm="${a}"]`)}
 const stmHr=m=>m<1?'Not played yet':m<60?m+' min':(m<600?Math.round(m/6)/10:Math.round(m/60)).toLocaleString()+' hr';
 // A game's cover from Steam's own pictures, by its number: the tall one of Steam's library, or with wide the one from the store page, which every game has.
-// Newer games can keep theirs at an address that can't be known from the number. Then the name is looked up like any game's (nowCovers in library.js).
-const stmCover=async(t,wide)=>{const a=(Object.entries(stmG()).find(([,g])=>g.t===t)||Object.entries(stmP()).find(([,p])=>p&&p.t===t)||[])[0],u=a&&`https://cdn.cloudflare.steamstatic.com/steam/apps/${a}/${wide?'header':'library_600x900'}.jpg`;return u&&await imgOK(u)?u:''};
+// Steam's own answer (stmArtGet, through the helper) has the address. Without it, older games have theirs at one that follows from the number.
+const stmApp=t=>+(Object.entries(stmG()).find(([,g])=>g&&g.t===t)||Object.entries(stmP()).find(([,p])=>p&&p.t===t)||[0])[0]||0,stmArt=new Map();
+async function stmArtGet(ts){const ids=[...new Set(ts.map(stmApp))].filter(a=>a&&!stmArt.has(a));
+  for(let i=0;i<ids.length;i+=50)try{const l=ids.slice(i,i+50),j=await Promise.race([stmCall('/art',{method:'POST',body:JSON.stringify({apps:l})}),new Promise((k,no)=>setTimeout(()=>no(new Error('slow')),8e3))]);if(j&&j.art)l.forEach(a=>stmArt.set(a,j.art[a]||['','']))}catch(e){return}}
+async function stmCover(t,wide){const a=stmApp(t);if(!a)return'';const k=wide?1:0,u=(stmArt.get(a)||[])[k],f=wide?'header':'library_600x900';
+  for(const x of [u,`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${a}/${f}.jpg`,`https://cdn.cloudflare.steamstatic.com/steam/apps/${a}/${f}.jpg`])if(x&&await imgOK(x))return x;return''}
 const stmJaOf=a=>{const v=stmList&&stmList.ja&&stmList.ja.get(+a);return v==null?-1:v};
 function stmRow(a,name,m,e){const dis=stmBusy===String(a)?' disabled':'';return`<div class="stmg"><label class="chkrow"><input type="checkbox" data-stm="${a}"${!e===!!dis?' checked':''}${dis}><span>${esc(name)}${m==null?'':`<small class="mute">${stmHr(m)}${['',' · Japanese',' · Japanese voices'][stmJaOf(a)]||''}</small>`}</span></label>${e?`<div class="stmo">
     <div class="seg" role="group" aria-label="What ${esc(name)} counts as">${[2,1].map(c=>`<button type="button" data-stmc="${a}|${c}" aria-pressed="${(e.c===1?1:2)===c}">${SS_CAT[c]}</button>`).join('')}</div>

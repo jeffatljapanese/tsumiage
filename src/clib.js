@@ -31,11 +31,13 @@ async function clLoad(force){await clReady;let ok=false;try{ok=cloudOk()&&tokenO
 // ----- the tab -----
 const clHas=c=>drvList().find(e=>e.i===c.i);
 function clHtml(){if(!clK.ok){const on=(st.shc||{}).on;return`<div class="pempty lempty"><b>Not open yet</b><span>${on?"It opens once I approve you.":'Share your progress with me first. It opens once I approve you.'}</span>${on?'':'<button type="button" class="prim" data-cls>Class setup</button>'}</div>`}
+  // Where a title that was added is now.
+  const S=nlSplit(),at=t=>S.now.some(x=>x[0].t===t)?'In Now':S.lib.some(x=>x[0].t===t)?'In My library':st.finished.some(f=>f[2]===t)?'Finished':'';
   const ks=['all',...Object.keys(CLN).filter(k=>clK.l.some(c=>c.k===k))];if(!ks.includes(clCat))clCat='all';
   return(ks.length>2?`<div class="lchips nlcats">${ks.map(k=>`<button type="button" data-ck="${k}" aria-pressed="${k===clCat}">${k==='all'?'All':CLN[k]}</button>`).join('')}</div>`:'')
-  +clK.l.map(c=>{const e=clHas(c),fin=e&&e.t&&!st.bc.some(b=>b.t===e.t)&&st.finished.some(f=>f[2]===e.t);return`<div class="lni" data-nl data-ci="${esc(c.i)}"${clCat!=='all'&&c.k!==clCat?' data-nx':''}>${coverHTML(c.t,c.c)}<div class="lnb"><div class="lnh"><b>${esc(c.t)}</b>${clK.m?`<button type="button" class="x" data-ccv="${esc(c.i)}" aria-label="Change the cover of ${esc(c.t)}">⋯</button>`:''}</div>
+  +clK.l.map(c=>{const e=clHas(c),on=e&&e.t?at(e.t):'';return`<div class="lni" data-nl data-ci="${esc(c.i)}"${clCat!=='all'&&c.k!==clCat?' data-nx':''}>${coverHTML(c.t,c.c)}<div class="lnb"><div class="lnh"><b>${esc(c.t)}</b>${clK.m?`<button type="button" class="x" data-ccv="${esc(c.i)}" aria-label="Change the cover of ${esc(c.t)}">⋯</button>`:''}</div>
     <div class="mute small">${CLN1[c.k]||''}</div><div style="height:12px"></div>
-    <div class="lstep">${e?`<button type="button" class="prim lread" data-rd="d:${esc(c.i)}" aria-label="Read ${esc(c.t)}">Read</button><span class="small mute">${fin?'Finished':'In My library'}</span>`:`<button type="button" class="lplus" data-cla="${esc(c.i)}" aria-label="Add ${esc(c.t)} to My library"${clGo===c.i?' disabled':''}>Add</button>`}</div></div></div>`}).join('')}
+    <div class="lstep">${e?`<button type="button" class="prim lread" data-rd="d:${esc(c.i)}" aria-label="Read ${esc(c.t)}">Read</button>${on?`<span class="small mute">${on}</span>`:''}`:`<button type="button" class="lplus" data-cla="${esc(c.i)}" aria-label="Add ${esc(c.t)} to My library"${clGo===c.i?' disabled':''}>Add</button>`}</div></div></div>`}).join('')}
 function clShow(){const L=$('lcls');if($('lm-cls').hidden)return;const N=document.createElement('div');N.innerHTML=clHtml();for(const [id,d] of drvDl)drvDlRows(id,N).forEach(r=>rdNote(r,d.msg));
   const a=[...L.children],b=[...N.children];b.forEach((n,i)=>a[i]?lnMorph(a[i],n):L.append(n));a.slice(b.length).forEach(x=>x.remove())}
 $('lcls').onclick=e=>{let b=e.target.closest('button');if(b&&b.dataset.ccv){const c=clOf(b.dataset.ccv);if(c)coverPick([[null,c.k==='b'?'Novel':'Manga',c.t,{}]],x=>{const e=clHas(c);if(e)delete e.cv;clCovSet(c.i,x)});return}if(!b){const c=e.target.closest('.lni');if(c)b=c.querySelector('[data-rd],[data-cla]')}if(!b||b.disabled)return;
@@ -51,10 +53,12 @@ async function clAdd(c){if(clGo)return;if(!navigator.onLine)return banner("You'r
 async function clNone(c){let m='';try{m=await meEmail()||''}catch(e){}
   lsheet(`<h3>${esc(c.t)} wasn't added<button class="x" data-close aria-label="Close">×</button></h3><p style="margin:0 0 10px">If Google's window was empty, I haven't shared my files with your Google account yet. Message me this address on Discord:</p>
     <p style="margin:0 0 14px;user-select:all;overflow-wrap:anywhere"><b>${esc(m||'the Google account you signed in with')}</b></p><div class="afbtns"><button type="button" class="prim" id="clRe">Try again</button></div>`,(e,close)=>{if(e.target.id==='clRe'){close();clAdd(c)}})}
-// Into My library: the same entry and card a file picked from Drive gets, then its volumes to choose, or the download. It doesn't open by itself.
-function clIn(c){let e=clHas(c);if(!e){const y=c.k==='b'?'Novel':'Manga',x=st.bc.find(b=>KIND(b.y)===KIND(y)&&ttSame(b,c.t));if(!x)st.bc.unshift({t:c.t,y,v:0,r:0,...(c.c?{c:c.c}:{})});else if(!x.c&&c.c)x.c=c.c;const own=!!x&&!!x.c&&x.c!==c.c;
+// Into My library: the same entry and card a file picked from Drive gets, then its volumes to choose, or the download. Nothing opens, so it goes to Now only once it's read.
+// A title read here before, and removed since, would still count as used lately. It starts in My library too, and keeps its file if that hasn't been deleted yet (link '-', remove.js).
+async function clIn(c){let e=clHas(c);if(!e){const y=c.k==='b'?'Novel':'Manga',x=st.bc.find(b=>KIND(b.y)===KIND(y)&&ttSame(b,c.t));if(!x){st.bc.unshift({t:c.t,y,v:0,r:0,...(c.c?{c:c.c}:{})});nlMemo=null;if(nlUse()(st.bc[0])>0)nlSet(c.t,-Date.now())}else if(!x.c&&c.c)x.c=c.c;const own=!!x&&!!x.c&&x.c!==c.c;
     e={i:c.i,n:c.n.slice(0,120),z:c.z||0,k:c.k==='b'?'b':'m',t:x?x.t:c.t,...(own?{cv:1}:{})};drvList().unshift(e);
-    if(st.rmd&&st.rmd[e.t]){st.rmd=Object.assign({},st.rmd);delete st.rmd[e.t]}save();refresh()}
+    if(st.rmd&&st.rmd[e.t]){st.rmd=Object.assign({},st.rmd);delete st.rmd[e.t]}save();refresh();
+    const bk=e.k==='b';for(const m of await(bk?rMetaAll():mMetaAll()).catch(()=>[]))if(m.drv===c.i&&m.link==='-'){m.link=e.t;await(bk?rMetaPut(m):mMetaPut(m)).catch(()=>{})}}
   clShow();rdOpen('d:'+c.i,$('lcls').querySelector(`[data-rd="d:${CSS.escape(c.i)}"]`),true)}
 // A file Drive no longer gives this student.
 const drvNo=id=>clOf(id)?"I'm not sharing this one with your Google account right now. Message me on Discord and I'll fix it.":"Google Drive won't share that file with the app anymore. Pick it again with My Google Drive, under + Add.";
