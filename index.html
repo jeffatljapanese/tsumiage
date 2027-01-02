@@ -14099,7 +14099,10 @@ function tourStart(id,o={}){if(tourOn)return;const T=TOURS[id],back=document.que
     if(o.first)csGet().s?banner("You're all set. Good luck!"):dcjEnd()}
   // The pages the tour opened don't become the ones those tabs open next time.
   function restore(){if(id==='study')gV=gv;if(id==='library')libMode=lm;
-    if(id==='set')openSettings();else if(id!=='video'){secGo(sec);subs.forEach(([k,v])=>v==null?ls.del(k):ls.set(k,v));show(was);scrollTo(0,o.first||id==='today'?0:top)}}
+    if(id==='set')openSettings();else if(id!=='video'){secGo(sec);subs.forEach(([k,v])=>v==null?ls.del(k):ls.set(k,v));show(was);hold(o.first||id==='today'?0:top)}}
+  // The browser can still scroll the page as the tour's step, or Settings', comes off its history. For a second the page is kept in place, unless the student moves it.
+  function hold(y){const go=()=>{if(Math.abs(scrollY-y)>1)scrollTo(0,y)},ev=['wheel','touchstart','pointerdown','keydown'],off=()=>{removeEventListener('scroll',go);ev.forEach(k=>removeEventListener(k,off,true))};
+    scrollTo(0,y);addEventListener('scroll',go);ev.forEach(k=>addEventListener(k,off,{capture:true,passive:true}));setTimeout(off,1000)}
   // Returns the things to light up. If none of them is on screen for this student, it points at the stop's tab button instead.
   function target(s){const miss=s.env&&env!==s.env,sel=miss&&s.alt?s.alt:s.sel;let t=(typeof sel==='function'?[sel()]:[].concat(sel).flatMap(q=>[...document.querySelectorAll(q)])).filter(tVis);if(s.one)t=t.slice(0,1);
     if(!t.length){const tb=s.tab||T.tab,nb=tb?document.querySelector(`.nav [data-tab="${grpOf(tb)||tb}"]`):null;t=nb&&tVis(nb)?[nb]:[]}
