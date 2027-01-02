@@ -290,7 +290,7 @@ details.imgrp.sub{border-top:1px dashed var(--line)}details.imgrp.sub>summary{mi
 .sch{font-size:18px;margin:0 0 8px}.sch .jp{font-size:13px;font-weight:500;color:var(--pur)}
 .scrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.scrow .prim{min-width:130px}.scline button:not(.prim){min-width:52px;font-size:20px}
 .scrow button:disabled,.scnav button:disabled{opacity:.4;cursor:default}.sclen{margin:4px 0 12px;max-width:300px}.sclen button{min-height:34px}
-.schd .scout{margin-left:auto;font-size:13px}#scSubP{left:0;right:auto;width:min(470px,calc(100vw - 24px));box-sizing:border-box;padding:12px;gap:10px}#scSubP .scsl,.scoff{display:flex;align-items:center;gap:8px;font-size:15px}#scSubP .scsl>span,.scoff>span:first-child{flex:none;width:5em;color:var(--mute)}#scSubP select{flex:1;min-width:0;min-height:40px}#scSubP .btnl{justify-content:center;width:auto;flex:none;min-height:40px}#scSubP .scoff button{width:44px;justify-content:center;text-align:center;font-size:20px;padding:0}.scofn{width:5em;text-align:center;font-variant-numeric:tabular-nums}#scSubP .scoff{flex-wrap:wrap}.submk{display:flex;gap:8px;flex:1 1 160px}.ytctl .submk button{flex:1;width:auto!important;min-height:40px;justify-content:center;text-align:center;font-size:15px!important;padding:0 8px!important}.submkt{margin:0;line-height:1.4}#ytMk{display:flex;flex-direction:column;gap:6px;width:min(290px,calc(100vw - 48px));white-space:normal}#ytMk .submk{flex:none}#ytMk[hidden]{display:none}#scSubP .scoff+.scsl{border-top:1px solid var(--line);padding-top:10px}
+.schd .scout{margin-left:auto;font-size:13px}#scSubP{left:0;right:auto;width:min(470px,calc(100vw - 24px));box-sizing:border-box;padding:12px;gap:10px}#scSubP .scsl,.scoff{display:flex;align-items:center;gap:8px;font-size:15px}#scSubP .scsl>span,.scoff>span:first-child{flex:none;width:5em;color:var(--mute)}#scSubP select{flex:1;min-width:0;min-height:40px}#scSubP .btnl{justify-content:center;width:auto;flex:none;min-height:40px}#scSubP .scoff button{width:44px;justify-content:center;text-align:center;font-size:20px;padding:0}.scofn{width:5em;text-align:center;font-variant-numeric:tabular-nums}#scSubP .scoff{flex-wrap:wrap}.submk{display:flex;gap:8px;flex:1 1 160px}.ytctl .submk button{flex:1;width:auto!important;min-height:40px;justify-content:center;text-align:center;font-size:15px!important;padding:0 8px!important}.submkt{margin:0;line-height:1.4}.vtop{display:none}.ytbig .vtop{display:block;position:absolute;left:0;right:0;top:0;height:56px;z-index:2}:is(#ytw,#scw).ytbig .rbar{position:fixed;left:0;right:0;top:0;z-index:7;opacity:0;pointer-events:none;transition:opacity .2s}:is(#ytw,#scw).ytbig.peek .rbar{opacity:1;pointer-events:auto}.ytctl.vbm{margin:0;flex-wrap:nowrap}.vbm .ytpop{left:0;right:auto}@media (prefers-reduced-motion:reduce){:is(#ytw,#scw).ytbig .rbar{transition:none}}#ytMk{display:flex;flex-direction:column;gap:6px;width:min(290px,calc(100vw - 48px));white-space:normal}#ytMk .submk{flex:none}#ytMk[hidden]{display:none}#scSubP .scoff+.scsl{border-top:1px solid var(--line);padding-top:10px}
 #scC .scnt:empty,#scMsg:empty{display:none!important}#scC .scnt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.scnt .btnl{min-height:36px;color:var(--ink)}#scFs{margin-left:auto}
 .scnav{display:flex;gap:8px;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px;margin-top:6px}.scnav .prim{min-width:110px;margin-left:auto}
 .ytbox{flex:1;overflow:auto;padding:12px;max-width:960px;width:100%;margin:0 auto;box-sizing:border-box}.ytfr{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;background:#000}.ytfr iframe,.ytfr #ytP{position:absolute;inset:0;width:100%;height:100%}.dshield{position:absolute;inset:0;background:transparent}
@@ -1717,7 +1717,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     <section class="sset" id="ytSet">
       <h4 class="ssub">YouTube</h4>
-        <label class="chkrow"><input type="checkbox" id="ytHov"><span>Pause while I point at the subtitle line</span></label>
+        <label class="chkrow"><input type="checkbox" id="ytHov"><span>Pause while I point at the subtitles</span></label>
     </section>
     <section class="sset" id="mnSet">
       <h4 class="ssub">Mining</h4>
@@ -1961,7 +1961,7 @@ html .lscrim .lsheet.wrinv{background:var(--wf1)!important;color:var(--wi1);bord
     </section>
     </details>
     <section class="sset setend">
-      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 618</p>
+      <p class="setfoot small"><button type="button" id="tourGo" class="linkbtn">Take the tour</button> · <button type="button" id="csGo" class="linkbtn">Class setup</button> · <button type="button" class="linkbtn" data-gdo="">Guides</button> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · Version 619</p>
     </section>
   </div>
 </div>
@@ -5314,10 +5314,20 @@ function subAt(n){yt.sd=Math.round(n*10)/10;const v=ytVid(),s=subAll()[v];if(s)s
 // Full screen: the video and the subtitle line fill the player, and the whole page goes full screen, so notes, the popup and sheets show over it.
 // Phones that can't do that get the player filling the screen, with an × to leave.
 // The same for YouTube (o is yt) and for video files (o is sc, scene.js).
-function vFull(o,then){if(!o)return;const w=o.w,R=document.documentElement;if(w.classList.contains('ytbig')){w.classList.remove('ytbig');o.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
-  w.classList.add('ytbig');if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{o.fsOn=true;then&&then()}).catch(()=>{})}
+function vFull(o,then){if(!o)return;const w=o.w,R=document.documentElement;if(w.classList.contains('ytbig')){vSmall(o);o.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
+  w.classList.add('ytbig');vBar(o);if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{o.fsOn=true;then&&then()}).catch(()=>{})}
+// In full screen, pointing near the top brings the top bar over the video: the timer, with the subtitles and their timing in a menu beside it. It goes
+// again once the mouse is away from it and the menu is closed. The strip at the very top (vtop) is for YouTube, whose frame keeps the mouse's moves to itself.
+// The menu is the one from under the video. It goes back there afterwards.
+function vBar(o){if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;const w=o.w,m=w.querySelector('.ytmenu'),b=w.querySelector('.rrec'),at=document.createComment(''),box=document.createElement('span'),hot=document.createElement('div');
+  m.open=false;m.before(at);box.className='ytctl vbm';const add=w.querySelector('#ytSubAdd');if(add&&add.parentNode!==m.querySelector('.ytpop'))box.append(add);box.append(m);b.after(box);hot.className='vtop';w.querySelector('.ytfr').append(hot);
+  let t=0;const see=e=>{if(e.pointerType!=='mouse')return;const on=e.clientY<56&&e.target.tagName!=='IFRAME'||e.target.closest&&e.target.closest('.rbar');clearTimeout(t);if(on)w.classList.add('peek');else t=setTimeout(go,500)},
+    go=()=>{if(m.open||w.querySelector('.rbar select:focus')){t=setTimeout(go,500);return}w.classList.remove('peek')};
+  for(const k of['pointermove','pointerover'])w.addEventListener(k,see);
+  o.bar=()=>{clearTimeout(t);for(const k of['pointermove','pointerover'])w.removeEventListener(k,see);w.classList.remove('peek');m.open=false;hot.remove();at.replaceWith(...box.childNodes);box.remove();o.bar=null}}
+function vSmall(o){o.w.classList.remove('ytbig');if(o.bar)o.bar()}
 function ytFull(){vFull(yt)}
-document.addEventListener('fullscreenchange',()=>{for(const o of [yt,sc])if(o&&o.fsOn&&!document.fullscreenElement){o.fsOn=false;o.w.classList.remove('ytbig')}});
+document.addEventListener('fullscreenchange',()=>{for(const o of [yt,sc])if(o&&o.fsOn&&!document.fullscreenElement){o.fsOn=false;vSmall(o)}});
 
 // ---- Podcasts: episodes from Apple's public podcast directory, played from the podcast's own audio link ----
 const PCACHE=STORE+'-pods',pc={};
@@ -6092,7 +6102,7 @@ async function dGo(p,x,y,tap){if(!p||!dJa.test(p.txt[0]||''))return false;const 
   // A lookup on the YouTube line pauses the video. yt.lp remembers that the lookup (or pointing at the line) paused it, so
   // moving the mouse off the line and popup plays it again (immersion.js, ytOut).
   const ys=yt&&yt.p&&p.blk.closest('#ytSub');if(ys){try{yt.lp=yt.lp||yt.hp||!ytPaused();yt.p.pauseVideo();yt.hp=false}catch(e){}}
-  if(sc&&p.blk.closest('#scSub')){sc.lp=sc.lp||scPlaying();scPause()}
+  if(sc&&p.blk.closest('#scSub')){sc.lp=sc.lp||sc.hp||scPlaying();sc.hp=false;scPause()}
   dShow(res,{x,y,sentence:dSentence(p,res.len),src:dSrc(p),p:snAt(p),f:p.txt.slice(0,res.len),avoid:mb?mb.getBoundingClientRect():ln?dSubBox(ln,x):null,fix:mb&&mb._fx?await fix(res.len):null,...trC(res.len)},p.blk.ownerDocument!==document?p.blk.ownerDocument.body:undefined);{const el=dPop;if(el)el._mk=()=>dMark(p,res.len)}mtLook(res,p.blk);if(!tap&&!ys)dPeek(p,res.len);if(ys)ytPopWatch();if(yt||sc)dShield();return true}
 // A popup opened by holding Shift and pointing is only a peek: it closes by itself once the mouse has left both the word and the popup.
 // The wait starts over while the mouse is on its way to the popup. A click inside the popup keeps it open like a clicked one.
@@ -13032,6 +13042,9 @@ function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();if(o
     else if(sc.step===3&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();scLine(e.key==='ArrowRight'?1:-1)}};
   document.addEventListener('keydown',sc.kd);
   w.addEventListener('click',e=>{const m=$('scSubM');if(m.open&&!m.contains(e.target))m.open=false});
+  // Pointing at the lines, Japanese or English, pauses, and moving off them plays on. A mouse only on its way to the buttons under them doesn't count.
+  $('scLn').onpointerenter=e=>{if(e.pointerType!=='mouse'||!sc)return;clearTimeout(sc.hT);if(!sc.hp&&ytHovOn())sc.hT=setTimeout(()=>{if(sc&&!dPop&&$('scSub').textContent+$('scEn').textContent&&scPlaying()){sc.hp=true;scPause()}},150)};
+  $('scLn').onpointerleave=e=>{if(e.pointerType!=='mouse'||!sc)return;clearTimeout(sc.hT);if(sc.hp)sc.hT=setTimeout(()=>{if(sc&&sc.hp&&!dPop){sc.hp=false;scPlay()}},250)};
   $('scLoop').onclick=()=>scGo(0);$('scSubM').ontoggle=()=>{if($('scSubM').open)$('scSubP').scrollIntoView({block:'nearest'})};$('scSubP').onclick=scSubTap;$('scSubP').onchange=scSubSet;$('scEn').onclick=e=>{if(e.target.closest('span'))$('scEn').classList.toggle('on')};
   // The shift saved before belonged to the file, wherever that file now goes.
   sc.tm={off:sc.fe&&sc.fe.mv?0:saved.off||0,offv:saved.offv||0,offe:saved.offe!=null?saved.offe:sc.fe&&sc.fe.mv&&saved.off||0,offev:saved.offev||0};scPick();scVideo();
@@ -13096,7 +13109,7 @@ function scClose(){if(!sc)return;if(sc.fsOn&&document.fullscreenElement)document
 // The player, behind one set of calls.
 function scVideo(){const v=$('scV');sc.p=v;sc.url=URL.createObjectURL(sc.o.file);v.src=sc.url;
   v.onloadedmetadata=()=>{if(!sc)return;const first=!sc.ready;sc.ready=true;const a=sc.at||sc.s;if(a&&first)v.currentTime=Math.min(a,v.duration||a);if(first)scInside();scDraw()};
-  v.onplay=()=>{sc.lp=false;sc.lg.on=true;scBtn()};v.onpause=()=>{sc.lg.on=false;lgCommit(sc.lg,false);scBtn()};v.onended=()=>{sc.lg.on=false;scBtn()};
+  v.onplay=()=>{sc.lp=sc.hp=false;sc.lg.on=true;scBtn()};v.onpause=()=>{sc.lg.on=false;lgCommit(sc.lg,false);scBtn()};v.onended=()=>{sc.lg.on=false;scBtn()};
   v.onerror=()=>{const n=$('scMsg');if(n)n.textContent="This browser can't play that file. MP4 (H.264) plays almost everywhere. Some MKV files only play in Chrome or Edge."}}
 const scT=()=>{try{return sc.p.currentTime||0}catch(e){return 0}};
 const scDur=()=>{try{return sc.p.duration||0}catch(e){return 0}};

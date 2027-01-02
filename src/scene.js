@@ -40,6 +40,9 @@ function scOpen(o){if(sc)scClose();if(typeof ytClose==='function')ytClose();if(o
     else if(sc.step===3&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();scLine(e.key==='ArrowRight'?1:-1)}};
   document.addEventListener('keydown',sc.kd);
   w.addEventListener('click',e=>{const m=$('scSubM');if(m.open&&!m.contains(e.target))m.open=false});
+  // Pointing at the lines, Japanese or English, pauses, and moving off them plays on. A mouse only on its way to the buttons under them doesn't count.
+  $('scLn').onpointerenter=e=>{if(e.pointerType!=='mouse'||!sc)return;clearTimeout(sc.hT);if(!sc.hp&&ytHovOn())sc.hT=setTimeout(()=>{if(sc&&!dPop&&$('scSub').textContent+$('scEn').textContent&&scPlaying()){sc.hp=true;scPause()}},150)};
+  $('scLn').onpointerleave=e=>{if(e.pointerType!=='mouse'||!sc)return;clearTimeout(sc.hT);if(sc.hp)sc.hT=setTimeout(()=>{if(sc&&sc.hp&&!dPop){sc.hp=false;scPlay()}},250)};
   $('scLoop').onclick=()=>scGo(0);$('scSubM').ontoggle=()=>{if($('scSubM').open)$('scSubP').scrollIntoView({block:'nearest'})};$('scSubP').onclick=scSubTap;$('scSubP').onchange=scSubSet;$('scEn').onclick=e=>{if(e.target.closest('span'))$('scEn').classList.toggle('on')};
   // The shift saved before belonged to the file, wherever that file now goes.
   sc.tm={off:sc.fe&&sc.fe.mv?0:saved.off||0,offv:saved.offv||0,offe:saved.offe!=null?saved.offe:sc.fe&&sc.fe.mv&&saved.off||0,offev:saved.offev||0};scPick();scVideo();
@@ -104,7 +107,7 @@ function scClose(){if(!sc)return;if(sc.fsOn&&document.fullscreenElement)document
 // The player, behind one set of calls.
 function scVideo(){const v=$('scV');sc.p=v;sc.url=URL.createObjectURL(sc.o.file);v.src=sc.url;
   v.onloadedmetadata=()=>{if(!sc)return;const first=!sc.ready;sc.ready=true;const a=sc.at||sc.s;if(a&&first)v.currentTime=Math.min(a,v.duration||a);if(first)scInside();scDraw()};
-  v.onplay=()=>{sc.lp=false;sc.lg.on=true;scBtn()};v.onpause=()=>{sc.lg.on=false;lgCommit(sc.lg,false);scBtn()};v.onended=()=>{sc.lg.on=false;scBtn()};
+  v.onplay=()=>{sc.lp=sc.hp=false;sc.lg.on=true;scBtn()};v.onpause=()=>{sc.lg.on=false;lgCommit(sc.lg,false);scBtn()};v.onended=()=>{sc.lg.on=false;scBtn()};
   v.onerror=()=>{const n=$('scMsg');if(n)n.textContent="This browser can't play that file. MP4 (H.264) plays almost everywhere. Some MKV files only play in Chrome or Edge."}}
 const scT=()=>{try{return sc.p.currentTime||0}catch(e){return 0}};
 const scDur=()=>{try{return sc.p.duration||0}catch(e){return 0}};

@@ -10,7 +10,7 @@
   const P = self.tsPlayer || null, NAME = P ? P.name : 'Netflix';
 
   // ---------- settings ----------
-  const S = { look: true, log: true, furi: true, pause: true };
+  const S = { look: true, log: true, furi: true, pause: true, hover: true };
   const alive = () => { try { return !!chrome.runtime.id; } catch (e) { return false; } };
   const bg = m => { try { return chrome.runtime.sendMessage(m).catch(() => ({ error: 'gone' })); } catch (e) { return Promise.resolve({ error: 'gone' }); } };
   chrome.storage.local.get('set').then(g => { Object.assign(S, g.set || {}); V.shown = null; });
@@ -162,7 +162,7 @@
   // ---------- state ----------
   const V = {
     key: '', mode: 'off', cues: [], offset: 0, title: '', ep: '', audio: '', act: [], shown: null,
-    ja: false, en: [], drawn: '', cue: null, sec: 0, total: 0, words: 0, wePaused: false, note: '', noteT: 0, moveT: 0, apiMiss: 0
+    ja: false, en: [], drawn: '', cue: null, sec: 0, total: 0, words: 0, wePaused: false, note: '', noteT: 0, moveT: 0, topT: 0, top: false, apiMiss: 0
   };
   const dateKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const onWatch = () => P ? P.on() : /^\/watch\//.test(location.pathname);
@@ -202,6 +202,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
 .rec u{all:unset;font-weight:400;font-size:12px;opacity:.85;border-left:1px solid currentColor;padding-left:8px}
 .pill .rec.off{border-color:#8a8794}.rec.off i{background:#8a8794}
 .pill .save{background:#f7c873;color:#1b1b26}
+.pill .sbo{background:rgba(255,255,255,.13)}.pill .sbo:hover{background:rgba(255,255,255,.24)}.pill .sbo[aria-expanded]::after{content:'▾';opacity:.7}
 .c[data-k=nc]{color:#c8a2ff}.c[data-k=new]{color:#7fb6ff}.c[data-k=lrn]{color:#f6b24f}.c[data-k=due]{color:#ff8a80}
 `;
   const host = document.createElement('div');
@@ -231,10 +232,9 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend', 'contextmenu'])
     for (const el of [box, pop.el, pill]) el.addEventListener(t, e => e.stopPropagation());
   // A subtitle file the student adds, on the other players.
-  const F = P && tsFile({ root, can: onWatch, now: () => { const v = video(); return v ? v.currentTime + V.offset : 0; }, note, changed() { V.shown = null; cols.clear(); tick(); fileDraw(); } });
+  const F = P && tsFile({ root, can: onWatch, now: () => { const v = video(); return v ? v.currentTime + V.offset : 0; }, note, draw: () => pillDraw(), changed() { V.shown = null; cols.clear(); tick(); } });
+  if (F) pill.querySelector('.save').after(F.btn);
   if (F) for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend']) F.el.addEventListener(t, e => e.stopPropagation());
-  // The button shows when the mouse moves and while the video is paused, and not while the site's own Japanese is on.
-  function fileDraw() { const v = F && video(); if (F) F.draw(S.look && onWatch() && (F.open || ((F.cues.length || !V.ja) && (Date.now() - V.moveT < 3000 || !!(v && v.paused))))); }
 
   function setHide(on) {
     if (P) return P.hide(on);
@@ -329,15 +329,22 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     const now = Date.now(), some = V.total > 0 || !!held;
     const noteOn = V.note && now - V.noteT < 7000;
     const counting = P ? some && !!(N.ans[nKey()] || {}).ja : S.log && some;
-    const near = now - V.moveT < 3000 || pop.open || onPill || !!root.activeElement && pill.contains(root.activeElement);
-    const show = noteOn || (onWatch() && near && (counting || V.words));
+    // It shows with the mouse near the top of the screen, and stays while the mouse is on it or what it opened is open.
+    const near = now - V.topT < (V.top ? 3000 : 500) || onPill || !!F && F.open || !!root.activeElement && pill.contains(root.activeElement);
+    // Subtitles & timing is there for a file, and Add subtitles while the site's own Japanese isn't on. With no lines at all, Add subtitles comes by
+    // itself with any move of the mouse and while the video is paused, or nobody would find it.
+    const file = !!F && S.look && onWatch() && (F.cues.length > 0 || !V.ja), v = file && !F.cues.length && video();
+    const alone = !!v && !near && (now - V.moveT < 3000 || v.paused);
+    const show = noteOn || (onWatch() && (near && (counting || V.words || file) || alone));
+    if (F) F.draw(file);
     pill.hidden = !show;
     if (!show) { onPill = false; return; }
-    const btns = !noteOn && counting, words = V.words ? V.words + (V.words === 1 ? ' word' : ' words') : '';
-    pill.classList.toggle('on', btns);
-    const rec = root.querySelector('.rec'), t = noteOn ? V.note : (counting ? [V.title, words] : [words]).filter(Boolean).join(' · ');
+    const btns = !noteOn && !alone && counting, words = V.words ? V.words + (V.words === 1 ? ' word' : ' words') : '';
+    pill.classList.toggle('on', btns || file);
+    const rec = root.querySelector('.rec'), t = noteOn ? V.note : alone ? '' : (counting ? [V.title, words] : [words]).filter(Boolean).join(' · ');
     rec.hidden = !btns; root.querySelector('.save').hidden = !btns || held === 'done' || !V.sid;
     if (lab.textContent !== t) lab.textContent = t;
+    lab.hidden = !t;
     if (!btns) return;
     if (held === 'pause') heldAt = now;
     rec.classList.toggle('off', !!held);
@@ -360,7 +367,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   }).catch(() => {});
   function press() {
     if (saving || !alive()) return;
-    V.moveT = heldAt = Date.now();
+    V.moveT = V.topT = heldAt = Date.now();
     if (held) { if (held === 'pause') { put({ vp: 0 }); V.sLast = Date.now(); } held = ''; } else { flush(); held = 'pause'; put({ vp: { name: NAME, at: Date.now() } }); }
     pillDraw();
   }
@@ -403,6 +410,8 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     if (!JA.test(cue.plain[i] || '')) return;
     plainHl();
     at = +span.dataset.c;
+    // Pointing at the line paused it already: from here on it's the popup that holds it.
+    if (paused && hov) { V.wePaused = true; hov = false; }
     if (paused && S.pause) {
       const v = video();
       if (v && !v.paused) { V.wePaused = true; go('pause'); }
@@ -435,6 +444,22 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     const sp = e.target.closest('.c');
     if (sp) look(sp, false);
   });
+  // Pointing at the lines, the Japanese or the English, pauses, and moving off them plays on, as in the app's players (Pause while I point at the
+  // subtitles). Only a mouse that stops there counts, not one on its way to the player's buttons, or a line that comes up under a mouse at rest.
+  let hov = false, hovIn = false, hovWas = false, hovW = 0;
+  box.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    if (!hovIn) { hovIn = true; clearTimeout(hovW); }
+    if (!V.moved || hovWas || e.shiftKey || !S.hover || pop.busy) return;
+    hovWas = true;
+    hovW = setTimeout(() => { const v = video(); if (hovIn && !pop.busy && v && !v.paused) { hov = true; go('pause'); } }, 150);
+  });
+  box.addEventListener('pointerleave', () => {
+    hovIn = hovWas = false;
+    clearTimeout(hovW);
+    if (hov) hovW = setTimeout(() => { if (hov && !hovIn && !pop.busy) { hov = false; go('play'); } }, 250);
+  });
+  document.addEventListener('play', e => { if (e.target.localName === 'video') hov = false; }, true);
   // With the popup open, a tap anywhere else only closes it (and plays the video again if the tap paused it).
   let swallow = false;
   const inside = e => e.composedPath().includes(host);
@@ -453,7 +478,14 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   // over: the mouse rests on the subtitles, also in the pause between two lines.
   let over = false;
   // On window and before the page: some players keep the mouse's moves to themselves.
-  for (const t of ['pointermove', 'mousemove']) window.addEventListener(t, e => { V.moveT = Date.now(); over = e.target === host; }, true);
+  for (const t of ['pointermove', 'mousemove']) window.addEventListener(t, e => {
+    const was = V.top;
+    V.moveT = Date.now(); over = e.target === host;
+    V.moved = e.clientX !== V.x || e.clientY !== V.y; V.x = e.clientX; V.y = e.clientY;
+    V.top = e.clientY < 100;
+    if (V.top) V.topT = V.moveT;
+    if (V.top !== was || V.top && pill.hidden) pillDraw();
+  }, true);
   document.addEventListener('play', e => { if (e.target.localName === 'video' && pop.busy && !V.wePaused) closePop(false); }, true);
 
   // ---------- following the video ----------
@@ -482,7 +514,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
   // in another language, which means the student picked other subtitles.
   const KANA = /[ぁ-ゖァ-ヺ]/, other = l => /[A-Za-zÀ-ɏ]{2,}[^A-Za-zÀ-ɏ]+[A-Za-zÀ-ɏ]{2,}/.test(l.join(' '));
   async function pollP() {
-    if (!P.on()) { if (V.key) { flush(); reset(''); F.load(''); pillDraw(); fileDraw(); } return; }
+    if (!P.on()) { if (V.key) { flush(); reset(''); F.load(''); pillDraw(); } return; }
     place();
     const info = P.page ? await ask('info', null, 1000) : {}, v = video();
     // Disney+'s video element has a time of its own, so the lines go by the player's.
@@ -606,7 +638,7 @@ rt{font-size:.48em;font-weight:500;opacity:.92}
     // Higher when there's English, so it has room under the line. Held while the mouse is over either, so the line doesn't slip away from it.
     const up = EN.cues.length || (V.en || []).length ? 4 : 0;
     box.style.setProperty('--lift', (lift || over ? 17 : 9) + up + 'vh');
-    fileDraw();
+    pillDraw();
   }
 
   // ---------- watch time ----------

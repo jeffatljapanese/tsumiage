@@ -1,23 +1,23 @@
 // Tsumiage extension: Add subtitles, on Prime Video, Disney+, Hulu and HBO Max (netflix.js). The student picks a subtitle file they have, or drops it
 // on the video, and its lines show as the tappable ones. The file is read here and kept in this browser, for that video only.
-// tsFile(o) gives {cues, d, load(key), draw(show), open, el}. d is how many seconds later the lines come than the file says.
+// tsFile(o) gives {cues, d, load(key), draw(on), open, el, btn}. btn goes in the clock at the top (netflix.js), and el, what it opens, drops down under it. d is how many seconds later the lines come than the file says.
 // I hear it and I see it line the lines up with two clicks, like VLC's (subMark in src/immersion.js is the same for the app's players).
-// o.root: the shadow root it goes in. o.now(): where the video is, in seconds. o.can(): a player is open. o.changed(): other lines or another timing. o.note(text): says something on the video.
+// o.root: the shadow root it goes in. o.now(): where the video is, in seconds. o.can(): a player is open. o.changed(): other lines or another timing. o.note(text): says something on the video. o.draw(): draws the clock again.
 function tsFile(o) {
   const KEEP = 20, JA = /[ぁ-ゖァ-ヺ]/;
-  const F = { cues: [], d: 0, open: false, el: null, load, draw };
+  const F = { cues: [], d: 0, open: false, el: null, btn: null, load, draw };
   let key = '', name = '', n = 0, mk = {};
   const get = k => chrome.storage.local.get(k).then(g => g[k]).catch(() => null);
 
   const el = F.el = document.createElement('div');
-  el.className = 'sub'; el.hidden = true;
+  el.className = 'sub';
   el.innerHTML = `<style>
-.sub{position:fixed;right:16px;top:38%;width:max-content;max-width:min(290px,80vw);pointer-events:auto;font:500 13px/1.4 system-ui,sans-serif;color:#f3f0ea;text-align:right}
-.sub [hidden],.sub[hidden]{display:none}
-.sub button{all:unset;box-sizing:border-box;cursor:pointer;font:500 13px/1.2 system-ui,sans-serif;color:#f3f0ea;background:rgba(20,20,28,.82);padding:9px 14px;border-radius:999px;white-space:nowrap}
+.sub{position:fixed;left:50%;transform:translateX(-50%);top:66px;width:max-content;max-width:min(290px,92vw);font:500 13px/1.4 system-ui,sans-serif;color:#f3f0ea}
+.sub [hidden],.drop[hidden]{display:none}
+.sub button{all:unset;box-sizing:border-box;cursor:pointer;font:500 13px/1.2 system-ui,sans-serif;color:#f3f0ea;white-space:nowrap}
 .sub button:hover{background:rgb(44,44,58)}
 .sub button:focus-visible{outline:2px solid #f7c873;outline-offset:2px}
-.sbx{margin-top:8px;padding:12px 14px;border-radius:12px;background:rgba(20,20,28,.92);text-align:left}
+.sbx{pointer-events:auto;padding:12px 14px;border-radius:12px;background:rgba(20,20,28,.92)}
 .sbx b{display:block;font-weight:600;overflow-wrap:anywhere}
 .sbx span{color:#c9c4d6}
 .sbr{display:flex;align-items:center;gap:6px;margin-top:10px}
@@ -27,7 +27,7 @@ function tsFile(o) {
 .sbx p{margin:8px 0 0;color:#c9c4d6}
 .sbx output{flex:1;text-align:center;font-variant-numeric:tabular-nums;min-width:74px}
 .drop{position:fixed;inset:0;display:grid;place-items:center;font:600 20px/1.4 system-ui,sans-serif;color:#f3f0ea;background:rgba(20,20,28,.7);border:3px dashed #f7c873}
-</style><button type="button" class="sbo"></button>
+</style>
 <div class="sbx" hidden><b></b><span></span>
 <div class="sbr sbk" role="group" aria-label="Line up the subtitles"><button type="button" data-m="h" title="Click when you hear a line">I hear it</button><button type="button" data-m="s" title="Click when that same line shows">I see it</button></div><p></p>
 <div class="sbr" role="group" aria-label="Timing"><button type="button" data-d="-1" aria-label="1 second earlier">−1</button><button type="button" data-d="-.1" aria-label="0.1 seconds earlier">−0.1</button><output></output><button type="button" data-d=".1" aria-label="0.1 seconds later">+0.1</button><button type="button" data-d="1" aria-label="1 second later">+1</button></div>
@@ -35,14 +35,15 @@ function tsFile(o) {
 <input type="file" accept=".srt,.vtt,.ass,.ssa" hidden>`;
   const drop = document.createElement('div');
   drop.className = 'drop'; drop.hidden = true; drop.textContent = 'Drop the subtitle file here';
-  const $ = s => el.querySelector(s), btn = $('.sbo'), box = $('.sbx'), inp = $('input');
-  o.root.append(el);
-  el.append(drop);
+  const $ = s => el.querySelector(s), box = $('.sbx'), inp = $('input');
+  const btn = F.btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'sbo'; btn.hidden = true;
+  o.root.append(el, drop);
 
   const late = () => F.d ? Math.abs(F.d).toFixed(1) + ' s ' + (F.d > 0 ? 'later' : 'earlier') : 'File’s timing';
-  function draw(show) {
-    if (!show) F.open = false;
-    el.hidden = !(show || F.open);
+  function draw(on) {
+    if (!on) F.open = false;
+    btn.hidden = !on;
     btn.textContent = F.cues.length ? 'Subtitles & timing' : 'Add subtitles';
     btn.setAttribute('aria-expanded', F.cues.length ? F.open : 'false');
     box.hidden = !(F.open && F.cues.length);
@@ -126,13 +127,13 @@ function tsFile(o) {
     if (!b) return;
     // The player's own keys, like Space, would press the button again.
     b.blur();
-    if (b === btn && F.cues.length) F.open = !F.open;
-    else if (b === btn || b.dataset.a === 'pick') inp.click();
+    if (b.dataset.a === 'pick') inp.click();
     else if (b.dataset.a === 'gone') gone();
     else if (b.dataset.m) mark(b.dataset.m);
     else if (b.dataset.d) shift(+b.dataset.d);
-    draw(true);
+    o.draw();
   });
+  btn.addEventListener('click', () => { btn.blur(); if (F.cues.length) F.open = !F.open; else inp.click(); o.draw(); });
   inp.addEventListener('change', () => { const f = inp.files[0]; inp.value = ''; take(f); });
   // Z and X move the lines, as in the app.
   window.addEventListener('keydown', e => {
@@ -144,7 +145,7 @@ function tsFile(o) {
     o.note(F.d ? 'Subtitles ' + late() : 'Subtitles back on their own timing');
   }, true);
   const files = e => o.can() && key && e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-  const over = on => { clearTimeout(n); drop.hidden = !on; if (on) { el.hidden = false; n = setTimeout(() => over(false), 600); } };
+  const over = on => { clearTimeout(n); drop.hidden = !on; if (on) { n = setTimeout(() => over(false), 600); } };
   for (const t of ['dragenter', 'dragover']) window.addEventListener(t, e => { if (files(e)) { e.preventDefault(); e.stopPropagation(); over(true); } }, true);
   window.addEventListener('drop', e => { if (!files(e)) return; e.preventDefault(); e.stopPropagation(); over(false); take(e.dataTransfer.files[0]); }, true);
   return F;

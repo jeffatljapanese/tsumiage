@@ -339,10 +339,20 @@ function subAt(n){yt.sd=Math.round(n*10)/10;const v=ytVid(),s=subAll()[v];if(s)s
 // Full screen: the video and the subtitle line fill the player, and the whole page goes full screen, so notes, the popup and sheets show over it.
 // Phones that can't do that get the player filling the screen, with an × to leave.
 // The same for YouTube (o is yt) and for video files (o is sc, scene.js).
-function vFull(o,then){if(!o)return;const w=o.w,R=document.documentElement;if(w.classList.contains('ytbig')){w.classList.remove('ytbig');o.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
-  w.classList.add('ytbig');if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{o.fsOn=true;then&&then()}).catch(()=>{})}
+function vFull(o,then){if(!o)return;const w=o.w,R=document.documentElement;if(w.classList.contains('ytbig')){vSmall(o);o.fsOn=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
+  w.classList.add('ytbig');vBar(o);if(R.requestFullscreen&&!document.fullscreenElement)R.requestFullscreen().then(()=>{o.fsOn=true;then&&then()}).catch(()=>{})}
+// In full screen, pointing near the top brings the top bar over the video: the timer, with the subtitles and their timing in a menu beside it. It goes
+// again once the mouse is away from it and the menu is closed. The strip at the very top (vtop) is for YouTube, whose frame keeps the mouse's moves to itself.
+// The menu is the one from under the video. It goes back there afterwards.
+function vBar(o){if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;const w=o.w,m=w.querySelector('.ytmenu'),b=w.querySelector('.rrec'),at=document.createComment(''),box=document.createElement('span'),hot=document.createElement('div');
+  m.open=false;m.before(at);box.className='ytctl vbm';const add=w.querySelector('#ytSubAdd');if(add&&add.parentNode!==m.querySelector('.ytpop'))box.append(add);box.append(m);b.after(box);hot.className='vtop';w.querySelector('.ytfr').append(hot);
+  let t=0;const see=e=>{if(e.pointerType!=='mouse')return;const on=e.clientY<56&&e.target.tagName!=='IFRAME'||e.target.closest&&e.target.closest('.rbar');clearTimeout(t);if(on)w.classList.add('peek');else t=setTimeout(go,500)},
+    go=()=>{if(m.open||w.querySelector('.rbar select:focus')){t=setTimeout(go,500);return}w.classList.remove('peek')};
+  for(const k of['pointermove','pointerover'])w.addEventListener(k,see);
+  o.bar=()=>{clearTimeout(t);for(const k of['pointermove','pointerover'])w.removeEventListener(k,see);w.classList.remove('peek');m.open=false;hot.remove();at.replaceWith(...box.childNodes);box.remove();o.bar=null}}
+function vSmall(o){o.w.classList.remove('ytbig');if(o.bar)o.bar()}
 function ytFull(){vFull(yt)}
-document.addEventListener('fullscreenchange',()=>{for(const o of [yt,sc])if(o&&o.fsOn&&!document.fullscreenElement){o.fsOn=false;o.w.classList.remove('ytbig')}});
+document.addEventListener('fullscreenchange',()=>{for(const o of [yt,sc])if(o&&o.fsOn&&!document.fullscreenElement){o.fsOn=false;vSmall(o)}});
 
 // ---- Podcasts: episodes from Apple's public podcast directory, played from the podcast's own audio link ----
 const PCACHE=STORE+'-pods',pc={};

@@ -1,6 +1,6 @@
 // Tsumiage extension: the toolbar popup. It shows what applies to the page the student is on. The rest is under
 // All settings. What's waiting to go into the app shows only when something is.
-const D = { look: true, log: true, furi: true, pause: true, yt: true, cr: true, tw: true, read: true };
+const D = { look: true, log: true, furi: true, pause: true, hover: true, yt: true, cr: true, tw: true, read: true };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const bare = h => h.replace(/^www\./, '');
@@ -87,14 +87,14 @@ async function start() {
   $('nf').hidden = !nf && !play;
   $('lkRow').hidden = nf || td || !!play;
   $('ctRow').hidden = false;
-  if (nf) tip('Turn on Japanese subtitles first. Hold Shift and point to look up without pausing.');
+  if (nf) tip('Turn on Japanese subtitles first. Point at the top of the video for the timer. Hold Shift and point to look up without pausing.');
   if (play) {
     // A site the student had already added by hand keeps its switch, which counts everything there.
     const old = (await get('sites', [])).some(x => x.host === u.hostname);
     if (!old) try { show = await chrome.tabs.sendMessage(tab.id, { k: 'show' }, { frameId: 0 }); } catch (e) {}
     $('ctRow').hidden = !old && !show;
     if (show) document.querySelector('label[for=ctHere]').textContent = 'Count ' + show.name + ' as Listening';
-    tip("Turn on Japanese subtitles, or move the mouse over the video and press Add subtitles for a file you have. Hold Shift and point to look up without pausing.");
+    tip("Turn on Japanese subtitles, or move the mouse over the video and press Add subtitles for a file you have. Point at the top of the video for the timer. Hold Shift and point to look up without pausing.");
   }
   if (td) tip("To look up a word, press Read text on a book's page.");
   const L = listed(u.hostname);
